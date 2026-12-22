@@ -478,7 +478,7 @@ export const GAME = {
     const tileP = (s) => [(s.r.x + s.r.w / 2) * K, (s.r.y + s.r.h * 0.45) * K];
 
     // 내 캐릭터(몸 그림 시트 3x2). 위쪽 260만 잘라서 화상 화면에 넣는다. 못 불러오면 도트 실루엣만.
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const bw = ME_R.w * K, w = Math.round(bw * 1.02), h = Math.round(w * 260 / 240);

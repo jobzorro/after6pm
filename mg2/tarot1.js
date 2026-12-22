@@ -439,7 +439,7 @@ export const GAME = {
     hand.style.backgroundImage = `url("${svgU(HAND)}")`;
     const warmIco = svgU(WARM_SVG), frankIco = svgU(FRANK_SVG);
     // 내 캐릭터 그림(3x2 표정 시트, 칸 240x540 중 위 312)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const h = 64 * K, w = Math.round(h * 240 / 312);

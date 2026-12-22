@@ -278,7 +278,7 @@ export const GAME = {
     const ME = meSpec();
     sayEl.style.top = (y0 - 9) * K + "px";
     // 내 캐릭터 그림(몸 그림 시트 3x2 = 표정 6개). 칸 240x540 중 위쪽 312만 쓴다. 못 불러오면 도트로.
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false, artFail = false;
     {
       const s = ((deskY - y0 + 12) * K) / 250, w = Math.round(240 * s), h = Math.round(312 * s);

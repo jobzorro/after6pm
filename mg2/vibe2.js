@@ -738,7 +738,7 @@ function runGame(host, ez, finish, opts = {}) {
     else F.msg("버그 전부 잡았다!");
     endT = 0; cliMode = "use"; cliT = 0; codiMood = "idle";
     // 내 캐릭터 그림(표정 시트 3x2)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     const i = cleared ? 1 : 2; meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`;
     const im = new Image(); im.onload = () => { meEl.style.backgroundImage = `url("${im.src}")`; meEl.dataset.ok = "1"; }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp";
   };

@@ -206,7 +206,7 @@ export const GAME = {
     };
     POOL.forEach((k, i) => { if (i % 3 === 0) pim(k); });
     // 내 캐릭터 그림(3x2 표정 시트)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const h = (TT + 6 - 36) * K, w = Math.round(h * 240 / 312);

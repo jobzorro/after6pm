@@ -811,7 +811,7 @@ function runGame(host, ez, finish, opts = {}) {
     }
     // 내 캐릭터 그림(표정 시트 3x2). 못 불러오면 그냥 안 보인다
     {
-      const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+      const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
       const hh = Math.round(clamp(H * K - 290, 60, 170)), ww = Math.round(hh * 240 / 312);
       Object.assign(meEl.style, { width: ww + "px", height: hh + "px" });
       const i = happy ? 1 : 2; meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`;

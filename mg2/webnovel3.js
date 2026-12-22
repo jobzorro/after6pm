@@ -311,7 +311,7 @@ export const GAME = {
     const gx0 = 5, gx1 = LW - 5, gyB = L(gTop + gH - 16), gyT = L(gTop + 18), gStep = (gx1 - gx0) / 30;
 
     // 내 캐릭터(3x2 표정 시트, 칸 240x540 중 위쪽 312): 침대에 앉아 폰을 보는 앞모습
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const avH = Math.round(pH * 1.04), sA = avH / 312, avW = Math.round(240 * sA), avX = 6, meCX = avX + avW / 2;
     Object.assign(meEl.style, { width: avW + "px", height: avH + "px", left: avX + "px", top: Math.round(pH * 0.06) + "px" });

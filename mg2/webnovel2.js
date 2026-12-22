@@ -289,7 +289,7 @@ export const GAME = {
     F.root.querySelector(".mg-msg").style.top = ppTop + phH + cutY - 34 + "px";
 
     // 내 캐릭터 그림(3x2 표정 시트). 노트북 뒤에 앉은 앞모습.
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const lidW = 44, lidH = 18, lidX = cx - (lidW >> 1), lidY = deskY - lidH + 3;
     let sayLeft = 0;

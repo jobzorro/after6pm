@@ -370,7 +370,7 @@ export const GAME = {
     const trLb = [["영상", vY + 1], ["자막", tY], ["음악", aY + 1]].map(([n, y]) => { const e = document.createElement("div"); e.className = "rl-lb tr"; e.textContent = n; e.style.left = "3px"; e.style.top = y * K + "px"; st.appendChild(e); return e; });
 
     // 내 캐릭터 그림(3x2 표정 시트, 칸 240x540). 미리보기 안에서 얼굴~허리를 셀카처럼 자른다
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const CW = PW * K, CH = PH * K, sA = CW / 200, meTop = Math.round(CH * 0.2);
     Object.assign(meEl.style, { width: CW + "px", height: CH - meTop + "px", top: meTop + "px", backgroundSize: `${720 * sA}px ${1080 * sA}px` });

@@ -235,7 +235,7 @@ function runGame(host, ez, finish, opts = {}) {
   const LY = cmp ? { f: 4, i: 27, s: 36, a: 43, t: 17, h: 8 } : { f: 5, i: 29, s: 39, a: 48, t: 21, h: 10 };
 
   // 내 캐릭터(몸 그림 시트 3x2 표정). 못 불러오면 도트 대체 없이 숨김
-  const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+  const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
   let art = false;
   { const im = new Image(); im.onload = () => { art = true; meEl.style.backgroundImage = avEl.style.backgroundImage = `url("${im.src}")`; avFace(1); }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp"; }
   const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };

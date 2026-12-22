@@ -265,7 +265,7 @@ function runGame(host, ez, finish, opts = {}) {
   // 캐릭터 그림: 손님·앉은 손님·사장님(내 캐릭터). 창밖은 실제 거리 그림
   const ART = {};
   const artOf = (k) => { if (!ART[k]) { const q = { ok: false, im: new Image() }; q.im.onload = () => (q.ok = true); q.im.src = "img/body/" + k + ".webp"; ART[k] = q; } return ART[k]; };
-  const AVK = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+  const AVK = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
   const CPOOL = shuffle(["c002", "c009", "c010", "c013", "c019", "c021", "c022", "c024", "c028", "c030", "c034", "c036", "c039", "c041", "c047", "c050", "c051", "c052", "c053", "c054", "c055", "c057", "c058", "c063", "c069", "c070", "c072", "c074", "c079", "c084", "c088", "c092"]);
   CPOOL.slice(0, 14).forEach(artOf); artOf(AVK);
   let cpi = 0;

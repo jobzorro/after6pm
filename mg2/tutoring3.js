@@ -276,7 +276,7 @@ export const GAME = {
     const FZ = 58 / 160; faceCv.style.backgroundSize = `${720 * FZ}px ${1080 * FZ}px`; faceCv.style.setProperty("--fbg", PA.bg);
 
     // 내 캐릭터(몸 그림 시트 3x2). 칸 240x540 중 위쪽 300만 쓴다. 폰 위까지만 보인다.
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const h = Math.round((PY * K - 12) * 1.22), w = Math.round(h * 240 / 300);

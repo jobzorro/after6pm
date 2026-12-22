@@ -277,7 +277,7 @@ export const GAME = {
     bubC.style.bottom = sh - (CTOP + 3) * K + "px";
     Object.assign(cuEl.style, { width: Math.round(CW * K) + "px", height: CH * K + "px", left: Math.round((cx - CW / 2) * K) + "px", top: CTOP * K + "px" });
     // 내 캐릭터 그림(3x2 표정 시트)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const h = 58 * K, w = Math.round(h * 240 / 312);

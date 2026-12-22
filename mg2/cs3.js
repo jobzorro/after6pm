@@ -382,7 +382,7 @@ function runGame(host, ez, finish, opts = {}) {
   const MAIL_OK = mailSVG(true), MAIL_NO = mailSVG(false);
 
   // 내 캐릭터 그림(컨설턴트): 몸 그림 시트 3x2 = 표정 6개. 못 불러오면 그림 없이 진행
-  const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+  const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
   { const im = new Image(); im.onload = () => { meEl.style.backgroundImage = `url("${im.src}")`; meEl.classList.add("on"); }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp"; }
   const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
   let face = "", faceT = 0, faceBack = "neutral";

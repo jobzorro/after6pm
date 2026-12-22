@@ -303,7 +303,7 @@ function runGame(host, ez, finish, opts = {}) {
   // ── 내 화상 카메라: 상황에 따라 표정이 바뀐다 ──
   const CEX = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
   let camF = "", camTmp = null, camCls = "";
-  { const AVc = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1"; const im = new Image(); im.onload = () => (camI.style.backgroundImage = `url("${im.src}")`); im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AVc + ".webp"; }
+  { const AVc = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1"; const im = new Image(); im.onload = () => (camI.style.backgroundImage = `url("${im.src}")`); im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AVc + ".webp"; }
   const camSet = (f, dur) => { camTmp = { f, t: dur }; };
   const camUpd = (dt) => {
     if (camTmp) { camTmp.t -= dt; if (camTmp.t <= 0) camTmp = null; }
@@ -703,7 +703,7 @@ function runGame(host, ez, finish, opts = {}) {
     cb.width = cf.width = eb.width; cb.height = cf.height = eb.height; cb.getContext("2d").drawImage(eb, 0, 0);
     const Hc = H * K;
     // 내 캐릭터(표정 시트 3x2, 칸 240x540 중 위 312만)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     const avH = Math.round(Hc * 0.5), avW = Math.round(avH * 240 / 312);
     Object.assign(meEl.style, { width: avW + "px", height: avH + "px", left: Math.round(W * K / 2 - avW / 2) + "px", top: Math.round(Hc * 0.88 - avH) + "px" });
     const face = (i) => (meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`);

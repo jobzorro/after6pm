@@ -437,7 +437,7 @@ export const GAME = {
     const S = { q: 0, qPop: 0, nod: 0, aha: 0, bulb: 0, talk: 0, blink: 2, wf: 0, wT: 0, write: 0, shake: 0, blush: 0 };
 
     // 내 캐릭터(몸 그림 시트 3x2)
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
       const bw = ME_R.w * K, w = Math.round(bw * 1.3), h = Math.round(w * 260 / 240);

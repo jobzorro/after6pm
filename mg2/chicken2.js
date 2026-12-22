@@ -891,7 +891,7 @@ function runGame(host, ez, finish, opts = {}) {
       f.fillStyle = "rgba(255,200,140,.25)"; f.fillRect(0, fy, 104, 0.6); f.fillStyle = "#3a1e12"; f.fillRect(103.4, fy, 0.6, H - fy); }
     const sx0 = 30, sx1 = 150, sTop = Math.round(H * 0.22), sBot = Math.round(H * 0.7), fh = sBot - sTop - 16;
     Object.assign(sg.style, { left: (sx0 + 12) * K + "px", top: (sTop + 1) * K + "px", width: (sx1 - sx0 - 24) * K + "px", height: 12 * K + "px", lineHeight: 12 * K + "px", fontSize: Math.round(9 * K) + "px" });
-    const AV = typeof opts.avatar === "string" && /^p[FM][0-9]$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
+    const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     const mh = Math.round(H * K * 0.5), mw = Math.round(mh * 240 / 312), ex = score >= 0.7 ? 1 : 2;
     Object.assign(me.style, { width: mw + "px", height: mh + "px", left: Math.round(2 * K) + "px", top: Math.round(H * K * 0.93 - mh) + "px", backgroundPosition: `${(ex % 3) * 50}% ${ex >= 3 ? 70.3125 : 0}%` });
     const im = new Image(); im.onload = () => { me.style.backgroundImage = `url("${im.src}")`; }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp";
