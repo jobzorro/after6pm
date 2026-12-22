@@ -4,6 +4,9 @@
 // 묶음 1: 상담 주제 7 · 꼬리표 35(금기 3) · 손님 유형 6 · 부스 장소 10 · 간판 주제 · 첫 주제 장면 '어떤 고민부터 받을까'.
 import { hashStr } from "./rng.js";
 export const TR_RPG_ON = (typeof process !== "undefined" && process.env?.TR_RPG === "1") || (typeof location !== "undefined" && /-trrpg/.test(location.hash || ""));
+/* 12-22 2차 전직: RPG 는 중후반에 열린다. 끝 단계에 닿고 gap 달 뒤(age 세부터), 늦어도 max 세. 점수는 연 뒤 리딩한 달 ptMon 마다 1.
+   now(시험 전용 TR_OPEN0=1): 판 처음부터 RPG 칸을 두는 옛 방식 */
+export const TR_OPEN = { age: 35, gap: 24, max: 40, ptMon: 12, now: typeof process !== "undefined" && process.env?.TR_OPEN0 === "1" };
 
 // ───────── 상담 주제 7 ─────────
 // kind: st 꾸준형 · tr 철따라형 · mi 틈새형. lead·unit = 간판 주제일 때 문의·단가 배율(진로·금전은 지금 전문 분야 값 그대로) · dr 감정 소모(연애 ×1.15 는 지금 값)

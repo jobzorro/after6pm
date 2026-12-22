@@ -624,6 +624,7 @@ function pickEvent(s, r) {
   return scene(s, id, id === "e06" || id === "e07" ? (stores.find((x) => x.morale < 45 && !x.mgr) || st) : st);
 }
 
+export function testStore(s) { s.chicken.stores.push(newStore(s, "deliv", 0)); s.chicken.stores[0].months = 40; } // 시험 주소용(s2goal.js forceEnd): 문 연 지 3년 넘은 배달형 매장 하나
 // ───────── 플러그인 ─────────
 export default {
   key: "chicken", prefix: "ch_", hubName: "치킨집",
@@ -867,7 +868,13 @@ export default {
     { trait: "familyfirst", t: "가족이 매장을 돕는 걸 덜 힘들어한다", m: { chFamTire: 0.5 } },
     { trait: "crm", t: "단골 리뷰에 이름 불러 답한다: 치킨 별점 +0.04", m: { chStar: 0.04 } }, // 12-09 성향 카드 더함
   ],
-  eff(s, eff, out) {},
+  // 12-22 2부 목표(s2goal.js) 장면 전용 효과 키: ch_star 별점 · ch_buzz 동네 입소문 · ch_morale 알바 사기(모든 매장)
+  eff(s, e, out) {
+    const L = s.chicken?.stores || []; if (!L.length) return;
+    if (e.ch_star) { for (const st of L) st.rating = clamp(st.rating + e.ch_star, 3.4, 5); out.push(`치킨 별점 ${e.ch_star > 0 ? "+" : ""}${e.ch_star.toFixed(2)}`); }
+    if (e.ch_buzz) { for (const st of L) st.buzz = clamp(st.buzz + e.ch_buzz, 0, 100); out.push(`치킨 입소문 ${e.ch_buzz > 0 ? "+" : ""}${e.ch_buzz}`); }
+    if (e.ch_morale) { for (const st of L) st.morale = clamp(st.morale + e.ch_morale, 0, 100); out.push(`알바 사기 ${e.ch_morale > 0 ? "+" : ""}${e.ch_morale}`); }
+  },
   monthStart(s, r) { // 튀김기 × 회사: 직접 운영 중이면 매달 눈치 조금
     if (SYN.on(s, "ch_night")) { const n = s.chicken.stores.filter((x) => !x.mgr).length; s.co.eye = clamp(s.co.eye + 1.5 * n, 0, 100); }
   },

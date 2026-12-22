@@ -16,6 +16,10 @@
 //   펫시팅(petsit) 동네 첫 돌봄 교육장 · 출장 세차(carwash) 거점 셋 체제 · 구매대행(buying) 내 브랜드 첫 상품. 글은 data/s2goal.json, 여기는 끝 단계 판정 · 시작 나이 · 시험 맞춤만.
 //   jobs.<키>.from(나이): 끝 단계에 닿았어도 그 나이 전에는 시작 장면을 내지 않는다(다섯 투잡은 30~34세에 끝 단계라, 그대로면 2부가 30대에 다 지나가고 40대가 빈다).
 //   jobs.<키>.quitLine: 운영을 안 고르고 끝냈을 때 보드 한 줄. 스위치: 봇 S2G5=0 · 주소 -s2g5off 이면 다섯 투잡을 목록에서 뺀다(예전과 같다). 새 저장 칸 없음(같은 s.s2g 안).
+// 12-22 2부 2차(대표 "치킨과 과외는 2부목표를 잡아주도록해"): 치킨(chicken) 치킨 트럭 띄우기(4단계 + 매장이 있는 판) · 화상과외(tutoring) 바다 건너 교실(5단계).
+//   스위치: 봇 S2G2=0 · 주소 -s2g2off 이면 둘을 목록에서 뺀다. 치킨은 매장을 다 넘긴 동안 장면·달마다 돈이 멈춘다. 과외는 장부에 졸업한 지 1년 넘은 제자가 있으면 선생 한 명이 처음부터 있다(글 {제자}).
+//   새 저장 칸: s.s2g.tutoring.pn(선생이 된 제자 이름).
+//   타로 RPG 가 켜진 판(TR.treeOn)은 갈래를 고른(s.tarot.rpg.tr.c1) 지 S2G.trWait 달이 지나야 타로 2부를 시작한다. RPG 가 꺼진 판은 그대로다.
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -24,16 +28,20 @@ import { addMoney, log, won, jo } from "./core.js";
 import * as PR from "./pr.js";
 import * as CS from "./cs.js";
 import * as TR from "./jobs/tarot.js";
+import { TR_RPG_ON } from "./tr_rpg.js";
 import * as CL from "./jobs/club.js";
+import * as CH from "./jobs/chicken.js"; // 12-22 2부 2차: 시험 주소에서 매장이 없으면 하나 만든다
 import { hashStr } from "./rng.js";
 
-export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
+export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5, trWait: 48 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
 export const ON = () => !!D.S2G_ON;
 const PN4 = () => !!(D.PIONEER_ON && D.PN4_ON); // 12-18 취미 개척 4묶음: 꺼지면 jobs.pioneer 를 목록에서 뺀다(4투잡 차례 해시가 끈 판과 같게)
 const NEW5 = ["airbnb", "ucafe", "petsit", "carwash", "buying"]; // 12-21 E: 새로 붙인 다섯(차례 해시는 예전 투잡끼리 따로 돌려 예전 판의 흐름이 그대로다)
 export const S5_ON = !((typeof process !== "undefined" && process.env?.S2G5 === "0") || (typeof location !== "undefined" && /-s2g5off/i.test(location.hash || "")));
+const NEW2 = ["chicken", "tutoring"]; // 12-22 2부 2차: 차례 해시는 앞의 두 묶음 뒤에 따로 돌린다(끈 판·앞 투잡의 흐름이 그대로다)
+export const S2_ON = !((typeof process !== "undefined" && process.env?.S2G2 === "0") || (typeof location !== "undefined" && /-s2g2off/i.test(location.hash || "")));
 let _J = null;
-const DATA = () => { if (_J) return _J; const J0 = GEN.S2GOAL?.jobs; if (!J0) return {}; const J = Object.fromEntries(Object.entries(J0).filter(([k]) => !(k === "pioneer" && !PN4()) && !(NEW5.includes(k) && !S5_ON))); return (_J = J); };
+const DATA = () => { if (_J) return _J; const J0 = GEN.S2GOAL?.jobs; if (!J0) return {}; const J = Object.fromEntries(Object.entries(J0).filter(([k]) => !(k === "pioneer" && !PN4()) && !(NEW5.includes(k) && !S5_ON) && !(NEW2.includes(k) && !S2_ON))); return (_J = J); };
 export const KEYS = () => Object.keys(DATA());
 export const def = (k) => DATA()[k] || null;
 const hn = (x) => hashStr(String(x)) >>> 0;
@@ -58,12 +66,20 @@ export function atEnd(s, k) {
     if (k === "petsit") { const C = s.petsit; if (!C) return false; return D.PS_STAGE_ON ? (C.stg?.sg || 0) >= 3 : !!(C.g?.staff || C.lv >= 4); } // 3단계 '돌봄 회사'
     if (k === "carwash") { const C = s.carwash; if (!C) return false; const g = C.g; return D.CW_STAGE_ON ? (C.stg?.sg || 0) >= 4 : !!(g && g.site && g.bid && g.crew && g.ins); } // 4단계 '차량 관리 회사'
     if (k === "buying") return (s.buying?.mode || 0) >= 4; // 4단계 '수입 유통사'
+    if (k === "chicken") return (s.chicken?.lv || 0) >= 4 && !!s.chicken.stores?.length; // 12-22 4단계 '투자금 70% 회수' 뒤(5단계 3형제는 봇 80판 중 0판). 매장을 다 넘긴 판은 뺀다
+    if (k === "tutoring") return (s.tutoring?.lv || 0) >= 5; // 12-22 5단계 '화상과외 브랜드 선생님'(core.js jobTop 과 같다)
   } catch (e) { console.warn("[2부 목표] 끝 단계 판정", k, e); }
   return false;
 }
+const gradPupil = (s) => (s.tutoring?.bk?.L || []).find((x) => x.how === "grad" && x.dj && x.nm && s.t - x.t >= 12) || null; // 12-22 수능을 보고 졸업한 지 1년 넘은 제자
+// 매장이 하나도 없는 치킨은 2부를 잠시 멈춘다(트럭 글이 '내 가게'를 말한다)
+const noShop = (s, k) => k === "chicken" && !s.chicken?.stores?.length;
+// 타로 RPG 가 켜진 판: 갈래를 고른 지 trWait 달 전에는 2부를 시작하지 않는다(꺼진 판은 늘 false)
+const trHold = (s, k) => { if (k !== "tarot" || !TR_RPG_ON) return false; const c1 = s.tarot?.rpg?.tr?.c1; /* rpg 칸은 2차 전직 때 생겨서 스위치로 본다 */ return !(c1 && s.t - c1.t >= S2G.trWait); };
 // 중심 줄기(saga.js)에서 이미 본 일: buy = 파티룸 라이벌 방 인수 · pupil = 컨설팅 스승 줄기의 첫 제자
 function preOf(s, k) {
   const G = s.saga, o = {}; if (k === "airbnb" && s.ab?.tm?.t0 != null) o.team = 1; // 12-21 E: 에어씨앤씨 '같이 하는 사람들' 팀이 있는 판은 청소·응대 팀 한 명이 처음부터 있다
+  if (k === "tutoring" && gradPupil(s)) o.dj = 1; // 12-22 장부의 옛 제자가 같이 가르치는 선생이 된다
   if (!G || G.off || G.job !== k) return o;
   if (k === "pr" && G.R?.br === "인수") o.buy = 1;
   if (k === "cs" && G.M?.pupil) o.pupil = 1;
@@ -73,6 +89,7 @@ function syncPre(s, k, G) {
   const X = def(k), P = preOf(s, k);
   for (const it of X.items || []) if (it.pre && P[it.pre] && !G.f[it.pre]) { G.f[it.pre] = 1; G.c[it.k] = Math.max((G.c[it.k] || 0) + 1, it.need === 1 ? 1 : 0); }
   for (const f of Object.keys(P)) G.f[f] = 1;
+  if (P.dj && !G.pn) G.pn = gradPupil(s)?.nm; // 12-22 선생이 된 제자 이름(장부 줄이 밀려나도 글이 같은 이름을 부른다)
 }
 function start(s, k) {
   const G = (st(s)[k] = { t0: s.t, nx: s.t + between(s, k + "first", S2G.first[0], S2G.first[1]), w: 0, c: {}, d: {}, f: {}, ev: {}, af: {} });
@@ -100,6 +117,7 @@ const quitOf = (k, G) => { const X = def(k); return !!(G && G.fin != null && X?.
 function doneLine(s, k, G) {
   const X = def(k), R = G.run, RD0 = R ? X.run?.[R.m] : null;
   if (R && R.off != null) return `${RD0?.n || "운영"}을 넘겼어요`;
+  if (RD0 && noShop(s, k)) return `${RD0.n} · 쉬는 중`;
   if (RD0) { const rest = R.p != null && s.t < R.p, v = R.last; return `${RD0.n}${!onJob(s, k) ? " · 쉬는 중" : rest ? " · 잠시 쉬는 중" : v != null && RD0.base ? ` · 지난달 ${v >= 0 ? "+" : "−"}${won(Math.abs(v))}` : ""}`; }
   if (quitOf(k, G)) return X.quitLine || (k === "pr" ? "새 지점은 열지 않기로 했어요" : k === "cs" ? "다시 혼자 하기로 했어요" : "여기까지 하기로 했어요"); // 12-21 E: jobs.<키>.quitLine // 12-08 QA: 안 연 판을 '이룬 목표'로 적던 것
   return G.low ? "작게 이뤘어요" : "이뤘어요";
@@ -120,6 +138,7 @@ function fillT(s, k, G, t, money) {
   x = x.split("{방}").join(String(s.pr?.rooms?.[0]?.name || "").replace(/^\d+호점\s*/, "") || "첫 방"); // 12-08 QA2: 방 이름의 'N호점'은 떼고 쓴다(2부 글은 '호점'을 쓰지 않는다. 지금 2부 글에는 {방}이 없다)
   x = x.split("{곳}").join(String(Math.max(1, (G.c.ally || 0) + 1)));
   if (x.includes("{취미")) { const pn = s.pioneer?.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」` : "내 취미"; x = x.replace(/\{취미:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(pn, a, b)).split("{취미}").join(pn); } // 12-18 취미 개척: 내가 만든 취미 이름(「이름」)과 받침에 맞는 조사
+  if (x.includes("{제자")) { const nm = G.pn || "그 아이"; x = x.replace(/\{제자:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(nm, a, b)).split("{제자}").join(nm); } // 12-22 과외 2부: 선생이 된 옛 제자
   x = x.split("{제목}").join(G.f.loud ? "'운명을 바꾸는 타로'" : G.f.quiet ? "'카드를 덮고 나서 하는 이야기'" : "책");
   if (money != null) x = x.split("{돈}").join(won(Math.abs(Math.round(money * pi(s)))));
   return x;
@@ -199,8 +218,9 @@ export function month(s, notes, scenes) {
   if (RD.isR1(s)) return;
   let done = false;
   for (const k of order(s)) {
-    if (!onJob(s, k) || !def(k)) continue;
+    if (!onJob(s, k) || !def(k) || noShop(s, k)) continue;
     let G = s.s2g?.[k];
+    if (G?.in == null && trHold(s, k)) continue; // 12-22 타로 RPG 판: 시작을 뒤로
     if (!G) { if (!atEnd(s, k) || (def(k).from != null && ageAt(s) < def(k).from)) continue; G = start(s, k); } // 12-21 E: from(나이) 전에는 시작하지 않는다
     syncPre(s, k, G); drip(s, k, G);
     if (done || s.cal === 12) continue;
@@ -217,10 +237,10 @@ export function month(s, notes, scenes) {
   }
 }
 // 4투잡 차례: 판마다 해시로 돌린다(둘 이상 끝 단계인 판에서 한쪽만 계속 나오지 않게)
-function order(s) { const rot = (L, tag) => { const o = hn(`${s.seed}|s2g|ord${tag}|${Math.floor(s.t / 12)}`) % Math.max(1, L.length); return L.slice(o).concat(L.slice(0, o)); }; const K = KEYS(); return rot(K.filter((k) => !NEW5.includes(k)), "").concat(rot(K.filter((k) => NEW5.includes(k)), "5")); } // 12-21 E: 예전 투잡끼리는 예전 해시 그대로, 새 다섯은 그 뒤에 따로 돌린다
+function order(s) { const rot = (L, tag) => { const o = hn(`${s.seed}|s2g|ord${tag}|${Math.floor(s.t / 12)}`) % Math.max(1, L.length); return L.slice(o).concat(L.slice(0, o)); }; const K = KEYS(); return rot(K.filter((k) => !NEW5.includes(k) && !NEW2.includes(k)), "").concat(rot(K.filter((k) => NEW5.includes(k)), "5"), rot(K.filter((k) => NEW2.includes(k)), "2")); } // 12-21 E: 예전 투잡끼리는 예전 해시 그대로, 새 다섯은 그 뒤에 따로 돌린다
 function runMonth(s, k, G, notes) {
   const R = G.run, RD0 = def(k)?.run?.[R.m]; if (!RD0 || !RD0.base || R.off != null) return;
-  if (!onJob(s, k) || (R.p != null && s.t < R.p)) { R.last = 0; return; }
+  if (!onJob(s, k) || noShop(s, k) || (R.p != null && s.t < R.p)) { R.last = 0; return; }
   const u = (hn(`${s.seed}|s2gr|${k}|${s.t}`) % 10001) / 10000, u2 = (hn(`${s.seed}|s2gq|${k}|${s.t}`) % 10001) / 10000; // 두 균등 난수의 합(가운데가 두꺼운 꼴)
   const v = Math.round(((RD0.base + (u + u2 - 1) * (RD0.sd || 0)) * (R.cut ?? 1)) * pi(s)); R.last = v; if (!v) return;
   s.cash += v; addMoney(s, v > 0 ? "inc" : "exp", def(k).lab, Math.abs(v));
@@ -273,6 +293,8 @@ export function forceEnd(s, k) {
   else if (k === "petsit") { if (!s.petsit) return false; if (D.PS_STAGE_ON) s.petsit.stg = { ...(s.petsit.stg || {}), sg: 3, sn: 3 }; }
   else if (k === "carwash") { if (!s.carwash) return false; if (D.CW_STAGE_ON) s.carwash.stg = { ...(s.carwash.stg || {}), sg: 4, sn: 4 }; }
   else if (k === "buying") { const B = s.buying; if (!B) return false; if ((B.mode || 1) < 4) { B.g = { ...(B.g || {}), deal: true }; B.mode = 4; B.proT = B.proT ?? s.t; B.renewT = B.renewT ?? s.t + 36; B.dl = Math.max(B.dl || 0, 2); } }
+  else if (k === "chicken") { const C = s.chicken; if (!C) return false; C.lv = Math.max(C.lv || 0, 4); C.step = Math.max(C.step || 0, 3); if (!C.stores.length) CH.testStore(s); } // 12-22 시험 주소: 4단계 + 매장 하나
+  else if (k === "tutoring") { const T = s.tutoring; if (!T) return false; T.lv = 5; T.started = true; }
   else if (k === "cs") { if (!s.cs?.open) return false; if (D.CSDESK_ON) { CS.deskTestStage(s, 4); const c2 = s.cs.c2; if (c2?.open && !Object.keys(c2.open).some((x) => /:top$/.test(x))) c2.open["total:top"] = s.t; } else s.cs.lv = Math.max(s.cs.lv, D.CS_LEVELS.length); }
   return true;
 }

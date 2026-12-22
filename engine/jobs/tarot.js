@@ -548,7 +548,7 @@ export function f30Test(s, r, what) {
 
 export default {
   key: "tarot", prefix: "tr_", hubName: "타로",
-  init: () => (TRR.TR_RPG_ON ? { ...DEF(), rpg: TRR.rpgInit() } : DEF()), // 12-15 주제 RPG: 켠 판만 rpg 칸
+  init: () => (TRR.TR_RPG_ON && TRR.TR_OPEN.now ? { ...DEF(), rpg: TRR.rpgInit() } : DEF()), // 12-15 주제 RPG rpg 칸 · 12-22 중후반에 열 때 생긴다(openTick)
   actions: {
     tr_read: { n: "리딩 상담", ap: 1, hp: 3, desc: "문의를 읽어 준다. 돈·후기·단골 +, 멘탈 −" },
     tr_practice: { n: "연습 노트", ap: 1, hp: 2, desc: "한 장 뽑고 해석 기록. 해석력·평판 +", stat: { sense: 0.4 } },
@@ -711,6 +711,7 @@ export default {
     // 시즌 안내
     if (s.cal === 11 && T.lv >= 3) notes.push("타로: 다음 달부터 신년운세 시즌. 문의가 두 배 가까이 몰려요");
     const ev = f30Event(s, r) || (T.lv >= 1 ? pickEvent(s, r) : null); if (ev) scenes.push(ev);
+    if (TRR.TR_RPG_ON && !T.rpg) openTick(s, scenes, !!ev); // 12-22 2차 전직: 때가 되면 RPG 를 연다(그 전에는 아무것도 없다)
     if (rpgOn(s)) rpgMonth(s, notes, scenes, !!ev); // 12-15 주제 RPG(끈 판은 건너뜀)
     const gc = ev ? null : gcTick(s, r, scenes); if (gc) scenes.push(gc); /* 12-21 재미 손질: 이번 달 기억에 남는 손님(4단계부터 석 달에 한 번 · 그달 RPG 장면이 있으면 다음에) */
     return profit;
@@ -774,7 +775,7 @@ export default {
       return [];
     },
   },
-  migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) rpgOf(s, T); else if (T.rpg) dropRpgScenes(s); }, // 12-15 주제 RPG: 켜면 예전 저장을 주제로 채우고, 끄면 남은 RPG 장면만 치운다(rpg 칸은 그대로 둔다)
+  migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) { if (T.rpg || TRR.TR_OPEN.now) rpgOf(s, T); } else if (T.rpg) dropRpgScenes(s); }, // 12-15 주제 RPG: 켜면 예전 저장을 주제로 채우고, 끄면 남은 RPG 장면만 치운다(rpg 칸은 그대로 둔다)
   milestones: [
     { key: "tr_lv2", title: "노트 스무 장", test: (s) => s.tarot?.lv >= 2, lines: ["연습 노트 스무 장. 탑 카드 옆에 '다시 짓는다'고 적었다.", "이제 남의 카드를 펼칠 차례다. \"선착순 3명 무료 리딩.\""] },
     { key: "tr_lv3", title: "첫 손님의 후기", test: (s) => s.tarot?.lv >= 3, lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기 열 개. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
@@ -889,7 +890,16 @@ function rpgAdopt(s, T) {
 function rpgOf(s, T) { if (!T.rpg) rpgAdopt(s, T); const R = T.rpg, z = TRR.rpgInit(); for (const k of Object.keys(z)) if (R[k] === undefined) R[k] = z[k];
   if ((R.v || 1) < 2) { for (const k of TRR.TOPIC_KEYS) { const x = (R.pd[k] || 0) * TRR.TR_G.xp.paid + Math.max(0, (R.n[k] || 0) - (R.pd[k] || 0)) * TRR.TR_G.xp.free; if (x > 0 && !(R.gxp[k] > 0)) TRR.addXp(R, k, x); } } // 묶음 1 저장(v1) → 읽은 수를 경험치로
   if (R.dir && !R.tr.c1 && TT.TR_TREE.dirs[R.dir]) { TREE.classUp1(TT.TR_TREE, R.tr, R.dir, R.dT ?? s.t); if (R.dir2) TREE.classUp2(TT.TR_TREE, R.tr, s.t); } // v3(묶음 5 전직만) → v4 트리 전직
+  if (R.tr.c1 && R.tr.am === undefined) R.tr.am = Math.max(0, s.t - R.tr.c1.t); /* 12-22 점수: 연 뒤 리딩한 달 */
   R.v = Math.max(R.v || 1, z.v); if (T.niche && !R.focus) R.focus = TRR.LEG_TOPIC[T.niche]; return R; }
+/* 12-22 2차 전직: 끝 단계에 닿고 2년 뒤(35세부터, 늦어도 40세) RPG 를 열고 갈래 고르기 장면을 낸다. 그때까지 키운 판은 rpgAdopt 가 이어받는다 */
+function openTick(s, scenes, busy) {
+  const T = s.tarot, O = TRR.TR_OPEN; if ((T.lv || 1) < 3) return;
+  if (T.endT === undefined && !stageNext(s).next) T.endT = s.t;
+  if (!(s.age >= O.max || (s.age >= O.age && T.endT !== undefined && s.t - T.endT >= O.gap))) return;
+  const R = rpgOf(s, T); R.pk = 1;
+  if (!busy && !scenes.some((x) => x?.onChoose === "tr_rpg")) { R.dq = s.t; scenes.push(clsScene(s, 1)); }
+}
 function dropRpgScenes(s) { // 켠 채 떠 있던 주제 RPG 장면(첫 주제·벽·전직·새 주제)을 끈 판에서 치운다
   const no = (q) => typeof q?.onChoose === "string" && q.onChoose === "tr_rpg"; if (no(s.pending)) s.pending = null; for (const k of ["sceneQ", "sceneLater"]) if (Array.isArray(s[k])) s[k] = s[k].filter((q) => !no(q)); }
 function rpgChoose(s, r, i, ok, sc) {
@@ -1136,15 +1146,16 @@ function rpgTick5(s, notes, scenes, ev) {
 
 // 시험 주소용(#auto18-tarot-trrpg-trsc_<first|wall|dir|rich>): 화면 확인에만 쓴다. 장면을 돌려주거나 상태를 채운다
 export function rpgTestScene(s, k) {
-  if (!rpgOn(s)) return null; const T = s.tarot, R = T.rpg; R.pk = 1; if (!T.seen.includes("e02")) T.seen.push("e02");
+  if (!TRR.TR_RPG_ON) return null; const T = s.tarot, R = rpgOf(s, T); R.pk = 1; if (!T.seen.includes("e02")) T.seen.push("e02");
   if (k === "first") return TRR.firstScene();
+  if (TT.DIRS.includes(k)) { T.lv = 4; R.tr.c1 = null; R.tr.c2 = null; R.tr.got = {}; R.tr.sp = 0; TREE.classUp1(TT.TR_TREE, R.tr, k, s.t); R.tr.am = 0; R.pt = 2; return null; } /* 12-22 갈래를 막 고른 화면 */
   if (k === "dir") { T.lv = 4; R.dq = s.t; return clsScene(s, 1); }
   if (k === "cls2") { T.lv = 5; T.brand = true; if (!R.tr.c1) TREE.classUp1(TT.TR_TREE, R.tr, "couns", s.t - 3); R.tr.c2 = null; for (const id of ["b1", "c1a", "c1b"]) R.tr.got[id] = 1; R.tr.q2 = s.t; return clsScene(s, 2); }
   if (k === "nt") { const L = R.lt; L.mx = { a: "love", b: "career", t: s.t - 6, rg: 10, ra: 0, wy: s.t - 6, wc: 10, fl: -99, n: 0 }; L.nq = s.t; return ntScene(s); }
   const f = R.focus || "love"; R.focus = f; R.mx = TRR.topicMix(R, TRR.monthExtra(s.seed ?? 0, s.t, s.cal)); R.tm = TRR.typeMix(R.mx);
   if (k === "wall") { R.gxp[f] = TRR.gxpCap(0); R.wl[f] = { n: 0, m: { r: 1, b: 1 }, re: 0 }; const I = wallInfo(s, f); return I ? wallScene(s, f, I) : null; }
   if (k === "rich") { T.lv = 4; T.niche = TRR.TOPICS[f].leg; R.gxp[f] = TRR.TR_G.lvXp[6] + 40; R.wl[f] = { n: 2, m: {}, re: 0 }; R.gxp.career = TRR.gxpCap(0); R.wl.career = { n: 0, m: { r: 1 }, re: 0 }; R.gxp.mind = 60;
-    R.dk = { b: 1, o: 1, e: 1 }; R.sets = [{ d: "b", p: "three", t: null }, { d: "b", p: "rel", t: "anx" }]; R.cb = { t03: 1, t07: 1 }; R.hint = { t12: 1 }; R.hit = { [f]: 34 }; R.tb = 6; R.sp = { popup: 2, cafe: 1 }; R.dq = s.t; if (!R.tr.c1) TREE.classUp1(TT.TR_TREE, R.tr, "couns", s.t - 2); for (const id of ["b1", "b2", "b3", "c1a", "c1b", "g1"]) R.tr.got[id] = 1; R.tr.sp = 6; R.pt = Math.max(R.pt || 0, 4); rpgTick5(s, [], [], true); return null; }
+    R.dk = { b: 1, o: 1, e: 1 }; R.sets = [{ d: "b", p: "three", t: null }, { d: "b", p: "rel", t: "anx" }]; R.cb = { t03: 1, t07: 1 }; R.hint = { t12: 1 }; R.hit = { [f]: 34 }; R.tb = 6; R.sp = { popup: 2, cafe: 1 }; R.dq = s.t; if (!R.tr.c1) TREE.classUp1(TT.TR_TREE, R.tr, "couns", s.t - 2); for (const id of ["b1", "b2", "b3", "c1a", "c1c", "g1"]) R.tr.got[id] = 1; R.tr.sp = 9; R.pt = Math.max(R.pt || 0, 4); rpgTick5(s, [], [], true); return null; }
   if (k === "late") { T.lv = 5; T.brand = true; T.months = Math.max(T.months || 0, TRR.LATE_G.yrs); R.gxp.love = TRR.TR_G.lvXp[6] + 10; R.wl.love = { n: 2, m: {}, re: 0 }; R.gxp.career = TRR.TR_G.lvXp[6] + 10; R.wl.career = { n: 2, m: {}, re: 0 }; R.du = { b: 1, o: 1, e: 1, l: 1 }; s.st.sense = Math.max(s.st.sense || 0, 72); R.lt.mo = s.t; R.lt.do = s.t; R.lt.dw = 5; R.lt.mx = { a: "love", b: "career", t: s.t - 3, rg: 4, ra: 0, wy: s.t - 3, wc: 4, fl: -99, n: 3 }; R.lt.nt = { n: "커플 이직 운", a: "love", b: "career", t: s.t - 8, cpA: 5, i: 0 }; return null; }
   return null;
 }
@@ -1167,28 +1178,28 @@ function rpgMissX(s) { return Math.max(0.3, 1 + tx(s, "miss") + (s.tarot.style =
 function treeLead(s) { const R = s.tarot.rpg, mx = R.mx || {}; return 1 + tx(s, "mindLead") * ((mx.mind || 0) + (mx.rel || 0)) + (R.focus ? tx(s, "serLead") * (mx[R.focus] || 0) : 0); }
 
 // 스킬 트리: 공통 틀 tree.js + 타로 데이터 tr_tree.js. 상태는 s.tarot.rpg.tr(저장 v4).
-// 포인트 = 보드 단계(2~5단계, 1점씩) + 주제 벽 돌파(rpg.pt) + 업의 이해도 등급(가장 높았던 등급) + 1·2차 전직(1점씩). 모두 다시 셀 수 있는 값이라 저장하지 않는다.
+// 포인트(12-22) = 갈래 고르기 3 + 직함 오름 1 + 주제 벽 돌파(rpg.pt) + 연 뒤 리딩한 달 TR_OPEN.ptMon 마다 1(tr.am).
 export const treeOn = (s) => rpgOn(s) && !!s.tarot.rpg.tr;
-export function treePts(s) { const T = s.tarot, R = T?.rpg, X = R?.tr; if (!X) return 0; return Math.min(4, Math.max(0, (T.lv || 1) - 1)) + (R.pt || 0) + (X.uh || 0) + (X.c1 ? 1 : 0) + (X.c2 ? 1 : 0); }
+export function treePts(s) { const R = s.tarot?.rpg, X = R?.tr; if (!X?.c1) return 0; return 3 /* 갈래를 고르면 바로 첫 갈림을 고를 수 있게 */ + (X.c2 ? 1 : 0) + (R.pt || 0) + Math.floor((X.am || 0) / TRR.TR_OPEN.ptMon); } /* 12-22 갈래를 고른 뒤부터 센다 */
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.tarot.rpg.tr.sp || 0)) : 0);
 const KN = ["영", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 function clsScene(s, n) {
   const T = s.tarot, R = T.rpg, X = R.tr, D = TT.TR_TREE.dirs;
   if (n === 1) { const rec = TT.recDir(T), ks = TT.DIRS;
-    return { kind: "event", tag: "타로", title: "어떤 리더가 될까", onChoose: "tr_rpg", trRpg: "dir", dirs: ks, best: [Math.max(0, ks.indexOf(rec))],
-      text: `${TT.CLS_TXT.c1}\n\n상담 페이지 첫 줄에 쓸 이름을 고른다. 그 이름이 스킬 트리의 중심 덱이 되고, 다른 쪽은 곁들이는 카드처럼 ${KN[TT.TR_TREE.sub] || TT.TR_TREE.sub} 칸까지만 섞을 수 있다.`, /* 12-21 재미 손질: 타로 말로 */
-      choices: ks.map((d) => ({ t: `${D[d].c1}(${D[d].n}) · ${TT.CLS_TXT.pick[d]}`, eff: {}, text: `상담 페이지 소개 첫 줄을 고쳤다. '${D[d].c1}'.` })) }; }
+    return { kind: "event", tag: "타로", title: "간판에 한 줄만 적을 수 있다면", onChoose: "tr_rpg", trRpg: "dir", dirs: ks, best: [Math.max(0, ks.indexOf(rec))],
+      text: `${TT.CLS_TXT.c1}\n\n간판 한 줄을 고른다. 한번 적으면 그 길로만 간다.`,
+      choices: ks.map((d) => ({ t: `${TT.CLS_TXT.pick[d]} (${D[d].n})`, eff: {}, text: `상담 페이지 소개 첫 줄을 고쳤다. '${D[d].c1}'.` })) }; }
   const d = D[X.c1.d];
   return { kind: "event", tag: "타로", title: `상담실 새 간판 · ${d.c2}`, onChoose: "tr_rpg", trRpg: "cls2", best: [0], /* 12-21 재미 손질: 제목·본문을 타로 말로, 선택지 둘(효과는 같다) */
-    text: `${TT.CLS_TXT.c2[X.c1.d]}\n\n문 옆 간판이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 스킬 트리에 2차판이 열렸다. 1차판에서 손에 익힌 칸은 새 덱에 옮겨 적듯 같은 자리에 반쯤 적힌 채 남는다.`,
+    text: `${TT.CLS_TXT.c2[X.c1.d]}\n\n문 옆 간판이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 노트를 새로 편다. 손에 익은 것은 새 덱에 옮겨 적듯 같은 자리에 반쯤 적힌 채 남는다.`,
     choices: [{ t: `${d.c2}${(d.c2.charCodeAt(d.c2.length - 1) - 0xac00) % 28 && (d.c2.charCodeAt(d.c2.length - 1) - 0xac00) % 28 !== 8 ? "으로" : "로"} 간다`, /* 12-15 QA 3차: 받침 있으면 '으로'(선생님으로) */ eff: {}, text: "예약 페이지 맨 위 소개 글을 새로 썼다." },
       { t: "단골들에게 먼저 새 간판 소식을 전한다", eff: {}, text: "단골 열 명에게 한 사람씩 메시지를 보냈다. \"그럴 줄 알았어요\"라는 답이 먼저 왔다." }] };
 }
 function clsPick(s, i, sc) {
   const R = s.tarot.rpg, X = R.tr, D = TT.TR_TREE.dirs; if (!X) return [];
-  if (sc.trRpg === "dir") { if (X.c1) return []; const d = sc.dirs?.[i] || TT.DIRS[i] || TT.recDir(s.tarot); TREE.classUp1(TT.TR_TREE, X, d, s.t); R.dir = d; R.dT = s.t; log(s, `타로 1차 전직: ${D[d].c1}(${D[d].n})`, "work"); return [`1차 전직: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +1"]; }
-  if (X.c2 || !X.c1) return []; const h = TREE.classUp2(TT.TR_TREE, X, s.t); R.dir2 = 1; log(s, `타로 2차 전직: ${D[X.c1.d].c2}`, "work");
-  return [`2차 전직: ${D[X.c1.d].c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])];
+  if (sc.trRpg === "dir") { if (X.c1) return []; const d = sc.dirs?.[i] || TT.DIRS[i] || TT.recDir(s.tarot); TREE.classUp1(TT.TR_TREE, X, d, s.t); X.am = 0; R.dir = d; R.dT = s.t; log(s, `타로 2차 전직: ${D[d].c1}(${D[d].n})`, "work"); return [`2차 전직: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +3"]; }
+  if (X.c2 || !X.c1) return []; const h = TREE.classUp2(TT.TR_TREE, X, s.t); R.dir2 = 1; log(s, `타로 간판: ${D[X.c1.d].c2}`, "work");
+  return [`간판: ${D[X.c1.d].c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])];
 }
 function treeTick(s, notes, scenes, ev) {
   const T = s.tarot, R = T.rpg, X = R.tr; if (!X) return;
@@ -1197,8 +1208,9 @@ function treeTick(s, notes, scenes, ev) {
   if (s.cal === 12 && TREE.has(X, "g6") && R.mY !== s.year && T.regulars >= 5) { R.mY = s.year; notes.push(`타로: 단골 손님 모임 · ${T.regulars}명 가운데 여럿이 왔다`); }
   if (TREE.has(X, "c2b") && T.lv >= 3) { const v = Math.round(tx(s, "cls") * SYN.pi(s)); s.cash += v; addMoney(s, "inc", "타로 상담료", v); T.gross += v; } // 주말 클래스
   if (ev || scenes.some((x) => x?.onChoose === "tr_rpg")) return; // 그달 타로 장면이 있으면 다음 달로
-  if (T.lv >= 4 && !X.c1 && s.t - (R.dq ?? -99) >= 3) { R.dq = s.t; scenes.push(clsScene(s, 1)); return; } // 장면이 안 골라진 채 지나갔으면 석 달 뒤 한 번 더
-  if (X.c1 && !X.c2 && s.t > X.c1.t && T.brand && TRR.TOPIC_KEYS.some((k) => TRR.gLv(R, k) >= 5) && s.t - (X.q2 ?? -99) >= 3) { X.q2 = s.t; scenes.push(clsScene(s, 2)); }
+  if (X.c1 && (T.served || 0) > 0) X.am = (X.am || 0) + 1; /* 12-22 점수가 쌓이는 달 */
+  if ((!TRR.TR_OPEN.now || T.lv >= 4) && !X.c1 && s.t - (R.dq ?? -99) >= 3) { R.dq = s.t; scenes.push(clsScene(s, 1)); return; } // 장면이 안 골라진 채 지나갔으면 석 달 뒤 한 번 더
+  if (X.c1 && !X.c2 && s.t > X.c1.t && TT.TR_TREE.dirs[X.c1.d].s1.slice(-2).some((x) => TREE.has(X, x.id)) && s.t - (X.q2 ?? -99) >= 3) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { X.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
 // 화면에서 칸 찍기·주방향 바꾸기(행동력 없음). 2차 전직 뒤에는 주방향을 바꾸지 않는다(tree.js setDir)
 export function treeTake(s, id) {
@@ -1207,12 +1219,8 @@ export function treeTake(s, id) {
   if (!r.ok) return { ok: false, msg: r.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
-export function treeDir(s, d) {
-  if (!treeOn(s)) return { ok: false, msg: "지금은 바꿀 수 없어요" }; const X = s.tarot.rpg.tr;
-  const r = TREE.setDir(TT.TR_TREE, X, d); if (!r) return { ok: false, msg: X.c2 ? "2차 전직 뒤에는 주방향을 바꾸지 않아요" : "그대로예요" };
-  s.tarot.rpg.dir = d; const D = TT.TR_TREE.dirs[d]; return { ok: true, msg: `주방향: ${D.c1}(${D.n})${r.back.length ? ` · 옛 주방향 칸 ${r.back.length}개를 되돌려 포인트 +${r.refund}` : ""}` };
-}
-export function treeView(s) { if (!treeOn(s)) return null; const X = s.tarot.rpg.tr, f = treeFree(s); return { def: TT.TR_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(TT.TR_TREE, X, f), sub: TREE.subUsed(TT.TR_TREE, X) }; }
+export function treeDir() { return { ok: false, msg: "한번 고른 길은 바꾸지 않아요" }; } /* 12-22 갈래 굳히기 */
+export function treeView(s) { if (!treeOn(s) || !s.tarot.rpg.tr.c1) return null; /* 12-22 고르기 전에는 화면에 없다 */ const X = s.tarot.rpg.tr, f = treeFree(s); return { def: TT.TR_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(TT.TR_TREE, X, f), sub: TREE.subUsed(TT.TR_TREE, X) }; }
 function treeBot(s) { const X = s.tarot?.rpg?.tr; if (!X) return; const pref = TT.SUB_PREF[X.c1?.d] || []; for (let g = 0; g < 40; g++) { const id = TREE.botPick(TT.TR_TREE, X, treeFree(s), pref); if (!id) break; TREE.take(TT.TR_TREE, X, id, treeFree(s)); } }
 
 // ───────── 12-15 묶음 6: 10년 뒤(주제 섞기 · 새 주제 · 내 손 덱). 숫자는 tr_rpg.js LATE_G ─────────

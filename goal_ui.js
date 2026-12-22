@@ -75,6 +75,7 @@ export function stageGoal(S, k, E) {
   const f = READ[k]; if (!f || !S || !S[k === "insta" ? "ins" : k === "airbnb" ? "ab" : k === "ucafe" ? "uc" : k]) return null;
   let g = null; try { g = f(S, E); } catch (e) { try { console.warn("[다음 목표 줄] 값을 못 읽음", k, e); } catch (e2) {} return null; }
   if (!g) return null;
+  if (k === "chicken" && !g.end) { try { const x = S2G.goal(S, k); if (x && !x.done) return { k, jn: SHORT[k], name: x.name, items: x.items, goal: true, end: false }; } catch (e) {} } // 12-22 치킨 2부는 4단계에서 시작한다(5단계는 거의 안 닿는다): 진행 중이면 홈 줄은 2부 목표
   let s2 = null; if (g.end) { try { s2 = S2G.goal(S, k); } catch (e) { s2 = null; } } // 12-08 묶음 C: 끝 단계 뒤 목표(끝 단계 표시 end 는 그대로 둔다 — 흐름 계측이 읽는다)
   return { k, jn: SHORT[k] || D.SIDEJOBS[k]?.n || k, ...g, end: !!g.end, ...(s2 ? { s2 } : {}) };
 }

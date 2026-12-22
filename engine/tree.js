@@ -59,7 +59,11 @@ export function costOf(def, st, id) {
 export function can(def, st, id, free) {
   const h = find(def, id); if (!h || !st) return { ok: false, why: "none" };
   if (has(st, id)) return { ok: false, why: "got" };
-  if (h.i > 0 && !has(st, h.line[h.i - 1].id)) return { ok: false, why: "order" }; // 앞 칸부터
+  /* 12-22 def.pairs: 방향 줄(s1·s2)과 공통 묶음은 두 칸씩 '둘 중 하나'(0·1, 2·3, 4·5). 앞 짝에서 하나를 골라야 다음 짝이 열린다 */
+  if (def.pairs && h.tier !== "base") {
+    if (has(st, h.line[h.i ^ 1]?.id)) return { ok: false, why: "fork" };
+    const b = h.i - (h.i % 2); if (b > 0 && !has(st, h.line[b - 2].id) && !has(st, h.line[b - 1].id)) return { ok: false, why: "order" };
+  } else if (h.i > 0 && !has(st, h.line[h.i - 1].id)) return { ok: false, why: "order" }; // 앞 칸부터
   if (h.tier === "grp") { const nd = def.groups[h.grp]?.need; if (nd && !st[nd]) return { ok: false, why: nd }; } // 전직 뒤에만 열리는 묶음
   if (h.tier === "s1") {
     if (!st.c1) return { ok: false, why: "c1" };
