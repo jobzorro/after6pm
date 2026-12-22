@@ -510,6 +510,18 @@ img.face,img.body{transition:filter .3s ease-out}
 .cine{position:fixed;inset:0;z-index:80;background:#000;overflow:hidden;cursor:pointer;animation:cin .45s ease-out}
 .cine .cimg{position:absolute;inset:0;background:center/cover no-repeat;animation:kb 7s ease-out forwards;filter:saturate(1.08)}
 .cine .cimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006,#0000 30%,#0000 50%,#000d)}
+/* 12-22 휴대폰에서 얼굴 잘림: --fc(보여 줄 범위 가운데 0~1)·--fs(그 폭 0~1)는 cine_focus.js. 범위가 화면보다 넓으면 그만큼 줄이고 뒤에 흐린 그림(.cbk). 넓은 화면은 지금처럼 꽉 채운다 */
+@supports (width:1cqw){
+.cine{container-type:size}
+.cine .cimg.fc{--iw:min(max(100cqw, 150cqh), 100cqw / var(--fs));--ix:clamp(100cqw - var(--iw), 50cqw - var(--fc) * var(--iw), 0px);
+  background-size:var(--iw) auto;background-position:var(--ix) calc(min(0px, 100cqh - var(--iw) / 1.5) * .5 + max(0px, 100cqh - var(--iw) / 1.5) * .42);
+  transform-origin:calc(var(--ix) + var(--fc) * var(--iw)) 50%}
+@media (max-aspect-ratio:1/1){
+.cine .cimg.fc{--iw:min(max(100cqw, 117cqh), 100cqw / var(--fs));background-position-y:max(11cqh, (100cqh - var(--iw) / 1.5) * .42)} /* 117 = 위아래 검은 띠(11%) 사이 78% × 1.5. 머리가 띠에 안 가린다 */
+.cine .cimg.fc.wide{animation-name:kbw}}
+}
+.cine .cbk{position:absolute;inset:-24px;background:center/cover no-repeat;filter:blur(18px) brightness(.45) saturate(1.1)}
+@keyframes kbw{from{transform:scale(1.04)}to{transform:scale(1)}}
 .cine .cppl{position:absolute;left:0;right:0;bottom:10.5%;/* 12-12 아래 검은 띠(11%)에 발끝이 걸리게 */height:68%;display:flex;justify-content:center;align-items:flex-end;z-index:2}
 .cine .cppl img{height:100%;width:auto;max-width:62%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 24px #000b);animation:walkin .9s cubic-bezier(.2,.8,.2,1) both}
 .cine .cppl.n2 img{max-width:48%;height:92%}

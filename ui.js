@@ -48,6 +48,7 @@ import * as STU from "./settings_ui.js"; // 12-03 설정 창(다섯 묶음)
 import * as SHOP from "./shop_ui.js"; // 12-03 상점 · 행동력 채우기
 import * as ASKU from "./ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창(규칙 하나)
 import * as KU from "./kids_ui.js"; // 12-08 가족 개편: 가족 띠·아이 창·아이 계획·이름 짓기·도감 '우리 아이'
+import { cineFocus } from "./cine_focus.js"; // 12-22 화보 가로 위치
 import * as GOAL from "./goal_ui.js"; // 12-05 2차(B-2): 홈 '다음 목표 한 줄'(퀘스트 ⑨ 뒤에는 투잡의 '다음 단계까지')
 import * as OBU from "./onboard_ui.js"; // 12-03 온보딩 C: 해금 사다리 · 메인 퀘스트 · 새로 열림 카드 · 첫 달 안내 · 투잡 골목
 import { VERSION as GAME_VER } from "./version.js"; // 12-03 설정 창 아래 버전(시트의 버전)
@@ -1979,7 +1980,8 @@ const COUPLE = new Set(["lover", "propose", "wedding", "baby"]);
 function cineKey(sc) { return sc.cine || (sc.kind === "wedding" ? "propose" : sc.kind === "arc" && sc.stage === 3 ? "arc3" : D.TITLE_CINE[sc.title]) || null; }
 function cineHtml(p) {
   const ppl = (p.people || []).filter(Boolean);
-  return `<div class="cine" role="dialog" aria-label="${esc(p.title)}"><div class="cimg ${p.cg ? "cg" : ""}" style="background-image:url(${p.img})"></div>
+  const f = p.cg ? cineFocus(p.img) : null; // 12-22 휴대폰에서 얼굴이 잘리지 않게: 그림마다 보여 줄 가로 범위(cine_focus.js · style.css .fc)
+  return `<div class="cine" role="dialog" aria-label="${esc(p.title)}">${f && f.s > .32 ? `<div class="cbk" style="background-image:url(${p.img})"></div>` : ""}<div class="cimg ${p.cg ? "cg" : ""}${f ? ` fc${f.s > .28 ? " wide" : ""}` : ""}" style="background-image:url(${p.img})${f ? `;--fc:${+f.c.toFixed(3)};--fs:${+f.s.toFixed(3)}` : ""}"></div>
     ${ppl.length ? `<div class="cppl n${ppl.length}">${ppl.map((src) => `<img class="body" src="${src}" alt="">`).join("")}</div>` : ""}
     <div class="cbar t"></div><div class="cbar b"></div>
     <div class="ctag">화보 · ${esc(p.tag || "인생")}</div>
