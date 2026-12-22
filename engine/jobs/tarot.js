@@ -775,7 +775,7 @@ export default {
       return [];
     },
   },
-  migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) { if (T.rpg || TRR.TR_OPEN.now) rpgOf(s, T); } else if (T.rpg) dropRpgScenes(s); }, // 12-15 주제 RPG: 켜면 예전 저장을 주제로 채우고, 끄면 남은 RPG 장면만 치운다(rpg 칸은 그대로 둔다)
+  migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) { if (T.rpg || TRR.TR_OPEN.now) rpgOf(s, T); else if (T.endT === undefined && (T.months || 0) >= 60 && (T.lv || 1) >= 3 && !stageNext(s).next) T.endT = s.t - TRR.TR_OPEN.gap; /* 12-22 꺼진 v4.90 까지의 판: 끝 단계를 오래 지킨 사람은 다시 두 해를 기다리지 않는다 */ } else if (T.rpg) dropRpgScenes(s); }, // 12-15 주제 RPG: 켜면 예전 저장을 주제로 채우고, 끄면 남은 RPG 장면만 치운다(rpg 칸은 그대로 둔다)
   milestones: [
     { key: "tr_lv2", title: "노트 스무 장", test: (s) => s.tarot?.lv >= 2, lines: ["연습 노트 스무 장. 탑 카드 옆에 '다시 짓는다'고 적었다.", "이제 남의 카드를 펼칠 차례다. \"선착순 3명 무료 리딩.\""] },
     { key: "tr_lv3", title: "첫 손님의 후기", test: (s) => s.tarot?.lv >= 3, lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기 열 개. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
@@ -1011,7 +1011,7 @@ function wallChoose(s, i, ok, sc) {
   if (i === 2) return ["덱을 한 달 쉬게 뒀다"];
   if (!ok) { L.re = s.t + TRR.TR_G.wall.re - 1; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `타로 ${TN(k)} '${nm}'에 막혔다`, "work"); return [`${TN(k)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
   L.n++; L.m = {}; L.nb = 0; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `타로 ${TN(k)} '${nm}'을 넘었다`, "work");
-  return [`${TN(k)} '${nm}'을 넘었다`, `${TN(k)} Lv${TRR.gLv(R, k)} ${TRR.lvName(TRR.gLv(R, k))}`, ...gxpAdd(s, k, TRR.TR_G.xp.wall)];
+  return [`${TN(k)} '${nm}'을 넘었다`, `${TN(k)} Lv${TRR.gLv(R, k)} ${TRR.lvName(TRR.gLv(R, k))}`, ...(R.tr?.c1 && !treeFull(s) ? ["스킬 포인트 +1"] : []), ...gxpAdd(s, k, TRR.TR_G.xp.wall)];
 }
 // 주제 책 · 합평 · 영상의 주제: 고른 주제(arg) → 연습할 고민 → 간판 → 연애
 export const studyTopic = (s, arg) => practiceTopic(s, arg);
@@ -1208,7 +1208,7 @@ function treeTick(s, notes, scenes, ev) {
   if (s.cal === 12 && TREE.has(X, "g6") && R.mY !== s.year && T.regulars >= 5) { R.mY = s.year; notes.push(`타로: 단골 손님 모임 · ${T.regulars}명 가운데 여럿이 왔다`); }
   if (TREE.has(X, "c2b") && T.lv >= 3) { const v = Math.round(tx(s, "cls") * SYN.pi(s)); s.cash += v; addMoney(s, "inc", "타로 상담료", v); T.gross += v; } // 주말 클래스
   if (ev || scenes.some((x) => x?.onChoose === "tr_rpg")) return; // 그달 타로 장면이 있으면 다음 달로
-  if (X.c1 && (T.served || 0) > 0) X.am = (X.am || 0) + 1; /* 12-22 점수가 쌓이는 달 */
+  if (X.c1 && (T.served || 0) > 0) { X.am = (X.am || 0) + 1; /* 12-22 점수가 쌓이는 달 */ if (X.am % TRR.TR_OPEN.ptMon === 0 && !treeFull(s)) notes.push("타로: 리딩으로 한 해를 채웠다 · 스킬 포인트 +1"); /* 12-22 점수가 생긴 달을 알린다(트리를 다 채웠으면 조용히) */ }
   if ((!TRR.TR_OPEN.now || T.lv >= 4) && !X.c1 && s.t - (R.dq ?? -99) >= 3) { R.dq = s.t; scenes.push(clsScene(s, 1)); return; } // 장면이 안 골라진 채 지나갔으면 석 달 뒤 한 번 더
   if (X.c1 && !X.c2 && s.t > X.c1.t && TT.TR_TREE.dirs[X.c1.d].s1.slice(-2).some((x) => TREE.has(X, x.id)) && s.t - (X.q2 ?? -99) >= 3) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { X.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
@@ -1219,6 +1219,8 @@ export function treeTake(s, id) {
   if (!r.ok) return { ok: false, msg: r.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
+// 더 찍을 칸이 없나(찍었거나 접어 둔 쪽뿐). 간판을 새로 달기 전이면 아직 아니다
+export const treeFull = (s) => { const X = s.tarot?.rpg?.tr; if (!X?.c1 || !X.c2) return false; return !TREE.all(TT.TR_TREE).some((h) => (!h.dir || h.dir === X.c1.d) && !TREE.has(X, h.node.id) && TREE.can(TT.TR_TREE, X, h.node.id, 99).why !== "fork"); };
 export function treeDir() { return { ok: false, msg: "한번 고른 길은 바꾸지 않아요" }; } /* 12-22 갈래 굳히기 */
 export function treeView(s) { if (!treeOn(s) || !s.tarot.rpg.tr.c1) return null; /* 12-22 고르기 전에는 화면에 없다 */ const X = s.tarot.rpg.tr, f = treeFree(s); return { def: TT.TR_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(TT.TR_TREE, X, f), sub: TREE.subUsed(TT.TR_TREE, X) }; }
 function treeBot(s) { const X = s.tarot?.rpg?.tr; if (!X) return; const pref = TT.SUB_PREF[X.c1?.d] || []; for (let g = 0; g < 40; g++) { const id = TREE.botPick(TT.TR_TREE, X, treeFree(s), pref); if (!id) break; TREE.take(TT.TR_TREE, X, id, treeFree(s)); } }

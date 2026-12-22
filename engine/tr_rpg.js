@@ -1,9 +1,9 @@
 // 12-15 타로 상담 주제 RPG(설계안 12-14 '타로 성장 틀 안 v1', 대표 12-14 "전부 추천대로 가자 천천히 만들어줘").
-// 숨김 스위치 TR_RPG_ON(node: TR_RPG=1 · 브라우저: 주소 꼬리 -trrpg). 끄면 이 파일의 어떤 함수도 상태를 건드리지 않는다(tarot.js 가 스위치를 보고 부른다).
+// 스위치 TR_RPG_ON(12-22 v4.91.0부터 기본 켬. 끄기 node: TR_RPG=0 · 브라우저: 주소 꼬리 -trrpgoff). 끄면 이 파일의 어떤 함수도 상태를 건드리지 않는다(tarot.js 가 스위치를 보고 부른다).
 // 데이터와 순수 함수만 둔다. 난수를 쓰지 않는다(판 씨앗 해시 u01 · 정해진 비율 나누기). 상태 바꾸기는 tarot.js 에서.
 // 묶음 1: 상담 주제 7 · 꼬리표 35(금기 3) · 손님 유형 6 · 부스 장소 10 · 간판 주제 · 첫 주제 장면 '어떤 고민부터 받을까'.
 import { hashStr } from "./rng.js";
-export const TR_RPG_ON = (typeof process !== "undefined" && process.env?.TR_RPG === "1") || (typeof location !== "undefined" && /-trrpg/.test(location.hash || ""));
+export const TR_RPG_ON = !((typeof process !== "undefined" && process.env?.TR_RPG === "0") || (typeof location !== "undefined" && /-trrpgoff/.test(location.hash || ""))); // 12-22 대표 "켜서 배포해줘": 기본 켬. 끄기: TR_RPG=0 · 주소 -trrpgoff
 /* 12-22 2차 전직: RPG 는 중후반에 열린다. 끝 단계에 닿고 gap 달 뒤(age 세부터), 늦어도 max 세. 점수는 연 뒤 리딩한 달 ptMon 마다 1.
    now(시험 전용 TR_OPEN0=1): 판 처음부터 RPG 칸을 두는 옛 방식 */
 export const TR_OPEN = { age: 35, gap: 24, max: 40, ptMon: 12, now: typeof process !== "undefined" && process.env?.TR_OPEN0 === "1" };

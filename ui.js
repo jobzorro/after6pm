@@ -564,7 +564,7 @@ function render() {
   bind();
   osFit(); // 12-04 한 화면(A안): 홈 무대·지도 높이를 남는 화면에 맞춘다
   mgWarm(ui.page);
-  if (S.pending && !$modal.innerHTML) setTimeout(() => { if (S && S.pending && !S.over && !S.ended && !$modal.innerHTML && !document.querySelector(".cine")) showScene(); }, 0);
+  if (S.pending && !$modal.innerHTML) setTimeout(() => { if (S && S.pending && !S.over && !S.ended && !$modal.innerHTML && !document.querySelector(".cine, .trt-ov")) showScene(); }, 0);
   else if (S.sj?.tipNew?.length && !$modal.innerHTML) setTimeout(() => { if (S && S.sj.tipNew?.length && !S.pending && !S.over && !S.ended && !$modal.innerHTML && !document.querySelector(".cine")) { const k = S.sj.tipNew.shift(); save(); tipsWin(k, true); } }, 0); // 11-25 투잡을 시작한 첫 달: 조사 노트 창
   else if (!$modal.innerHTML && wearNext()) setTimeout(wearShow, 60); // 12-14 착용 샷: 정장·시계·반지 같은 것을 처음 걸친 날 한 번
   else if (S.ob && !ui.obBusy) setTimeout(obAfter, 60); // 12-03 이야기 · 새로 열림 카드 · 첫 달 안내
@@ -2311,13 +2311,14 @@ function burnPlay(sc, done) {
 function showScene() {
   const sc = S.pending; if (!sc) return;
   bgmGo();
-  if (document.querySelector(".cine, .a6w")) return;
+  if (document.querySelector(".cine, .a6w, .trt-ov")) return; // 12-22 .trt-ov = 타로 스킬 트리에서 고르는 중
   if (sc.warn && !sc._warned) { sc._warned = 1; return warnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-23 큰 사건은 WARNING 화면부터
   if (sc.burn && !sc._burned) { sc._burned = 1; return burnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-24 버닝 이벤트(1회차 5년 차의 큰 건)는 금색 BURNING 화면부터
   if (sc.kind === "year") return yearShow(sc); // 연말 결산은 전용 화면(v4.24)
   if (sc.obImg && !sc._obimg) { sc._obimg = 1; if (sc.obOnly) sc._cined = 1; /* 12-19 이 그림만(공통 화보 건너뜀) */ return showCine({ k: "ob", img: sc.obImg, cg: true, people: [], title: sc.title, line: XR.plain(sc.text).split("\n")[0], when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: sc.tag || "인생" }, () => { if (S.pending === sc) showScene(); }); } // 12-03 포기 장면 둘(그림 한 장 → 고르기)
   if (sc.lvCut && !sc._lvcut) { sc._lvcut = 1; const c = cutNorm(sc.lvCut, sc.who); if (c && lvCutPlay({ ...c, title: sc.title, line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" ") }, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }, sc.who)) { sc._cined = 1; return; } } // 12-02 장면에 붙은 개인 컷(엔진 lvCut)은 화보 cine 대신 이 그림. 이야기 장면은 컷을 보고 바로 넘어간다
   { const ck = cineKey(sc); if (ck && !sc._cined) { sc._cined = 1; return cinePlay(sc, ck, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }); } }
+  if (sc.onChoose) for (const U of Object.values(UJ)) if (U.scene?.(jctx(), sc, continueChain)) return FX.play("scene"); // 12-22 투잡 화면이 직접 그리는 장면(타로 갈래 고르기 = 스킬 트리)
   FX.play(sc.kind === "wedding" ? "win" : "scene");
   let segs = null; try { segs = XR.dialog(S, sc, sc.text); } catch (e) { console.warn(e); }
   const talk = !!segs && segs.some((x) => x.k !== "n"); // 누가 말하는 장면이면 대화창으로 그린다(11-24)
@@ -2338,7 +2339,7 @@ function showScene() {
     if (sc.kind === "story" && !res.lines.length && !res.text) { closeWin(); return continueChain(); }
     openWin(`<div class="scene"><h2>${esc(sc.title)}</h2>${who ? stageWho(lead, res.ok === false ? "sad" : sc.kind === "wedding" || sc.kind === "arc" ? "blush" : "smile", "half", sceneBg(sc, lead)) ?? `<div class="who"><div class="pic">${img(faceSrc(lead, res.ok === false ? "sad" : "smile"))}</div></div>` : ""}
       <div class="result">${res.check ? `<div class="${res.ok ? "ok" : "ng"}">${esc(res.check)}</div>` : ""}${resTxt(sc, res, segs)}${res.lines.length ? `<div class="effs">${res.lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}</div>
-      <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>확인</button></div>`, (el2) => el2.querySelector("[data-ok]").onclick = () => { closeWin(); if (S._prBedRedo) return bedRedoAsk(); continueChain(); }, true, true);
+      <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>확인</button></div>`, (el2) => el2.querySelector("[data-ok]").onclick = () => { closeWin(); if (S._prBedRedo) return bedRedoAsk(); if (sc.onChoose) for (const U of Object.values(UJ)) if (U.sceneEnd?.(jctx(), sc, continueChain)) return; /* 12-22 새 간판 → 스킬 트리에 불 켜기 */ continueChain(); }, true, true);
     if (res.lvCut) lvCutPlay(res.lvCut, null, sc.who); // 12-02 고른 뒤 열리는 개인 컷(둘만의 밤 등): 결과 창 위에 화보, 누르면 결과 창으로
   }), true, true);
 }
@@ -2404,8 +2405,10 @@ function receiptNotes(notes) {
   const row = (n) => `<div>${esc(n)}</div>`;
   if (N.length <= 2) return `<div class="notes">${N.map(row).join("")}</div>`; // 둘까지는 다 편다
   let top = 0; N.forEach((n, i) => { if (noteRank(n) < noteRank(N[top])) top = i; });
-  const rest = N.filter((_, i) => i !== top), unl = N.filter((n) => NOTE_UNL.test(n)).length, unlRest = rest.filter((n) => NOTE_UNL.test(n)).length;
-  return `<div class="notes">${row(N[top])}<details class="os-notes"><summary>이번 달 일 ${rest.length}개 더${unl >= 2 && unlRest ? ` · <b class="gold">새로 열린 것 ${unlRest}개 포함</b>` : ""} ▾</summary>${rest.map(row).join("")}</details></div>`;
+  const pt = N.filter((n, i) => i !== top && /스킬 포인트 \+/.test(n)); // 12-22 스킬 포인트가 생긴 줄은 접지 않는다
+  const rest = N.filter((n, i) => i !== top && !pt.includes(n)), unl = N.filter((n) => NOTE_UNL.test(n)).length, unlRest = rest.filter((n) => NOTE_UNL.test(n)).length;
+  if (!rest.length) return `<div class="notes">${row(N[top])}${pt.map(row).join("")}</div>`;
+  return `<div class="notes">${row(N[top])}${pt.map(row).join("")}<details class="os-notes"><summary>이번 달 일 ${rest.length}개 더${unl >= 2 && unlRest ? ` · <b class="gold">새로 열린 것 ${unlRest}개 포함</b>` : ""} ▾</summary>${rest.map(row).join("")}</details></div>`;
 }
 // 12-05 묶음 3 안 C-1: 글이 2벌 이하인 투잡 사건을 세 번째부터 한 줄로 넘긴 것(엔진 receipt.fold). 누르면 그 처리 직전으로 되돌리고 장면을 연다(E.unfold). 그 사이 다른 일을 했으면 안 된다
 function foldHtml(rc) { return rc.fold?.length ? `<div class="a6fold">${rc.fold.map((f, j) => `<button class="a6fold-l" data-fold="${j}"${E.canUnfold(S) ? "" : " disabled"}><span>${esc(f.line)}</span><i>다시 고르기 ›</i></button>`).join("")}</div>` : ""; }
@@ -3575,6 +3578,7 @@ regUiPlugins();
 
 const CHARS_N = Object.keys(E.CHAR).length;
 APP.initApp({ onBack: () => {
+  for (const U of Object.values(UJ)) if (U.back?.()) return true; // 12-22 꽉 찬 투잡 창(타로 스킬 트리)부터 닫는다
   const bg = $modal.querySelector(".bg");
   if (bg) { if (bg.hasAttribute("data-bgclose")) closeWin(); return true; }
   if (S && ui.page && ui.page !== "home") { go("home"); return true; }
