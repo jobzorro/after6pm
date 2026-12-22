@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>After 6PM 저장 옮겨 받기</title>
+<style>
+body{margin:0;background:#0e1020;color:#eceaf4;font:15px/1.65 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:420px;margin:0 auto;padding:40px 18px}
+h1{font-size:21px;margin:0 0 10px}
+p{color:#c9c6e6}
+ul{list-style:none;padding:0;margin:14px 0}
+li{background:#1c1a38;border:1px solid #33305c;border-radius:12px;padding:10px 14px;margin-bottom:8px}
+button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;font-family:inherit;font-weight:700;font-size:15px;line-height:1.3;padding:14px;border-radius:12px;border:1px solid #4a467a;background:#1c1a38;color:#eceaf4;text-decoration:none;margin-top:10px;cursor:pointer}
+button.go{background:#f5c04e;border-color:#f5c04e;color:#1c1a12}
+</style>
+</head>
+<body>
+<main><div id="box"><h1>짐 푸는 중…</h1></div></main>
+<script>
+// 12-22 옛 주소(job.jobzorro.kr/after6pm/)의 '저장 가지고 이사' 단추가 여기로 온다. 저장은 주소 뒤 # 부분에 담겨 오고(서버로 가지 않는다),
+// 확인 단추를 눌러야 이 브라우저에 적는다. 게임 저장 이름(after6pm_·a6_)만 받는다.
+(function () {
+  var box = document.getElementById("box");
+  var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var OK_KEY = /^(after6pm_|a6_)[A-Za-z0-9_\-]*$/;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function say(h, t, extra) { box.innerHTML = "<h1>" + h + "</h1><p>" + t + "</p>" + (extra || "") + '<a class="btn" href="./">게임으로 가기</a>'; }
+  function fromOld() { var r = document.referrer || ""; if (r.indexOf("https://job.jobzorro.kr/") === 0) return true; return local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(r); }
+  function unb64(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  async function read(h) {
+    var kind = h.slice(0, 2), bytes = unb64(h.slice(2));
+    if (kind === "g.") { var st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")); return JSON.parse(await new Response(st).text()); }
+    if (kind === "r.") return JSON.parse(new TextDecoder().decode(bytes));
+    throw new Error("kind");
+  }
+  function slots(get, keys) {
+    var out = [];
+    keys.forEach(function (k) {
+      var m = /^after6pm_v4_slot_(?:(.+)_)?([1-9])$/.exec(k); if (!m) return;
+      try { var v = JSON.parse(get(k)); var s = v.summary || {}; out.push({ n: +m[2], name: s.name || "나", age: s.age != null ? Math.floor(s.age) : "?", job: s.job || "" }); } catch (e) {}
+    });
+    return out.sort(function (a, b) { return a.n - b.n; });
+  }
+  function list(a) { return a.length ? "<ul>" + a.map(function (x) { return "<li><b>" + x.n + "번 칸 · " + esc(x.name) + "</b><br>" + esc(x.age) + "세 " + esc(x.job) + "</li>"; }).join("") + "</ul>" : ""; }
+  (async function () {
+    var h = location.hash.replace(/^#/, "");
+    if (!h) return say("가져온 짐이 없어요", "옛 주소의 이사 안내 화면에서 눌러야 저장이 따라와요.");
+    var data;
+    try { data = await read(h); } catch (e) { return say("짐을 못 풀었어요", "옛 주소의 안내 화면에서 한 번 더 눌러 주세요. 옛 저장은 거기 그대로 있어요."); }
+    var fromHere = fromOld();
+    history.replaceState(null, "", location.pathname);
+    if (!fromHere) return say("여기서는 못 받아요", "남이 보낸 링크로는 저장을 바꾸지 않아요. 옛 주소의 안내 화면에서 직접 눌러 주세요.");
+    var keys = Object.keys((data && data.items) || {}).filter(function (k) { return OK_KEY.test(k) && typeof data.items[k] === "string"; });
+    if (!keys.length) return say("가져온 짐이 없어요", "옛 주소에 저장된 인생이 없네요.");
+    var mine = []; try { for (var i = 0; i < localStorage.length; i++) mine.push(localStorage.key(i)); } catch (e) { return say("저장을 쓸 수 없는 브라우저예요", "비공개 창이라면 보통 창에서 다시 눌러 주세요."); }
+    var have = slots(function (k) { return localStorage.getItem(k); }, mine), come = slots(function (k) { return data.items[k]; }, keys);
+    var rec = keys.some(function (k) { if (!/^after6pm_v4_slot_(.+_)?0$/.test(k)) return false; var v = localStorage.getItem(k); return v != null && v !== data.items[k]; }); // 0번 칸 = 도감·앨범·회차 기록
+    var over = have.length > 0 || rec;
+    box.innerHTML = "<h1>이 인생, 여기로 옮길까요?</h1>" + (list(come) || "<p>설정과 기록만 있어요.</p>") +
+      (have.length ? "<p>그런데 새 주소에도 저장이 있어요. 옮기면 아래 것은 <b>덮어써요.</b></p>" + list(have) : "") +
+      (rec ? "<p>새 주소의 도감·앨범·지난 인생 기록도 <b>옛 주소 것으로 바뀌어요.</b></p>" : "") +
+      '<button class="go" id="ok">' + (over ? "덮어쓰고 옮기기" : "옮기기") + '</button><a class="btn" href="./">그만두기</a>';
+    document.getElementById("ok").onclick = function () {
+      try {
+        keys.forEach(function (k) { localStorage.setItem(k, data.items[k]); });
+      } catch (e) { return say("다 못 옮겼어요", "브라우저 저장 공간이 모자라요. 옛 저장은 옛 주소에 그대로 있어요."); }
+      say("이사 끝!", "옛 주소의 저장은 지우지 않았어요. 이제부터는 여기서 사세요 ㅎㅎ");
+    };
+  })();
+})();
+</script>
+</body>
+</html>

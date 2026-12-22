@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.jobzorro.after6pm",
+      "sha256_cert_fingerprints": ["D5:BA:EF:34:20:3D:76:54:CD:3D:4A:FC:3F:62:03:19:01:2D:91:2E:E0:F9:0D:EE:4A:B1:2C:26:9A:82:8E:6B"]
+    }
+  }
+]
