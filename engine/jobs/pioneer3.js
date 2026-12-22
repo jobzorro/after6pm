@@ -76,18 +76,21 @@ export const f3Mem = (s, x) => (x.cid ? P2.memOf(s, x.cid) : P2.memOf(s, x.id));
 export function f3Make(s, r) {
   const T = st(s), g = PN.grp(s); if (T.x3.f3) return null;
   const pool = X3.F3_POOL.filter((x) => !(T.mem || []).some((m) => m.nm === x.nm)), h = hashN(String(s.seed ?? "") + g.hb), a = pool[h % pool.length], b = pool.filter((x) => x !== a)[(h >>> 3) % (pool.length - 1)];
-  const L = [];
+  const L = [], CLF = T.fromCl; /* 12-22 취미 모임에서 온 길: 셋 다 모임 회원이다(서하늬는 몇 달 뒤 따로 온다: hanuiLate) */
+  if (CLF) { for (let i = 0; i < 3; i++) { const x = pool[(h + i) % pool.length]; if (!x || L.some((y) => y.nm === x.nm)) continue; const id = "pm" + ((T.mem || []).length + 1); T.mem.push({ id, nm: x.nm, tr: x.tr, gi: 0, rel: 70, t: s.t, who: x.job, f3: 1 }); L.push({ id, nm: x.nm, tr: x.tr, job: x.job, line: X3.F3_CL[L.length], t: s.t, fate: null }); } T.x3.f3 = L; T.x3.f3T = s.t; return L; }
   const hn = X3.HANUI; if (ok(hn) && !isGone(s, hn) && !s.rel?.[hn]?.spouse) { L.push({ id: hn, nm: CHAR[hn].name, tr: "loose", cid: hn, job: CHAR[hn].job, line: "첫날 첫 회 도장 수첩을 내밀었다. 도장이 없다고 하자 사인을 받아 갔다.", t: s.t, fate: null }); }
   for (const x of [a, b]) { if (!x || L.length >= 3) continue; const id = "pm" + ((T.mem || []).length + 1); T.mem.push({ id, nm: x.nm, tr: x.tr, gi: 0, rel: 64, t: s.t, who: x.job, f3: 1 }); L.push({ id, nm: x.nm, tr: x.tr, job: x.job, line: x.line, t: s.t, fate: null }); }
   T.x3.f3 = L; T.x3.f3T = s.t; return L;
 }
 function f3Scene(s) {
   const T = s.pioneer, g = PN.grp(s), L = f3Of(s);
+  if (T.fromCl) return { kind: "story", tag: "취미 개척", title: "첫 세 명", text: `「${g.nm}」 기록장을 새로 샀다. 첫 장에 적을 이름은 정해져 있다. ${T.fromCl.n || "취미 모임"}에서 따라온 세 사람이다.\n\n${L.map((x) => `· ${x.nm} 씨(${x.job}) ${x.line}`).join("\n")}\n\n회원이었던 셋이 이제 내 첫 수강생이다. 나중에 누가 원조를 물으면, 이 셋이 증인이다.`, bg: "studio", choices: [{ t: "셋의 이름을 기록장 첫 장에 적는다", eff: { mental: 2 }, text: "날짜를 적고, 이름 셋을 적었다. 내 이름은 맨 아래에 작게." }] };
   return { kind: "story", tag: "취미 개척", title: "첫 세 명", text: `「${g.nm}」 세 번 연속 빠지지 않고 온 사람이 처음으로 셋이 됐다. 의자 셋, 컵 셋, 이름표 셋. 처음으로 '고정'이라고 부를 수 있는 사람들이다.\n\n${L.map((x) => `· ${x.nm} 씨(${x.job}) ${x.line}`).join("\n")}\n\n이 셋이 이 취미의 첫 수강생이다. 나중에 누가 원조를 물으면, 이 셋이 증인이다.`, bg: "studio", choices: [{ t: "셋의 이름을 기록장 첫 장에 적는다", eff: { mental: 2 }, text: "날짜를 적고, 이름 셋을 적었다. 내 이름은 맨 아래에 작게." }] };
 }
 function f3Tick(s, r, notes, scenes) {
   const T = s.pioneer, X = T.x3, g = PN.grp(s);
-  if (!X.f3) { if (g.fans > 15) { X.f3 = []; return; } /* 예전 저장처럼 이미 사람이 많은 모임은 첫 세 명을 건너뛴다 */ if (g.fans >= 3 && !PN.isOld(s) && !scenes.length) { /* 12-17 QA: 다른 장면이 있는 달은 다음 달로 */ f3Make(s, r); scenes.push(f3Scene(s)); const hn = X3.HANUI; if (X.f3.some((x) => x.cid === hn)) scenes.push(hanuiScene(s)); } return; }
+  if (!X.f3) { if (g.fans > 15 && !T.fromCl) { X.f3 = []; return; } /* 예전 저장처럼 이미 사람이 많은 모임은 첫 세 명을 건너뛴다 */ if (g.fans >= 3 && !PN.isOld(s) && !scenes.length) { /* 12-17 QA: 다른 장면이 있는 달은 다음 달로 */ f3Make(s, r); scenes.push(f3Scene(s)); const hn = X3.HANUI; if (X.f3.some((x) => x.cid === hn)) scenes.push(hanuiScene(s)); } return; }
+  if (T.fromCl && T.fromCl.hn == null && X.f3.length && g.fans >= 5 && s.t - X.f3T >= 3 && !scenes.length) { const hn = X3.HANUI; T.fromCl.hn = s.t; if (ok(hn) && !isGone(s, hn) && !HL.isAway(s, hn) && !s.rel?.[hn]?.spouse && !s.rel?.[hn]?.lover && !s.rel?.[hn]?.affair && s.rel?.[hn]?.exT == null && !T.ext[hn]) { scenes.push(hanuiScene(s, true)); return; } } // 12-22 취미 모임에서 온 길: 서하늬는 네 번째 사람으로 온다
   if (hasEv(scenes)) return;
   const i = X.f3.findIndex((x, k) => !x.fate && s.t - X.f3T >= X3.FATE.at + k * X3.FATE.gap); if (i < 0) return;
   const x = X.f3[i], m = f3Mem(s, x);
@@ -122,11 +125,11 @@ export function fateScene(s, x, k, i) {
   return { ...base, choices: [{ t: "따로 연락해 본다", eff: {}, text: "" }, { t: "조용히 보내 준다", eff: {}, text: "" }] };
 }
 // 서하늬 첫 만남(첫 세 명 장면 바로 뒤)
-export function hanuiScene(s) {
+export function hanuiScene(s, late) { // late: 12-22 취미 모임에서 온 길(첫 세 명은 모임 회원이라 네 번째 사람으로 온다)
   const id = X3.HANUI, g = PN.grp(s), nm = `「${g?.nm || "내 모임"}」`;
-  if (!s.rel?.[id]) { ensureRel(s, id); joinExt(s, id, 0, 66); const sc = meetScene(s, id, `${nm} 셋째 자리에 앉는 사람이 오늘도 손바닥만 한 수첩을 내밀었다. 첫날엔 첫 회 도장을 받아 갔는데, 오늘은 '세 번 연속' 칸에 사인을 해 달란다. 이런 칸이 채워진 건 처음이라고. `); sc.title = `첫 세 명 · ${CHAR[id].name}`; sc.tag = "취미 개척"; return sc; }
+  if (!s.rel?.[id]) { ensureRel(s, id); joinExt(s, id, 0, 66); const sc = meetScene(s, id, late ? `${nm} 문가 자리에 앉는 사람이 오늘도 손바닥만 한 수첩을 내밀었다. 첫날엔 첫 회 도장을 받아 갔는데, 오늘은 '세 번 연속' 칸에 사인을 해 달란다. 모임에서 따라온 셋 말고, 스스로 찾아온 사람이다. ` : `${nm} 셋째 자리에 앉는 사람이 오늘도 손바닥만 한 수첩을 내밀었다. 첫날엔 첫 회 도장을 받아 갔는데, 오늘은 '세 번 연속' 칸에 사인을 해 달란다. 이런 칸이 채워진 건 처음이라고. `); sc.title = late ? `세 번 연속 온 사람 · ${CHAR[id].name}` : `첫 세 명 · ${CHAR[id].name}`; sc.tag = "취미 개척"; return sc; }
   joinExt(s, id, 0, 70);
-  return { kind: "event", tag: "취미 개척", who: id, title: `어? 여기서 보네 · ${CHAR[id].name}`, text: `${nm} 셋째 자리에 앉는 사람은 서하늬였다. 첫날엔 모르는 척 첫 회 도장만 받아 가더니, 세 번째 모임이 끝나고서야 수첩을 내밀었다. "여는 사람이 그쪽인 거 알고 왔어요. 세 번 연속 온 건 처음이에요."\n\n수첩 대부분은 첫 회 도장이다. 두 번째 칸부터는 거의 비어 있다.`, choices: [{ t: "\"네 번째도 와요\" 약속을 받는다", eff: { aff: 8 }, text: "하늬가 수첩 맨 뒤에 칸 하나를 더 그렸다. \"약속은 못 하고, 칸만요.\"" }, { t: "수첩에 사인 대신 모임 이름을 크게 쓴다", eff: { aff: 5, mental: 1 }, text: "\"이거 세 번 연속 도장 중에 제일 커요. 사실 유일해요.\" 하늬가 사진을 찍었다." }] };
+  return { kind: "event", tag: "취미 개척", who: id, title: `어? 여기서 보네 · ${CHAR[id].name}`, text: `${nm} ${late ? "문가 자리에" : "셋째 자리에"} 앉는 사람은 서하늬였다. 첫날엔 모르는 척 첫 회 도장만 받아 가더니, 세 번째 모임이 끝나고서야 수첩을 내밀었다. "여는 사람이 그쪽인 거 알고 왔어요. 세 번 연속 온 건 처음이에요."\n\n수첩 대부분은 첫 회 도장이다. 두 번째 칸부터는 거의 비어 있다.`, choices: [{ t: "\"네 번째도 와요\" 약속을 받는다", eff: { aff: 8 }, text: "하늬가 수첩 맨 뒤에 칸 하나를 더 그렸다. \"약속은 못 하고, 칸만요.\"" }, { t: "수첩에 사인 대신 모임 이름을 크게 쓴다", eff: { aff: 5, mental: 1 }, text: "\"이거 세 번 연속 도장 중에 제일 커요. 사실 유일해요.\" 하늬가 사진을 찍었다." }] };
 }
 export function originAdd(s) { const L = f3Of(s); if (!L.length) return []; const n = L.filter((x) => x.fate !== "rival" && x.fate !== "fade" && f3Mem(s, x)).length; return n ? [[`첫 세 명 중 ${n}명이 아직 곁에`, n * 4]] : []; }
 

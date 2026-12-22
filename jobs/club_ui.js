@@ -1,10 +1,12 @@
 // 취미 모임 보드(달력형): 이번 달 모임 달력 → 회원 띠(8명·20명 눈금) → 회비·대관료·남는 돈. 규약: engine/jobs/README.md
 // 12-01 보드 단계화(스위치 CB_STAGE_ON, 기본 켬): 1 소모임 = 달력·진행·모집·뒤풀이만 → 2 정기 모임(8명) 회원 띠·모임 장부 → 3 유료 커뮤니티(20명 + 연 지 6달) 회비 단계·부운영진 → 4 동네 브랜드(20명+ 12달. 12-05~12-15 에는 24달) 모임 연혁. 꺼져 있으면 예전 보드 그대로
 import * as CL from "../engine/jobs/club.js";
+import * as CPN from "../engine/jobs/club_pn.js"; // 12-22 취미 개척을 발견하는 장면(시험 주소)
 import { s2Card } from "../goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(연합 행사 열기)
 
 const DOW = ["월", "화", "수", "목", "금", "토", "일"];
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+if (typeof location !== "undefined" && /^#auto\d+.*club/.test(location.hash || "")) CPN.CP.ask = 0; // 12-22 시험 주소의 자동 진행 동안에는 취미 개척을 묻지 않는다(모임 보드가 사라진다). 묻는 장면은 -clpn
 let UL = null; // 시험 주소(-clul)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
 function css() {
   if (typeof document === "undefined" || document.getElementById("a6cl-stg-css")) return;
@@ -39,7 +41,7 @@ export default {
   auto: (c) => demoBase(c.S),
   page(c) {
     // 12-01 시험 주소(#auto18-club): 자동 진행 동안 모임을 안 열어 회원이 다 빠져 "모임 만들기 전"으로 나오던 것 → 보드를 처음 그릴 때 시험용 모임을 다시 깐다(-clstN 이면 그 단계로)
-    if (typeof location !== "undefined" && /^#auto\d+.*club/.test(location.hash || "") && c.S.club && !c.S.club.demoOff) { c.S.club.demoOff = 1; demoBase(c.S); const sm = CL.STG_ON && /-clst(\d)/.exec(location.hash || ""); if (sm) { demoStage(c.S, +sm[1]); UL = CL.stageTest(c.S, +sm[1], /-clul\b/.test(location.hash)); } }
+    if (typeof location !== "undefined" && /^#auto\d+.*club/.test(location.hash || "") && c.S.club && !c.S.club.demoOff) { c.S.club.demoOff = 1; demoBase(c.S); const sm = CL.STG_ON && /-clst(\d)/.exec(location.hash || ""); if (sm) { demoStage(c.S, +sm[1]); UL = CL.stageTest(c.S, +sm[1], /-clul\b/.test(location.hash)); } if (/-clpn\b/.test(location.hash) && CPN.on()) { const P0 = c.S.pioneer; if (!P0?.groups?.[0]?.hb) UL = CPN.scene(c.S); } /* 12-22 시험 주소 -clpn: 취미 개척을 묻는 장면 */ }
     const { S, esc, won, boardHead, actRow } = c, C = S.club, B = CL.CL_BAL;
     if (CL.STG_ON) { css(); CL.stageOf(S); }
     if (!C.kind) {

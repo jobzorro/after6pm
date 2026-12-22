@@ -233,7 +233,7 @@ export function start(s, job) {
   const N = need(s, job); const warn = N && !N.ok ? ` · ${N.n} ${N.cur}/${N.need}: 초반이 더 힘들 거예요` : "";
   return { ok: true, hid, msg: `${j.n} 시작! 전체 메뉴에 ${j.n} 칸이 열렸어요${warn}${hid.length ? ` · 숨은 특성 ${hid.length}개 공개` : ""}` };
 }
-export function stop(s, job) {
+export function stop(s, job, quiet) { // quiet: 12-22 다른 사람에게 물려주는 때(club_pn.js)는 '접었다'를 적지 않는다
   if (!isActive(s, job)) return { ok: false, msg: "하고 있지 않아요" };
   if (job === "pr" && s.pr.rooms.length) return { ok: false, msg: "지점을 모두 양도해야 접을 수 있어요" };
   if (job === "cs" && s.cs.queue.length) return { ok: false, msg: "대기 고객을 먼저 끝내야 해요" };
@@ -245,7 +245,7 @@ export function stop(s, job) {
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
   if (s.sj.swc) delete s.sj.swc[job]; // 12-16 QA: 갈아타며 받은 부대비용 감면은 그 투잡을 하는 동안만(접으면 사라진다)
   const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
-  log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
+  if (!quiet) log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
   return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음${typeof extra === "string" && extra ? ` · ${extra}` : ""}` };
 }
 export const stopNote = (s, job) => { const P = REG.get(job); return (P?.stopNote && P.stopNote(s)) || ""; }; // 12-05 화면용: 접기 확인 창에 덧붙일 한 줄(없으면 빈 글)

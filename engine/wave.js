@@ -221,7 +221,7 @@ function opts(s, job, n) {
   if (n !== 2) return [{ key: "a", t: W1.ch[0][0], res: W1.ch[0][1], cost: W1.ch[0][2], q: rq(s, R.a, `${job}:a`) }, W1.b && { key: "b", t: W1.b[0], res: W1.b[1], cost: W1.b[2], q: rq(s, R.b, `${job}:b`) }].filter(Boolean);
   const W = W2(s, job); if (!W) return [];
   if (W.ch) { const out = [{ key: "r2", t: W.ch[0][0], res: W.ch[0][1], cost: W.ch[0][2], q: rq(s, R.r2, `${job}:r2`) }];
-    if (W.fill && !(D.SLOT15_ON && !SJ.isActive(s, "club") && !waveKinds(s).length)) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = D.SLOT15_ON || clubOk(s); /* 12-15 새 규칙: 파티룸에 모일 취미 모임에 다닐 때만 보인다(안 다니면 아예 없음) */ out.push({ key: "fill", t: D.SLOT15_ON ? "내 모임을 파티룸으로 데려와 내가 채운다" : W.fill[0], res: D.SLOT15_ON ? "토요일 저녁 빈 시간에 내 모임을 불렀다. 그날 예약표가 처음으로 꽉 찼다." : W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); } // 길 B: 취미 경험 + 매력
+    if (W.fill && s.sj?.dum?.k !== "pioneer" /* 12-22 모임 자리를 취미 개척에 물려준 판(club_pn.js): 덤 칸은 하나라 다시 데려오지 않는다 */ && !(D.SLOT15_ON && !SJ.isActive(s, "club") && !waveKinds(s).length)) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = D.SLOT15_ON || clubOk(s); /* 12-15 새 규칙: 파티룸에 모일 취미 모임에 다닐 때만 보인다(안 다니면 아예 없음) */ out.push({ key: "fill", t: D.SLOT15_ON ? "내 모임을 파티룸으로 데려와 내가 채운다" : W.fill[0], res: D.SLOT15_ON ? "토요일 저녁 빈 시간에 내 모임을 불렀다. 그날 예약표가 처음으로 꽉 찼다." : W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); } // 길 B: 취미 경험 + 매력
     return out; }
   const hit = hitOf(s, job), other = hit === "a" ? "b" : "a", cur = pathNow(s, job), out = [];
   if (cur === hit && W.deep) out.push({ key: "d", t: W.deep[0], res: W.deep[1], cost: W.deep[2], q: rq(s, R["d" + hit], `${job}:d${hit}`) });
@@ -340,7 +340,7 @@ export const WV_CHOOSE = {
       if (c.wv === "cslect" && s.cs) { s.cs.offers = Math.min(D.CS_LECT.maxOffers, (s.cs.offers || 0) + 1); return ["강의 섭외 +1"]; }
       return [];
     }
-    if (c.wv === "go" && c.key === "fill" && D.SLOT15_ON && !SJ.isActive(s, "club") && waveKinds(s).length) { // 12-15 대표 "벽 넘는 데서 고르면 투잡을 두 개": 내 취미 모임을 데려와 덤 칸으로 모임 투잡 시작
+    if (c.wv === "go" && c.key === "fill" && D.SLOT15_ON && s.sj?.dum?.k !== "pioneer" && !SJ.isActive(s, "club") && waveKinds(s).length) { // 12-15 대표 "벽 넘는 데서 고르면 투잡을 두 개": 내 취미 모임을 데려와 덤 칸으로 모임 투잡 시작
       x.mode = "fill"; x.mt = s.t; const sj = s.sj; sj.dum = { k: "club", host: job, t: s.t }; sj.int.club = Math.max(sj.int.club || 0, 100); SJ.found(s, "club", "파티룸 고비에서");
       const st = SJ.start(s, "club"), w = st.ok ? fromWave(s) : null; if (!st.ok) delete sj.dum;
       log(s, `[판 변화] ${W.head} (${jobN(job)} · 모임으로 채운다)`, "work");

@@ -7,6 +7,7 @@ import { addMoney, log, won, gainStat, pushUnl, jo, mod } from "../core.js"; // 
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as CG from "./club_guest.js"; // 12-16 손님 장면(모임 전용 라이벌·스승 글을 파티룸 줄기 사이에)
+import * as CPN from "./club_pn.js"; // 12-22 모임을 굴리다 취미 개척을 발견하는 장면(함수 안에서만 쓴다)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -286,6 +287,7 @@ export default {
       out.push(...mgEffect(s)); return out;
     },
     cl_gst: (s, r, i, okv, sc) => CG.choose(s, r, i, okv, sc), // 12-16 손님 장면
+    cl_pn: (s, r, i, okv, sc) => CPN.choose(s, r, i, okv, sc), // 12-22 취미 개척으로
   },
   slot: (s) => !!(s.club?.kind && SJ.isActive(s, "club") && myRoom(s)), // 내 파티룸에서 열면 투잡 칸을 안 쓴다
   idle(s, r, notes) { if (!D.SLOT15_ON && eligible(s) && !SJ.isFound(s, "club")) { SJ.found(s, "club", "취미에서"); notes.push("취미 모임을 오래 다니다 보니, 내가 하나 만들어도 되겠다는 생각이 들었다. (투잡 발견: 취미 모임)"); } }, // 12-15 새 규칙(SLOT15_ON)에선 취미에서 저절로 발견하지 않는다. 파티룸 고비에서만 얻는다(wave.js)
@@ -318,6 +320,7 @@ export default {
     if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
     if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.") /* 12-16 종목 정원의 1.5배에 닿은 모임은 방을 키워도 안 늘어난다 */ : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`); // 12-05 회비 버튼이 아직 없는 단계(1~2단계)에서는 회비 얘기를 뺀다(화면 조건과 같다)
     if (C.members === 0 && C.months >= 4) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
+    else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s)); // 12-22 "직접 만들어 볼 생각 없어요?"(그달엔 분기 모임·사람 사건을 내지 않는다)
     else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) scenes.push(qtScene(s)); // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
     C.run = 0; C.promo = 0; C.after = 0;

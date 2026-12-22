@@ -181,7 +181,7 @@ export function make(s, arg) {
   const T = s.pioneer, g = T.groups[0]; if (!g?.hb || g.made) return null;
   const [w, p, m, ...rest] = String(arg || "").split("|"), nm = cleanName(rest.join("|")) || g.nm || hobOf(g).n.slice(0, 12);
   if (!WAYS.w.L[w] || !WAYS.p.L[p] || !WAYS.m.L[m] || nm.length < 2) return null;
-  Object.assign(g, { way: { w, p, m }, nm, made: true, t0: s.t, fresh: 1 });
+  Object.assign(g, { way: { w, p, m }, nm, made: true, t0: s.t, fresh: 1 }); if (T.fromCl && !g.fans) { g.fans = 3; T.peakFans = Math.max(T.peakFans || 0, 3); } /* 12-22 취미 모임에서 온 길(club_pn.js): 회원 셋이 같이 시작한다 */
   T.g = 1; if (T.stg) T.stg = { sg: 1, sn: 1 };
   log(s, `${jo(`「${nm}」`, "을", "를")} 만들었다. ${WAYS.w.L[w].n} · ${WAYS.p.L[p].n} · ${WAYS.m.L[m].n}.`, "work");
   return g;
@@ -294,7 +294,7 @@ export default {
     if (D.PN2_ON && (ACTIONS2[id] || (id === "pn_meet" && String(arg) === "1") || (id === "pn_recruit" && /^1:/.test(arg || "")))) { const o = P2.act(s, r, id, arg, boost); if (D.PN3_ON) P3.after(s, id, arg, o); return o; }
     const T = s.pioneer, g = grp(s), B = PN_BAL;
     if (id === "pn_find") { const H = pick(s, arg); if (!H) return { lines: ["카드를 고르세요"], msg: "" }; return { lines: [`${H.n} · ${g.old ? "다니던 취미" : H.tag}`, "이제 이름을 짓고 방식을 골라요"], msg: g.old ? "다들 아는 취미다. 대신 사람 모으기는 덜 막막하다." : `"${H.line}" 메모장 첫 줄에 적었다.` }; }
-    if (id === "pn_make") { const x = make(s, arg); if (!x) return { lines: ["이름(2~12자)과 방식을 골라요"], msg: "" }; const W = wayOf(x); stageOf(s); return { lines: [`「${x.nm}」 시작`, `${W.w.n} · ${W.p.n} · ${W.m.n}`, "모집 카드로 첫 세 명을 모아요"], msg: "모임 공지 첫 글을 올렸다. 참석 0명. 아직은." }; }
+    if (id === "pn_make") { const x = make(s, arg); if (!x) return { lines: ["이름(2~12자)과 방식을 골라요"], msg: "" }; const W = wayOf(x); stageOf(s); return { lines: [`「${x.nm}」 시작`, `${W.w.n} · ${W.p.n} · ${W.m.n}`, T.fromCl ? "모임에서 따라온 세 사람과 시작해요" : "모집 카드로 첫 세 명을 모아요"], msg: T.fromCl ? "모임 공지 첫 글을 올렸다. 참석 3명. 아는 이름 셋이다." : "모임 공지 첫 글을 올렸다. 참석 0명. 아직은." }; }
     const H = hobOf(g), W = wayOf(g);
     if (id === "pn_meet") {
       T.meetM++; g.meets++;
@@ -398,7 +398,7 @@ export default {
   passive: (s) => (s.sj?.active?.includes("pioneer") ? s.pioneer?.pas || 0 : 0), /* 사업화(본업 + 장치 둘 이상): 키트·책·자문과 강사가 돌리는 클래스 몫은 저절로 들어오는 돈 */
   todos(s) { const T = s.pioneer, g = grp(s), t = []; if (!g?.hb) t.push({ lv: 1, text: "취미 개척: 무엇을 개척할지 고르기" }); else if (!g.made) t.push({ lv: 1, text: "취미 개척: 이름 짓고 방식 고르기" }); else { if (T.meetM < PN_BAL.meets) t.push({ lv: T.meetM === 0 ? 2 : 1, text: `취미 개척: 이번 달 모임 ${T.meetM}/${PN_BAL.meets}` }); if (T.rcT !== s.t && (g.fans < 30 || T.g < 3)) t.push({ lv: 0, text: "취미 개척: 이번 달 모집 카드" }); if (T.g >= 3 && T.Q >= 3) t.push({ lv: 1, text: `취미 개척: 클래스 문의 ${Math.floor(T.Q)}명` }); } if (D.PN2_ON && g?.made) P2.todos(s, t); return t; },
   stopWhy: () => null,
-  stopNote: (s) => (s.pioneer?.dev?.room ? "전용 작업실은 빼고 보증금을 돌려받아요." : ""),
+  stopNote: (s) => [s.pioneer?.dev?.room ? "전용 작업실은 빼고 보증금을 돌려받아요." : "", s.sj?.dum?.k === "pioneer" && D.SLOT15_ON && !s.sj.u2 ? "취미 모임에서 이어받은 자리라, 접으면 바로 다시 열 수 없어요." : ""].filter(Boolean).join(" "), /* 12-22 덤 칸 */
   onStop(s) { const T = s.pioneer; if (!T) return ""; const d = T.dev?.room?.dep || 0; if (d) { s.cash += d; addMoney(s, "inc", "취미 개척 작업실 보증금", d); } T.dev = {}; return d ? `작업실 보증금 +${won(d)}` : ""; },
   migrate(s, T) { if (!T.v) T.v = 1; if (!Array.isArray(T.groups) || !T.groups.length) T.groups = [G0()]; T.hist = T.hist || []; T.dev = T.dev || {}; T.rcN = T.rcN || {}; T.mo = T.mo || { inc: 0, exp: 0 }; T.up = T.up || {}; T.ops = T.ops || []; if (D.PN2_ON) P2.ensure(T); if (D.PN3_ON) P3.ensure(T); if (D.PN4_ON) P4.ensure(T); },
   milestones: [
