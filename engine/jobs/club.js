@@ -45,6 +45,7 @@ export const fullOf = (s) => { const K = KINDS[s?.club?.kind]; if (!K) return CL
 // 내가 열 수 있는 종목(다녀 본 취미)
 export const myKinds = (s) => Object.keys(KINDS).filter((k) => (s.hb?.cnt?.[k] || 0) >= CL_BAL.need);
 export const eligible = (s) => myKinds(s).length > 0;
+export const openKinds = (s) => (D.CLUB1_ON && !(s.sj?.dum?.k === "club") ? Object.keys(KINDS).sort((a, b) => (s.hb?.cnt?.[b] || 0) - (s.hb?.cnt?.[a] || 0)) : myKinds(s)); // 12-22 처음부터 고르는 투잡이면 안 다녀 본 종목도 연다(다녀 본 종목이 먼저, 첫 회원도 더 많다)
 // 12-15 파티룸 고비 '내 모임을 데려와 내가 채운다'(wave.js, 대표 "벽 넘는 데서 취미 모임을 파티룸으로"): 지금 다니는 취미 중 파티룸에 모일 수 있는 종목(대관이 필요한 종목).
 //   모임장(취미 등급 4)이면 회원이 더 많이 따라오고 만족도도 높게 시작한다. 고르면 모임 투잡이 덤 칸으로 시작된다(sj.js SIDE_ONLY·dumSlot)
 export const waveKinds = (s) => (s.hb?.joined || []).filter((k) => KINDS[k]?.venue).sort((a, b) => SJ.hbLv(s, b) - SJ.hbLv(s, a) || (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0));
@@ -232,7 +233,7 @@ export default {
   init: () => ({ ...(D.CB_STAGE_ON ? { stg: { sg: 0, sn: 0 } } : {}), v: 1, kind: null, members: 0, sat: 60, run: 0, promo: 0, after: 0, fi: 1, lv: 0, sub: false, share: false, prepay: false, wait: 0, months: 0, fullRun: 0, peak: 0, cum: 0, evT: -99, hist: [], last: null }),
   money: { inc: ["모임 회비"], exp: ["모임 비용"] },
   actions: {
-    cl_open: { n: "모임 만들기", ap: 1, hp: 3, desc: "다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요" },
+    cl_open: { n: "모임 만들기", ap: 1, hp: 3, desc: D.CLUB1_ON ? "종목을 골라요. 다녀 본 취미면 같이 다니던 사람들이 첫 회원이 돼요" : "다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요" },
     cl_host: { n: "이번 주 모임 진행", ap: 1, hp: 4, mental: 1, desc: "한 달에 네 번. 빠지면 만족도가 내려가요. 말빨·매력 +", stat: { talk: 0.3, charm: 0.3 } },
     cl_promo: { n: "회원 모집", ap: 1, hp: 2, desc: "모임 소개 글과 지인 초대. 마케팅이 높을수록 많이 와요", stat: { mkt: 0.4 } },
     cl_after: { n: "뒤풀이 열기", ap: 1, hp: 5, mental: 3, desc: "만족도가 크게 올라요. 내 돈이 조금 들어요", stat: { charm: 0.4 } },
@@ -243,7 +244,7 @@ export default {
   },
   can(s, id, arg) {
     const C = s.club, B = CL_BAL;
-    if (id === "cl_open") return C.kind ? "이미 모임이 있어요" : !eligible(s) ? `모이는 취미를 ${B.need}번 넘게 다녀야 해요` : null;
+    if (id === "cl_open") return C.kind ? "이미 모임이 있어요" : !openKinds(s).length ? `모이는 취미를 ${B.need}번 넘게 다녀야 해요` : null;
     if (id === "cl_partner") { const n = (s.pr?.rooms || []).filter((x) => x.status === "open").length; return !SJ.isActive(s, "pr") || !n ? "파티룸 지점이 있어야 해요" : (s.pr.partners || 0) >= n * B.partnerMax ? "지점마다 2개까지예요" : null; }
     if (!C.kind) return "먼저 모임을 만들어요";
     if (id === "cl_host") return C.run >= B.weeks ? "이번 달 모임은 다 진행했어요" : null;
@@ -253,10 +254,10 @@ export default {
   act(s, r, id, arg, boost = 1) {
     const C = s.club, B = CL_BAL, P = pi(s);
     if (id === "cl_open") {
-      const ks = myKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
-      C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10); C.sat = 65; C.months = 0;
+      const ks = openKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
+      C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0) /* 12-23 준비한 만큼 첫 모임에만 */; C.sat = 65; C.months = 0;
       log(s, `${jo(K.n, "을", "를")} 만들었다. 첫 회원 ${C.members}명.`, "work");
-      return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" };
+      return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: (s.hb?.cnt?.[k] || 0) >= B.need ? "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" : "친한 사람 셋에게 메시지를 보냈다. \"나 모임 하나 만들었는데 자리만 채워 줘.\"" };
     }
     if (id === "cl_host") { C.run++; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, "만족도 +"], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }
     if (id === "cl_promo") { C.promo += boost; return { lines: ["다음 달 새 회원 +"], msg: "모임 소개 글에 사진 세 장을 붙였다." }; }
@@ -290,7 +291,7 @@ export default {
     cl_pn: (s, r, i, okv, sc) => CPN.choose(s, r, i, okv, sc), // 12-22 취미 개척으로
   },
   slot: (s) => !!(s.club?.kind && SJ.isActive(s, "club") && myRoom(s)), // 내 파티룸에서 열면 투잡 칸을 안 쓴다
-  idle(s, r, notes) { if (!D.SLOT15_ON && eligible(s) && !SJ.isFound(s, "club")) { SJ.found(s, "club", "취미에서"); notes.push("취미 모임을 오래 다니다 보니, 내가 하나 만들어도 되겠다는 생각이 들었다. (투잡 발견: 취미 모임)"); } }, // 12-15 새 규칙(SLOT15_ON)에선 취미에서 저절로 발견하지 않는다. 파티룸 고비에서만 얻는다(wave.js)
+  idle(s, r, notes) { if ((!D.SLOT15_ON || D.CLUB1_ON) && eligible(s) && !SJ.isFound(s, "club")) { SJ.found(s, "club", "취미에서"); notes.push("취미 모임을 오래 다니다 보니, 내가 하나 만들어도 되겠다는 생각이 들었다. (투잡 발견: 취미 모임)"); } }, // 12-15 새 규칙(SLOT15_ON)에선 취미에서 저절로 발견하지 않는다. 파티룸 고비에서만 얻는다(wave.js)
   month(s, r, notes, scenes) {
     const C = s.club, B = CL_BAL, P = pi(s), K = KINDS[C.kind];
     if (!K) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); return 0; }
@@ -319,7 +320,8 @@ export default {
     if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
     if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
     if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.") /* 12-16 종목 정원의 1.5배에 닿은 모임은 방을 키워도 안 늘어난다 */ : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`); // 12-05 회비 버튼이 아직 없는 단계(1~2단계)에서는 회비 얘기를 뺀다(화면 조건과 같다)
-    if (C.members === 0 && C.months >= 4) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
+    const alone = C.members === 0 && CPN.due(s); /* 12-23 QA: 다른 사건과 겹친 달에는 멈추지 않고 다음 달에 낸다 */ /* 12-22 마지막 회원이 나간 달: 모임을 멈추기 전에 '새판' 장면 */
+    if (C.members === 0 && C.months >= 4 && !alone) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s)); // 12-22 "직접 만들어 볼 생각 없어요?"(그달엔 분기 모임·사람 사건을 내지 않는다)
     else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) scenes.push(qtScene(s)); // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }

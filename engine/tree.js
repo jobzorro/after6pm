@@ -139,3 +139,13 @@ export function check(def, keys) {
   for (const k of ["base", "grp", "s1", "s2", "half"]) if (typeof def.cost?.[k] !== "number") P.push(`칸 값 없음: ${k}`);
   return P;
 }
+// ── 12-22 중후반에 여는 트리(타로에서 정한 틀을 인별·바이브가 같이 쓴다) ──
+// 끝 단계에 닿은 뒤 gap 달을 지키면 age 세부터, 늦어도 max 세에 갈래 고르기 장면이 뜬다. 그때부터 일한 달 ptMon 마다 1점.
+export const LATE = { age: 35, gap: 24, max: 40, ptMon: 12, start: 3 };
+export const lateDue = (s, endT) => s.age >= LATE.max || (s.age >= LATE.age && endT !== undefined && s.t - endT >= LATE.gap);
+// 점수 = 갈래 고르기 start + 직함 오름 1 + 벽 돌파 pt + 일한 달(am) ptMon 마다 1
+export const latePts = (st, pt) => (st?.c1 ? LATE.start + (st.c2 ? 1 : 0) + (pt || 0) + Math.floor((st.am || 0) / LATE.ptMon) : 0);
+// 더 찍을 칸이 없나(찍었거나 접어 둔 쪽뿐)
+export const lateFull = (def, st) => !!(st?.c1 && st.c2) && !all(def).some((h) => (!h.dir || h.dir === st.c1.d) && !has(st, h.node.id) && can(def, st, h.node.id, 99).why !== "fork");
+// 앞 장 셋째 갈림까지 골랐나(직함이 오르는 때)
+export const lateUp = (def, st) => !!st?.c1 && !st.c2 && def.dirs[st.c1.d].s1.slice(-2).some((x) => has(st, x.id));

@@ -1,6 +1,7 @@
 // 11-30 바이브코딩 보드 단계화 화면(스위치 VB_STAGE_ON 일 때만 vibe_ui.js 가 부른다). 컨설팅 v4.51.0 의 board2 와 같은 꼴:
 // 맨 위 "만드는 중"(주 행동) → 일 받기 → (열린 칸) → 맨 아래 "다음 단계까지"(막대 + 채울 것 + 🔒 다음에 열릴 칸 이름).
 // 숫자는 엔진 그대로. 칸을 숨기기만 하고, 예전 저장에서 이미 쓰는 것(계약 · 앱 · 하청 · 범위 설정)은 단계와 상관없이 보인다.
+import * as VBTU from "./vibe_tree_ui.js"; // 12-22 스킬 트리 전체 화면
 import * as VB from "../engine/jobs/vibe.js";
 import * as BMU from "./vibe_bm_ui.js"; /* 12-20 내 앱 BM 묶음 A: 아이콘 · 장터 화면 · 기획 두 칸 */
 import * as VBS from "../engine/jobs/vibe_stage.js";
@@ -354,7 +355,7 @@ export function page(c) {
 
 let fxT = 0;
 // 12-15 분야 RPG 묶음 5(VB_RPG_ON): 칭호 띠 · 스킬 트리 카드. 아직 일어나지 않은 판(운영판)은 그리지 않는다. 찍을 수 있는 칸만 버튼
-let trOpen = false, ttlOpen = false; // 펼침 상태는 화면에만 둔다(다시 그려도 그대로라 화면이 튀지 않는다)
+let ttlOpen = false; // 펼침 상태는 화면에만 둔다(다시 그려도 그대로라 화면이 튀지 않는다)
 function lateCard(c) { // 12-15 묶음 6: 10년 뒤(섞기가 생긴 뒤에만)
   const { S, esc } = c, X = VB.lateView(S); if (!X) return "";
   const nf = X.nf ? `<div class="a6vb-nf"><b>신분야 '${esc(X.nf.n)}'</b><small>${esc(VB.VR.fieldN(X.nf.a))} × ${esc(VB.VR.fieldN(X.nf.b))} · 시장 ${X.mk}%${X.cp ? " · 따라 하는 외주자가 늘었다" : " · 아직 나 혼자"} · 패키지 단가 +${X.pay}%</small>
@@ -367,23 +368,7 @@ function ttlBand(c) {
   const list = ttlOpen ? `<div class="a6vb-ttls">${B.ids.map((id) => `<button class="${id === B.cur ? "on" : ""}" data-vbttlpick="${id}"><b>${esc(B.name(id))}</b><small>${esc(B.how(id))}</small></button>`).join("")}<button data-vbttlpick=""><b>띠 내리기</b><small>칭호를 걸지 않는다</small></button></div>` : "";
   return `<div class="a6vb-ttl" data-vbttl><span>🏷</span><b>${esc(cur)}</b><small>칭호 ${B.ids.length}개 ${ttlOpen ? "▴" : "▾"}</small></div>${list}`;
 }
-function treeCard(c, card) {
-  const { S, esc } = c, X = VB.treeView(S); if (!X || (!X.pts && !X.st.c1)) return "";
-  const D = X.def, T = X.st, m = T.c1 ? D.dirs[T.c1.d] : null, can = new Set(X.open), job = m ? (T.c2 ? m.c2 : m.c1) : "견습 바이브코더";
-  const chip = (x, tier) => { const got = T.got[x.id] === 1, half = T.got[x.id] === 0.5, ok = can.has(x.id), cost = half ? D.cost.half : D.cost[tier];
-    return `<div class="a6vb-trn${got ? " on" : half ? " half" : ok ? " can" : ""}${x.end ? " end" : ""}"${ok ? ` data-vbtree="${x.id}"` : ""}><b>${esc(x.n)}</b><small>${esc(x.d)}</small>${ok ? `<em>${cost}점${half ? " · 반쯤 찍힘" : ""}</em>` : half ? "<em>반쯤 찍힘</em>" : ""}</div>`; };
-  const line = (L, tier) => `<div class="a6vb-trl">${L.map((x) => chip(x, tier)).join("")}</div>`;
-  const others = m ? Object.keys(D.dirs).filter((k) => k !== T.c1.d) : [];
-  const body = !trOpen ? "" : `
-    <div class="a6vb-trh">견습</div>${line(D.base, "base")}
-    ${m ? `<div class="a6vb-trh">1차판 · ${esc(m.n)}${m.c1 !== m.n ? ` <small>${esc(m.c1)}</small>` : ""}</div>${line(m.s1, "s1")}
-    <div class="a6vb-trh">다른 방향 <small>${X.sub}/${D.sub}칸</small></div>${others.map((k) => `<div class="a6vb-trsub"><span>${esc(D.dirs[k].n)}</span>${line(D.dirs[k].s1, "s1")}</div>`).join("")}` : ""}
-    ${m && T.c2 ? `<div class="a6vb-trh">운영판 · ${esc(m.n)} <small>${esc(m.c2)}</small></div>${line(m.s2, "s2")}${others.filter((k) => D.dirs[k].s2.some((x) => T.got[x.id])).map((k) => `<div class="a6vb-trsub"><span>${esc(D.dirs[k].n)}</span>${line(D.dirs[k].s2.filter((x) => T.got[x.id]), "s2")}</div>`).join("")}` : ""}
-    ${Object.values(D.groups).filter((g) => !g.need || T[g.need]).map((g) => `<div class="a6vb-trh">${esc(g.n)}</div>${line(g.nodes, "grp")}`).join("")}
-    ${m && !T.c2 ? `<div class="a6vb-trh">주방향 <small>바꾸면 옛 주방향 칸은 ${D.sub}칸까지 남고 나머지는 포인트로 돌아와요</small></div><div class="a6vb-trdir">${Object.keys(D.dirs).map((k) => `<button class="btn sm ${k === T.c1.d ? "gold" : ""}" ${k === T.c1.d ? "disabled" : `data-vbtrdir="${k}"`}>${esc(D.dirs[k].n)}</button>`).join("")}</div>` : ""}
-    <div class="tiny muted" style="margin-top:6px">포인트는 보드 단계 · 분야 벽 · 업의 이해도 등급에서 생겨요. 행동력은 들지 않아요.</div>`;
-  return `<div class="card"><div class="a6vb-h" data-vbtropen style="cursor:pointer"><span><b>스킬 트리 · ${esc(job)}</b></span><span class="tiny muted" style="flex:0 1 auto;text-align:right">${X.free ? `<em class="a6vb-trpt">포인트 ${X.free}</em> ` : ""}${trOpen ? "접기 ▴" : "펼치기 ▾"}</span></div>${body}</div>`;
-}
+function treeCard(c) { const V = VB.treeView(c.S); if (!V) return ""; VBTU.css(); return VBTU.card(c, { tree: V }); } // 12-22 누르면 전체 화면 트리
 // 12-15 분야 RPG(VB_RPG_ON): 간판 분야 — 그 분야 의뢰가 더 자주 온다. 행동력 없음
 // 12-15 분야 RPG 묶음 3: 지금 붐 · 몰림 · 가격 붕괴 · 포트폴리오 이미지(지금 상태만, 다음 붐은 적지 않는다)
 function boomLine(c) {
@@ -434,8 +419,8 @@ function cbDexBox(c) {
 export function bind(c) {
   const S = c.S; if (typeof document === "undefined") return;
   { const on = (sel, f) => document.querySelectorAll(`#app ${sel}`).forEach((el) => { el.onclick = (e) => { e.stopPropagation(); f(el); }; }), done = (r) => { if (r?.msg) c.toast([], r.msg); if (r?.ok) c.save(); c.render(); }; // 12-15 묶음 5: 트리·칭호 띠
-    on("[data-vbtropen]", () => { trOpen = !trOpen; c.render(); }); on("[data-vbttl]", () => { ttlOpen = !ttlOpen; c.render(); });
-    on("[data-vbtree]", (el) => done(VB.treeTake(S, el.dataset.vbtree))); on("[data-vbtrdir]", (el) => done(VB.treeDir(S, el.dataset.vbtrdir)));
+    on("[data-trtopen]", () => VBTU.open(c)); on("[data-vbttl]", () => { ttlOpen = !ttlOpen; c.render(); });
+    
     on("[data-vbnfgo]", () => done(VB.nfRename(S, document.querySelector("#app [data-vbnfname]")?.value))); // 묶음 6: 신분야 이름(2~16자)
     on("[data-vbttlpick]", (el) => { ttlOpen = false; done(VB.treeTitle(S, el.dataset.vbttlpick || null)); }); }
   document.querySelectorAll("#app [data-a6vbnew]").forEach((el) => el.addEventListener("pointerdown", () => { VBS.seen(S, el.dataset.a6vbnew); el.querySelectorAll(".a6vb-new").forEach((x) => x.remove()); c.save(); }, { once: true }));

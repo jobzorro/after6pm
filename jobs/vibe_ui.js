@@ -2,6 +2,7 @@
 import * as VB from "../engine/jobs/vibe.js";
 import * as VBSU from "./vibe_stage_ui.js"; // 11-30 보드 단계화 화면(스위치 VB_STAGE_ON 일 때만)
 import * as VBS from "../engine/jobs/vibe_stage.js";
+import * as VBTU from "./vibe_tree_ui.js"; // 12-22 스킬 트리
 import { CG } from "../gen/cg.js"; // 12-01 앱 공방: 대박 화보(vb_hit)는 새 그림 없이 '내 앱 출시' 그림을 같이 쓴다
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
@@ -10,6 +11,8 @@ if (CG && !CG.vb_hit && CG.vb_app) CG.vb_hit = CG.vb_app.slice(); // 그림 파�
 const liveN = (S) => VBSU.appsOf(S).filter((a) => a.st === "live"), mainA = (S) => VBSU.mainAppOf(S);
 
 export default {
+  scene: (c, sc, done) => sc.onChoose === "vb_cls" && sc.cls === 1 && VB.rpgOn(c.S) && VBTU.dirScene(c, sc, done), // 12-22 갈래 고르기는 트리 위에서
+  sceneEnd: (c, sc, done) => sc.onChoose === "vb_cls" && sc.cls === 2 && VB.rpgOn(c.S) && VBTU.open(c, { lit: "cls2", done }),
   key: "vibe", ic: "wrench", bg: "cowork", fullBg: "home",
   icons: { vb_build: "spark", vb_fix: "wrench", vb_sell: "mega", vb_study: "book", vb_meet: "users", vb_agent: "users" },
   tile: (S) => { const V = S.vibe, L = liveN(S); return L.length ? `앱 ${L.length}개 · ${L.reduce((a, x) => a + (x.users || 0), 0).toLocaleString("ko-KR")}명 · 유지보수 ${V.rets.length}` : `Lv${V.lv} · 진행 ${V.projects.length}건`; },

@@ -2,6 +2,7 @@
 // 보드: 소문 줄 + 새 작품 기획(장르·소재·주인공·독자층 칩) → 기획 완성도 연출 → 내 작품 카드(조합·단계별 반응·고쳐 쓰기) + 공모전 + 서재(책등) + 작가 노트 + 엔딩 길
 import * as WN from "../engine/jobs/webnovel.js";
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
+import * as WNTU from "./webnovel_tree_ui.js"; // 12-22 스킬 트리 전체 화면
 import * as FX from "../fx.js"; // 읽기만: 소리 설정(get().sound)
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 보드 두 가지: 커진 보드에서 공통 '업의 이해도' 카드를 맨 위가 아니라 작품 카드 아래에
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
@@ -161,6 +162,8 @@ function playReveal(c) {
 }
 
 export default {
+  scene: (c, sc, done) => sc.onChoose === "wn_cls" && sc.cls === 1 && WN.rpgOn(c.S) && WNTU.dirScene(c, sc, done), // 12-22 갈래 고르기는 트리 위에서
+  sceneEnd: (c, sc, done) => sc.onChoose === "wn_cls" && sc.cls === 2 && WN.rpgOn(c.S) && WNTU.open(c, { lit: "cls2", done }),
   key: "webnovel", ic: "pen", bg: "library", sjBg: "library", fullBg: "home",
   icons: { wn_new: "spark", wn_scout: "book", wn_write: "pen", wn_plot: "book", wn_reader: "msg", wn_contest: "chart", wn_lunch: "brief", wn_lecture: "mega", ...(WN.WN_RPG_ON ? { wn_try: "pen", wn_read: "book", wn_meet: "msg" } : {}) },
   tile: (S) => { const W = S.webnovel, w = W?.work; return w ? `${w.ep}화 · 독자 ${n0(w.fans)}` : W?.plan ? `기획 완성도 ${W.plan.score}` : W?.done ? `완결 ${W.done}질` : "새 작품 기획"; },
@@ -679,16 +682,12 @@ function mixChips(c, d) {
   return `<div class="wn-lab"><b>장르 섞기</b><span>운의 폭이 커져요. 빗나가면 필명 이미지가 흔들려요</span></div>
     <div class="wn-chips"><button class="wn-chip ${d.mx ? "" : "on"}" data-wnmx="">섞지 않음</button>${ML.map((k) => { const f = WN.nfOf(S, d.g, k); return `<button class="wn-chip ${d.mx === k ? "on" : ""}" data-wnmx="${k}">${f ? `${esc(f.n)}` : `+ ${esc(WN.GENRES[k].n)}`}<small>Lv${WN.gLv(R, k)}</small></button>`; }).join("")}</div>`;
 }
-// 12-16 묶음 G: 작가 수첩(스킬 트리 세 갈래 · 칭호). 포인트를 받았거나 칭호가 생긴 뒤에만 그린다. 찍을 수 있는 칸만 버튼
+// 스킬 트리 카드(12-22 누르면 전체 화면) · 칭호 칸
 function rpgBook(c) {
   css3();
-  const { S, esc } = c, V = WN.treeView(S), TL = WN.titleList(S); if (!V || (!V.pts && !TL.length)) return "";
-  const X = V.st, open = new Set(V.open), on = WN.titleOn(S);
-  const nd = (x) => { const got = X.got[x.id] === 1; return `<div class="wn3-nd${got ? "" : " off"}"><b>${got ? "✓" : "·"}</b><span><b>${esc(x.n)}</b> · ${esc(x.d)}</span>${open.has(x.id) ? `<button data-wntree="${x.id}">찍기</button>` : ""}</div>`; };
-  const tree = V.pts ? `<div class="tiny muted">작가 단계가 오르고, 장르의 고비를 넘고, 완결이 쌓일 때마다 포인트가 생겨요. 갈래마다 앞 칸부터 찍어요(한 칸 ${V.def.cost.grp}점).</div>
-    ${Object.values(V.def.groups).map((g) => `<div class="wn-lab"><b>${esc(g.n)}</b><span>${g.nodes.filter((x) => X.got[x.id] === 1).length}/${g.nodes.length}</span></div>${g.nodes.map(nd).join("")}`).join("")}` : "";
-  const ttl = TL.length ? `<div class="wn-lab"><b>칭호</b><span>${TL.length}개 · 눌러서 내걸어요</span></div><div class="wn-chips">${TL.map((x) => `<button class="wn-chip ${on && on.id === x.id ? "on" : ""}" data-wnttl="${esc(x.id)}">${esc(x.n)}</button>`).join("")}</div>${on ? `<div class="tiny muted" style="margin-top:4px">'${esc(on.n)}' · ${esc(on.d)}</div>` : ""}` : "";
-  return `<div class="card">${fold(`<b>작가 수첩</b>${V.pts ? ` · 포인트 ${V.free}/${V.pts}` : ""}${on ? ` · ${esc(on.n)}` : ""}`, tree + ttl, V.free > 0 && V.open.length > 0)}</div>`;
+  const { S, esc } = c, V = WN.treeView(S), TL = WN.titleList(S), on = WN.titleOn(S); if (V) WNTU.css();
+  const ttl = TL.length ? `<div class="card">${fold(`<b>칭호</b>${on ? ` · ${esc(on.n)}` : ""}`, `<div class="wn-lab"><b>칭호</b><span>${TL.length}개 · 눌러서 내걸어요</span></div><div class="wn-chips">${TL.map((x) => `<button class="wn-chip ${on && on.id === x.id ? "on" : ""}" data-wnttl="${esc(x.id)}">${esc(x.n)}</button>`).join("")}</div>${on ? `<div class="tiny muted" style="margin-top:4px">'${esc(on.n)}' · ${esc(on.d)}</div>` : ""}`)}</div>` : "";
+  return (V ? WNTU.card(c, { tree: V }) : "") + ttl;
 }
 // 섞기 카드(접힌 칸): 섞은 작품 수 · 연재 중인 섞은 작품 · 내가 연 장르(이름 고치기)
 function rpgLate(c) {
@@ -733,7 +732,7 @@ function rpgBind(c) {
   c.q("[data-wncdel]", (el) => { const x = c.S.webnovel.rpg.note.find((y) => y.id === +el.dataset.wncdel); if (!x) return;
     c.openWin(`<h2>컨셉을 지울까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(WN.conTitle(x))}'(${conLine(c, x)})를 노트에서 지워요. 조각은 돌아오지 않아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만둔다</button><button class="btn danger grow" data-wnyes>지운다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropConcept(c.S, x.id); c.closeWin(); done(r.msg); }; }); });
   c.q("[data-wncid]", (el) => { WN.setDraft(c.S, { cid: +el.dataset.wncid, aud: "", mx: null }); done(); });
-  c.q("[data-wntree]", (el) => { const r = WN.treeTake(c.S, el.dataset.wntree); if (r.ok) done(r.msg); else c.toast([], r.msg); }); // 12-16 묶음 G: 작가 수첩 칸 찍기
+  c.q("[data-trtopen]", () => WNTU.open(c)); // 12-22 스킬 트리 전체 화면
   c.q("[data-wnttl]", (el) => { const r = WN.setTitle(c.S, el.dataset.wnttl); if (r.ok) done(r.msg); else c.toast([], r.msg); });
   c.q("[data-wnmx]", (el) => { WN.setDraft(c.S, { mx: el.dataset.wnmx || null }); done(); }); // 12-16 묶음 F: 장르 섞기
   c.q("[data-wnnf]", (el) => { const i = +el.dataset.wnnf, inp = document.querySelector(`[data-wnnfin="${i}"]`), r = WN.lateRename(c.S, i, inp ? inp.value : ""); if (r.ok) done(r.msg); else c.toast([], r.msg); });
@@ -805,8 +804,8 @@ function wnRpgTest(c) {
     if (k === 2) show(WN.bornScene(S, { n: "화산파 막내의 사교계 데뷔", g: "murim", mx: "rofan" }));
     if (k === 3) { R.lt.n = 2; R.lt.hit = 1; R.lt.nf = [{ k: WN.pairKey("murim", "rofan"), n: WN.mixNames("murim", "rofan")[0], a: "murim", b: "rofan", t: S.t - 20, w: "화산파 막내의 사교계 데뷔" }]; } }
   if (/-wnmn/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); R.gxp.sf = Math.max(R.gxp.sf || 0, 200); R.wl.sf = { n: 1, m: {}, re: 0 }; R.mn.sf = S.t - 2; R.sel = { ...(R.sel || {}), gg: "sf" }; R.ttl["mn:sf"] = S.t - 2; } // 12-16 마이너 장르 부흥 시험: -wnmn(SF 장르 단계 카드의 줄 · 칭호)
-  // 12-16 묶음 G 시험: -wntree 작가 수첩(포인트 9 · 두 칸 찍음 · 칭호 넷)
-  if (/-wntree/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); W.lv = Math.max(W.lv || 1, 3); R.pt = Math.max(R.pt || 0, 6); W.done = Math.max(W.done || 0, 4); R.tr.got = { p1: 1, w1: 1 }; R.tr.sp = 2 * WN.WN_TREE.cost.grp;
+  // 12-16 묶음 G 시험: -wntree 스킬 트리(-wntree_<plan|write|read>(_c2) · 칭호 넷)
+  if (/-wntree/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); W.lv = Math.max(W.lv || 1, 3); R.pt = Math.max(R.pt || 0, 6); W.done = Math.max(W.done || 0, 4); WN.treeTest(S, (h.match(/-wntree_(plan|write|read)/) || [])[1] || "write", /_c2/.test(h));
     R.gxp.murim = Math.max(R.gxp.murim || 0, 900); R.wl.murim = { n: 2, m: {}, re: 0 }; R.gxp.rofan = Math.max(R.gxp.rofan || 0, 320); R.wl.rofan = { n: 1, m: {}, re: 0 }; R.ttl = { "g5:murim": S.t - 30, "g5:rofan": S.t - 9, two5: S.t - 9, "g7:murim": S.t - 2 }; }
   const wl = h.match(/-wnwall([23])/); if (wl) { const k = +wl[1] - 1; R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); R.gxp.murim = WN.gxpCap(k); R.wl.murim = { n: k, m: { r: 1, b: 1 }, re: 0 }; for (let i = 0; i < (k === 1 ? 1 : 3); i++) W.works.push({ n: `시험 완결 ${i + 1}`, g: "murim", sub: "sect", pro: "grow", aud: "m", done: true, ep: 100, peak: 300, paid: false, tail: 0, t: S.t, ret: 0.8, sc: 60, m: 1, earn: 0, star: 3.5, line: "", rev: 0, pk: 0 }); const I = WN.wallInfo(S, "murim"); if (I) show(WN.wallScene(S, "murim", I)); }
 }

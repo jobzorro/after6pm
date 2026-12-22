@@ -17,15 +17,15 @@ export { WN_LEN } from "../wn_ev.js";
 export { WN_PLACES, PLACE, WN_COMBOS, COMBO, comboMatch, FAME_N, STAR, WN_G, WN_WALL, WN_WALL2, gLv, atWall, wallN, gxpCap, wallName, maxLv, WN_PREP, WN_PREP_COACH, WN_WALLX, comboKnown, hintFit, hintStep, WN_MK, boomMul, boomOf, boomWord, WN_LATE, WN_LATE_X, WN_MIXN, mixNames, pairKey, WN_MN } from "../wn_rpg.js"; // WN_G~: 12-14 묶음 2 장르 단계·벽 · WN_PREP~: 12-16 습작기 장면·고비 글·힌트
 
 // ───────── 12-14 웹소설 장르 RPG 묶음 1 숨김 스위치(대표 승인 12-14) ─────────
-// 켜는 법: 봇은 환경변수 WN_RPG=1, 화면은 주소에 -wnrpg. 기본은 끔. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
+// 켜는 법: 봇은 환경변수 WN_RPG=1, 화면은 주소에 -wnrpg. 12-23 v4.92.0부터 기본 켬. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
 // 켜진 새 판은 init 에 W.rpg 가 생기고, rpgOn(s) 은 스위치와 W.rpg 가 둘 다 있어야 참이다.
-export const WN_RPG_ON = (typeof process !== "undefined" && process.env?.WN_RPG === "1") || (typeof location !== "undefined" && /-wnrpg/.test(location.hash || ""));
+export const WN_RPG_ON = !((typeof process !== "undefined" && process.env?.WN_RPG === "0") || (typeof location !== "undefined" && /-wnrpgoff/.test(location.hash || ""))); // 12-23 대표 "나머지는 배포해" → 기본 켬. 끄기: WN_RPG=0 · 주소 -wnrpgoff
 export const rpgOn = (s) => WN_RPG_ON && !!s?.webnovel?.rpg;
 export const RP = RPG.WN_RPG;
 // 12-16 묶음 G: 작가 수첩 효과(찍은 칸의 같은 키 합). 끈 판·트리 없는 판은 0 이라 모든 식이 그대로다. 키마다 읽는 곳은 한 곳(wn_tree.js KEYS)
 export const tx = (s, k) => { const X = WN_RPG_ON ? s?.webnovel?.rpg?.tr : null; return X ? TREE.fx(WT.WN_TREE, X, k) : 0; };
 export const noteMax = (s) => RP.noteMax + tx(s, "note"); // 컨셉 노트 칸
-export { WN_TREE, WN_TITLES, WN_TP } from "../wn_tree.js";
+export { WN_TREE, WN_TITLES } from "../wn_tree.js";
 
 // ───────── 12-16 재미 보강 2차 스위치(defs.js). 꺼져 있으면 아래 함수가 모두 예전 값을 돌려주고 난수도 더 쓰지 않는다 ─────────
 export const EV_ON = !!D.WN_EV_ON, LEN_ON = !!D.WN_LEN_ON;
@@ -869,7 +869,7 @@ function rpgAdopt(s, W) {
 }
 // 묶음 1 저장(v1)을 묶음 2 꼴로: 새 칸을 채우고, 장르 경험치는 첫 벽 앞에서 멈춘다
 function rpgFix(s, W) {
-  const R = W.rpg; if (!R.lt) R.lt = RPG.ltInit(); /* 12-16 v4 묶음 F */ if (!R.tr) R.tr = TREE.newState(); if (!R.ttl) R.ttl = {}; if (R.ttlOn === undefined) R.ttlOn = null; if (!R.tc) R.tc = { bU: 0, bD: 0 }; if (!R.mn) R.mn = {}; /* v5 묶음 G · 마이너 장르 부흥 */ if ((R.v || 1) < 3) { R.pz = R.pz || {}; R.cbH = R.cbH || {}; R.cbL = R.cbL || {}; R.mtN = R.mtN || 0; if (R.bm === undefined) R.bm = null; if (R.bmN === undefined) R.bmN = null; if (R.bmL === undefined) R.bmL = null; R.bmC = R.bmC || 0; } // 12-16 v3: 습작기 장면 · 명조합 귀띔 · 합평 누적
+  const R = W.rpg; if (!R.lt) R.lt = RPG.ltInit(); /* 12-16 v4 묶음 F */ if (!R.tr || (!R.tr.c1 && R.tr.sp)) R.tr = TREE.newState(); /* 12-22 갈래 없이 찍던 옛 수첩은 비운다 */ if (!R.ttl) R.ttl = {}; if (R.ttlOn === undefined) R.ttlOn = null; if (!R.tc) R.tc = { bU: 0, bD: 0 }; if (!R.mn) R.mn = {}; /* v5 묶음 G · 마이너 장르 부흥 */ if ((R.v || 1) < 3) { R.pz = R.pz || {}; R.cbH = R.cbH || {}; R.cbL = R.cbL || {}; R.mtN = R.mtN || 0; if (R.bm === undefined) R.bm = null; if (R.bmN === undefined) R.bmN = null; if (R.bmL === undefined) R.bmL = null; R.bmC = R.bmC || 0; } // 12-16 v3: 습작기 장면 · 명조합 귀띔 · 합평 누적
   if ((R.v || 1) >= 2) { R.v = 5; return; } R.v = 5;
   R.wl = R.wl || {}; R.rd = R.rd || { t: -1, n: 0 }; R.vd = R.vd || { t: -1, n: 0 }; if (R.mt === undefined) R.mt = -1; R.pt = R.pt || 0; R.wf = R.wf || 0; R.jY = R.jY || 0; R.gxp = R.gxp || {};
   for (const g of Object.keys(R.gxp)) R.gxp[g] = Math.min(RPG.gxpCap(RPG.wallN(R, g)), R.gxp[g] || 0);
@@ -943,21 +943,49 @@ function rpgStart(s, g, mx0) {
   const mx = mx0 && mixList(s, g).includes(mx0) ? mx0 : null, nf = mx ? nfOf(s, g, mx) : null; if (mx) R.lt.n++; if (nf) fm *= 1 + LT.born.fans; // 12-16 묶음 F: 섞은 작품 · 내가 연 장르면 첫 독자가 더 따라온다
   return { fm, fl: Math.round(fl * 100) / 100, bm: bm && bm.x !== 1 ? bm : null, mx, nfP: nf ? 1 + LT.born.pay : 0 };
 }
-// ───────── 12-16 묶음 G: 작가 수첩(스킬 트리 세 갈래 · 공통 틀 tree.js + 데이터 wn_tree.js) · 칭호 ─────────
-// 상태는 W.rpg.tr(tree.js newState 꼴). 포인트 = 작가 단계(2~5단계) + 넘은 고비 수(rpg.pt) + 완결 WN_TP.fin 질마다 1. 다시 셀 수 있는 값이라 저장하지 않는다.
+// ───────── 12-22 스킬 트리(공통 틀 tree.js + 데이터 wn_tree.js) · 칭호 ─────────
+// 타로처럼: 끝 단계(작가 Lv5)를 두 해 지키면 35세부터, 늦어도 40세에 갈래(기획·집필·독자) 하나를 고른다. 상태는 W.rpg.tr(tree.js newState 꼴 + q1·q2 장면 달 · am 연재한 달 · p0 고를 때까지 넘은 고비 수).
+// 점수 = tree.js latePts(갈래 3 + 직함 1 + 고른 뒤 넘은 고비 + 연재한 열두 달마다 1).
 export const treeOn = (s) => rpgOn(s) && !!s.webnovel.rpg.tr;
-export function treePts(s) { const W = s.webnovel, R = W?.rpg; if (!R?.tr) return 0; return Math.min(WT.WN_TP.lv, Math.max(0, (W.lv || 1) - 1)) + (R.pt || 0) + Math.floor((W.done || 0) / WT.WN_TP.fin); }
+export function treePts(s) { const R = s.webnovel?.rpg, T = R?.tr; return T ? TREE.latePts(T, Math.max(0, (R.pt || 0) - (T.p0 || 0))) : 0; }
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.webnovel.rpg.tr.sp || 0)) : 0);
+export const treeFull = (s) => TREE.lateFull(WT.WN_TREE, s.webnovel?.rpg?.tr);
 export function treeTake(s, id) { // 화면에서 칸 찍기(행동력 없음)
   if (!treeOn(s)) return { ok: false, msg: "지금은 찍을 수 없어요" };
   const X = s.webnovel.rpg.tr, h = TREE.find(WT.WN_TREE, id), r = TREE.take(WT.WN_TREE, X, id, treeFree(s));
-  if (!r.ok) return { ok: false, msg: r.why === "pt" ? "포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
+  if (!r.ok) return { ok: false, msg: r.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
-export function treeView(s) { if (!treeOn(s)) return null; const X = s.webnovel.rpg.tr, f = treeFree(s); return { def: WT.WN_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(WT.WN_TREE, X, f) }; }
-// 봇: 찍은 칸이 가장 적은 갈래부터 한 칸씩(세 갈래를 고르게)
-function treeBot(s) { if (!treeOn(s)) return; const X = s.webnovel.rpg.tr, G = WT.WN_TREE.groups, cnt = (k) => G[k].nodes.filter((x) => TREE.has(X, x.id)).length;
-  for (let g = 0; g < 30; g++) { const f = treeFree(s); if (f <= 0) break; const k = Object.keys(G).filter((k2) => G[k2].nodes.some((x) => TREE.can(WT.WN_TREE, X, x.id, f).ok)).sort((a, b) => (b === WT.BOT_FIRST) - (a === WT.BOT_FIRST) || cnt(a) - cnt(b))[0]; if (!k) break; const x = G[k].nodes.find((y) => TREE.can(WT.WN_TREE, X, y.id, f).ok); if (!TREE.take(WT.WN_TREE, X, x.id, f).ok) break; } }
+export function treeView(s) { if (!treeOn(s) || !s.webnovel.rpg.tr.c1) return null; const X = s.webnovel.rpg.tr, f = treeFree(s); return { def: WT.WN_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(WT.WN_TREE, X, f) }; }
+function treeTick(s, up, notes, scenes) {
+  const W = s.webnovel, R = W.rpg, T = R.tr; if (R.endT === undefined && (W.lv || 1) >= 5) R.endT = s.t;
+  if (T.c1 && up > 0) { T.am = (T.am || 0) + 1; if (T.am % TREE.LATE.ptMon === 0 && !treeFull(s)) notes.push("웹소설: 연재로 한 해를 채웠다 · 스킬 포인트 +1"); }
+  if (scenes.some((x) => x?.kind === "event") || (s.sceneQ || []).some((x) => x?.onChoose === "wn_cls")) return;
+  const again = (q) => q === undefined || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  if (!T.c1) { if ((W.lv || 1) >= 3 && TREE.lateDue(s, R.endT) && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); } }
+  else if (TREE.lateUp(WT.WN_TREE, T) && s.t > T.c1.t && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+}
+function clsScene(s, n) {
+  const W = s.webnovel, R = W.rpg, T = R.tr, D = WT.WN_TREE.dirs;
+  if (n === 1) { const ks = WT.DIRS, i = ks.indexOf(WT.recDir(W, Object.keys(R.gxp || {}).filter((g) => GENRES[g] && RPG.gLv(R, g) >= 5).length));
+    return { kind: "event", tag: "웹소설", title: "작가 소개는 한 줄뿐", onChoose: "wn_cls", cls: 1, dirs: ks, rec: i, best: [i], text: `${WT.CLS_TXT.c1}\n\n소개 한 줄을 고른다. 한번 적으면 그 길로만 간다.`,
+      choices: ks.map((d) => ({ t: `${WT.CLS_TXT.pick[d]} (${D[d].n})`, eff: {}, text: `작가 소개를 고쳐 썼다. '${D[d].c1}'.` })) }; }
+  const d = D[T.c1.d];
+  return { kind: "event", tag: "웹소설", title: `새 작가 소개 · ${d.c2}`, onChoose: "wn_cls", cls: 2, rec: 0, best: [0], text: `${WT.CLS_TXT.c2[T.c1.d]}\n\n작가 소개가 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 손에 익은 것은 반쯤 채워진 채 남는다.`,
+    choices: [{ t: "소개를 새로 쓰고 첫 작품부터 다시 읽는다", eff: {}, text: "첫 작품 3화에서 창을 닫았다. 그래도 그때 그 문장이 있어서 여기까지 왔다." }, { t: "소개만 바꾸고 오늘 원고를 쓴다", eff: {}, text: "소개는 5분, 원고는 다섯 시간 걸렸다. 늘 그랬듯이." }] };
+}
+function clsPick(s, i, sc) {
+  const T = s.webnovel?.rpg?.tr; if (!T) return []; const D = WT.WN_TREE.dirs;
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || WT.DIRS[0]; TREE.classUp1(WT.WN_TREE, T, d, s.t); T.am = 0; T.p0 = s.webnovel.rpg.pt || 0; log(s, `웹소설 갈래를 정했다: ${D[d].c1}(${D[d].n})`, "work"); return [`갈래: ${D[d].c1}(${D[d].n})`, `스킬 포인트 +${TREE.LATE.start}`]; }
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TREE.classUp2(WT.WN_TREE, T, s.t), d = D[T.c1.d]; log(s, `웹소설 새 소개: ${d.c2}`, "work"); return [`새 소개: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  return [];
+}
+// 화면 시험: 트리를 바로 열어 둔 상태(d) 또는 갈래 고르기 장면("dir")
+export function treeTest(s, d, up) {
+  const W = s.webnovel, R = RR(s), T = R.tr; W.lv = Math.max(W.lv || 1, 5); R.tries = Math.max(1, R.tries || 0); R.made = Math.max(R.made || 0, RP.need);
+  if (d === "dir") { T.q1 = s.t; return clsScene(s, 1); } if (!T.c1) { TREE.classUp1(WT.WN_TREE, T, d, s.t - 1); T.am = 0; T.p0 = R.pt || 0; } if (up && !T.c2) TREE.classUp2(WT.WN_TREE, T, s.t); return null;
+}
+function treeBot(s) { if (!treeOn(s) || !s.webnovel.rpg.tr.c1) return; const X = s.webnovel.rpg.tr; for (let g = 0; g < 30; g++) { const id = TREE.botPick(WT.WN_TREE, X, treeFree(s)); if (!id || !TREE.take(WT.WN_TREE, X, id, treeFree(s)).ok) break; } }
 // 칭호: 고정(wn_tree.js WN_TITLES) + 장르 Lv5·7·10 + 내가 연 장르의 시조. 얻은 달을 R.ttl 에 적는다(효과 없음)
 export function titleFacts(s) {
   const W = s.webnovel, R = W.rpg, lv = Object.keys(R.gxp).filter((g) => GENRES[g]).map((g) => RPG.gLv(R, g)), gs = new Set([...(W.works || []).map((x) => x.g), ...(W.work ? [W.work.g] : [])].filter((g) => GENRES[g]));
@@ -1453,6 +1481,7 @@ export default {
     awardCheck(s, scenes);
     if (rpgOn(s)) rpgTick(s, r, notes, scenes); // 12-14 묶음 2: 벽 장면 · 심사료
     if (rpgOn(s)) rpgPrep(s, scenes); // 12-16 습작기 장면(첫 1화 전, 한 달에 하나)
+    if (rpgOn(s)) treeTick(s, up, notes, scenes); // 12-22 스킬 트리: 갈래 고르기 · 직함 · 연재한 달 점수
     lvCheck(s, notes, scenes);
     if (STG_ON) stageTick(s, notes, scenes); // 11-30 보드 두 가지(스위치가 꺼져 있으면 아무 일도 안 한다)
     UND.fxNote(s, K, W, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
@@ -1559,6 +1588,7 @@ export default {
       const w = s.webnovel.work; if (w && w.mx && RPG.pairKey(w.g, w.mx) === RPG.pairKey(X.a, X.b)) w.nfP = 1 + LT.born.pay;
       log(s, `웹소설: ${jo(gN(X.a), "과", "와")} ${gN(X.b)} 사이에 '${n}' 장르를 열었다`, "work"); return [`새 장르 '${n}'`, `'${n}'의 시조`];
     },
+    wn_cls(s, r, i, okv, sc) { return clsPick(s, i, sc); }, // 12-22 스킬 트리 갈래·직함 장면
     wn_wall(s, r, i, okv, sc) { // 12-14 묶음 2: 벽 장면. 0·1 판정(재료 셋이면 쉽다) · 2 한 달 묵힘
       const R = s.webnovel?.rpg, g = sc?.wg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return [];
       const L = (R.wl[g] = R.wl[g] || { n: 0, m: {}, re: 0 }), nm = RPG.wallName(g, L.n);
@@ -1574,7 +1604,7 @@ export default {
   onStart(s) { const W = s.webnovel; if (W.t0 === null || W.t0 === undefined) W.t0 = s.t; const cp = s.sj?.rp?.[K]; if (cp && prepNow(s)) cp.tip = prepTip(s); }, // 12-16 RPG 습작기: 첫 달 코치 글도 취재·컨셉 이야기로
   rpgAct: (s) => rpgOn(s), // 12-16 core.js act(): 켠 판이면 취재·시험 연재·책·합평이 카페·공유오피스 버프를 쓰지 않는다
   cbEndRec, // 12-16 조합 도감 회차 이월(화면 ui.js 가 REG.get("webnovel").cbEndRec 로 부른다)
-  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); if (STG_ON) stg(s); if (WN_RPG_ON && !W.rpg) rpgAdopt(s, W); else if (WN_RPG_ON && W.rpg) rpgFix(s, W); }, // 12-14 RPG: 예전 저장은 습작기를 건너뛸지 본다 · v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
+  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); if (STG_ON) stg(s); if (WN_RPG_ON && !W.rpg) { rpgAdopt(s, W); if (W.rpg && W.rpg.endT === undefined && (W.lv || 1) >= 5) W.rpg.endT = s.t - TREE.LATE.gap; /* 12-23 QA: 끈 채 끝 단계까지 온 판은 또 두 해를 기다리지 않는다 */ } else if (WN_RPG_ON && W.rpg) rpgFix(s, W); }, // 12-14 RPG: 예전 저장은 습작기를 건너뛸지 본다 · v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
   milestones: [
     { key: "wn_first", title: "1화 업로드", test: (s) => (s.webnovel?.maxEp || 0) >= 1, lines: ["필명을 정하는 데 사흘, 1화를 올리는 데 3초.", "업로드 버튼을 누르고 휴대폰을 엎어 놓았다. 주변 사람들은 아무도 모른다."] },
     { key: "wn_wall", title: "20화의 벽을 넘었다", test: (s) => (s.webnovel?.lv || 0) >= 2, lines: ["연재를 시작한 사람 열에 일곱은 10화도 못 채운다.", "21화를 올리는 밤, 선호작 알림이 50개를 넘었다."] },

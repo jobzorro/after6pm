@@ -1,6 +1,7 @@
 // 인별 앱(v4.27): 게임 화면 위에 따로 뜨는 폰 모양 SNS 창. 흰 바탕·자체 글꼴·탭 5개(피드·댓글함·DM·인사이트·협찬함).
 // ui.js 가 ctx(jctx + faceSrc·meSrc·bodySrc)를 넘겨 openInsta(ctx, 탭) 으로 연다. 행동은 ctx.doAct 로(행동력·미니게임·장면 흐름 그대로).
 import * as INS from "./engine/insta.js";
+import * as IGTU from "./jobs/insta_tree_ui.js"; // 12-22 스킬 트리 전체 화면
 import * as IGP from "./engine/igpost.js"; // 12-09 게시물 그림·글(피드 칸 번호에서 다시 만든다)
 const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표(흰 바탕용)
 
@@ -13,7 +14,7 @@ CINE_BG.igp_post = "home";
 export const CINE_TAG = Object.fromEntries(Object.keys(CINE_BG).map((k) => [k, "인별그램"]));
 export const DUO = new Set(["in_collab", "in_shoot", "in_era", "in_hot_roof", "in_hot_river", "in_hot_popup", "in_hot_gallery"]); // 상대와 나를 같이 세운다
 
-let X = null, el = null, tab = "feed", game = null, tick = null, poll = null, sig = "", sheet = null, edit = null, stOpen = false, trOpen = false, ttlOpen = false, xArm = null, mxPick = {}; // stOpen: 12-14 분야 단계 카드 펼침 · xArm: 12-15 노트 카드 지우기(한 번 누르면 '지울까요?', 한 번 더 누르면 지움)
+let X = null, el = null, tab = "feed", game = null, tick = null, poll = null, sig = "", sheet = null, edit = null, stOpen = false, ttlOpen = false, xArm = null, mxPick = {}; // stOpen: 12-14 분야 단계 카드 펼침 · xArm: 12-15 노트 카드 지우기(한 번 누르면 '지울까요?', 한 번 더 누르면 지움)
 let postI = null, fresh = null, freshT = null; // 12-09 크게 연 게시물(피드 칸 번호) · 방금 올린 글 알림
 const TABS = [["feed", "▦", "피드"], ["inbox", "💬", "댓글함"], ["dm", "✉", "DM"], ["ins", "📈", "인사이트"], ["deal", "🤝", "협찬함"]];
 const HANDLE_T = { pastel: "soft", film: "film", black: "mono", bmov: "lol", lux: "luxe" }, HANDLE_P = { daily: "daily", fit: "fit", food: "eats", space: "room", career: "work", travel: "trip", pet: "paws", fashion: "look" };
@@ -75,7 +76,7 @@ export function openInsta(ctx, t = "feed", opt = {}) {
   clearInterval(poll); poll = setInterval(() => { if (!el || !el.isConnected) return clearInterval(poll); if (game) return; const s2 = sigOf(); if (s2 !== sig) draw(); }, 600);
 }
 export function closeInsta() { postI = null; fresh = null; clearTimeout(freshT); stopGame(); clearInterval(poll); el?.remove(); el = null; try { X?.render(); } catch (e) {} }
-function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, i.pf?.ad ? JSON.stringify(i.pf.ad) : "", ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, trOpen ? 1 : 0, ttlOpen ? 1 : 0] : [])] : [])].join("|"); } // 12-15 묶음 5: 트리·칭호 // 12-14 분야 RPG: 촬영·노트가 바뀌면 다시 그린다
+function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, i.pf?.ad ? JSON.stringify(i.pf.ad) : "", ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, ttlOpen ? 1 : 0] : [])] : [])].join("|"); } // 12-15 묶음 5: 트리·칭호 // 12-14 분야 RPG: 촬영·노트가 바뀌면 다시 그린다
 
 let drawK = ""; // 12-15 QA 2차: 같은 탭·같은 화면을 다시 그릴 때는 스크롤 자리를 지킨다(노트 × 첫 누름에 맨 위로 튀던 것)
 function draw() {
@@ -187,22 +188,9 @@ function ttlBand() {
   const list = ttlOpen ? `<div class="igtt-list">${B.ids.map((id) => `<button class="${id === B.cur ? "on" : ""}" data-igttlpick="${id}"><b>${esc(B.name(id))}</b><small>${esc(B.how(id))}</small></button>`).join("")}<button data-igttlpick=""><b>띠 내리기</b><small>칭호를 걸지 않는다</small></button></div>` : "";
   return `<div class="igtt-band" data-igttl><span>🏷</span><b>${esc(cur)}</b><small>칭호 ${B.ids.length}개 ${ttlOpen ? "▴" : "▾"}</small></div>${list}`;
 }
-function treeCard(s) {
-  const V = INS.treeView ? INS.treeView(s) : null; if (!V || (!V.pts && !V.st.c1)) return "";
-  const esc = X.esc, D = V.def, T = V.st, m = T.c1 ? D.dirs[T.c1.d] : null, can = new Set(V.open);
-  const job = m ? (T.c2 ? m.c2 : m.c1) : "견습";
-  const chip = (x, tier) => { const got = T.got[x.id] === 1, half = T.got[x.id] === 0.5, ok = can.has(x.id), cost = half ? D.cost.half : D.cost[tier];
-    return `<div class="igtr-n${got ? " on" : half ? " half" : ok ? " can" : ""}${x.end ? " end" : ""}"${ok ? ` data-igtree="${x.id}"` : ""}><b>${esc(x.n)}</b><small>${esc(x.d)}</small>${ok ? `<em>${cost}점${half ? " · 반쯤 찍힘" : ""}</em>` : half ? "<em>반쯤 찍힘</em>" : ""}</div>`; };
-  const line = (L, tier) => `<div class="igtr-l">${L.map((x) => chip(x, tier)).join("")}</div>`;
-  const others = m ? Object.keys(D.dirs).filter((k) => k !== T.c1.d) : [];
-  const body = !trOpen ? "" : `
-    <div class="igtr-h">견습</div>${line(D.base, "base")}
-    ${m ? `<div class="igtr-h">1차판 · ${esc(m.n)} <small>${esc(m.c1)}</small></div>${line(m.s1, "s1")}
-    <div class="igtr-h">다른 방향 <small>${V.sub}/${D.sub}칸</small></div>${others.map((k) => `<div class="igtr-sub"><span>${esc(D.dirs[k].n)}</span>${line(D.dirs[k].s1, "s1")}</div>`).join("")}` : ""}
-    ${m && T.c2 ? `<div class="igtr-h">플랫폼판 · ${esc(m.n)} <small>${esc(m.c2)}</small></div>${line(m.s2, "s2")}${others.filter((k) => D.dirs[k].s2.some((x) => T.got[x.id])).map((k) => `<div class="igtr-sub"><span>${esc(D.dirs[k].n)}</span>${line(D.dirs[k].s2.filter((x) => T.got[x.id]), "s2")}</div>`).join("")}` : ""}
-    ${Object.values(D.groups).filter((g) => !g.need || T[g.need]).map((g) => `<div class="igtr-h">${esc(g.n)}</div>${line(g.nodes, "grp")}`).join("")}
-    ${m && !T.c2 ? `<div class="igtr-h">주방향 <small>바꾸면 옛 주방향 칸은 ${D.sub}칸까지 남고 나머지는 포인트로 돌아온다</small></div><div class="igtr-dir">${Object.keys(D.dirs).map((k) => `<button class="${k === T.c1.d ? "on" : ""}" ${k === T.c1.d ? "" : `data-igtrdir="${k}"`}>${esc(D.dirs[k].n)}</button>`).join("")}</div>` : ""}`;
-  return `<div class="igcard igrp igtr" style="margin:0 14px 8px"><div class="row" data-igtropen style="cursor:pointer"><b>스킬 트리 · ${esc(job)}</b><small>${V.free ? `<em class="igtr-pt">포인트 ${V.free}</em> ` : ""}${trOpen ? "접기 ▴" : "펼치기 ▾"}</small></div>${body}</div>`;
+function treeCard(s) { // 12-22 누르면 전체 화면 트리(jobs/insta_tree_ui.js)
+  const V = INS.treeView ? INS.treeView(s) : null; if (!V) return ""; IGTU.css();
+  return `<div style="margin:0 14px 8px">${IGTU.card({ S: s, esc: X.esc }, { tree: V })}</div>`;
 }
 function rpgCss() {
   if (document.getElementById("igrp-css")) return;
@@ -441,9 +429,7 @@ function bind() {
   on("[data-igmxgo]", (b) => { const [f, ka, kb] = b.dataset.igmxgo.split("|"); const r = INS.mixStart(S(), f, ka, kb); X.toast([], r.msg); if (r.ok) { mxPick = {}; edit = null; X.save(); } draw(); });
   on("[data-igmxstop]", () => { const r = INS.mixStop(S()); X.toast([], r.msg); if (r.ok) X.save(); draw(); });
   on("[data-ignfname]", () => { const v = el.querySelector("[data-ignfin]")?.value; const r = INS.nfRename(S(), v); if (r.msg) X.toast([], r.msg); if (r.ok) X.save(); draw(); });
-  on("[data-igtropen]", () => { trOpen = !trOpen; draw(); }); // 12-15 묶음 5: 스킬 트리 펼치기 · 칸 찍기 · 주방향 · 칭호 띠
-  on("[data-igtree]", (b) => { const r = INS.treeTake(S(), b.dataset.igtree); X.toast([], r.msg); if (r.ok) X.save(); draw(); });
-  on("[data-igtrdir]", (b) => { const r = INS.treeDir(S(), b.dataset.igtrdir); X.toast([], r.msg); if (r.ok) X.save(); draw(); });
+  on("[data-trtopen]", () => IGTU.open({ ...X, render: () => { X.render(); draw(); } })); // 12-22 스킬 트리
   on("[data-igttl]", () => { ttlOpen = !ttlOpen; draw(); });
   on("[data-igttlpick]", (b) => { const r = INS.treeTitle(S(), b.dataset.igttlpick || null); if (r.msg) X.toast([], r.msg); ttlOpen = false; if (r.ok) X.save(); draw(); }); // 12-14 묶음 2: 분야 단계 카드 펼치기 · 분야 책 · 분야 모임 · 레퍼런스 영상
   on("[data-igbook]", (b) => act("in_book", b.dataset.igbook));
@@ -950,7 +936,7 @@ export function postDemo(ctx, topic, tone, mode) {
   { const pm = location.hash.match(/_plat(\d+)/); if (pm) { const P = i.pf || (INS.ens(s), i.pf); const n = +pm[1]; P.era = P.at = n; P.holdT = null; P.mvT = s.t; P.mvFT = s.t; P.mvF = [Math.round(i.f / 0.42), i.f]; P.newM = 2; P.seen = /_intro/.test(location.hash) ? -1 : n; } } // 12-10 플랫폼 화면 시험
   s.ap = Math.max(s.ap, 6); s.mgT = { ...(s.mgT || {}), insta: s.t };
   if (INS.rpgOn(s) && /-igwall/.test(location.hash)) { const R = i.rpg; R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? -1; R.gxp[T] = 150; R.gxp.fit = 95; R.gxp.travel = 30; R.wl[T] = { n: 0, m: { b: 1 }, re: 0 }; } // 12-14 분야 RPG 묶음 2 시험 주소 -igrpg-igwall: 첫 게시물 뒤 · 그 주제 첫 벽 앞(공부 칸만 참)
-  if (INS.rpgOn(s) && /-igtree/.test(location.hash) && i.rpg?.tr) { const R = i.rpg, Tr = R.tr; R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? -1; R.pt = Math.max(R.pt || 0, 6); i.lv = Math.max(i.lv || 1, 3); R.gxp[T] = 400; R.wl[T] = { n: 2, m: {}, re: 0 }; Tr.c1 = { d: "info", t: s.t }; Tr.got = { b1: 1, b2: 1, b3: 1, i1: 1, i2: 1, i3: 1, c1: 1 }; Tr.sp = 7; if (/-igtree_c2/.test(location.hash)) { Tr.c2 = { t: s.t }; for (const id of ["i7", "i8", "i9", "c7"]) Tr.got[id] = 0.5; } Tr.tt = { [`f_${T}_0`]: s.t, t_two: s.t }; Tr.ts = `f_${T}_0`; trOpen = true; } // 12-15 묶음 5 시험 주소: -igtree(1차판) · -igtree_c2(플랫폼판·반쯤 찍힌 칸) · 칭호 띠
+  if (/-igtree/.test(location.hash) && INS.IG_RPG_ON) { INS.treeTest(s, (/-igtree_(info|mood|deal|com)/.exec(location.hash) || [])[1] || "info", /-igtree_\w+_c2/.test(location.hash)); } // 12-22 시험 주소: -igtree_<갈래>(_c2 = 새 소개 뒤)
   if (INS.rpgOn(s) && /-iglate/.test(location.hash) && i.rpg?.lt) { const R = i.rpg, L = R.lt, B = T === "fit" ? "food" : "fit"; s.t = Math.max(s.t, 131); R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? s.t - 130; L.t0 = s.t - 130; L.f0 = B; for (const f of [T, B]) { R.gxp[f] = 900; R.wl[f] = { n: 2, m: {}, re: 0 }; } i.rbT = -99; L.seen = 1;
     if (/-iglate_nf/.test(location.hash)) { const ka = `${T}.${Object.keys(INS.RPGD.FIELDS[T].tags)[0]}`, kb = `${B}.${Object.keys(INS.RPGD.FIELDS[B].tags)[0]}`; L.mx = { a: T, b: B, ka, kb, t: s.t - 14, n: 31 }; L.mn = 31; L.nf = { n: INS.RPGD.nfNames(ka, kb)[0], a: T, b: B, ka, kb, t: s.t - 8, cp: s.t - 2, cpN: 1 }; } } // 12-15 묶음 6 시험 주소: -iglate(분야 섞기 고르기) · -iglate_nf(섞는 중 · 신분야)
   if (INS.IG_PLAT_ON && /_adapt/.test(location.hash) && i.pf?.at >= 1) { INS.IPL.adStart(s, i.pf.at); if (/_adaptraw/.test(location.hash)) i.pf.newM = 0; if (/_adaptone/.test(location.hash)) { i.pf.ad.pr = 1; i.pf.ad.d.a = 1; } } // 12-19 시험 주소: _plat<n>_adapt(적응 과제) · _adaptraw(서툰 문법) · _adaptone(하나씩 한 상태) · _cand(후보 석 장 펼침)

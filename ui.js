@@ -12,6 +12,9 @@ import * as ALM from "./engine/alum.js"; import * as CTM from "./engine/coteam.j
 import * as INS from "./engine/insta.js";
 import * as VBE from "./engine/jobs/vibe.js"; // 12-15 바이브 분야 RPG 묶음 4: 조합 도감 회차 기록(cbEndRec)
 import * as TRE from "./engine/jobs/tarot.js"; // 12-15 타로 주제 RPG 묶음 3: 조합 도감 회차 기록(cbEndRec)
+import * as CST_UI from "./jobs/cs_tree_ui.js"; // 12-22 컨설팅 스킬 트리
+import * as IGT_UI from "./jobs/insta_tree_ui.js"; // 12-22 인별 스킬 트리
+import { back as treeBack } from "./jobs/tree_ui.js"; // 12-22 스킬 트리 공통 화면
 import * as IGA from "./insta_app.js"; // 인별 앱 창(v4.27)
 import * as SYN from "./engine/syn.js";
 import * as AB from "./engine/abnb.js";
@@ -621,7 +624,7 @@ function bellBtn() { const n = notiNew() + (S.sj?.tipNew?.length || 0); return `
 function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : SJ.tipsOf(S, job); if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
 function tipsWin(job, first) {
   const j = D.SIDEJOBS[job]; if (!j || !SJ.TIPS[job]) return;
-  openWin(`<h2>${esc(j.n)} · 조사 노트 <button class="x" data-close>✕</button></h2><div class="small muted">${first ? "지금까지 조사로 알게 된 것은 다음과 같다." : "시작할 때 정리해 둔 것."} 위쪽 종을 누르면 언제든 다시 볼 수 있어요.</div>${tipsHtml(job)}<div class="a6tip-foot">${esc(SJ.TIPS.common || "")}</div><button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>${first ? "알겠다, 시작하자" : "닫기"}</button>`);
+  openWin(`<h2>${esc(j.n)} · 조사 노트 <button class="x" data-close>✕</button></h2><div class="small muted">${first ? "지금까지 조사로 알게 된 것은 다음과 같다." : "시작할 때 정리해 둔 것."} 위쪽 종을 누르면 언제든 다시 볼 수 있어요.</div>${tipsHtml(job)}<div class="a6tip-foot">${esc((SJ.TIPS.common || "").replace("손님이 기대의 일부만 와요", job === "club" && D.CLUB1_ON ? "빈자리가 더 많아요" : "손님이 기대의 일부만 와요"))}</div><button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>${first ? "알겠다, 시작하자" : "닫기"}</button>`);
 }
 function notiWin() {
   const jobs = [...new Set([...(S.sj.active || []), ...Object.keys(S.sj.tipT || {})])].filter((k) => SJ.TIPS[k] && D.SIDEJOBS[k]);
@@ -839,7 +842,7 @@ function fitCardHtml(k, withStart) {
     ${withStart ? `<button class="btn gold" style="width:100%;margin-top:10px" ${SJ.startLock(S) ? "data-sjno" : `data-sjstart="${k}"`} ${!SJ.startLock(S) && S.sj.active.length >= SJ.slots(S) ? "disabled" : ""}>${esc(c.n)} 시작하기</button>` : ""}</div>`;
 }
 function fitCardsWin() {
-  const ks = Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) && SJ.isFound(S, k) && !SJ.isActive(S, k)).sort((a, b) => SJ.fit(S, b).v - SJ.fit(S, a).v);
+  const ks = Object.keys(D.SIDEJOBS).filter((k) => (SJ.mainPlay(k) || SJ.hidOpen(S, k)) && SJ.isFound(S, k) && !SJ.isActive(S, k)).sort((a, b) => SJ.fit(S, b).v - SJ.fit(S, a).v);
   if (!ks.length) return toast([], "아직 이해도 100%인 투잡이 없어요");
   openWin(`<h2>궁합 카드 <button class="x" data-close>✕</button></h2><div class="small muted">이해도 100%가 된 투잡이에요. 내 역량과 특성에 얼마나 맞는지 보고 골라요. 궁합이 높은 순서예요.</div><div class="a6fcs hscroll">${ks.map((k) => fitCardHtml(k, true)).join("")}</div><div class="tiny muted" style="margin-top:6px">옆으로 밀면 다음 카드 · 더 알아본 뒤에 골라도 돼요</div>`, (w) => { w.querySelectorAll("[data-sjno]").forEach((b) => b.onclick = () => sjNo()); w.querySelectorAll("[data-sjstart]").forEach((b) => b.onclick = () => { const k = b.dataset.sjstart, r = SJ.start(S, k); closeWin(); toast(r.hid || [], r.msg); save(); if (r.ok) go(k); else render(); }); }, true);
 }
@@ -1505,7 +1508,7 @@ function pgCS() {
   <div class="card"><div class="row wrap">${Object.entries(D.CS_PRICE).map(([k, p]) => `<button class="btn sm ${cs.price === k ? "gold" : ""}" data-cprice="${k}">${p.n}${p.req ? ` (후기 ${p.req})` : ""}</button>`).join("")}</div>
     <div class="tiny muted" style="margin-top:6px">자소서 첨삭 ${D.CS_PRODUCTS.edit.price}만 · 면접 코칭 ${D.CS_PRODUCTS.coach.price}만 · 패키지 ${D.CS_PRODUCTS.pkg.price}만(후기 15개부터) × 포지션·가격·레벨 배수</div>
     <div class="acts" style="padding:8px 0 0">${actRows([["cs_template", undefined, `첨삭 템플릿 만들기 (${cs.template.toFixed(1)}/3)`], "cs_group", ["cs_vod", undefined, `VOD·전자책 제작 (${Math.round(cs.vod.prog)}%)`], "cs_seminar", cs.offers ? ["cs_lecture", undefined, `대학 강의 (섭외 ${cs.offers}건)`] : null])}</div>
-    ${cs.vod.income ? `<div class="small good">VOD·전자책 자동 판매 월 ${won(cs.vod.income)}</div>` : ""}</div>
+    ${cs.vod.income ? `<div class="small good">VOD·전자책 자동 판매 월 ${won(CS.vodPay(S))}</div>` : ""}</div>
     ${csAgencyCard(cs)}
   <div class="sec">포지션 추가 (Lv3부터)</div>${nicheCards}`;
 }
@@ -1597,11 +1600,11 @@ function sjWin(k) {
   });
 }
 // 12-19 투잡 수를 21로 박아 둬 "발견 25/21"이 나오던 것: 탐색 화면에 나오는 카드(하는 중인 딸린 투잡 포함)를 그대로 센다
-const sjListKeys = () => Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k));
+const sjListKeys = () => Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k) || SJ.hidOpen(S, k));
 const sjAllN = () => sjListKeys().length, sjFoundN = () => sjListKeys().filter((k) => SJ.isFound(S, k)).length;
 function pgSJ() {
   const sj = S.sj, act = sj.active;
-  const keys = Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k)).sort((a, b) => (SJ.isActive(S, b) - SJ.isActive(S, a)) || ((SJ.isFound(S, b) ? 1 : 0) - (SJ.isFound(S, a) ? 1 : 0)) || ((D.SIDEJOBS[b].play ? 1 : 0) - (D.SIDEJOBS[a].play ? 1 : 0)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
+  const keys = Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k) || SJ.hidOpen(S, k)).sort((a, b) => (SJ.isActive(S, b) - SJ.isActive(S, a)) || ((SJ.isFound(S, b) ? 1 : 0) - (SJ.isFound(S, a) ? 1 : 0)) || ((D.SIDEJOBS[b].play ? 1 : 0) - (D.SIDEJOBS[a].play ? 1 : 0)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
   const F = { all: () => true, found: (k) => SJ.isFound(S, k), play: (k) => D.SIDEJOBS[k].play };
   const L = keys.filter(F[ui.sjf] || F.all);
   const now = act.length ? `<div class="os-sjnow${act.length > 1 ? " two" : ""}">${act.map((k) => { const v = sjLast(k); return `<button class="os-now" data-go="${k}"><b>${ic(D.SIDEJOBS[k].ic)}<span>${esc(D.SIDEJOBS[k].n)}</span></b><span class="s">${esc(tileInfo(k))}${v != null ? ` · 지난달 <i class="${v >= 0 ? "good" : "bad"}">${v >= 0 ? "+" : ""}${won(v)}</i>` : ""}</span><em>보드 ›</em></button>`; }).join("")}</div>`
@@ -1618,7 +1621,7 @@ function sjEntry(k, f, on, it) {
   const N = SJ.need(S, k); if (!N || !D.SIDEJOBS[k].play || !(f || it >= 30)) return { html: "", btns: "" };
   const P = S.sj.rp?.[k] || { prep: 0, sen: 0 }, M = S.sj.memo?.[k] || [], ri = on ? SJ.rampInfo(S, k) : null, off = S.sj.coachOff;
   let html = `<div class="tiny ${N.ok ? "good" : "bad"}" style="margin-top:4px">필요 역량 ${esc(N.n)} ${N.need} (지금 ${N.cur})${on ? "" : ` · 준비 ${P.prep}/3`} · 선배 ${P.sen}/3</div>`;
-  if (!on && !off) html += `<div class="tiny muted">코치: "${N.ok ? (P.prep < 3 ? "역량은 충분해요. 준비를 마치고 들어가면 첫 달이 덜 힘들어요." : "준비 끝. 이제 들어가도 돼요. 그래도 첫 석 달은 홍보가 일이에요.") : `이 투잡은 ${esc(N.n)} ${N.need} 이상은 돼야 덜 고생해요. 지금 ${N.cur}이니 ${esc(N.how)}로 먼저 올려 보세요.`}"</div>`;
+  if (!on && !off) html += `<div class="tiny muted">코치: "${N.ok ? (P.prep < 3 ? k === "club" ? "준비하고 열면 첫 회원이 더 와요." : "역량은 충분해요. 준비를 마치고 들어가면 첫 달이 덜 힘들어요." : k === "club" ? "준비 끝. 이제 열어도 돼요. 처음 몇 달은 회원 모집이 일이에요." : "준비 끝. 이제 들어가도 돼요. 그래도 첫 석 달은 홍보가 일이에요.") : `이 투잡은 ${esc(N.n)} ${N.need} 이상은 돼야 덜 고생해요. 지금 ${N.cur}이니 ${esc(N.how)}로 먼저 올려 보세요.`}"</div>`;
   if (ri && !ri.done) html += `<div class="tiny muted">초반 고생 중 · 손님 기대치의 ${ri.pct}%${ri.tip && !off ? ` · 코치: ${esc(ri.tip)}` : ""}</div>`;
   const btns = (f && !on && P.prep < 3 && OBU.actOk(S, "sj_prep") ? `<button class="btn sm" data-act="sj_prep" data-arg="${k}">준비하기 ⚡1</button>` : "") + (P.sen < 3 && OBU.actOk(S, "sj_senior") ? `<button class="btn sm" data-act="sj_senior" data-arg="${k}">선배 찾아가기 ⚡1</button>` : "") + (M.length ? `<button class="btn sm" data-sjmemo="${k}">선배 메모 ${M.length}</button>` : "");
   return { html, btns };
@@ -2318,7 +2321,7 @@ function showScene() {
   if (sc.obImg && !sc._obimg) { sc._obimg = 1; if (sc.obOnly) sc._cined = 1; /* 12-19 이 그림만(공통 화보 건너뜀) */ return showCine({ k: "ob", img: sc.obImg, cg: true, people: [], title: sc.title, line: XR.plain(sc.text).split("\n")[0], when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: sc.tag || "인생" }, () => { if (S.pending === sc) showScene(); }); } // 12-03 포기 장면 둘(그림 한 장 → 고르기)
   if (sc.lvCut && !sc._lvcut) { sc._lvcut = 1; const c = cutNorm(sc.lvCut, sc.who); if (c && lvCutPlay({ ...c, title: sc.title, line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" ") }, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }, sc.who)) { sc._cined = 1; return; } } // 12-02 장면에 붙은 개인 컷(엔진 lvCut)은 화보 cine 대신 이 그림. 이야기 장면은 컷을 보고 바로 넘어간다
   { const ck = cineKey(sc); if (ck && !sc._cined) { sc._cined = 1; return cinePlay(sc, ck, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }); } }
-  if (sc.onChoose) for (const U of Object.values(UJ)) if (U.scene?.(jctx(), sc, continueChain)) return FX.play("scene"); // 12-22 투잡 화면이 직접 그리는 장면(타로 갈래 고르기 = 스킬 트리)
+  if (sc.onChoose) for (const U of [...Object.values(UJ), IGT_UI.hook, CST_UI.hook]) if (U.scene?.(jctx(), sc, continueChain)) return FX.play("scene"); // 12-22 투잡 화면이 직접 그리는 장면(타로 갈래 고르기 = 스킬 트리)
   FX.play(sc.kind === "wedding" ? "win" : "scene");
   let segs = null; try { segs = XR.dialog(S, sc, sc.text); } catch (e) { console.warn(e); }
   const talk = !!segs && segs.some((x) => x.k !== "n"); // 누가 말하는 장면이면 대화창으로 그린다(11-24)
@@ -2339,7 +2342,7 @@ function showScene() {
     if (sc.kind === "story" && !res.lines.length && !res.text) { closeWin(); return continueChain(); }
     openWin(`<div class="scene"><h2>${esc(sc.title)}</h2>${who ? stageWho(lead, res.ok === false ? "sad" : sc.kind === "wedding" || sc.kind === "arc" ? "blush" : "smile", "half", sceneBg(sc, lead)) ?? `<div class="who"><div class="pic">${img(faceSrc(lead, res.ok === false ? "sad" : "smile"))}</div></div>` : ""}
       <div class="result">${res.check ? `<div class="${res.ok ? "ok" : "ng"}">${esc(res.check)}</div>` : ""}${resTxt(sc, res, segs)}${res.lines.length ? `<div class="effs">${res.lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>` : ""}</div>
-      <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>확인</button></div>`, (el2) => el2.querySelector("[data-ok]").onclick = () => { closeWin(); if (S._prBedRedo) return bedRedoAsk(); if (sc.onChoose) for (const U of Object.values(UJ)) if (U.sceneEnd?.(jctx(), sc, continueChain)) return; /* 12-22 새 간판 → 스킬 트리에 불 켜기 */ continueChain(); }, true, true);
+      <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>확인</button></div>`, (el2) => el2.querySelector("[data-ok]").onclick = () => { closeWin(); if (S._prBedRedo) return bedRedoAsk(); if (sc.onChoose) for (const U of [...Object.values(UJ), IGT_UI.hook, CST_UI.hook]) if (U.sceneEnd?.(jctx(), sc, continueChain)) return; /* 12-22 새 간판 → 스킬 트리에 불 켜기 */ continueChain(); }, true, true);
     if (res.lvCut) lvCutPlay(res.lvCut, null, sc.who); // 12-02 고른 뒤 열리는 개인 컷(둘만의 밤 등): 결과 창 위에 화보, 누르면 결과 창으로
   }), true, true);
 }
@@ -2636,6 +2639,7 @@ function bind() {
   if (D.CSDESK_ON) q("[data-adopen]", () => DESKU.adWin(S, { openWin, closeWin, save, render, toast })); // 11-30 광고 창
   if (D.CSDESK_ON) { // 11-29 보드 재정비: '새로' 표시 지우기 · 설명 펼치기 · 접이 칸 기억 · 해금 효과(한 번)
     $app.querySelectorAll("[data-a6new]").forEach((el) => el.addEventListener("pointerdown", () => { CS.setPolicy(S, "desk:seen:" + el.dataset.a6new); el.querySelector(".a6cs-new")?.remove(); save(); }, { once: true }));
+    if (CS.rpgLive(S)) $app.querySelectorAll('[data-trtopen="cs"]').forEach((el) => el.addEventListener("click", () => CST_UI.open(jctx()))); // 12-22 컨설팅 스킬 트리
     $app.querySelectorAll("[data-a6more]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); el.closest(".a6cs-edit, .a6cs-fold")?.classList.toggle("a6cs-more"); }));
     $app.querySelectorAll("details[data-a6keep]").forEach((d) => d.addEventListener("toggle", () => DESKU.keep(d.dataset.a6keep, d.open)));
     if ($app.querySelector("[data-a6fxw]") && !ui.a6fxT) { const go = () => { ui.a6fxT = 0; const els = $app.querySelectorAll("[data-a6fxw]"); if (!els.length) return; if ($modal.innerHTML || S.pending || document.querySelector(".cine")) { ui.a6fxT = setTimeout(go, 400); return; } els.forEach((el) => { el.removeAttribute("data-a6fxw"); el.setAttribute("data-a6fx", "1"); }); try { FX.play("win"); } catch (e) {} CS.setPolicy(S, "desk:fx"); save(); }; ui.a6fxT = setTimeout(go, 450); } /* 창이 다 닫힌 뒤에 한 번 돈다 */
@@ -3396,6 +3400,7 @@ function autoTest(n) {
   { const m = h.match(/-saga_([A-Za-z0-9_]+)/); if (m) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.cash += 40000; const sc = E.SAGA.demo(S, m[1]); S.co.years = Math.max(S.co.years || 0, S.t / 12); if (/^end/.test(m[1])) { const ye = (E.RD?.endAgeOf?.(S) ?? 50) - S.startAge; S.t = ye * 12; S.age = S.startAge + ye; S.ended = "age"; render(); } else if (sc) { E.openScene(S, sc); render(); showScene(); } else { ui.page = S.saga?.job || "sj"; render(); } } } /* 12-08 중심 줄기 시험: #auto18-cs-saga_<R2~R5|M2~M6|X40|X47|45|late|card|end>[_갈래 suk·ally·far·buy·co·back·lover·side·late·solo·heir·indep·brk][_종류 face·senior·rookie·lover·old·mid·young·unmet·fun·lose] */
   // 12-08 묶음 C 끝 단계 2부 목표 시험: #auto18-<club|tarot|pr|cs>-s2_<goal|intro|ev1~ev6|fin|finlow|af1~af4|done|yr1~yr10[ok|low|quit|off]>[-run_<갈래>] (파티룸은 -prn3 을 같이 주면 방 셋). 그 투잡을 끝 단계로 맞추고 그 장면을 띄우거나(goal·done 은 보드)
   { const m = h.match(/-s2_([a-z0-9]+)/); if (m && E.S2G) { const k = ["club", "tarot", "pr", "cs", "airbnb", "ucafe", "petsit", "carwash", "buying", "chicken", "tutoring"].find((j) => new RegExp(`[-_]${j}(?=-|$)`).test(h)) || (S.sj.active || []).find((j) => E.S2G.def(j)); if (k) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.cash += 40000; const rm = (h.match(/-run_[a-z]+/) || [""])[0]; const sc = E.S2G.demo(S, k, m[1] + rm.replace("-", "_")); ui.page = k; save(); render(); if (sc) { E.openScene(S, sc); showScene(); } } } }
+  { const m = h.match(/-cstree_(fam|dir|doc|itv|move|lab)(_c2)?/); if (m && CS.rpgLive(S)) { const sc = CS.treeTest(S, m[1], !!m[2]); if (sc) { S.pending = sc; showScene(); } else render(); } } // 12-22 시험: 컨설팅 스킬 트리(#auto18-cs-csrpg-cstree_doc)
   if (CSMU.ON && h.includes("-csmt")) { if (h.includes("-csmtdemo")) { CS.MT.demo(S); save(); render(); } CSMU.demoWin(S, h, { openWin, closeWin, save, render, toast, doAct }); } /* 12-19 멘티 장부 시험 주소(#auto18-cs-stage4-csmtdemo-csmtwin_list) */
   MGPU.demoWhen(h, () => { const m1 = MGPU.demo(S, h); if (m1?.sc) { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; save(); render(); E.openScene(S, m1.sc); showScene(); } }); /* 12-19 미니게임 페이즈 시험 주소(mg_phase.js demo. 늦게 등록하는 게임은 등록을 기다린다) */
   { const c1 = CMG.demo(S, h); if (c1) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.cash += 3000; ui.page = "club"; save(); render(); const c2 = CMG.demo(S, h); if (c2?.sc) { E.openScene(S, c2.sc); showScene(); if (c2.i != null) setTimeout(() => document.querySelector(`#modal [data-ch="${c2.i}"]`)?.click(), 900); } } } // 12-16 취미 모임 손님 장면 · 큰 모임(club_mg_ui.js demo)
@@ -3578,7 +3583,7 @@ regUiPlugins();
 
 const CHARS_N = Object.keys(E.CHAR).length;
 APP.initApp({ onBack: () => {
-  for (const U of Object.values(UJ)) if (U.back?.()) return true; // 12-22 꽉 찬 투잡 창(타로 스킬 트리)부터 닫는다
+  if (treeBack()) return true; // 12-22 꽉 찬 투잡 창(타로 스킬 트리)부터 닫는다
   const bg = $modal.querySelector(".bg");
   if (bg) { if (bg.hasAttribute("data-bgclose")) closeWin(); return true; }
   if (S && ui.page && ui.page !== "home") { go("home"); return true; }

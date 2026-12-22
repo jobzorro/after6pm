@@ -1197,7 +1197,7 @@ function clsScene(s, n) {
 }
 function clsPick(s, i, sc) {
   const R = s.tarot.rpg, X = R.tr, D = TT.TR_TREE.dirs; if (!X) return [];
-  if (sc.trRpg === "dir") { if (X.c1) return []; const d = sc.dirs?.[i] || TT.DIRS[i] || TT.recDir(s.tarot); TREE.classUp1(TT.TR_TREE, X, d, s.t); X.am = 0; R.dir = d; R.dT = s.t; log(s, `타로 2차 전직: ${D[d].c1}(${D[d].n})`, "work"); return [`2차 전직: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +3"]; }
+  if (sc.trRpg === "dir") { if (X.c1) return []; const d = sc.dirs?.[i] || TT.DIRS[i] || TT.recDir(s.tarot); TREE.classUp1(TT.TR_TREE, X, d, s.t); X.am = 0; R.dir = d; R.dT = s.t; log(s, `타로 갈래를 정했다: ${D[d].c1}(${D[d].n})`, "work"); return [`갈래: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +3"]; }
   if (X.c2 || !X.c1) return []; const h = TREE.classUp2(TT.TR_TREE, X, s.t); R.dir2 = 1; log(s, `타로 간판: ${D[X.c1.d].c2}`, "work");
   return [`간판: ${D[X.c1.d].c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])];
 }

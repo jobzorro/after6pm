@@ -10,6 +10,8 @@ import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { EXTRAS } from "../gen/data.js";
 import * as DKD from "./cs_desk_data.js"; // 11-28 첨삭 책상 자료(스위치 CSDESK_ON 이 켜졌을 때만 쓴다)
 import * as C2D from "./cs_data.js"; // 11-27 처방형 개편 자료(스위치 CS2_ON 이 켜졌을 때만 쓴다) // 닉네임 다섯 개와 그 이야기(data/extras.json, 11-24)
+import * as TREE from "./tree.js"; // 12-22 스킬 트리 공통 틀
+import * as CT from "./cs_tree.js"; // 12-22 컨설팅 스킬 트리 자료
 import * as RPG from "./cs_rpg.js"; // 12-14 직무 RPG 묶음 1 자료(직군 17·세부 직무 136·Lv·벽·손잡이). 스위치 CS_RPG_ON 이 꺼져 있으면 아무 데서도 안 읽힌다
 export { CS_RPG_ON } from "./cs_rpg.js";
 import * as MT from "./cs_mentee.js"; // 12-19 멘티 장부(스위치 CS_MENTEE_ON 이 꺼져 있으면 아래 고리가 모두 건너뛴다 = 예전과 글자까지 같다)
@@ -600,7 +602,7 @@ export function month(s, r, notes, scenes) {
   // 광고비
   if (cs.ads && cs.open) { if (D.CSDESK_ON) adPay(s, notes); else { s.cash -= cs.ads; addMoney(s, "exp", "컨설팅 광고·수수료", cs.ads); } }
   // VOD
-  if (cs.vod.income) { const v = Math.round(cs.vod.income); s.cash += v; addMoney(s, "inc", "VOD·전자책", v); cs.vod.income *= 0.985; }
+  if (cs.vod.income) { const v = vodPay(s); s.cash += v; addMoney(s, "inc", "VOD·전자책", v); cs.vod.income *= 0.985; }
   // 실명 활동 노출
   if (cs.open && cs.nick === "real") s.co.eye = clamp(s.co.eye + 1 * eyeMult(s) / 1.4, 0, 100);
   // 강의 섭외
@@ -629,7 +631,7 @@ export function month(s, r, notes, scenes) {
   else if (cs.open && agNeed(s) && !cs.agency && s.t % 3 === 0) notes.push(D.CSDESK_ON ? "컨설팅: 마케팅 대행이 없어 문의가 반쯤 줄었어요(보드의 고객 모으기에서 대행사를 고를 수 있어요)" : "컨설팅: 마케팅 대행이 없어 표준 가격 문의가 반쯤 줄었어요(보드에서 대행사를 고를 수 있어요)");
   if (cs.open && cs.agency === "cn" && !cs.agGone && !scenes.length) { const k = cs.agMk || 0, e = MK_EV[k]; if (e && s.t - (cs.agT ?? s.t) >= e.at) { cs.agMk = k + 1; scenes.push({ kind: "event", tag: "투잡", title: e.title, text: e.text, onChoose: "cs_ag", ag: "mk", agK: k, bg: "cowork", best: [], choices: e.choices.map((c) => ({ t: c.t, eff: c.eff, text: String(c.text || "").replace("월 10만 원", `월 ${won(Math.round(10 * SYN.pi(s)))}`) /* 12-12 실제 청구액(물가 반영) */ })) }); } }
   const AGX = agOf(s); if (cs.open && AGX?.oops && !scenes.length && r.chance(AGX.oops)) scenes.push({ kind: "event", tag: "투잡", title: "엉뚱한 글이 올라갔다", onChoose: "cs_ag", ag: "oops", bg: "cowork", best: [], text: `${AGX.n}가 올린 이번 주 글 제목은 '취업 잘 되는 MBTI 순위 TOP 5'. 내 이름이 박혀 있다. 댓글에 '컨설턴트가 이런 글을?'이 달렸다.`, choices: [{ t: "당장 내리고 대행사에 항의한다", eff: { mental: -2 }, text: "글은 내려갔다. 다음 달 문의는 조금 빠질 것이다." }, { t: "그냥 둔다, 조회수는 조회수다", eff: {}, text: "조회수는 올랐다. 문의 전환은 안 됐다." }] });
-  if (rpgLive(s)) rpgMonth(s, notes, scenes); // 12-14 직무 RPG: 본업 직군 경험치 · 이공계 직군 손님 · Lv 알림 · 벽 장면(다른 장면 판정 뒤에 둔다)
+  if (rpgLive(s)) { rpgMonth(s, notes, scenes); treeTick(s, notes, scenes); } // 12-22 스킬 트리: 주력 직군 · 갈래 · 직함 · // 12-14 직무 RPG: 본업 직군 경험치 · 이공계 직군 손님 · Lv 알림 · 벽 장면(다른 장면 판정 뒤에 둔다)
   if (MT.ON) MT.month(s, notes, scenes, mtH(s)); // 12-19 멘티 장부: 재도전 결과 · 소개 판정 · 소개/재방문 장면(다른 장면이 없을 때만)
   const profM = cs.monthRev - (cs.ads || 0) - (D.CSDESK_ON ? adFeeOf(s) : 0) - agCost; if (D.CS2_ON) c2Ease(s, profM, notes); // 11-28 넘어온 저장 완충(예전 단골 정리 수입)은 컨설팅 수입 기록(hist.cs)에 넣지 않는다 → 본업 신호 판정에 안 들어간다
   return profM;
@@ -782,7 +784,8 @@ export function csEvChoose(s, i, ok) {
   if (id === "noshow") { if (i === 0) { if (R(s).chance(0.5)) rev(-1); else out.push("고객이 수긍했다"); } else cash(-P, "환불"); }
   return out;
 }
-export function passive(s) { return Math.round(s.cs.vod.income || 0); }
+export const vodPay = (s) => Math.round((s.cs?.vod?.income || 0) * (1 + csx(s, "vod"))); // 받는 돈과 화면에 적는 돈이 같게(스킬 트리 배율 포함)
+export function passive(s) { return vodPay(s); }
 export function todos(s) {
   const cs = s.cs, t = [];
   if (D.CSDESK_ON && cs.open && cs.dk?.adAsk) t.push({ lv: 1, text: "컨설팅 광고 방식을 정해 주세요", go: "cs" });
@@ -1022,14 +1025,14 @@ function missTick(s, notes, scenes) { // 달마다 한 번: 지난 12달 줄에 
   M.h.push([M.n, Math.round(M.w), M.ln, Math.round(M.lw)]); if (M.h.length > 12) M.h.shift(); M.n = M.w = M.ln = M.lw = 0;
   const k = M.sc || 0; if (scenes && !BIG.isFull(s) && employedCs(s) && k < MISS_SAY.length && M.all >= L2.see[k]) { M.sc = k + 1; const y = missSum(s); scenes.push(chStory("컨설팅", MISS_SAY[k][0], MISS_SAY[k][1], "consult", [`지난 ${y.m}달 동안 놓친 전략 문의 ${y.n}명 · ${won(y.w)}어치`, ...(y.ln ? [`못 간 평일 강의 ${y.ln}건 · ${won(y.lw)}`] : [])])); }
 }
-function lectFeeBase(s, r) { const L = B2.lect, cs = s.cs, fame = s.fame || 0; return (r.range(L2.lo, L2.hi) + fame * L.fame + Math.min(cs.reviews, L.revCap) * L.revW) * SYN.pi(s) * mod(s, "lectureMult", 1) * (1 - aiDrop(s) / 100 * CS_AI.lectFeeW) * lectInfo(s).L.fee; }
+function lectFeeBase(s, r) { const L = B2.lect, cs = s.cs, fame = s.fame || 0; return (r.range(L2.lo, L2.hi) + fame * L.fame + Math.min(cs.reviews, L.revCap) * L.revW) * SYN.pi(s) * mod(s, "lectureMult", 1) * (1 - aiDrop(s) / 100 * CS_AI.lectFeeW) * lectInfo(s).L.fee * (1 + csx(s, "lect")); }
 function lectAgMonth(s, r, notes, scenes) { // 강의 대행사: 홍보와 모객은 업체가 하고 몫을 떼어 간다
   const cs = s.cs, c2 = c2of(s), L = B2.lect, fame = s.fame || 0, full = BIG.isFull(s), LX = lectInfo(s).L;
   c2.bz = Math.round((c2.bz || 0) * L2.bz.keep * 100) / 100; if (!(c2.bz > 0.05)) c2.bz = 0;
-  const p = Math.min(L2.agMax, (L2.agP + fame / L2.agFame + helperPower(s, "cs_lecture") * 0.1) * LX.p) * (1 - aiDrop(s) / 100 * CS_AI.lectOfferW);
+  const p = Math.min(L2.agMax, (L2.agP + fame / L2.agFame + helperPower(s, "cs_lecture") * 0.1) * LX.p) * (1 - aiDrop(s) / 100 * CS_AI.lectOfferW) * (1 + csx(s, "lectP"));
   for (const pp of [p, p * 0.5, p * 0.25]) { if (!r.chance(pp)) break;
     const k = full && fame >= L.bigFame && r.chance(L.bigP) ? "big" : (cs.lectN || 0) >= L.seriesLect && cs.reviews >= L.seriesRev && r.chance(Math.min(L.seriesMax, L.seriesP + fame / L.seriesFame)) ? "series" : "one";
-    const n = k === "series" ? r.int(4, 5) : 1, g = k === "big" ? r.range(L.bigLo, L.bigHi) * SYN.pi(s) * LX.fee : lectFeeBase(s, r) * (k === "series" ? L.seriesX * n / 4.5 : 1), gross = Math.max(5, Math.round(g / 5) * 5), fee = Math.max(1, Math.round(gross * (1 - L2.cut)));
+    const n = k === "series" ? r.int(4, 5) : 1, g = k === "big" ? r.range(L.bigLo, L.bigHi) * SYN.pi(s) * LX.fee * (1 + csx(s, "lect")) : lectFeeBase(s, r) * (k === "series" ? L.seriesX * n / 4.5 : 1), gross = Math.max(5, Math.round(g / 5) * 5), fee = Math.max(1, Math.round(gross * (1 - L2.cut)));
     const day = k === "big" ? 0 : r.chance(L2.dayP) ? 1 : 0, org = r.pick(C2D.LECT_ORGS);
     if (day && employedCs(s)) { const M = missOf(c2); M.ln++; M.lw += fee; continue; } // 회사에 있는 시간: 못 간다
     if (c2.lect.length >= L.maxQ) continue;
@@ -1167,7 +1170,7 @@ export function c2Dem(s, f, tier, idx) {
   return { q0, q, d: Math.min(Q.max, Math.exp(-Q.e * (q - 1))) };
 }
 const c2Feel = (n) => (n >= 1 ? "많음" : n >= 0.45 ? "보통" : n >= 0.12 ? "드묾" : "거의 없음"), c2FeelD = (dd) => (dd >= 1.25 ? "많음" : dd >= 0.75 ? "보통" : dd >= 0.35 ? "드묾" : "거의 없음");
-function c2Fee(s, f, tier) { return Math.round(c2Price(s, f, tier) * SYN.pi(s) * (f === "move" && csHidPause(s) ? CS_HID.price : 1) * (tier === "mini" && s.cs.lv >= 4 ? 1.3 : 1)); }
+function c2Fee(s, f, tier) { return Math.round(c2Price(s, f, tier) * SYN.pi(s) * (f === "move" && csHidPause(s) ? CS_HID.price : 1) * (tier === "mini" && s.cs.lv >= 4 ? 1.3 : 1) * (1 + csx(s, "fee"))); }
 // 평판(0.3~1.3): 합격 사례집 · 후기 · 명성 · 전략 고객 합격
 export function c2Rep(s) { const R0 = B2.rep, cs = s.cs, c2 = c2of(s), f = (v, [d, w]) => w * Math.min(1, v / d); return Math.min(R0.max, R0.base + f(c2NoteN(c2), R0.notes) + f(cs.reviews, R0.rev) * (1 - B2.ai.rev * c2AiG(s)) + f(s.fame || 0, R0.fame) + f(undV(s), R0.und)); }
 // 한 달 문의(명). flat: 시즌·한파 같은 그달 사정을 빼고 본 평소 값(화면용)
@@ -1346,6 +1349,7 @@ export function c2Eval(s, c, o = {}) {
   const nfX = c.nf ? (tags.has("newform") ? 0.85 + 0.15 * Math.min(1, formStat(s).a / CS_CH.form.target) : B2.nf) : 1, coldX = c.cold ? B2.cold : 1, TB = B2.taboo, O = B2.ops;
   const blank = c.bl.some((b) => b.k === "blank" && !(o.known && b.h)), tmp = o.known && c.tmpH ? null : C2D.TEMPERS[c.tmp];
   let intP = (B2.intBase + B2.intSpec * (c.spec - 3)) * pen("int") * (1 + B2.match * eff * mOf(["int", "mind"])) * (has("int") ? 1 : B2.empty) * (tags.has("pressure") ? (blank ? TB.press : TB.pressOk) : 1) * (tmp?.weak && tags.has(tmp.weak) ? TB.script : 1) * (tags.has("calm") ? TB.calm : 1) * (c.nf && !mini ? (tags.has("aiint") ? 1.05 : 0.95) : 1) * (c.f !== "move" && !tags.has("aiint") ? 1 - B2.ai.int * c2AiG(s) : 1);
+  if (rl) intP *= rl.int; // 12-22 스킬 트리(면접)
   intP = clamp(intP, 0.02, 0.8);
   const ghost = tmp?.need && !tags.has(tmp.need), missX = Math.max(0.4, 1 - O.miss * (c.miss || 0));
   if (mini) { const apps = c.nint || 1, p = Math.min(B2.pMax, 1 - Math.pow(1 - intP, apps)); return { mini: 1, apps, docP: 1, wr: 1, intP, p, eff, left, T, exp: [apps, apps, apps * intP] }; }
@@ -1375,7 +1379,7 @@ export function c2PerP(s, c) {
   const P = B2.per, c2 = c2of(s), tags = new Set(Object.values(c.plan).flat().flatMap((id) => C2CARD[id]?.tags || [])), T = C2D.TEMPERS[c.tmp], tgt = c2Target(c, "ok");
   const noteCo = Object.entries(c2.notes).some(([k, n]) => n.win && (k.startsWith(tgt.co + ":") || k === "org:" + tgt.co));
   const p = P.base + (s.st.talk - P.talk[0]) / P.talk[1] + P.trust * Math.min(1, s.cs.trust || 0) - g.per + (tags.has("rate") ? P.rate : 0) + (noteCo ? P.note : 0) + (T.want && tags.has(T.want) ? 0 : T.per)
-    + (c.pk === "parent" ? (tags.has("family") ? P.family : P.parent) : 0) + (c.cold ? P.cold : 0) + (c.retry ? P.retry : 0) + (c.back ? 0.1 : 0) + (c.pb || 0) /* 12-19 소개로 온 사람 · "이번엔 내 말 듣는 거다?" */ - (noteCo ? 0 : B2.ai.per * c2AiG(s));
+    + (c.pk === "parent" ? (tags.has("family") ? P.family : P.parent) : 0) + (c.cold ? P.cold : 0) + (c.retry ? P.retry : 0) + (c.back ? 0.1 : 0) + (c.pb || 0) /* 12-19 소개로 온 사람 · "이번엔 내 말 듣는 거다?" */ - (noteCo ? 0 : B2.ai.per * c2AiG(s)) + csx(s, "per");
   return clamp(p, P.min, P.max);
 }
 function c2Drop(s, c) { const c2 = c2of(s); c2.cases = c2.cases.filter((x) => x !== c); if (c2.ui.id === c.id) c2.ui.id = 0; }
@@ -1502,9 +1506,9 @@ function c2Resolve(s, r, c, notes) {
     if (c.fam && rpgLive(s)) rpgWin(s, c.fam, c.sub, RPG.CS_RPG.xp.win); // 12-14 직무 RPG: 전략 고객 합격 +25
     N.win++; N.t = s.t; N.cards = Object.values(c.plan).flat().filter((id) => C2CARD[id]); for (const id of N.cards) if (c2.cards[id]) c2.cards[id].w = (c2.cards[id].w || 0) + 1;
     if (c.cold) coldCnt(s, 1, 0); if (c.nf) formGain(s, CS_CH.form.passGain); gainStat(s, "career", 0.15, "cs_pass");
-    { const U = B2.und, hard = c.f === "public" || c.tier === "mini" ? 0 : Math.max(0, c2Gap(c.co, c.job, c.spec)); undAdd(s, U.win[c.tier] * (1 + U.gap * Math.min(3, hard)) * (c.cold ? U.cold : 1) * (N.win === 1 ? U.first : 1)); }
-    { const rvd = r.chance(0.8); if (rvd) cs.reviews += MK.rev * W.rev[c.tier]; if (MT.ON) MT.onResult(s, c, 1, { rv: rvd, co: T.co, job: T.job, apps }); }
-    cs.refer = Math.min(CS_BAL.refMax, cs.refer + W.refer * mod(s, "referMult", 1)); if (W.fame[c.tier]) s.fame = clamp((s.fame || 0) + W.fame[c.tier], 0, 100);
+    { const U = B2.und, hard = c.f === "public" || c.tier === "mini" ? 0 : Math.max(0, c2Gap(c.co, c.job, c.spec)); undAdd(s, (1 + csx(s, "und")) * U.win[c.tier] * (1 + U.gap * Math.min(3, hard)) * (c.cold ? U.cold : 1) * (N.win === 1 ? U.first : 1)); }
+    { const rvd = r.chance(0.8); if (rvd) cs.reviews += MK.rev * W.rev[c.tier] * (1 + csx(s, "rev")); if (MT.ON) MT.onResult(s, c, 1, { rv: rvd, co: T.co, job: T.job, apps }); }
+    cs.refer = Math.min(CS_BAL.refMax, cs.refer + W.refer * mod(s, "referMult", 1) * (1 + csx(s, "refer"))); if (W.fame[c.tier]) s.fame = clamp((s.fame || 0) + W.fame[c.tier], 0, 100);
     if (c.f === "total" && r.chance(W.backP)) { c2.back.push({ t: s.t + r.int(W.back[0], W.back[1]), side: (c.plan.goal || []).includes("g_side") && c.per === "ok" ? 1 : 0 }); if (MT.ON && c.mi) { c2.back[c2.back.length - 1].mid = c.mi; const m = MT.byId(s, c.mi); if (m) m.bk = 1; } }
     notes.push(`${c2Who(c)} 합격! ${where} · ${fun}${N.win === 1 ? " · 합격 사례집에 새 장" : ""}${c.per === "ok" && c.bl.some((b) => b.k === "high") ? " · 눈높이를 옮긴 것이 통했어요" : ""}`);
     c2Drop(s, c); return 1;
@@ -1515,7 +1519,7 @@ function c2Resolve(s, r, c, notes) {
   let line = `${c2Who(c)} 전부 탈락. ${where} · ${fun}`;
   if (c.g && CS_F30.guar[c.g]?.back) { const back = c2Refund(s, c, Math.min(1, CS_F30.guar[c.g].back * (c.cold ? 1 + CS_CH.cold.guarUp * CS_CH.k : 1))); cs.gRef += back; cs.gRefN++; cs.gRefAll = (cs.gRefAll || 0) + back; line += ` · 합격 보장 환불 −${won(back)}`; if (MT.ON) MT.onResult(s, c, -1, { refund: 1, apps }); c2Drop(s, c); notes.push(line); return -1; }
   const pr = F.ref + (c.per === "fail" ? F.perFail : 0) + F.tier[c.tier] + (quitLeft ? F.quitRef : 0) + Math.max(0, (c.q || 1) - 1) * B2.dem.exp + (c.tier === "std" ? B2.ai.ref * c2AiG(s) : 0) + (c.cold ? Math.min(0.6, CS_CH.cold.failRef * CS_CH.k) : 0) + (c.auto ? 0.15 : 0);
-  if (r.chance(Math.min(0.9, pr))) {
+  if (r.chance(Math.min(0.9, pr) * (1 + csx(s, "ref")))) {
     const bk = F.back[c.tier], back = c2Refund(s, c, Array.isArray(bk) ? r.range(bk[0], bk[1]) : bk); cs.reviews = Math.max(0, cs.reviews - F.rev * (1 + Math.max(0, (c.q || 1) - 1) * B2.dem.expRev)); if (MT.ON) MT.onResult(s, c, -1, { refund: 1, apps, pen: F.rev * (1 + Math.max(0, (c.q || 1) - 1) * B2.dem.expRev) }); s.mental = Math.max(0, s.mental - (c.tier === "top" ? 5 : 3));
     if (c.cold) { cs.coldRefN = (cs.coldRefN || 0) + 1; cs.coldRefAll = (cs.coldRefAll || 0) + back; }
     line += ` · 환불 요구 −${won(back)}${c.per === "fail" ? "(원하는 대로만 넣고 떨어진 뒤예요)" : ""}`; c2Drop(s, c); notes.push(line); return -1;
@@ -1709,7 +1713,7 @@ const dkP = (s, q, rx) => Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.nic
 // 오늘 볼 수 있는 칸: 3칸에서 시작해 템플릿 완성 · Lv4 · 글쓰기로 한 칸씩. 본업이면 하루를 다 쓴다. 소수는 다음 책상으로 넘긴다
 export function deskSlots(s, boost = 1, peek = true) {
   const cs = s.cs, dk = dkOf(s), B = DESK_BAL, why = [`기본 ${B.base}칸`]; let b = B.base;
-  if (Math.floor(cs.template) >= 3) { b++; why.push("템플릿 완성 +1"); } if (cs.lv >= 4) { b++; why.push("Lv4 +1"); } if ((s.st.write || 0) >= B.writeAt) { b++; why.push(`글쓰기 ${B.writeAt} +1`); }
+  if (Math.floor(cs.template) >= 3) { b++; why.push("템플릿 완성 +1"); } if (cs.lv >= 4) { b++; why.push("Lv4 +1"); } if ((s.st.write || 0) >= B.writeAt) { b++; why.push(`글쓰기 ${B.writeAt} +1`); } { const k = csx(s, "slots"); if (k) { b += k; why.push(`스킬 +${k}`); } }
   let x = b; if (BIG.isFull(s)) { x = Math.round(b * B.fullX); why.push("본업이라 하루 종일"); }
   const n = Math.max(1, Math.round(x * boost)); if (n > x) why.push(`집중 +${n - x}칸`); else if (n < x) why.push(`지쳐서 −${x - n}칸`); // 12-10 소수 넘기기를 없앴다: 같은 조건이면 늘 같은 칸
   if (!peek && dk.cf) delete dk.cf;
@@ -1999,6 +2003,53 @@ export function adInfo(s) {
 // 직군 표에는 손님을 한 번이라도 받은 직군과 본업 직군만 줄이 생긴다. 이공계 6직군은 그 직군 현직자를 알거나 본업이 그쪽일 때만 손님이 온다.
 // 굴림은 모두 고정 씨앗(판 씨앗 + 고객 번호)이라 켠 판에서도 게임 난수 흐름을 거의 건드리지 않는다. 꺼진 판은 이 묶음을 한 줄도 타지 않는다.
 const RK = RPG.CS_RPG;
+// ── 12-22 스킬 트리(자료 cs_tree.js) · 주력 직군. 상태 cs.rpg.tr = tree.js newState 꼴 + fam 주력 직군 · q0~q2 장면 달 · am 일한 달 · p0 고를 때까지 넘은 벽 수
+export function csx(s, k) { const T = RPG.CS_RPG_ON ? s?.cs?.rpg?.tr : null; return T?.c1 ? TREE.fx(CT.CS_TREE, T, k) : 0; } // 찍은 칸 효과 합(끈 판·트리 없는 판은 0)
+export const mainFam = (s) => (RPG.CS_RPG_ON ? s?.cs?.rpg?.tr?.fam || null : null);
+export function treePts(s) { const R = s.cs?.rpg, T = R?.tr; return T ? TREE.latePts(T, Math.max(0, (R.pts || 0) - (T.p0 || 0))) : 0; }
+export const treeFree = (s) => Math.max(0, treePts(s) - (s.cs?.rpg?.tr?.sp || 0));
+export const treeFull = (s) => TREE.lateFull(CT.CS_TREE, s.cs?.rpg?.tr);
+export function treeTake(s, id) {
+  const T = s.cs?.rpg?.tr; if (!rpgLive(s) || !T?.c1) return { ok: false, msg: "지금은 찍을 수 없어요" };
+  const h = TREE.find(CT.CS_TREE, id), r = TREE.take(CT.CS_TREE, T, id, treeFree(s)); if (!r.ok) return { ok: false, msg: r.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
+  return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
+}
+export function treeView(s) { const T = s.cs?.rpg?.tr; if (!rpgLive(s) || !T?.c1) return null; const f = treeFree(s); return { def: CT.CS_TREE, st: T, pts: treePts(s), free: f, open: TREE.open(CT.CS_TREE, T, f) }; }
+const topFams = (s, R) => rVisible(s, R).sort((a, b) => (R.x[b] || 0) - (R.x[a] || 0)).slice(0, 3);
+function treeTick(s, notes, scenes) {
+  const R = rpgOf(s), g = deskStage(s); let T = R.tr;
+  if (T?.c1 && s.cs.monthRev > 0) { T.am = (T.am || 0) + 1; if (T.am % TREE.LATE.ptMon === 0 && !treeFull(s)) notes.push("컨설팅: 상담실에서 한 해를 채웠다 · 스킬 포인트 +1"); }
+  if (scenes.some((x) => x?.kind === "event") || (s.sceneQ || []).some((x) => x?.onChoose === "cs_cls")) return;
+  if (!T) { if (g < 3 || s.age < TREE.LATE.max) return; /* 대표 결정 12-22: 컨설팅은 40세에 주력 직군을 정한다 */ T = R.tr = { ...TREE.newState(), fam: null }; }
+  const again = (q) => q === undefined || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  if (!T.fam) { if (again(T.q0)) { T.q0 = s.t; scenes.push(clsScene(s, 0)); } }
+  else if (!T.c1) { if (s.t > T.ft && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); } }
+  else if (TREE.lateUp(CT.CS_TREE, T) && s.t > T.c1.t && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+}
+function clsScene(s, n) {
+  const R = rpgOf(s), T = R.tr, D0 = CT.CS_TREE.dirs, X = CT.CLS_TXT;
+  if (n === 0) { const L = topFams(s, R); return { kind: "event", tag: "컨설팅", title: "제일 자신 있는 직군", onChoose: "cs_cls", cls: 0, fams: L, rec: 0, best: [0], bg: "consult", text: `${X.fam}\n\n간판에 적을 직군 하나를 정한다. 한번 적으면 그 직군으로 굳는다.`,
+    choices: L.map((f) => ({ t: `${RPG.FAM[f].n} (Lv${rpgLv(R, f)} · 합격 ${R.fp[f] || 0}명)`, eff: {}, text: `간판 아래에 작은 글씨를 한 줄 더 달았다. '${RPG.FAM[f].n} 전문'.` })) }; }
+  if (n === 1) { const ks = CT.DIRS, i = Math.max(0, ks.indexOf(CT.recDir(s.cs))); return { kind: "event", tag: "컨설팅", title: "상담실 문패", onChoose: "cs_cls", cls: 1, dirs: ks, rec: i, best: [i], bg: "consult", text: `${X.c1}\n\n문패를 하나 고른다. 한번 걸면 그 길로만 간다.`,
+    choices: ks.map((d) => ({ t: `${X.pick[d]} (${D0[d].n})`, eff: {}, text: `문패를 걸었다. '${D0[d].c1}'.` })) }; }
+  const d = D0[T.c1.d];
+  return { kind: "event", tag: "컨설팅", title: `새 문패 · ${d.c2}`, onChoose: "cs_cls", cls: 2, rec: 0, best: [0], bg: "consult", text: `${X.c2[T.c1.d]}\n\n상담실 문패가 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 손에 익은 것은 반쯤 채워진 채 남는다.`,
+    choices: [{ t: "문패를 새로 건다", eff: {}, text: "나사 네 개를 조이는 데 10분. 한 발 물러서서 사진을 한 장 찍었다." }, { t: "첫 손님에게 전화를 건다", eff: {}, text: "\"선생님, 그때 그 자소서 아직 갖고 있어요.\" 둘 다 잠깐 말이 없었다." }] };
+}
+export function clsPick(s, i, sc) {
+  const R = s.cs?.rpg, T = R?.tr; if (!T) return []; const D0 = CT.CS_TREE.dirs;
+  if (sc?.cls === 0) { if (T.fam) return []; const f = sc.fams?.[i] || sc.fams?.[0]; if (!RPG.FAM[f]) return []; T.fam = f; T.ft = s.t; R.focus = f; log(s, `컨설팅 주력 직군: ${RPG.FAM[f].n}`, "work"); return [`주력 직군: ${RPG.FAM[f].n}`, `${RPG.FAM[f].n} 전략 효율 +${Math.round(CT.CS_MAIN.eff * 100)}%`, `${RPG.FAM[f].n} 손님이 더 자주 온다`]; }
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || CT.DIRS[0]; TREE.classUp1(CT.CS_TREE, T, d, s.t); T.am = 0; T.p0 = R.pts || 0; log(s, `컨설팅 갈래를 정했다: ${D0[d].c1}(${D0[d].n})`, "work"); return [`갈래: ${D0[d].c1}(${D0[d].n})`, `스킬 포인트 +${TREE.LATE.start}`]; }
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TREE.classUp2(CT.CS_TREE, T, s.t), d = D0[T.c1.d]; log(s, `컨설팅 새 문패: ${d.c2}`, "work"); return [`새 문패: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  return [];
+}
+// 화면 시험: "fam" 주력 직군 장면 · "dir" 갈래 고르기 장면 · 갈래 열쇠면 트리를 열어 둔 상태
+export function treeTest(s, d, up) {
+  if (!rpgLive(s)) return null; const R = rpgOf(s), T = (R.tr = R.tr || { ...TREE.newState(), fam: null }); if (d === "fam") { T.q0 = s.t; return clsScene(s, 0); }
+  if (!T.fam) { T.fam = topFams(s, R)[0]; T.ft = s.t - 1; R.focus = T.fam; } if (d === "dir") { T.q1 = s.t; return clsScene(s, 1); }
+  if (!T.c1) { TREE.classUp1(CT.CS_TREE, T, d, s.t - 1); T.am = 0; T.p0 = R.pts || 0; } if (up && !T.c2) TREE.classUp2(CT.CS_TREE, T, s.t); return null;
+}
+export function treeBot(s) { const T = s.cs?.rpg?.tr; if (!T?.c1 || !rpgLive(s)) return; for (let g = 0; g < 30; g++) { const id = TREE.botPick(CT.CS_TREE, T, treeFree(s)); if (!id || !TREE.take(CT.CS_TREE, T, id, treeFree(s)).ok) break; } }
 export const rpgLive = (s) => RPG.CS_RPG_ON && D.CSDESK_ON && D.CS2_ON && !!s?.cs?.open;
 const rHome = (s) => RPG.JOB_FAM[s.me?.job] || "plan";
 const rKey = (s) => String(s.seed ?? "") + (RK.salt || ""); // salt: 측정용(같은 설정에서 굴림만 바꿔 흔들림을 잰다)
@@ -2021,7 +2072,7 @@ export function rpgOf(s) {
 }
 export const rpgLv = (R, f) => RPG.lvOf(R.x[f] || 0, R.wb[f] || 0);
 const rOpen = (s, R, f) => !RPG.FAM[f].pio || R.po[f] !== undefined || rHome(s) === f;
-function famW(s, R, f, c2) { const F = RPG.FAM[f], P = RK.pick; if (!F || !rOpen(s, R, f)) return 0; return F.dem * (c2 ? 1 : (R.focus === f ? P.focus : 1) * (rHome(s) === f ? P.home : 1)) * (1 + P.lvW * (rpgLv(R, f) - 1)); } // c2: 전략 고객은 간판·본업 가중 없이(합격 사례가 한 직무에 몰려 효율이 겹치지 않게)
+function famW(s, R, f, c2) { const F = RPG.FAM[f], P = RK.pick; if (!F || !rOpen(s, R, f)) return 0; return F.dem * (c2 ? 1 : (R.focus === f ? P.focus : 1) * (rHome(s) === f ? P.home : 1)) * (1 + P.lvW * (rpgLv(R, f) - 1)) * (c2 && R.tr?.fam === f ? CT.CS_MAIN.c2w : 1); } // c2: 전략 고객은 간판·본업 가중 없이(합격 사례가 한 직무에 몰려 효율이 겹치지 않게)
 function famPick(s, R, fams, key, c2) { const L = [...new Set(fams)].filter((f) => RPG.FAM[f]); return RPG.wPick(L, L.map((f) => famW(s, R, f, c2)), RPG.u01(`${rKey(s)}:${key}`)) || L[0] || null; }
 const subPick = (s, f, key) => { const L = RPG.FAM[f].subs; return L[Math.floor(RPG.u01(`${rKey(s)}:sub:${key}`) * L.length)]; };
 function rSeen(s, R, f) { if (R.seen[f] === undefined) { R.seen[f] = s.t; (R.newSeen = R.newSeen || []).push(f); } R.n[f] = (R.n[f] || 0) + 1; }
@@ -2050,10 +2101,10 @@ function rpgC2Post(s, c, f) {
   if (RK.see4 && rpgLv(R, f) >= 4) { const b = c.bl.find((x) => x.h); if (b) { b.h = 0; c.rpgSee = 1; } } // Lv4: 가려진 막힌 곳 하나가 처음부터 보인다
 }
 export const c2JobN = (c, j) => (c?.sub && j === c.job && RPG.CS_RPG_ON ? c.sub : C2D.JOBS[j].n); // 전략 고객 목표 칸에 세부 직무 이름
-function rpgLvC(s, c, T) { const R = rpgOf(s), L = rpgLv(R, c.fam), E = RK.eff; return { eff: 1 + E.per * Math.min(E.max, L - 1), doc: L >= 7 ? RK.doc7 : 1, want: RK.want8 && L >= 8 && T.job === c.job ? C2D.JOBS[c.job]?.want || null : null }; }
+function rpgLvC(s, c, T) { const R = rpgOf(s), L = rpgLv(R, c.fam), E = RK.eff; const mn = mainFam(s) === c.fam; return { eff: 1 + E.per * Math.min(E.max, L - 1) + csx(s, "eff") + (mn ? CT.CS_MAIN.eff + csx(s, "famX") : 0), doc: (L >= 7 ? RK.doc7 : 1) * (1 + csx(s, "doc")), int: 1 + csx(s, "int"), want: RK.want8 && L >= 8 && T.job === c.job ? C2D.JOBS[c.job]?.want || null : null }; }
 function rpgFinish(s, q, o) { // 책상 손님을 다 본 순간: 경험치 +2(적중 +1), 합격 확률에 직군 Lv, 발표 때 셀 직군
   const R = rpgOf(s), L = rpgLv(R, q.fam), E = RK.light; rpgXp(s, q.fam, RK.xp.desk + (q.rx ? RK.xp.hit : 0));
-  o.p = Math.min(0.95, o.p * (1 + E.per * Math.min(E.max, L - 1)) * (L >= 7 ? RK.light7 : 1)); o.fam = q.fam; o.sub = q.sub;
+  o.p = Math.min(0.95, o.p * (1 + E.per * Math.min(E.max, L - 1)) * (L >= 7 ? RK.light7 : 1) * (1 + csx(s, "light"))); o.fam = q.fam; o.sub = q.sub;
 }
 function rpgWin(s, f, sub, xp) {
   const R = rpgOf(s); if (!RPG.FAM[f]) return; R.fp[f] = (R.fp[f] || 0) + 1;
@@ -2062,7 +2113,7 @@ function rpgWin(s, f, sub, xp) {
 }
 export function rpgXp(s, f, v) {
   const R = rpgOf(s); if (!RPG.FAM[f] || !(v > 0)) return 0;
-  const wb = R.wb[f] || 0, cap = RPG.capOf(wb), x0 = R.x[f] || 0, x = Math.min(cap, x0 + v * RK.xp.k);
+  const wb = R.wb[f] || 0, cap = RPG.capOf(wb), x0 = R.x[f] || 0, mf = mainFam(s), x = Math.min(cap, x0 + v * RK.xp.k * (!mf ? 1 : mf === f ? 1 + csx(s, "xp") : CT.CS_MAIN.other));
   R.x[f] = Math.round(x * 10) / 10;
   if (x >= cap && R.hitF[`${f}:${wb}`] === undefined) { R.hitF[`${f}:${wb}`] = s.t; R.bump = (R.bump || 0) + 1; }
   return x - x0;
@@ -2070,7 +2121,7 @@ export function rpgXp(s, f, v) {
 const selfX = (R, f) => { const L = rpgLv(R, f); return L <= 3 ? 1 : L <= 6 ? 0.6 : 0.3; }; // 혼자 하는 공부(직무 공부·영상)는 '실무 감'까지가 제일 잘 늘고, 그 뒤는 고객이 키운다
 export function rpgLeadX(s) { // Lv5 이상 직군이 차지하는 문의 몫만큼 +10%
   const R = rpgOf(s); let a = 0, b = 0; for (const f of RPG.FAM_KEYS) { const w = famW(s, R, f); b += w; if (rpgLv(R, f) >= 5) a += w; }
-  return b > 0 ? 1 + RK.lead5 * a / b : 1;
+  return (b > 0 ? 1 + RK.lead5 * a / b : 1) * (1 + csx(s, "lead"));
 }
 const contactOf = (s, f) => { const F = RPG.FAM[f]; if (rHome(s) === f) return "회사 사람"; if ((s.cs.ch?.kakao?.m || 0) >= RK.contactKakao) return "현직자 오픈채팅방"; const id = Object.keys(s.rel || {}).find((k) => CHAR[k] && F.ce.test(CHAR[k].job || "")); return id ? CHAR[id].name : null; };
 const rVisible = (s, R) => RPG.FAM_KEYS.filter((f) => R.seen[f] !== undefined || rHome(s) === f);
@@ -2140,6 +2191,7 @@ function rpgStudy(s, arg) {
 function rpgPol(s, a) {
   if (!rpgLive(s)) return { ok: false, msg: "컨설팅을 연 뒤에 할 수 있어요" };
   const R = rpgOf(s), [k, f] = a;
+  if (k === "focus" && mainFam(s)) return { ok: false, msg: "한번 정한 주력 직군은 바꾸지 않아요" }; /* 12-22 */
   if (k === "focus") { if (f && !rVisible(s, R).includes(f)) return { ok: false, msg: "표에 있는 직군만 고를 수 있어요" }; R.focus = f || null; return { ok: true, msg: f ? `간판 직군: ${RPG.FAM[f].n}. 이 직군 손님이 더 자주 와요` : "간판 직군을 내렸어요" }; }
   if (k === "vid") {
     if (!RPG.FAM[f] || !rVisible(s, R).includes(f)) return { ok: false, msg: "표에 있는 직군만 볼 수 있어요" };
@@ -2159,13 +2211,13 @@ export function rpgView(s) {
     return { k: f, n: F.n, L, lvN: RPG.LV_N[L - 1], x: Math.round(x), pct: nx ? Math.round(100 * (x - lo) / (nx - lo)) : 100, nx, fp: R.fp[f] || 0, cl: R.n[f] || 0, home: f === home, focus: R.focus === f, wall: w, stars: F.subs.filter((u) => (R.sp[u] || 0) >= RK.star).length, subs: F.subs.filter((u) => R.sp[u] > 0).map((u) => ({ n: u, c: R.sp[u] })) };
   }).sort((a, b) => b.L - a.L || b.x - a.x);
   const vl = R.vT === s.t ? RK.vidMax - R.vN : RK.vidMax;
-  return { rows, focus: R.focus, study: R.jT !== s.t, vidLeft: vl, stars: rows.reduce((a, r) => a + r.stars, 0), subN: RPG.SUB_N, homeN: RPG.FAM[home].n, contact: (f) => contactOf(s, f) };
+  return { rows, main: mainFam(s), focus: R.focus, study: R.jT !== s.t, vidLeft: vl, stars: rows.reduce((a, r) => a + r.stars, 0), subN: RPG.SUB_N, homeN: RPG.FAM[home].n, contact: (f) => contactOf(s, f) };
 }
 // 봇(sim/cs/cs_rpg_bot.mjs 가 공용 봇 컨설팅 봇 맨 앞에 끼운다): 본업 직군을 간판으로, 영상은 벽 재료가 빈 직군 → 간판,
 // 직무 공부는 경험치 위 두 직군만: 첫 벽 재료가 빈 직군을 먼저, 아니면 간판 직군이 '실무 감' 밑일 때, 아니면 벽 바로 앞(Lv3)인 직군을 달에 한 번. 스위치가 꺼져 있으면 rnd 를 건드리지 않고 false.
 export function rpgBot(s, tryA, rnd, c) {
   if (!rpgLive(s)) return false;
-  const R = rpgOf(s), vis = rVisible(s, R);
+  const R = rpgOf(s), vis = rVisible(s, R); treeBot(s);
   if (!c.csr) {
     c.csr = 1;
     if (R.focus === null) R.focus = rHome(s); // 간판은 본업 직군(가장 잘 아는 직무). 판마다 본업이 달라 주력 직군이 고르게 퍼진다

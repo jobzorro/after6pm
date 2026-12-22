@@ -2,16 +2,30 @@
 //   모임을 반년 넘게 굴리고 회원이 여덟 명을 넘으면, 회원 한 사람이 "직접 만들어 볼 생각 없어요?" 하고 묻는다. 카드 셋 중 하나를 고르면
 //   ① 모임은 부운영진이 이어받고(내 파티룸에서 모이던 모임이면 회원 10명마다 유치한 모임 하나로 쳐서 파티룸 2차 감소를 그대로 푼다) ② 모임 자리(덤 칸)가 취미 개척으로 바뀌고 ③ 회원 셋이 첫 세 명으로 따라온다.
 //   처음부터 취미 개척을 고르는 길은 그대로다. 안 고르면 gap 달 뒤 한 번 더 묻고 그만. 난수를 쓰지 않는다.
-// 저장: s.club.pnA = { n 물은 횟수, t 마지막 달 } · s.pioneer.fromCl = { k 모임 종목, n 모임 이름, t 바꾼 달, hn 서하늬가 온 달 } (t_oldsave STRIP club · pioneer)
+// 12-22 저녁 대표 "취미 개척은 히든 투잡으로"(스위치 D.CLUB1_ON · 끄기 봇 CLUB1=0 · 주소 -club1off): 취미 모임을 처음부터 고른 판에서는
+//   ① 적자가 이어지면 "이대로는 안 되겠다"(red) ② 그때 안 열렸으면(적자가 없었거나 버텨 보기로 했으면) 지지부진하다 지칠 때쯤 "또 그 자리"(tired, 두 번까지) 하고 스스로 새판을 짠다.
+//   파티룸 고비에서 데려온 모임(덤 칸)은 위의 '회원이 묻는' 장면 그대로다.
+// 저장: s.club.pnA = { n 물은 횟수, t 마지막 달, red 적자 장면을 본 달, td 지친 장면을 본 횟수 } · s.pioneer.fromCl = { k 모임 종목, n 모임 이름, t 바꾼 달, hn 서하늬가 온 달 } (t_oldsave STRIP club · pioneer)
 import * as D from "../defs.js";
 import * as SJ from "../sj.js";
 import * as CL from "./club.js";
 import * as PN from "./pioneer.js";
-import { log, jo } from "../core.js";
+import { log, jo, won } from "../core.js";
 
 export const CP = { months: 6, mem: 8, ask: 2, gap: 18, end: 48.5 }; // 묻는 조건: 모임 연 지 달 · 회원 · 묻는 횟수 · 다시 묻는 간격 · 이 나이부터는 안 묻는다(새로 키울 시간이 없다)
 if (typeof process !== "undefined" && process.env?.CLPNB) Object.assign(CP, JSON.parse(process.env.CLPNB)); // 봇 시험용
 export const on = () => !!(D.CLPN_ON && D.PN3_ON);
+export const RT = { redM: 6, redN: 3, tiredM: 14, gap: 10, again: 18, mental: 50, hp: 40, late: 20, max: 2 }; // red: 연 지 redM 달부터, 최근 redN 달 합이 적자 · tired: 연 지 tiredM 달부터(적자 장면을 봤으면 그 뒤 gap 달), 멘탈·스태미너가 이 밑이거나 연 지 late 달 · 다시 묻는 간격 again · tired 횟수 max
+if (typeof process !== "undefined" && process.env?.CLRT) Object.assign(RT, JSON.parse(process.env.CLRT)); // 봇 시험용
+export const own = (s) => !!(D.CLUB1_ON && s.club?.kind && s.sj?.dum?.k !== "club"); // 처음부터 고른(본 투잡인) 모임인가
+const last = (s, n) => { const h = (s.club.hist || []).slice(-n); return h.length < n ? null : h.reduce((a, b) => a + b, 0); };
+function mood(s) { // "red" · "tired" · null
+  const C = s.club, A = C.pnA || {}, m = C.months || 0;
+  if (A.red == null && s.t - (A.t ?? -99) >= RT.gap) { const x = last(s, RT.redN); if (m >= RT.redM && (C.members === 0 || (x != null && x < 0))) return "red"; }
+  if ((A.td || 0) >= RT.max || m < RT.tiredM) return null;
+  const since = s.t - (A.t ?? -99); if (since < (A.td ? RT.again : RT.gap)) return null;
+  return s.mental < RT.mental || s.hp < RT.hp || m >= RT.late || C.members === 0 ? "tired" : null;
+}
 // 종목마다: 카드 셋(맨 앞이 그 모임에서 나온 이야기) · 묻는 장면
 export const Q = {
   wine: { ks: ["brew", "scent", "zine"], x: "시음회가 끝났다. 셋이 남아 잔을 씻는데, 한 사람이 빈 병을 들여다보다 물었다.\n\n\"우리 맨날 남이 만든 술만 마시잖아요. 이런 거 직접 만들어 볼 생각은 없어요?\"" },
@@ -26,10 +40,23 @@ export const Q = {
 const made = (s) => !!(s.pioneer?.groups?.[0]?.hb || (s.sj?.active || []).includes("pioneer"));
 export function due(s) {
   const C = s.club; if (!on() || !C?.kind || !Q[C.kind] || made(s)) return false;
+  if (own(s)) return (s.startAge || 27) + s.t / 12 < CP.end && s.s2g?.club?.in == null && !!mood(s);
   if ((C.months || 0) < CP.months || C.members < CP.mem || (s.startAge || 27) + s.t / 12 >= CP.end || s.s2g?.club?.in != null) return false; // 2부 목표(연합 행사)를 하는 중에는 안 묻는다
   const A = C.pnA; return (A?.n || 0) < CP.ask && (!A || s.t - A.t >= CP.gap);
 }
+function ownScene(s) { // 처음부터 고른 모임: 내가 스스로 새판을 짠다
+  const C = s.club, X = Q[C.kind], K = CL.KINDS[C.kind], red = mood(s) !== "tired", A = C.pnA || {}, again = (A.td || 0) > 0, L = C.last || {}, rent = CL.venueOf(s) === "rent", n = C.members;
+  C.pnA = { ...A, n: (A.n || 0) + 1, t: s.t, ...(red ? { red: s.t } : { td: (A.td || 0) + 1 }) };
+  const cut = Math.max(1, Math.round(-(last(s, RT.redN) || 0))), end = `새로 시작하면 ${jo(K.n, "은", "는")} 여기서 닫는다. ${n >= 3 ? "남겠다는 셋과 처음부터 다시 연다." : "처음부터 다시 연다."}`;
+  const text = red
+    ? n === 0 ? `모임 날인데 아무도 안 왔다. 의자를 여덟 개 깔아 놓고 삼십 분을 기다리다 다시 접었다.\n\n장부를 폈다. ${K.n}. 검색하면 우리 동네에만 열 곳이 넘게 나온다. 굳이 여기로 올 이유가 없다. 나라도 안 온다.\n\n이대로는 안 되겠다. 아예 새판을 짜야겠다. 아무 데도 없는 취미면 사람도 오고 돈도 낸다. 메모장에 세 개를 적었다.\n\n${end}`
+      : `모임이 끝나고 장부를 폈다. 회비를 걷어 ${rent ? "자리값과 재료값" : "재료값"}을 내고 나니 석 달 동안 ${won(cut)}이 내 통장에서 나갔다. 내가 만든 모임에 내가 제일 비싼 회비를 내고 있다.\n\n${K.n}. 검색하면 우리 동네에만 열 곳이 넘게 나온다. 회비도 다 고만고만하다. 굳이 여기로 와서 돈을 더 낼 이유가 없다.\n\n이대로는 안 되겠다. 아예 새판을 짜야겠다. 아무 데도 없는 취미면 사람도 오고 돈도 낸다. 메모장에 세 개를 적었다.\n\n${end}`
+    : `${again ? "덮어 뒀던 메모장을 다시 폈다.\n\n" : ""}${K.venue ? "모임이 끝나고 혼자 의자를 접었다." : "다들 먼저 가고 혼자 남아 짐을 챙겼다."} ${jo(K.n, "을", "를")} 연 지 ${C.months}달째다. ${n ? `회원은 ${n}명, 지난달 ${(L.profit || 0) > 0 ? `남은 돈은 ${won(L.profit)}` : "남은 돈은 없다"}.` : "오늘은 아무도 안 왔다."} 장부를 앞으로 넘겨 봤는데 몇 달째 숫자가 비슷하다.\n\n집에 와서 신발도 못 벗고 현관에 앉았다. 재미있어서 시작했는데 요즘은 모임 날만 되면 한숨부터 나온다.\n\n더 열심히 한다고 될 일이 아니었다. 남들 다 하는 걸 하고 있으니까. ${again ? "메모장에는 그때 적어 둔 세 개가 그대로 있다." : "아무도 안 하는 걸 만들어 보면 어떨까. 메모장에 세 개를 적었다."}\n\n${end}`;
+  return { kind: "event", tag: "취미 모임", title: red ? "이대로는 안 되겠다" : again ? "덮어 둔 메모장" : "또 그 자리", bg: red ? "cafe" : "home", onChoose: "cl_pn", clPn: X.ks, clOwn: red ? "red" : "tired", text,
+    choices: [...X.ks.map((k) => ({ t: `${PN.HOBS[k].ic} ${PN.HOBS[k].n} · ${PN.HOBS[k].tag}`, eff: {}, text: "" })), { t: red ? "조금만 더 버텨 본다" : "그래도 하던 걸 한다", eff: {}, text: "" }] };
+}
 export function scene(s) {
+  if (own(s)) return ownScene(s);
   const C = s.club, X = Q[C.kind], n = (C.pnA?.n || 0) + 1; C.pnA = { n, t: s.t };
   return { kind: "event", tag: "취미 모임", title: n > 1 ? "그때 그 얘기, 다시" : "직접 만들어 볼 생각 없어요?", bg: "studio", onChoose: "cl_pn", clPn: X.ks,
     text: `${n > 1 ? "지난번에 웃고 넘긴 얘기가 또 나왔다.\n\n" : ""}${X.x}\n\n옆에 있던 두 사람이 동시에 손을 들었다. "하면 저도요." 검색해 봤다. 그런 모임은 어디에도 없다.\n\n새로 시작하면 ${jo(CL.KINDS[C.kind].n, "은", "는")} 부운영진에게 맡기고, 이 셋과 처음부터 다시 연다.`,
@@ -38,14 +65,21 @@ export function scene(s) {
 export function choose(s, r, i, ok, sc) {
   const C = s.club, k = sc?.clPn?.[i]; if (!C?.kind) return [];
   const K = CL.KINDS[C.kind], kind = C.kind, mem = C.members, H = PN.HOBS[k];
+  if ((!k || !H) && sc?.clOwn) { s._sceneText = sc.clOwn === "red" ? "메모장을 덮었다. 다음 달 모집 글부터 다시 쓴다. 여덟 명만 넘기면 달라진다고들 했다." : "메모장을 덮고 씻었다. 다음 주 모임 공지는 평소대로 올렸다."; return []; }
   if (!k || !H || made(s)) { s._sceneText = "\"그럼 다음 모임 준비나 합시다.\" 다 같이 웃고 불을 껐다. 집에 오는 길에 그 말이 자꾸 생각났다."; return []; }
   const sj = s.sj, back = JSON.stringify({ a: sj.active, d: sj.dum || null, c: C }), dum = sj.dum?.k === "club" ? { ...sj.dum } : null, mine = CL.venueOf(s) === "mine", part = mine ? Math.max(0, Math.floor(mem / CL.CL_PRF.per) - CL.hbHome(s)) : 0; // part: 모임이 풀어 주던 파티룸 2차 감소를 그대로 이어받을 만큼의 유치한 모임 수(prFill 과 같은 셈)
+  if (D.CLUB1_ON) (sj.hid = sj.hid || {}).pioneer = s.t; // 이 판에서 히든 투잡을 찾았다
   SJ.stop(s, "club", true); if (dum) sj.dum = { k: "pioneer", host: dum.host, t: s.t }; // 모임이 쓰던 덤 칸을 그대로 물려받는다
-  SJ.found(s, "pioneer", "취미 모임에서"); const st = SJ.start(s, "pioneer");
-  if (!st.ok) { const b = JSON.parse(back); sj.active = b.a; if (b.d) sj.dum = b.d; else delete sj.dum; s.club = b.c; s._sceneText = `말은 꺼냈는데 지금은 자리를 뺄 수가 없다. ${st.msg || ""}`; return []; }
+  SJ.found(s, "pioneer", sc?.clOwn ? "모임을 접고 새판을 짜다가" : "취미 모임에서"); const st = SJ.start(s, "pioneer");
+  if (!st.ok) { const b = JSON.parse(back); sj.active = b.a; if (b.d) sj.dum = b.d; else delete sj.dum; s.club = b.c; if (sj.hid) delete sj.hid.pioneer; s._sceneText = `말은 꺼냈는데 지금은 자리를 뺄 수가 없다. ${st.msg || ""}`; return []; }
   const T = s.pioneer; T.cand = [...sc.clPn]; T.fromCl = { k: kind, n: K.n, t: s.t };
   PN.default.choose.pn_disc(s, r, 0, true, { pnK: [k] }); // 카드 고르기는 취미 개척 것을 그대로 쓴다
   if (part && s.pr) s.pr.partners = (s.pr.partners || 0) + part; // 물려준 모임은 내 파티룸에서 계속 모인다(파티룸 회복률은 그대로)
+  if (sc.clOwn) {
+    log(s, `${jo(K.n, "을", "를")} 닫고 「${H.n}」 시작. 셋이 남았다.`, "work");
+    s._sceneText = `단톡방에 공지를 올렸다. "${K.n}, 이번 달까지만 합니다. 대신 처음 보는 걸 하나 해 보려고요."\n\n${mem >= 3 ? `${mem}명 가운데 셋이 남았다. "뭔지는 모르겠는데 저는 할래요."` : mem > 0 ? `남은 ${mem === 1 ? "한 사람이" : "두 사람이"} 친구를 데려왔다. 그렇게 셋이 됐다. "뭔지는 모르겠는데 일단 왔어요."` : "답은 하루 뒤에 왔다. 예전에 나갔던 세 사람이었다. \"뭔지는 모르겠는데 그건 궁금하네요.\""}\n\n메모장 첫 줄에 적었다. ${H.line} 이름은 내가 짓는다.`;
+    return ["취미 개척 시작", `${H.n} · 셋이 남았다`, "보드에서 이름을 짓고 방식을 골라요"];
+  }
   log(s, `${jo(K.n, "을", "를")} 부운영진에게 맡기고 「${H.n}」 시작. 회원 셋이 따라왔다.`, "work");
   s._sceneText = `단톡방에 공지를 올렸다. "${jo(K.n, "은", "는")} 이제 부운영진이 맡습니다." 회원 ${mem}명 가운데 셋이 새 단톡방으로 건너왔다.\n\n메모장 첫 줄에 적었다. ${H.line} 이름은 내가 짓는다.${mine ? `\n\n남은 회원들은 여전히 내 파티룸에 모인다.` : ""}`;
   return [`${jo(K.n, "을", "를")} 맡기고 취미 개척 시작`, `${H.n} · 회원 셋이 따라왔다`, "보드에서 이름을 짓고 방식을 골라요"];

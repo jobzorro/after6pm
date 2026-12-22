@@ -2,7 +2,7 @@
 // 도감: 인생을 넘어 쌓이는 수집(meta.dex, people_dex.js). 관계도: 지금 인생의 사람들(나를 가운데).
 // 묶음은 people_dex.js groupOf 가 등장인물 데이터를 보고 정한다 → 인물이 추가되면(예: 묶음 '인별') 저절로 칸이 생긴다.
 import { BIT, GROUPS, groupOf, thumbStyle, dexSync, dexCount } from "./people_dex.js";
-import * as KU from "./kids_ui.js"; // 12-08 가족 개편: 관계도 아이 얼굴 · 도감 '우리 아이'
+import * as SJ from "./engine/sj.js"; import * as KU from "./kids_ui.js"; // 12-08 가족 개편: 관계도 아이 얼굴 · 도감 '우리 아이'
 
 let X = null; // ui.js 가 넘기는 것: { S, E, D, esc, openWin, closeWin, charWin, meta, setMeta, toast, stage, face, pix, meFace }
 const V = { tab: "all", sel: null, more: false, info: null };
@@ -63,14 +63,14 @@ function faceHtml(id, px, cls = "") {
 }
 
 // ── 인물 도감 ──
-function chars() { return Object.values(X.E.CHAR).filter((c) => c && c.id); }
+function chars() { const L = Object.values(X.E.CHAR).filter((c) => c && c.id), dex = X.meta()?.dex || {}, hide = new Set(); for (const c of L) { const g = groupOf(c); if (X.S && SJ.hidden(X.S, g)) hide.add(g); } for (const c of L) if (dex[c.id] || X.S?.rel?.[c.id]) hide.delete(groupOf(c)); return hide.size ? L.filter((c) => !hide.has(groupOf(c))) : L; } // 12-23 아직 못 찾은 히든 투잡의 인물 칸은 뺀다(한 명이라도 만났으면 보인다)
 function groupList() {
   const order = ["co", "pr", "cs", "insta", "town"], cnt = {};
   for (const c of chars()) { const g = groupOf(c); cnt[g] = (cnt[g] || 0) + 1; }
   return [...order.filter((k) => cnt[k]), ...Object.keys(cnt).filter((k) => !order.includes(k))].map((k) => ({ k, ...GROUPS[k], total: cnt[k] }));
 }
 function dexHtml() {
-  const m = X.meta(), dex = m.dex || {}, all = chars(), N = all.length, n = dexCount(m, X.E.CHAR);
+  const m = X.meta(), dex = m.dex || {}, all = chars(), N = Object.values(X.E.CHAR).filter((c) => c && c.id).length /* 전체 수는 다른 화면과 같게 */, n = dexCount(m, X.E.CHAR);
   if (V.sel) return dexDetail(V.sel, dex);
   const gl = groupList();
   const got = (k) => all.filter((c) => groupOf(c) === k && dex[c.id]).length;

@@ -180,7 +180,7 @@ export function init() {
     feed: [], inbox: null, pile: 0, inbN: 0, dm: [], dmSeq: 0, offers: [], offSeq: 0, reveal: 0, hints: [], insT: -1,
     trend: null, seed: 0, rh: [], mo: null, ev: { seen: {}, t: -99 }, met: {}, hot: [], eraT: -99, brand: null, algoHit: null, fade: 0, scamClick: 0,
     hidAds: [], adHeat: 0, adPend: 0, ban: null, hackRisk: 0, sub: { f: 0, on: false }, meetT: -99, meetN: 0, loyal: 0,
-    pf: null, real: IG_CH.real.init, rmV: 0, rmAct: 0, fsT: -99, ...(IG_RPG_ON ? { rpg: RPG.rpgInit() } : {}) }; // 챌린지(11-26): pf 는 ens 에서 판 시드로 채운다 · 12-14 rpg: 분야 RPG(스위치를 켤 때만)
+    pf: null, real: IG_CH.real.init, rmV: 0, rmAct: 0, fsT: -99, ...(IG_RPG_ON && RPG.IG_OPEN0 ? { rpg: RPG.rpgInit() } : {}) }; /* 12-22 rpg 칸은 중후반에 열 때 생긴다(openTick) */ // 챌린지(11-26): pf 는 ens 에서 판 시드로 채운다 · 12-14 rpg: 분야 RPG(스위치를 켤 때만)
 }
 // 챌린지 칸(예전 저장에도 채운다). pf: era 지금 대세 번호 · at 내가 있는 곳 · next 다음 이사 달 · holdT 버티기 시작한 달 · newM 갈아탄 뒤 고생 남은 달
 function ensCh(s, I) {
@@ -219,7 +219,7 @@ export function ens(s) {
   if (!I.met) I.met = {};
   ensF30(I);
   ensCh(s, I);
-  if (IG_RPG_ON && !I.rpg) rpgAdopt(s, I); // 12-14 분야 RPG: 스위치를 끈 채 저장한 판
+  if (IG_RPG_ON && !I.rpg) { if (RPG.IG_OPEN0) rpgAdopt(s, I); else if (I.endT === undefined && (I.lv || 1) >= RPG.IG_MID.lv && (I.rh?.length || 0) >= 24) I.endT = s.t - TR.LATE.gap; /* 12-22 끈 채 오래 키운 큰 계정은 또 두 해를 기다리지 않는다 */ } // 12-14 분야 RPG: 스위치를 끈 채 저장한 판
   else if (IG_RPG_ON && (I.rpg.v || 1) < 6) rpgFix(s, I); // 12-14 묶음 2: 묶음 1 꼴(v1) 저장 → v2(경험치는 첫 벽 앞에서 멈춘다) · 12-15 묶음 3: v3 칸 채움
   return I;
 }
@@ -583,6 +583,7 @@ export function can(s, id, arg) {
   const I = ens(s);
   if (!I.cc) return "인별 앱에서 컨셉부터 정하세요";
   if (banned(s)) return `계정 정지 중이에요(${I.ban.left}달 남음)`;
+  if (/^in_(shoot|book|meet)$/.test(id) && !I.rpg) return "지금은 할 수 없어요"; /* 12-22 트리가 열린 뒤의 행동 */
   if (IG_RPG_ON && I.rpg) { const w = rpgWhy(s, I, id, arg); if (w) return w; } // 12-14 분야 RPG: 촬영 조건 · 첫 게시물 문
   if (id === "in_deal" && !(I.offers || []).length && !(I.deals > 0)) return "협찬함이 비어 있어요";
   if (id === "in_engage") { if (!I.inbox || I.inbox.t !== s.t) return "아직 쌓인 댓글이 없어요(다음 달부터)"; if (I.inbox.done) return "이번 달 댓글함은 정리했어요"; }
@@ -1216,6 +1217,7 @@ export function month(s, r, notes, scenes = []) {
   if (SYN.on(s, "face") && !pfFx(s).noEye) applyEff(s, { eye: 1.5 }); // 12-10 소곤: 얼굴 공개여도 회사 눈치 없음
   const lv = lvOf(I.f); if (lv > I.lv) { notes.push(`인별 ${D.INSTA_LV[lv - 1].n} 계정 달성!`); log(s, `인별 팔로워 ${fmt(I.f)}명, ${D.INSTA_LV[lv - 1].n} 계정`, "work"); }
   I.lv = Math.max(I.lv, lv); I.peak = Math.max(I.peak || 0, I.f);
+  if (IG_RPG_ON && !I.rpg) openTick(s, scenes, !!mine); // 12-22 중후반에 스킬 트리를 연다
   I.hist.push(I.f); if (I.hist.length > 36) I.hist.shift();
   const M = I.mo && I.mo.t === s.t ? I.mo : { n: 0, g: 0, sv: 0, sh: 0, best: null };
   I.rh.push({ t: s.t, f: I.f, n: M.n, g: M.g, sv: M.sv, sh: M.sh, best: M.best, cons: Math.round(I.cons) }); if (I.rh.length > 24) I.rh.shift();
@@ -1478,7 +1480,7 @@ function rpgWallPick(s, r, i, okv, sc) {
   if (!okv) { L.re = s.t + G.wall.re; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
   L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'을 넘었다`, "work");
   const lv = RPG.gLv(R, f);
-  return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${lv} ${G.lvN[lv - 1]}`, ...xpLines(s, f, G.xp.wall)];
+  return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${lv} ${G.lvN[lv - 1]}`, ...(R.tr?.c1 && !treeFull(s) ? ["스킬 포인트 +1"] : []), ...xpLines(s, f, G.xp.wall)];
 }
 // 달 마감(month 끝): 취미·투잡 연결 Lv2 · Lv4 인사이트 정보 · 벽 장면(한 달에 하나) · Lv10 강의·심사
 // ───────── 12-15 묶음 3: 밈 붐 · 유행 경쟁 몰림 · 붐 소문 · 계정 이미지 ─────────
@@ -1556,7 +1558,7 @@ function rpgTick(s, notes, scenes) {
     if (L.length) { R.jY = s.year; const nm = L.slice(0, 2).map(FN).join("·"), fee = Math.round(G.lecture * Math.min(2, L.length) * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "인별 수익", fee); I.monthRev += fee; notes.push(`인별: ${nm} 강의·심사 제안을 받았다 · +${won(fee)}`); log(s, `인별 ${nm} 강의·심사 +${won(fee)}`, "work"); }
   }
   lateTick(s, notes, scenes); // 12-15 묶음 6: 10년 뒤(분야 섞기 알림 · 따라 하는 계정 · 신분야 장면 · 10년 전 오늘)
-  { const T = R.tr, bk = tx(s, "book"); if (T && bk && s.cal === 11 && T.bY !== s.year && Object.keys(RPG.FIELDS).some((f) => RPG.gLv(R, f) >= 10)) { T.bY = s.year; const fee = Math.round(G.lecture * IGT_BOOK * bk * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "인별 수익", fee); I.monthRev += fee; notes.push(`인별: 분야 책 인세 +${won(fee)}`); } } // 12-15 묶음 5: 분야 교과서
+  { const T = R.tr, bk = tx(s, "book"); if (T && bk && s.cal === 11 && T.bY !== s.year && Object.keys(RPG.FIELDS).some((f) => RPG.gLv(R, f) >= 7)) { T.bY = s.year; const fee = Math.round(G.lecture * IGT_BOOK * bk * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "인별 수익", fee); I.monthRev += fee; notes.push(`인별: 분야 책 인세 +${won(fee)}`); } } // 12-15 묶음 5: 분야 교과서
 }
 function rpgBook(s, r, arg) {
   const R = s.ins.rpg, f = RPG.FIELDS[arg] ? arg : focusF(s); R.bk = bump(R.bk, s.t); gainStat(s, "sense", 0.15);
@@ -1594,19 +1596,18 @@ function rpgBond(s, ig) {
 }
 // ───────── 12-15 묶음 5(IG_RPG_ON): 전직형 스킬 트리·칭호 ─────────
 // 공통 틀 tree.js(찍기·반쯤 찍힌 칸·효과 합) + 인별 데이터 ig_tree.js. 상태는 s.ins.rpg.tr(저장 v5).
-// 포인트 = 계정 단계(나노·마이크로·매크로·메가, 1점씩) + 분야 벽 돌파(rpg.pt) + 업의 이해도 등급(견습~명인, 1점씩, 가장 높았던 등급) + 1·2차 전직(1점씩).
-//   모두 지난 기록에서 다시 셀 수 있는 값이라, 스위치를 끈 채 키운 계정도 켜고 불러오면 포인트가 채워진다.
-// 1차 전직: 첫 게시물 뒤 나노(1천) → 장면에서 주방향 하나. 2차 전직(플랫폼판): 1차 전직 다음 달부터, 첫 플랫폼 이사를 따라간 뒤 + 어느 분야 Lv5.
+// 12-22 타로처럼: 큰 계정(IG_MID.lv)이 된 뒤 두 해를 지키면 35세부터, 늦어도 40세에 갈래를 고른다(openTick). 점수 = tree.js latePts(갈래 3 + 직함 1 + 벽 돌파 + 글 올린 열두 달마다 1).
 // 칭호: 분야 Lv5·7·10 과 특별 칭호. 새로 받은 칭호를 프로필 위 칭호 띠에 건다(직접 고르면 그대로 둔다).
 const IGT_BOOK = 1.5; // 분야 교과서 책 인세 = 강의·심사 한 번 값 × 1.5
 export function treeOn(s) { return rpgOn(s) && !!s.ins?.rpg?.tr; }
-export function treePts(s) {
-  const I = s.ins, R = I?.rpg, T = R?.tr; if (!T) return 0;
-  return Math.min(4, Math.max(0, Math.max(I.lv || 1, lvOf(I.f || 0)) - 1)) + (R.pt || 0) + (T.uh || 0) + (T.c1 ? 1 : 0) + (T.c2 ? 1 : 0);
+export function treePts(s) { const R = s.ins?.rpg; return TR.latePts(R?.tr, R?.pt); }
+export const treeFull = (s) => TR.lateFull(IGT.IG_TREE, s.ins?.rpg?.tr);
+function openTick(s, scenes, busy) {
+  const I = s.ins, L = RPG.IG_MID; if ((I.lv || 1) < L.min) return; if (I.endT === undefined && I.lv >= L.lv) I.endT = s.t;
+  if (!TR.lateDue(s, I.endT)) return; rpgAdopt(s, I); const T = I.rpg.tr; T.q1 = -99;
+  if (!busy && !scenes.some((x) => x?.kind === "event")) { T.q1 = s.t; scenes.push(clsScene(s, 1)); }
 }
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.ins.rpg.tr.sp || 0)) : 0);
-const lv5Any = (R) => Object.keys(RPG.FIELDS).some((f) => RPG.gLv(R, f) >= 5);
-const movedOnce = (I) => (I.pf?.n || 0) >= 1 || (I.pf?.at || 0) >= 1;
 function treeTick(s, notes, scenes) {
   const I = s.ins, R = I.rpg, T = R.tr; if (!T) return;
   const u = UND.score(s, "insta"), un = Object.values(UND.TH).filter((x) => u >= x).length; if (un > (T.uh || 0)) T.uh = un;
@@ -1618,27 +1619,28 @@ function treeTick(s, notes, scenes) {
   if (nw.length) { for (const id of nw) T.tt[id] = s.t; if (!T.tm) T.ts = nw[nw.length - 1]; const nm = nw.map((id) => IGT.titleName(id, R)); notes.push(`인별: 칭호 「${nm.join("」 「")}」`); log(s, `인별 칭호 「${nm.join("」 「")}」`, "work"); }
   if (scenes.some((x) => x?.onChoose === "ig_cls") || (s.sceneQ || []).some((x) => x?.onChoose === "ig_cls")) return;
   const again = (q) => q < 0 || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  if (T.c1 && upsThisMonth(s) > 0) { T.am = (T.am || 0) + 1; if (T.am % TR.LATE.ptMon === 0 && !treeFull(s)) notes.push("인별: 피드로 한 해를 채웠다 · 스킬 포인트 +1"); } // 12-22 점수가 생긴 달을 알린다
   if (!T.c1 && RPG.gateDone(R) && Math.max(I.lv || 1, lvOf(I.f || 0)) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
-  if (T.c1 && !T.c2 && s.t >= T.c1.t && movedOnce(I) && lv5Any(R) && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+  if (TR.lateUp(IGT.IG_TREE, T) && s.t > T.c1.t && again(T.q2)) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
 function clsScene(s, n) {
   const I = s.ins, T = I.rpg.tr, D = IGT.IG_TREE.dirs;
   if (n === 1) {
-    const rec = IGT.recDir(I), order = [rec, ...IGT.DIRS.filter((d) => d !== rec)];
-    return { kind: "event", tag: "인별그램", title: "기다리는 사람이 생긴 계정" /* 12-22 설계 용어(1차 전직) 뺌 */, onChoose: "ig_cls", cls: 1, dirs: order, rec: 0, best: [0],
-      text: `${IGT.CLS_TXT.c1}\n\n프로필 첫 줄에 들어갈 말을 고른다. 고른 쪽이 스킬 트리의 큰 줄기가 되고, 다른 쪽은 세 칸까지만 곁들일 수 있다.`, /* 12-21 재미 손질: 인별 말로 */
-      choices: order.map((d) => ({ t: `${D[d].c1}(${D[d].n}) · ${IGT.CLS_TXT.pick[d]}`, eff: {}, text: `프로필 소개 첫 줄을 고쳐 썼다. '${D[d].c1}'.` })) };
+    const rec = IGT.recDir(I), ks = IGT.DIRS;
+    return { kind: "event", tag: "인별그램", title: "프로필 소개는 한 줄뿐", onChoose: "ig_cls", cls: 1, dirs: ks, rec: ks.indexOf(rec), best: [Math.max(0, ks.indexOf(rec))],
+      text: `${IGT.CLS_TXT.c1}\n\n소개 첫 줄을 고른다. 한번 적으면 그 길로만 간다.`,
+      choices: ks.map((d) => ({ t: `${IGT.CLS_TXT.pick[d]} (${D[d].n})`, eff: {}, text: `프로필 소개 첫 줄을 고쳐 썼다. '${D[d].c1}'.` })) };
   }
   const d = D[T.c1.d];
-  return { kind: "event", tag: "인별그램", title: `판을 옮긴 계정 · ${d.c2}`, onChoose: "ig_cls", cls: 2, rec: 0, best: [0], /* 12-21 재미 손질: 제목·본문을 인별 말로, 선택지 둘(효과는 같다) */
-    text: `${IGT.CLS_TXT.c2}\n\n프로필 첫 줄이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 스킬 트리에 플랫폼판이 열렸다. 예전 판에서 다져 둔 칸은 이삿짐처럼 같은 자리에 반쯤 풀린 채 와 있다.`,
-    choices: [{ t: "새 판의 문법으로 첫 기획서를 다시 쓴다", eff: {}, text: "새 플랫폼의 문법으로 첫 기획서를 다시 썼다." },
-      { t: "예전 베스트 아홉 장을 새 판에 맞게 다시 올린다", eff: {}, text: "옛 베스트 아홉 장을 새 비율로 다시 잘라 올렸다. 오래된 팔로워가 먼저 알아봤다." }] };
+  return { kind: "event", tag: "인별그램", title: `새 소개 한 줄 · ${d.c2}`, onChoose: "ig_cls", cls: 2, rec: 0, best: [0],
+    text: `${IGT.CLS_TXT.c2[T.c1.d]}\n\n프로필 첫 줄이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 손에 익은 것은 새 피드에서도 같은 자리에 반쯤 채워진 채 남는다.`,
+    choices: [{ t: "새 소개 글에 맞춰 첫 기획서를 다시 쓴다", eff: {}, text: "첫 기획서를 처음부터 다시 썼다. 지울 게 생각보다 많았다." },
+      { t: "예전 베스트 아홉 장부터 다시 올린다", eff: {}, text: "옛 베스트 아홉 장을 새 비율로 다시 잘라 올렸다. 오래된 팔로워가 먼저 알아봤다." }] };
 }
 function clsPick(s, i, sc) {
   const I = s.ins, T = I?.rpg?.tr; if (!T) return []; const D = IGT.IG_TREE.dirs;
-  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || IGT.recDir(I); TR.classUp1(IGT.IG_TREE, T, d, s.t); log(s, `인별 1차 전직: ${D[d].c1}(${D[d].n})`, "work"); return [`1차 전직: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +1"]; }
-  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(IGT.IG_TREE, T, s.t), d = D[T.c1.d]; log(s, `인별 2차 전직: ${d.c2}`, "work"); return [`2차 전직: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || IGT.recDir(I); TR.classUp1(IGT.IG_TREE, T, d, s.t); T.am = 0; log(s, `인별 갈래를 정했다: ${D[d].c1}(${D[d].n})`, "work"); return [`갈래: ${D[d].c1}(${D[d].n})`, `스킬 포인트 +${TR.LATE.start}`]; }
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(IGT.IG_TREE, T, s.t), d = D[T.c1.d]; log(s, `인별 새 소개: ${d.c2}`, "work"); return [`새 소개: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
   return [];
 }
 // 화면에서 칸 찍기·주방향 바꾸기·칭호 고르기(행동력 없음)
@@ -1648,15 +1650,16 @@ export function treeTake(s, id) {
   if (!res.ok) return { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
-export function treeDir(s, d) {
-  if (!treeOn(s)) return { ok: false, msg: "지금은 바꿀 수 없어요" }; const T = s.ins.rpg.tr;
-  const r = TR.setDir(IGT.IG_TREE, T, d); if (!r) return { ok: false, msg: T.c2 ? "2차 전직 뒤에는 주방향을 바꾸지 않아요" : "그대로예요" };
-  const D = IGT.IG_TREE.dirs[d]; return { ok: true, msg: `주방향: ${D.n}(${D.c1})${r.back.length ? ` · 옛 주방향 칸 ${r.back.length}개를 되돌려 포인트 +${r.refund}` : ""}` };
+// 화면 시험: 트리를 바로 열어 둔 상태(d) 또는 갈래 고르기 장면("dir")
+export function treeTest(s, d, up) {
+  const I = ens(s); I.lv = Math.max(I.lv || 1, 3); if (!I.rpg) rpgAdopt(s, I); const R = I.rpg, T = R.tr; R.n = Math.max(R.n || 0, RPG.IG_RPG.gate); R.open ??= -1; R.p1 ??= -1;
+  if (d === "dir") { T.q1 = s.t; return clsScene(s, 1); } if (!T.c1) { TR.classUp1(IGT.IG_TREE, T, d, s.t - 1); T.am = 0; } if (up && !T.c2) TR.classUp2(IGT.IG_TREE, T, s.t); return null;
 }
+export function treeDir() { return { ok: false, msg: "한번 고른 길은 바꾸지 않아요" }; } /* 12-22 갈래 굳히기 */
 export function treeTitle(s, id) { if (!treeOn(s)) return { ok: false, msg: "" }; const T = s.ins.rpg.tr; if (id && T.tt[id] === undefined) return { ok: false, msg: "아직 없는 칭호예요" }; T.ts = id || null; T.tm = 1; return { ok: true, msg: id ? `칭호 띠: ${IGT.titleName(id, s.ins.rpg)}` : "칭호 띠를 내렸어요" }; }
 // 화면용 묶음
 export function treeView(s) {
-  if (!treeOn(s)) return null; const T = s.ins.rpg.tr;
+  if (!treeOn(s) || !s.ins.rpg.tr.c1) return null; /* 12-22 고르기 전에는 화면에 없다 */ const T = s.ins.rpg.tr;
   return { def: IGT.IG_TREE, st: T, pts: treePts(s), free: treeFree(s), open: TR.open(IGT.IG_TREE, T, treeFree(s)), sub: TR.subUsed(IGT.IG_TREE, T) };
 }
 export const titleBand = (s) => { if (!treeOn(s)) return null; const T = s.ins.rpg.tr, ids = Object.keys(T.tt || {}); if (!ids.length) return null; return { cur: T.ts && T.tt[T.ts] !== undefined ? T.ts : null, ids: ids.sort((a, b) => T.tt[a] - T.tt[b]), name: (id) => IGT.titleName(id, s.ins.rpg), how: IGT.titleHow }; };

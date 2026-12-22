@@ -4,8 +4,8 @@
 // 글 규칙: 실제 회사·사람 이름을 쓰지 않는다(회사는 업종·규모로). 해설이 플레이어를 '당신'이라 부르지 않는다. 미리 알리는 말('열림'·'곧'·'○달 뒤')을 쓰지 않는다.
 
 // ───────── 숨김 스위치 ─────────
-// 켜는 법: 봇·시험은 환경변수 CS_RPG=1, 화면은 주소에 -csrpg. 기본은 끔. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
-export const CS_RPG_ON = (typeof process !== "undefined" && process.env?.CS_RPG === "1") || (typeof location !== "undefined" && /-csrpg/.test(location.hash || ""));
+// 켜는 법: 봇·시험은 환경변수 CS_RPG=1, 화면은 주소에 -csrpg. 12-23 v4.92.0부터 기본 켬. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
+export const CS_RPG_ON = !((typeof process !== "undefined" && process.env?.CS_RPG === "0") || (typeof location !== "undefined" && /-csrpgoff/.test(location.hash || ""))); // 12-23 대표 "나머지는 배포해" → 기본 켬. 끄기: CS_RPG=0 · 주소 -csrpgoff
 
 // ───────── 숫자 손잡이(봇으로 맞춘다). 묶음 1에서 쓰는 것만 ─────────
 export const CS_RPG = {

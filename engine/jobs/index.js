@@ -10,11 +10,15 @@ import petsit from "./petsit.js"; // 11-24 방문 펫시팅
 import carwash from "./carwash.js"; // 11-27 출장 세차(만드는 중, 스위치 CARWASH_ON)
 import buying from "./buying.js"; // 11-27 해외 구매대행(만드는 중, 스위치 BUYING_ON)
 import pioneer from "./pioneer.js"; // 12-17 취미 개척(만드는 중, 스위치 PIONEER_ON)
-import { PETSIT_ON, CARWASH_ON, BUYING_ON, PIONEER_ON, SIDEJOBS, HOBBIES, SIDE_ITEMS } from "../defs.js";
+import { CLUB1_ON, PETSIT_ON, CARWASH_ON, BUYING_ON, PIONEER_ON, SIDEJOBS, HOBBIES, SIDE_ITEMS } from "../defs.js";
 if (!CARWASH_ON || !carwash) delete SIDEJOBS.carwash;
 else for (const k of ["camp", "run"]) if (HOBBIES[k]?.jobs && !HOBBIES[k].jobs.includes("carwash")) HOBBIES[k].jobs.push("carwash"); // 11-28 켜져 있을 때만 캠핑·러닝크루에서 세차 이야기를 듣는다
 if (!BUYING_ON || !buying) delete SIDEJOBS.buying;
 if (!PIONEER_ON || !pioneer) { delete SIDEJOBS.pioneer; if (SIDE_ITEMS) delete SIDE_ITEMS.pioneer; }
-else for (const k of ["board", "code", "write", "flower"]) if (HOBBIES[k]?.jobs && !HOBBIES[k].jobs.includes("pioneer")) HOBBIES[k].jobs.push("pioneer"); // 12-17 켜져 있을 때만 보드게임·코딩·글쓰기·플라워 모임에서 취미 개척 이야기를 듣는다
+else if (!CLUB1_ON) for (const k of ["board", "code", "write", "flower"]) if (HOBBIES[k]?.jobs && !HOBBIES[k].jobs.includes("pioneer")) HOBBIES[k].jobs.push("pioneer"); // 12-17 켜져 있을 때만 보드게임·코딩·글쓰기·플라워 모임에서 취미 개척 이야기를 듣는다
+if (CLUB1_ON) { // 12-22 취미 모임이 처음부터 고르는 투잡: 네 모임에서 이야기를 듣는다. 버는 돈 안내는 12-17 뒤의 실제 값으로
+  for (const k of ["wine", "board", "book", "photo"]) if (HOBBIES[k]?.jobs && !HOBBIES[k].jobs.includes("club")) HOBBIES[k].jobs.push("club");
+  Object.assign(SIDEJOBS.club, { inc: "첫해엔 적자도 흔하다 · 회원 20명이면 월 60만 안팎", hint: "와인·보드게임·독서·사진 모임에서, 모임을 직접 여는 사람들에게서" });
+}
 if (!PETSIT_ON) { delete SIDEJOBS.petsit; for (const h of Object.values(HOBBIES)) if (h.jobs) h.jobs = h.jobs.filter((j) => j !== "petsit"); } // 숨기는 동안에는 투잡 탐색 목록·취미 연결에서도 뺀다(11-26)
 export const PLUGINS = [tarot, webnovel, tutoring, chicken, vibe, club, PETSIT_ON ? petsit : null, CARWASH_ON ? carwash : null, BUYING_ON ? buying : null, PIONEER_ON ? pioneer : null].filter(Boolean);

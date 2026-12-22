@@ -1,6 +1,7 @@
 // 취업컨설팅 첨삭 책상 화면(11-28, 스위치 CSDESK_ON). 엔진은 engine/cs.js 의 deskView · deskInfo · deskPrices · deskBurstInfo, 조작은 CS.setPolicy(S, "desk:…").
 // ui.js 가 부르는 것: deskWin(S, api) 책상 창 · deskBoard(S) 보드 칸(이어 보기 · 내 가격표 · 문의 막대 · 손에 익은 처방 · 합격 노트) · chanNote(S, 키) 채널 칸의 '터짐' 조건 한 줄
 // 클래스 이름은 a6desk- 로 시작한다(사이트 공통 CSS 와 겹치지 않게).
+import * as CSTU from "./jobs/cs_tree_ui.js"; // 12-22 스킬 트리
 import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
@@ -228,7 +229,7 @@ export function board2(S, h) {
       ${h.more("채널별 문의", bars)}${g >= 3 ? h.more("무료 특강", `<div class="acts" style="padding:0">${h.actRow("cs_seminar")}</div>`) : ""}${agOn ? h.more("마케팅 대행", h.agency || "") : ""}`);
   const adsCard = adCard(S, nw("ad"), at("ad")) + (g < 2 && agOn ? card("ads", "마케팅 대행", "", h.agency || "") : ""); // 11-30 광고는 따로 뺀 칸(요약 한 줄 + 설정)
   // 6) 판 키우기 · 7) 본업으로 가려면(4단계부터)
-  const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${cs.vod.income ? `<div class="a6cs-one good">VOD·전자책 자동 판매 월 ${won(cs.vod.income)}</div>` : ""}${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
+  const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${cs.vod.income ? `<div class="a6cs-one good">VOD·전자책 자동 판매 월 ${won(CS.vodPay(S))}</div>` : ""}${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
   const full = g >= 4 && C?.full ? card("full", "본업으로 가려면", "", C.full.replace("<b>본업으로 가려면</b>", "").replace("<br>", "")) : "";
   // 8) 접어 두는 것: 합격 장부 · 방법론 카드(3단계부터) / 운영 원칙(4단계 또는 사건이 온 뒤)
   const notes = I.notes.length ? I.notes.map((n) => `<div class="tiny" style="margin-top:4px">${esc(n.w)} <span class="muted">· ${esc(n.prod)} · ${n.rx ? `${esc(n.sym)} 적중` : "처방은 빗나갔지만 합격"}</span></div>`).join("") : `<div class="tiny muted">${N.pass ? "책상에서 처방한 합격부터 여기에 적혀요." : "아직 합격 기록이 없어요."}</div>`;
@@ -267,7 +268,7 @@ const CSS_RPG = `
 let cssRpgDone = false;
 function cssRpg() { if (cssRpgDone || typeof document === "undefined") return; cssRpgDone = true; if (document.getElementById("a6cs3-css")) return; const st = document.createElement("style"); st.id = "a6cs3-css"; st.textContent = CSS_RPG; document.head.appendChild(st); }
 function rpgRow(V, x, h) {
-  const tags = `${x.home ? `<span class="cs3-chip">본업</span>` : ""}${x.focus ? `<span class="cs3-chip">간판</span>` : ""}`;
+  const tags = `${x.home ? `<span class="cs3-chip">본업</span>` : ""}${x.focus ? `<span class="cs3-chip">${V.main ? "주력" : "간판"}</span>` : ""}`;
   const W = x.wall;
   const wall = !W ? "" : W.mats ? `<div class="cs3-wall"><b>${esc(W.n)}</b><div class="cs3-mats">${W.mats.map((m) => `<span class="${m.ok ? "ok" : ""}">${m.ok ? "✓ " : ""}${esc(m.n)}</span>`).join("")}</div>
       ${W.wait ? `<div class="tiny muted">한 번 막혔다. 재료를 붙든 채 다시 볼 때를 기다리는 중</div>` : W.mats.every((m) => m.ok) ? `<div class="tiny good">재료가 다 모였다</div>` : ""}
@@ -276,18 +277,18 @@ function rpgRow(V, x, h) {
   const subs = x.subs.length ? `<div class="cs3-subs">${x.subs.map((u) => `<span class="${u.c >= 3 ? "st" : ""}">${u.c >= 3 ? "★" : ""}${esc(u.n)} ${u.c}</span>`).join("")}</div>` : "";
   return `<div class="cs3-row"><div class="cs3-n"><b>${esc(x.n)}</b>${tags}</div><span class="cs3-lv">Lv${x.L} 「${esc(x.lvN)}」</span>
     <div class="cs3-bar ${W ? "wall" : ""}"><i style="width:${x.pct}%"></i></div>
-    <div class="cs3-sm">경험치 ${x.x}${x.nx ? `/${x.nx}` : ""} · 손님 ${x.cl}명 · 합격 ${x.fp}명${x.stars ? ` · ★${x.stars}` : ""}${x.focus ? ` · <button class="a6desk-link" data-cspol="rpg:focus:">간판 내리기</button>` : ` · <button class="a6desk-link" data-cspol="rpg:focus:${x.k}">간판으로</button>`}</div>${wall}${subs ? `<div class="cs3-sm">${subs}</div>` : ""}</div>`;
+    <div class="cs3-sm">경험치 ${x.x}${x.nx ? `/${x.nx}` : ""} · 손님 ${x.cl}명 · 합격 ${x.fp}명${x.stars ? ` · ★${x.stars}` : ""}${V.main ? "" : x.focus ? ` · <button class="a6desk-link" data-cspol="rpg:focus:">간판 내리기</button>` : ` · <button class="a6desk-link" data-cspol="rpg:focus:${x.k}">간판으로</button>`}</div>${wall}${subs ? `<div class="cs3-sm">${subs}</div>` : ""}</div>`;
 }
 function rpgCard(S, h, box) {
   const V = CS.rpgView(S); if (!V || !V.rows.length) return "";
-  cssRpg();
+  cssRpg(); const TV = CS.treeView(S); if (TV) CSTU.css(); const tree = TV ? CSTU.card({ S, esc }, { tree: TV }) : ""; // 12-22 스킬 트리
   const top = V.rows.slice(0, 3), rest = V.rows.slice(3), wallN = V.rows.filter((x) => x.wall).length, best = V.rows[0];
   const free = V.rows.find((x) => !x.wall && x.L <= 3) || V.rows[0];
   const sk = (V.rows.find((x) => x.focus) || free).k, vid = V.vidLeft > 0 ? `<button class="btn sm" data-cspol="rpg:vid:${sk}">채용 설명회 영상 (${V.vidLeft})</button>` : ""; // 12-14 QA: 영상 단추는 직무 공부를 해도 남김 · ⚡ 겹침 뺌
   const study = V.study ? `<div class="cs3-btns">${h.actRow("cs_jstudy", `${sk}:jd`, "직무 공부 · JD 10개 해부")}${vid}</div>` : `<div class="tiny muted" style="margin-top:6px">이번 달 직무 공부는 했다</div>${vid ? `<div class="cs3-btns">${vid}</div>` : ""}`;
   const body = `${top.map((x) => rpgRow(V, x, h)).join("")}${rest.length ? h.more(`나머지 직군 ${rest.length}개`, rest.map((x) => rpgRow(V, x, h)).join("")) : ""}${study}
     <div class="a6cs-one">같은 직군 손님을 볼수록 그 직군 눈이 트인다. 세부 직무 합격 3명이면 ★ (${V.stars}/${V.subN})${V.focus ? "" : " · 간판 직군을 정하면 그 직군 손님이 더 온다"}</div>`;
-  return box("rpg", "rpg", `직군 표 · ${V.rows.length}개 직군 · ${esc(best.n)} Lv${best.L}${wallN ? ` · 벽 ${wallN}` : ""}`, body, false);
+  return tree + box("rpg", "rpg", `직군 표 · ${V.rows.length}개 직군 · ${esc(best.n)} Lv${best.L}${wallN ? ` · 벽 ${wallN}` : ""}`, body, false);
 }
 // 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
 const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };

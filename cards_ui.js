@@ -8,7 +8,11 @@ import * as IT from "./engine/items.js";
 import * as ADS from "./ads.js"; // 12-05 보상형 광고
 import * as CAR from "./engine/car.js"; // 12-15 자동차 상점·연식
 import * as INS from "./engine/insta.js"; import * as IGP from "./engine/igpost.js"; // 12-15 아이템 크게 보기 → 인별에 자랑하기
-import { owned } from "./bm.js";
+import { owned } from "./bm.js"; import * as SJ from "./engine/sj.js";
+function hideJobs(B, S) { // 12-23 아직 못 찾은 히든 투잡의 장비·세트는 가진 것이 있을 때만 보인다
+  const no = (x) => x.job && !x.own && !x.have && SJ.hidden(S, x.job), G = B.cats.gear, cut = G.list.filter(no).length;
+  return cut || B.sets.some(no) ? { ...B, totalAll: B.totalAll - cut, sets: B.sets.filter((x) => !no(x)), cats: { ...B.cats, gear: { ...G, all: G.all - cut, list: G.list.filter((x) => !no(x)) } } } : B;
+}
 
 const AD_KEY = "a6_adpack_day";
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -117,7 +121,7 @@ const MYST = { gear: "투잡을 하다 보면 들이게 돼요", memo: "살다 �
 function bagBody(ctx) {
   css();
   const { S, esc, won } = ctx; GC.ensure(S);
-  const B = IT.bagInfo(S), g = S.gc, act = new Set(S.sj?.active || []), L = (c) => B.cats[c].list;
+  const B = hideJobs(IT.bagInfo(S), S), g = S.gc, act = new Set(S.sj?.active || []), L = (c) => B.cats[c].list;
   const fold = (k, label, inner) => inner ? `<details class="tjx-bagmore" data-bagfold="${k}" ${UI_ST[k] ? "open" : ""}><summary>${label} ▾</summary><div class="bag-l">${inner}</div></details>` : "";
   const row = (x) => {
     const myst = !x.own && !x.cnt && (x.cat === "memo" || x.cat === "final" || (x.cat === "gear" && !B.gearOpen));

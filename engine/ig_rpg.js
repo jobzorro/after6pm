@@ -4,6 +4,10 @@
 // 저장: s.ins.rpg (꼴은 rpgInit, 12-14 묶음 2부터 v2). 분야 경험치(gxp) → 분야 Lv1~10 · 벽 3개, 장소 도감(rare) → 그 분야 벽 판정이 쉬워진다(아래 IG_G).
 export const IG_RPG_ON = (typeof process !== "undefined" && process.env?.IG_RPG === "1") || (typeof location !== "undefined" && /-igrpg/.test(location.hash || ""));
 
+// 12-22 중후반에 여는 RPG(대표 "초반이 아니라 중후반부에"): lv 단계의 계정이 된 때가 '끝 단계'(tree.js LATE 가 거기서 두 해를 센다), min 단계보다 작으면 40세여도 열지 않는다
+export const IG_MID = { lv: 4, min: 2 };
+export const IG_OPEN0 = typeof process !== "undefined" && process.env?.IG_OPEN0 === "1"; // 시험 전용: 판 처음부터 RPG 칸을 두는 옛 방식
+
 // ───────── 분야 9 · 꼬리표 46 ─────────
 // 분야 키는 insta.js TOPICS 와 같다(kids 만 새것). 이름 넓히기: 커리어 → 커리어·재테크, 패션 → 패션·뷰티(화면 이름만, 수요·경쟁 값은 그대로)
 // kids(육아)는 아이가 있을 때만 조각이 나온다. 묶음 1에서는 컨셉 주제로 고르지 않는다(게시물 그림이 아직 없다)

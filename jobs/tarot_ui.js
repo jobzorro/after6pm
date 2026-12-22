@@ -20,7 +20,6 @@ export default {
   // 12-22 스킬 트리: 갈래 고르기는 트리 위에서, 새 간판을 단 뒤에는 트리에 불이 켜진다. 뒤로 가기는 트리부터 닫는다
   scene: (c, sc, done) => sc.trRpg === "dir" && TRU.on(c.S) && TRU.TRT.dirScene(c, sc, done),
   sceneEnd: (c, sc, done) => sc.trRpg === "cls2" && TRU.on(c.S) && TRU.TRT.open(c, { lit: "cls2", done }),
-  back: () => TRU.TRT.back(),
   auto(c) { const T = c.S.tarot; Object.assign(T, { notes: 22, free: 10, reviews: 11, lv: 3, follow: 900, regulars: 3, rep: 45, queue: 12 }); TRU.auto(c); /* 12-15 주제 RPG 시험(-trrpg-trsc_…) */ },
   page(c) {
     if (TR.STG_ON) return stagePage(c); // 12-01 보드 단계화(끄면 아래 예전 보드 그대로)

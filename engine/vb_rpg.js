@@ -1,9 +1,11 @@
 // 12-15 바이브코딩 분야 RPG 묶음 1·2: 분야 7 · 세부 기능 42 · 스택 10 · 의뢰 이름 → 분야·기능 꼬리표 · 새 의뢰 이름 14 · 간판 분야 · 첫 파일럿 '무엇을 만들까'.
-// 숨김 스위치 VB_RPG_ON(node: VB_RPG=1 · 브라우저: 주소 꼬리 -vbrpg). 끄면 이 파일의 어떤 함수도 상태를 건드리지 않는다(vibe.js 가 스위치를 보고 부른다).
+// 스위치 VB_RPG_ON(12-23부터 기본 켬. 끄기 node: VB_RPG=0 · 브라우저: 주소 꼬리 -vbrpgoff). 끄면 이 파일의 어떤 함수도 상태를 건드리지 않는다(vibe.js 가 스위치를 보고 부른다).
 // 데이터와 순수 함수만 둔다. 난수는 받은 r 로 한 번만 쓰거나(의뢰 이름 고르기: 끈 상태의 r.pick 과 같은 한 번) 판 씨앗 해시로 고른다. 상태 바꾸기는 vibe.js 에서.
 // 묶음 2: 분야 Lv1~10 · 세 번의 벽(Lv3·6·9 앞, 웹소설과 같은 눈금) · 분야 공부·기술 영상·개발자 모임 · 본업·취미 연결 · 게임 개척 문. 숫자 손잡이는 VB_G 한 곳.
 import { hashStr } from "./rng.js";
-export const VB_RPG_ON = (typeof process !== "undefined" && process.env?.VB_RPG === "1") || (typeof location !== "undefined" && /-vbrpg/.test(location.hash || ""));
+// 12-22 중후반에 여는 RPG: lv 단계에 닿은 때가 '끝 단계', min 단계보다 낮으면 40세여도 열지 않는다. VB_OPEN0=1 은 시험 전용(처음부터)
+export const VB_LATEO = { lv: 5, min: 3 }, VB_OPEN0 = typeof process !== "undefined" && process.env?.VB_OPEN0 === "1";
+export const VB_RPG_ON = !((typeof process !== "undefined" && process.env?.VB_RPG === "0") || (typeof location !== "undefined" && /-vbrpgoff/.test(location.hash || ""))); // 12-23 대표 "나머지는 배포해" → 기본 켬. 끄기: VB_RPG=0 · 주소 -vbrpgoff
 
 // ───────── 분야 7 ─────────
 // kind: st 꾸준한 분야 · tr 유행 타는 분야 · mi 틈새 분야. dem 수요 · comp 경쟁(묶음 3 붐·가격 붕괴에서 쓴다. 묶음 1은 데이터만)

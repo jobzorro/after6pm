@@ -552,45 +552,39 @@ function rpgTick(s, r, notes, scenes) {
 }
 // ── 묶음 5: 전직형 스킬 트리 · 칭호 ──
 // 공통 틀 tree.js(찍기·반쯤 찍힌 칸·효과 합) + 바이브 데이터 vb_tree.js. 상태는 s.vibe.rpg.tr(저장 v5).
-// 포인트 = 보드 단계(첫 외주~솔로프리너, 1점씩) + 분야 벽 돌파(rpg.pt) + 업의 이해도 등급(견습~명인, 가장 높았던 등급) + 1·2차 전직(1점씩). 모두 다시 셀 수 있는 값이라 저장하지 않는다.
-// 1차 전직: 2단계 '첫 외주' 해금 뒤 장면에서 주방향 하나. 2차 전직(운영판): 1차 전직 다음 달부터, 방향마다 다른 계기 + 어느 분야 Lv5(계기는 c2Due).
+// 12-22 타로처럼: 5단계에 닿고 두 해를 지키면 35세부터, 늦어도 40세에 갈래를 고른다(openTick). 점수 = tree.js latePts(갈래 3 + 직함 1 + 벽 돌파 + 돈이 들어온 열두 달마다 1).
 export function treeOn(s) { return rpgOn(s) && !!s.vibe.rpg.tr; }
-export function treePts(s) {
-  const V = s.vibe, R = V?.rpg, T = R?.tr; if (!T) return 0;
-  return Math.min(4, Math.max(0, (V.lv || 1) - 1)) + (R.pt || 0) + (T.uh || 0) + (T.c1 ? 1 : 0) + (T.c2 ? 1 : 0);
+export function treePts(s) { const R = s.vibe?.rpg; return TR.latePts(R?.tr, R?.pt); }
+export const treeFull = (s) => TR.lateFull(VT.VB_TREE, s.vibe?.rpg?.tr);
+function openTick(s, scenes) {
+  const V = s.vibe, L = VR.VB_LATEO; if ((V.lv || 1) < L.min) return; if (V.endT === undefined && V.lv >= L.lv) V.endT = s.t;
+  if (!TR.lateDue(s, V.endT)) return; const R = rpgOf(s, V), T = R.tr; R.pk = 1; T.q1 = -99;
+  if (!scenes.some((x) => x?.tag === "바이브코딩" || x?.kind === "event")) { T.q1 = s.t; scenes.push(clsScene(s, 1)); }
 }
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.vibe.rpg.tr.sp || 0)) : 0);
-// 2차 계기: 방향마다 다르다(지금 상태·지난 앱 기록에서 다시 볼 수 있는 값만)
-function c2Due(s, d) {
-  const V = s.vibe, R = V.rpg, L = [...(V.apps || []), ...(V.appLog || [])], up = (x) => x.vd === "buzz" || x.vd === "hit";
-  if (d === "out") return (V.delivered || 0) >= VT.VB_TREE.outDel; // 납품 outDel 건(12-15 대표 "추천대로 빼기": 하청 계약 계기는 뺌)
-  if (d === "prod") return L.some(up); // 내 앱이 입소문 이상(역주행도 입소문이 된다)
-  if (d === "auto") return (V.rets || []).length >= 3 || !!V.dom?.picks?.length; // 유지보수 3건 · 도메인을 골랐다
-  if (d === "game") return L.some((x) => probF(x.prob) === "game" && up(x)); // 게임 앱이 입소문 이상 · 역주행
-  return false;
-}
 function treeTick(s, notes, scenes, busy) {
   const V = s.vibe, R = V.rpg, T = R.tr; if (!T) return;
   const u = UND.score(s, "vibe"), un = Object.values(UND.TH).filter((x) => u >= x).length; if (un > (T.uh || 0)) T.uh = un;
   const nw = VT.titlesNow(s, V, R, T).filter((id) => T.tt[id] === undefined);
   if (nw.length) { for (const id of nw) T.tt[id] = s.t; if (!T.tm) T.ts = nw[nw.length - 1]; const nm = nw.map((id) => VT.titleName(id, R)); notes.push(`바이브코딩: 칭호 「${nm.join("」 「")}」`); log(s, `바이브코딩 칭호 「${nm.join("」 「")}」`, "work"); }
+  if (T.c1 && (V.hist || []).at(-1) > 0) { T.am = (T.am || 0) + 1; if (T.am % TR.LATE.ptMon === 0 && !treeFull(s)) notes.push("바이브코딩: 만들고 고치며 한 해를 채웠다 · 스킬 포인트 +1"); } // 12-22 점수가 생긴 달을 알린다
   if (busy() || (s.sceneQ || []).some((x) => x?.onChoose === "vb_cls")) return; // 그달 바이브 장면이 있으면 다음 달로
   const again = (q) => q < 0 || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
   if (!T.c1 && (V.lv || 1) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
-  if (T.c1 && !T.c2 && s.t > T.c1.t && c2Due(s, T.c1.d) && VR.FIELD_KEYS.some((f) => VR.gLv(R, f) >= 5) && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+  if (TR.lateUp(VT.VB_TREE, T) && s.t > T.c1.t && again(T.q2)) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
 const dirLabel = (D) => (D.c1 === D.n || String(D.c1).includes(D.n) ? D.c1 : `${D.c1}(${D.n})`); /* 12-22 '인디 게임 개발자(인디 게임)' 겹침 */
 function clsScene(s, n) {
   const R = s.vibe.rpg, T = R.tr, D = VT.VB_TREE.dirs;
   if (n === 1) {
-    const rec = VT.recDir(R), order = [rec, ...VT.DIRS.filter((d) => d !== rec)];
-    return { kind: "event", tag: "바이브코딩", title: "내 이름으로 받은 첫 외주" /* 12-22 설계 용어(1차 전직) 뺌 */, onChoose: "vb_cls", cls: 1, dirs: order, rec: 0, best: [0],
-      text: `${VT.CLS_TXT.c1}\n\n견적서 맨 위에 적을 한 줄을 고른다. 고른 쪽이 스킬 트리의 기본 브랜치가 되고, 다른 쪽은 ${KN[VT.VB_TREE.sub] || VT.VB_TREE.sub} 칸까지만 끌어와 합칠 수 있다.`, /* 12-21 재미 손질: 바이브 말로 */
-      choices: order.map((d) => ({ t: `${dirLabel(D[d])} · ${VT.CLS_TXT.pick[d]}`, eff: {}, text: `견적서 서명 위에 한 줄을 고쳐 적었다. '${D[d].c1}'.` })) };
+    const rec = VT.recDir(R), ks = VT.DIRS;
+    return { kind: "event", tag: "바이브코딩", title: "그래서 뭐 만드는 분이에요?", onChoose: "vb_cls", cls: 1, dirs: ks, rec: ks.indexOf(rec), best: [Math.max(0, ks.indexOf(rec))],
+      text: `${VT.CLS_TXT.c1}\n\n소개 사이트에 적을 첫 줄을 고른다. 한번 적으면 그 길로만 간다.`,
+      choices: ks.map((d) => ({ t: `${VT.CLS_TXT.pick[d]} (${D[d].n})`, eff: {}, text: `소개 사이트 첫 줄을 고쳐 적었다. '${D[d].c1}'.` })) };
   }
   const d = D[T.c1.d];
-  return { kind: "event", tag: "바이브코딩", title: `메이저 업데이트 · ${d.c2}`, onChoose: "vb_cls", cls: 2, rec: 0, best: [0], /* 12-21 재미 손질: 제목·본문을 바이브 말로, 선택지 둘(효과는 같다) */
-    text: `${VT.CLS_TXT.c2[T.c1.d]}\n\n'${d.c1}' 1.0을 접고 '${d.c2}' 2.0을 연다. 스킬 트리에 운영판이 열렸다. 1차판에서 쌓은 칸은 옮겨 심은 코드처럼 같은 자리에 반쯤 채워진 채 따라온다.`,
+  return { kind: "event", tag: "바이브코딩", title: `새 소개 한 줄 · ${d.c2}`, onChoose: "vb_cls", cls: 2, rec: 0, best: [0],
+    text: `${VT.CLS_TXT.c2[T.c1.d]}\n\n소개 사이트 첫 줄이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 손에 익은 것은 새 판에서도 같은 자리에 반쯤 채워진 채 남는다.`,
     choices: [{ t: "내 소개 사이트 첫 화면을 새로 쓴다", eff: {}, text: "내 소개 사이트 맨 위 소개 글을 새로 썼다." },
       { t: "지난 납품 목록을 '지금도 돌아가는 것' 위주로 다시 정리한다", eff: {}, text: "납품 목록 옆에 '지금도 돌아가는 중' 표시를 붙였다. 생각보다 많았다." }] };
 }
@@ -599,9 +593,9 @@ const KN = ["영", "한", "두", "세", "네", "다섯", "여섯", "일곱", "�
 function dropCls(s) { const no = (q) => ["vb_cls", "vb_late", "vb_wall", "vb_rpg"].includes(q?.onChoose); if (no(s.pending)) s.pending = null; for (const k of ["sceneQ", "sceneLater"]) if (Array.isArray(s[k]) && s[k].some(no)) s[k] = s[k].filter((q) => !no(q)); } // 묶음 6: 10년 뒤 장면도
 function clsPick(s, i, sc) {
   const R = s.vibe?.rpg, T = R?.tr; if (!VR.VB_RPG_ON || !T) return []; const D = VT.VB_TREE.dirs;
-  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || VT.recDir(R); TR.classUp1(VT.VB_TREE, T, d, s.t); log(s, `바이브코딩 1차 전직: ${dirLabel(D[d])}`, "work");
-    const out = [`1차 전직: ${dirLabel(D[d])}`, "스킬 포인트 +1"]; if (d === "game" && !R.po.game) { R.po.game = 1; out.push("게임 의뢰도 받기 시작했다"); } return out; } // 인디 게임을 고르면 게임 분야를 개척한다
-  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(VT.VB_TREE, T, s.t), d = D[T.c1.d]; log(s, `바이브코딩 2차 전직: ${d.c2}`, "work"); return [`2차 전직: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || VT.recDir(R); TR.classUp1(VT.VB_TREE, T, d, s.t); T.am = 0; log(s, `바이브코딩 갈래를 정했다: ${dirLabel(D[d])}`, "work");
+    const out = [`갈래: ${dirLabel(D[d])}`, `스킬 포인트 +${TR.LATE.start}`]; if (d === "game" && !R.po.game) { R.po.game = 1; out.push("게임 의뢰도 받기 시작했다"); } return out; } // 인디 게임을 고르면 게임 분야를 개척한다
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(VT.VB_TREE, T, s.t), d = D[T.c1.d]; log(s, `바이브코딩 새 소개: ${d.c2}`, "work"); return [`새 소개: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
   return [];
 }
 // 화면에서 칸 찍기·주방향 바꾸기·칭호 고르기(행동력 없음)
@@ -611,15 +605,11 @@ export function treeTake(s, id) {
   if (!res.ok) return { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
-export function treeDir(s, d) {
-  if (!treeOn(s)) return { ok: false, msg: "지금은 바꿀 수 없어요" }; const T = s.vibe.rpg.tr;
-  const r = TR.setDir(VT.VB_TREE, T, d); if (!r) return { ok: false, msg: T.c2 ? "2차 전직 뒤에는 주방향을 바꾸지 않아요" : "그대로예요" };
-  const D = VT.VB_TREE.dirs[d]; return { ok: true, msg: `주방향: ${dirLabel(D)}${r.back.length ? ` · 옛 주방향 칸 ${r.back.length}개를 되돌려 포인트 +${r.refund}` : ""}` };
-}
+export function treeDir() { return { ok: false, msg: "한번 고른 길은 바꾸지 않아요" }; } /* 12-22 갈래 굳히기 */
 export function treeTitle(s, id) { if (!treeOn(s)) return { ok: false, msg: "" }; const T = s.vibe.rpg.tr; if (id && T.tt[id] === undefined) return { ok: false, msg: "아직 없는 칭호예요" }; T.ts = id || null; T.tm = 1; return { ok: true, msg: id ? `칭호 띠: ${VT.titleName(id, s.vibe.rpg)}` : "칭호 띠를 내렸어요" }; }
 // 화면용 묶음
 export function treeView(s) {
-  if (!treeOn(s)) return null; const T = s.vibe.rpg.tr;
+  if (!treeOn(s) || !s.vibe.rpg.tr.c1) return null; /* 12-22 고르기 전에는 화면에 없다 */ const T = s.vibe.rpg.tr;
   return { def: VT.VB_TREE, st: T, pts: treePts(s), free: treeFree(s), open: TR.open(VT.VB_TREE, T, treeFree(s)), sub: TR.subUsed(VT.VB_TREE, T) };
 }
 export const titleBand = (s) => { if (!treeOn(s)) return null; const T = s.vibe.rpg.tr, ids = Object.keys(T.tt || {}); if (!ids.length) return null; return { cur: T.ts && T.tt[T.ts] !== undefined ? T.ts : null, ids: ids.sort((a, b) => T.tt[a] - T.tt[b]), name: (id) => VT.titleName(id, s.vibe.rpg), how: VT.titleHow }; };
@@ -1147,6 +1137,7 @@ export function f30Scene(s, r, what) {
 }
 // 12-01 앱 공방 시험용: what = launch-hit|launch-buzz|launch-meh|launch-flop|flop|server|clone|aiprice (화면 담당 시험 주소에서 부른다)
 export function appTestScene(s, r, what) {
+  if (VR.VB_RPG_ON && !s.vibe.rpg && /^(tree|cls1|cls2|wall|game|late|nfsc|ago|cb|boom)$/.test(what)) rpgOf(s, s.vibe); /* 12-22 시험은 바로 연다 */
   if (what === "cb" && VR.VB_RPG_ON && s.vibe.rpg) { const R = s.vibe.rpg, V = s.vibe; V.lv = Math.max(V.lv || 1, 3); R.po.game = 1; R.gxp.web = Math.max(R.gxp.web || 0, 40); R.gxp.game = Math.max(R.gxp.game || 0, 30); R.cb.v01 = s.t; R.cb.v35 = s.t; s.ng = { ...(s.ng || {}), vbCb: ["v12"] }; R.cbH.v34 = "w"; R.cbH.v17 = "s"; return null; } // 12-15 묶음 4 시험: 조합 도감(찾은 것 둘 · 지난 인생 하나 · 힌트 둘) · 퀴즈 카드
   if (what === "boom" && VR.VB_RPG_ON && s.vibe.rpg) { const R = s.vibe.rpg; R.bm = { k: "ai", t0: s.t - 2, n: 6 }; R.last = Array(10).fill("shop"); for (let i = 0; i < 3; i++) makeOffer(s, r, "market"); return null; } // 12-15 묶음 3 시험: 상담봇 붐 3달째(몰림) · 포트폴리오 커머스 전문 · 새 의뢰 셋(화면은 다음 그리기 때)
   if ((what === "wall" || what === "game") && VR.VB_RPG_ON && s.vibe.rpg) { // 12-15 묶음 2 시험: 간판(없으면 웹) 분야를 첫 벽 앞에 세우고 재료 둘을 채운 장면 · 게임 개척 문
@@ -1196,7 +1187,7 @@ export default {
   init: () => ({ v: 4, dom: { pre: 0, on: 0, picks: [], u: {}, meetT: {} }, dry: 0, scope: "std", debt: 0, lv: 1, m: 0, tool: 0, tp: 1, tq: 1, tqT: 0, tech: 10, rep: 0, refs: 0, site: false, delivered: 0, builds: 0, fixes: 0, fx: 0, as: 0,
     projects: [{ id: "P0", own: "auto", ind: "shop", nm: "사내 보고서 자동화(내 업무)", need: 2, done: 0, price: 0 }],
     offers: [], rets: [], apps: [], appLog: [], appN: 0, appMade: 0, hits: 0, aiUse: 0, aiX: 1, trend: null, ask: null, cases: { academy: 0, fit: 0, shop: 0, salon: 0 }, niche: null, agent: false, seq: 1,
-    hist: [], revH: [], recH: [], recStreak: 0, goodM: 0, sold: 0, soldAmt: 0, closed: 0, outages: 0, bigFree: 0, ban: 0, bomb: 0, coRisk: 0, ok: 0, hide: 0, seen: [], seenT: {}, last: null, ...(VR.VB_RPG_ON ? { rpg: VR.rpgInit() } : {}) }), // 12-15 rpg: 분야 RPG(스위치를 켤 때만)
+    hist: [], revH: [], recH: [], recStreak: 0, goodM: 0, sold: 0, soldAmt: 0, closed: 0, outages: 0, bigFree: 0, ban: 0, bomb: 0, coRisk: 0, ok: 0, hide: 0, seen: [], seenT: {}, last: null, ...(VR.VB_RPG_ON && VR.VB_OPEN0 ? { rpg: VR.rpgInit() } : {}) }) /* 12-22 rpg 칸은 중후반에 열 때 생긴다(openTick) */, // 12-15 rpg: 분야 RPG(스위치를 켤 때만)
   actions: {
     vb_build: { n: "코디로 만들기", ap: 1, hp: 3, desc: "코딩 AI에게 말로 시켜 의뢰·내 앱을 만든다. 진도 +" },
     vb_fix: { n: "버그 잡기·유지보수", ap: 1, hp: 2, desc: "고객 문의·장애·무상 AS를 처리한다. 밀리면 계약이 끊긴다" },
@@ -1436,6 +1427,7 @@ export default {
       else if (V.lv >= 2 && V.m > VB_APP.ai.trial && s.t - (V.aiT ?? 0) >= VB_APP.ai.hikeGap && (V.aiX || 1) < VB_APP.ai.hikeMax && r.chance(VB_APP.ai.hikeP)) { V.aiT = s.t; scenes.push(aiPriceScene(s)); } // 12-01 코디 요금 인상(몇 년에 한 번)
       else if (r.chance(V.lv >= 2 ? 0.22 : 0.12)) { const sc = vbEvent(s, r); if (sc) scenes.push(sc); }
     }
+    if (VR.VB_RPG_ON && !V.rpg) openTick(s, scenes); // 12-22 중후반에 스킬 트리를 연다
     if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes); // 12-15 분야 RPG 묶음 2: 연결·게임 문·벽 장면·출강(사건 뒤라 사건 빈도를 안 건드린다)
     VO.tick(s, scenes); /* 12-20 내 것을 만들어야 한다: 거래처 한마디 · 13~15년 차 갈림길 · 남의 일 없는 달 */
     BM2.tick(s, r, scenes, liveApps(s).filter(onAir), notes); /* 12-21 재미 손질: 칭찬은 두 해에 한 번만 장면, 나머지는 notes 한 줄 · 12-21 묶음 B: 사용자 목소리 카드(QA: 내 것 장면 뒤 · 그달 바이브 장면이 있으면 다음 달) */
@@ -1491,7 +1483,7 @@ export default {
       if (i === 2) return ["이번 배포는 한 달 미뤘다"];
       if (!okv) { L.re = s.t + VR.VB_G.wall.re - 1; L.f = (L.f || 0) + 1; /* QA 12-15: 고르는 때는 달 마감 뒤(s.t 가 이미 +1) → 막힌 달 + 3달째 마감에 다시 */ R.wf = (R.wf || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
       L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'을 넘었다`, "work");
-      return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}`, ...gxpAdd(s, f, VR.VB_G.xp.wall)];
+      return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}`, ...(R.tr?.c1 && !treeFull(s) ? ["스킬 포인트 +1"] : []), ...gxpAdd(s, f, VR.VB_G.xp.wall)];
     },
     vb_own(s, r, i, ok, sc) { return VO.pick(s, i, sc); },
     vb_voice(s, r, i, ok, sc) { return BM2.pick(s, scApp(s, sc), i, sc); }, /* 12-21 묶음 B: 사용자 목소리 */ /* 12-20 내 것을 만들어야 한다 */
@@ -1596,7 +1588,7 @@ export default {
     delete V.storeAsk;
     for (const p of V.projects || []) if (p.own === "app" && !p.plan && !p.piv) p.plan = oldPlan(p);
     if (V.v < 4) V.v = 4;
-    if (VR.VB_RPG_ON) rpgOf(s, V); }, // 12-15 분야 RPG: 끈 채 저장한 판은 지난 납품으로 채운다
+    if (VR.VB_RPG_ON) { if (V.rpg || VR.VB_OPEN0) rpgOf(s, V); else if (V.endT === undefined && (V.lv || 1) >= VR.VB_LATEO.lv && (V.m || 0) >= 60) V.endT = s.t - TR.LATE.gap; /* 12-22 끈 채 오래 한 판은 또 두 해를 기다리지 않는다 */ } }, // 12-15 분야 RPG: 끈 채 저장한 판은 지난 납품으로 채운다
   milestones: [
     { key: "vb_auto", title: "회사 일을 코디가 했다", test: (s) => employed(s) && (s.vibe?.builds || 0) >= 1 && !(s.vibe.projects || []).some((p) => p.own === "auto"), lines: ["월요일마다 세 시간 걸리던 보고서 정리가 버튼 하나로 끝났다.", "\"이거 어떻게 했어?\" 옆자리가 물었다. 웃기만 했다."] },
     { key: "vb_lv2", title: "첫 외주", test: (s) => (s.vibe?.lv || 0) >= 2, lines: ["동네 가게 예약 버튼에 내가 만든 화면이 떴다.", "후기 세 줄. 포트폴리오 첫 페이지가 찼다."] },

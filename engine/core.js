@@ -1724,6 +1724,7 @@ const SCENE_FN = {
   co_ev(s, r, i) { return coEvChoose(s, r, s.pending.ev, i); },
   h40(s, r, i, ok, sc) { return h40Choose(s, r, i, ok, sc); }, // 12-06 11월 희망퇴직 면담 · 대기발령 끝 면담
   cs_ev(s, r, i, ok) { return CS.csEvChoose(s, i, ok); },
+  cs_cls(s, r, i, ok, sc) { return CS.clsPick(s, i, sc); }, // 12-22 컨설팅 스킬 트리: 주력 직군 · 갈래 · 직함
   cs_ag(s, r, i, ok, sc) { return CS.agChoose(s, sc, i); }, // 11-25 마케팅 대행사
   pr_crisis(s, r, i, ok) { return PR.crisisChoose(s, i, ok); },
   pr_furn(s, r, i) { return PR.furnChoose(s, i); },
