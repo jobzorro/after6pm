@@ -1476,7 +1476,7 @@ function pgCS() {
     const nm = D.NICHES[cs.niche], mxS = Math.max(...nm.season);
     return DESKU.board2(S, { head: boardHead("cs", CS.deskStage(S) < 2, "고객 모으기에서 채널 하나를 골라 꾸준히 키워 보세요."), actRow, actRows, more, meter, nick: cs.nick === "nick" ? nickPick(cs) : "", nickN: cs.nick === "nick" ? (CS.nickName(S) || "닉네임을 골라 주세요") : "실명·회사 공개", niche: nicheCards, agency: csAgencyCard(cs), f30: CS.f30Box ? CS.f30Box(S, esc, won) : "", peak: nm.season.indexOf(mxS) + 1,
       ads: `<div class="tiny">광고비 월 ${won(cs.ads)}</div><input type="range" min="0" max="300" step="10" value="${cs.ads}" data-ads style="width:100%"><div class="tiny muted">돈으로 문의를 사요. 효율은 점점 떨어져요.</div>`,
-      grow: actRows([["cs_vod", undefined, `VOD·전자책 제작 (${Math.round(cs.vod.prog)}%)`], "bg_vip", ["bg_ai", undefined, S.big.plat && S.big.plat.prog < 100 ? `AI 플랫폼 ${S.big.plat.renew ? "리뉴얼" : "개발"} 계속 (${S.big.plat.prog}%)` : S.big.plat?.live && S.big.plat.tier === "small" ? "AI 플랫폼 리뉴얼(1,000만, 대박 재도전)" : undefined]]) });
+      grow: actRows(["bg_vip", ["bg_ai", undefined, S.big.plat && S.big.plat.prog < 100 ? `AI 플랫폼 ${S.big.plat.renew ? "리뉴얼" : "개발"} 계속 (${S.big.plat.prog}%)` : S.big.plat?.live && S.big.plat.tier === "small" ? "AI 플랫폼 리뉴얼(1,000만, 대박 재도전)" : undefined]]) });
   }
   const units = cs.queue.reduce((a, q) => a + q.left, 0);
   const cap = (2 + Math.floor(S.st.write / 35) + Math.floor(cs.template));
@@ -2637,6 +2637,7 @@ function bind() {
   q("[data-deskopen]", () => deskOpenWin());
   q("[data-csm]", (el) => CSMU.click(S, el.dataset.csm, { openWin, closeWin, save, render, toast, doAct })); /* 12-19 컨설팅 멘티 장부: 문의함 받기 · 목록 · 후기 · 채널 창 */
   if (D.CSDESK_ON) q("[data-adopen]", () => DESKU.adWin(S, { openWin, closeWin, save, render, toast })); // 11-30 광고 창
+  if (D.CSDESK_ON) q("[data-vodopen]", () => DESKU.vodWin(S, { openWin, closeWin, doAct })); // 12-23 VOD 컬렉션 창
   if (D.CSDESK_ON) { // 11-29 보드 재정비: '새로' 표시 지우기 · 설명 펼치기 · 접이 칸 기억 · 해금 효과(한 번)
     $app.querySelectorAll("[data-a6new]").forEach((el) => el.addEventListener("pointerdown", () => { CS.setPolicy(S, "desk:seen:" + el.dataset.a6new); el.querySelector(".a6cs-new")?.remove(); save(); }, { once: true }));
     if (CS.rpgLive(S)) $app.querySelectorAll('[data-trtopen="cs"]').forEach((el) => el.addEventListener("click", () => CST_UI.open(jctx()))); // 12-22 컨설팅 스킬 트리
@@ -3177,7 +3178,7 @@ function renderEnding() {
     if (CS.ptEndRec) { const pt = CS.ptEndRec(S); if (pt) m.csPt = pt; } // 이번 판에 컨설팅을 안 했으면 지난 기록을 그대로 둔다 // 12-10 컨설팅 고객 유형 노트: 다음 회차에 절반
     if (UND.jobs().length) m.und = UND.endRec(S); // 11-28 업의 이해도: 다음 회차에 투잡 하나를 골라 가져간다
     UNDU.bestUpdate(m, S); // 11-28 투잡별 최고 이해도(이 기기 기록, 스위치 UND_ON)
-    m.wvGone = [...new Set([...(m.wvGone || []), ...WV.goneOut(S)])]; // 11-25 다음 회차 특전: 안 가 본 길만 조건 −10
+    m.wvGone = [...new Set([...(m.wvGone || []), ...WV.goneOut(S)])]; // 11-25 간 길 기록(12-23 전에 시작한 3회차만 조건 −10에 쓴다. 새 판의 특전은 능력치)
     const rec = { name: S.me.name, nw: Math.round(f.nw), fireAt: S.fireAt || null, fireM: S.fireAtM || (S.fireAt ? S.fireAt * 12 : null), age, path: S.sj.active.map((k) => D.SIDEJOBS[k].n).join("·") || "회사원", full: BIG.isFull(S), t: Date.now(), kind, hid: [...HU.hidNames(S), ...H2U.names(S)] };
     // 개인회생으로 끝난 판은 명예의 전당에 올리지 않는다
     if (S.over !== "bankrupt") { m.hall = (m.hall || []).concat(rec).sort((a, b) => b.nw - a.nw).slice(0, 10); S.hallRank = m.hall.indexOf(rec) + 1; if (rec.fireAt) { m.hallFire = (m.hallFire || []).concat(rec).sort(fireSort).slice(0, 10); S.hallFireRank = m.hallFire.indexOf(rec) + 1; } if (!NOSAVE) ST.hallSubmit(rec); }

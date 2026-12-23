@@ -19,7 +19,7 @@
 // 12-22 2부 2차(대표 "치킨과 과외는 2부목표를 잡아주도록해"): 치킨(chicken) 치킨 트럭 띄우기(4단계 + 매장이 있는 판) · 화상과외(tutoring) 바다 건너 교실(5단계).
 //   스위치: 봇 S2G2=0 · 주소 -s2g2off 이면 둘을 목록에서 뺀다. 치킨은 매장을 다 넘긴 동안 장면·달마다 돈이 멈춘다. 과외는 장부에 졸업한 지 1년 넘은 제자가 있으면 선생 한 명이 처음부터 있다(글 {제자}).
 //   새 저장 칸: s.s2g.tutoring.pn(선생이 된 제자 이름).
-//   타로 RPG 가 켜진 판(TR.treeOn)은 갈래를 고른(s.tarot.rpg.tr.c1) 지 S2G.trWait 달이 지나야 타로 2부를 시작한다. RPG 가 꺼진 판은 그대로다.
+//   12-23 대표 "타로 2부 원래대로 해줘": 타로 트리가 켜진 판도 끝 단계 뒤 1~3달에 바로 시작한다(12-22 에 갈래를 고른 지 48달 뒤로 미뤘던 것을 뺐다. 30대 초반이 비었다). 갈래를 고르는 달·직함이 오르는 달만 비킨다(hard).
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -28,12 +28,11 @@ import { addMoney, log, won, jo } from "./core.js";
 import * as PR from "./pr.js";
 import * as CS from "./cs.js";
 import * as TR from "./jobs/tarot.js";
-import { TR_RPG_ON } from "./tr_rpg.js";
 import * as CL from "./jobs/club.js";
 import * as CH from "./jobs/chicken.js"; // 12-22 2부 2차: 시험 주소에서 매장이 없으면 하나 만든다
 import { hashStr } from "./rng.js";
 
-export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5, trWait: 48 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
+export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
 export const ON = () => !!D.S2G_ON;
 const PN4 = () => !!(D.PIONEER_ON && D.PN4_ON); // 12-18 취미 개척 4묶음: 꺼지면 jobs.pioneer 를 목록에서 뺀다(4투잡 차례 해시가 끈 판과 같게)
 const NEW5 = ["airbnb", "ucafe", "petsit", "carwash", "buying"]; // 12-21 E: 새로 붙인 다섯(차례 해시는 예전 투잡끼리 따로 돌려 예전 판의 흐름이 그대로다)
@@ -51,6 +50,12 @@ const isOut = (s) => !!(s.co?.quit || s.co?.fired);
 const st = (s) => (s.s2g && typeof s.s2g === "object" ? s.s2g : (s.s2g = {}));
 const between = (s, key, a, b) => a + (hn(`${s.seed}|s2g|${key}|${s.t}`) % (b - a + 1));
 const ageAt = (s) => (s.startAge ?? 27) + s.t / 12;
+// 12-23 대표 "추천대로": 끝 단계 뒤 62달(펫시팅)·42달(세차)을 기다리던 2부를 endWait 달(24)로. from(나이)은 그대로 두고 둘 중 먼저 오는 때에 시작한다. 끝 단계에 닿은 달은 엔진이 이미 적어 둔 것을 읽는다(새 저장 칸 없음)
+const endAt = (s, k) => (k === "petsit" ? s.petsit?.proT : k === "carwash" ? s.carwash?.proT : k === "buying" ? s.buying?.proT : null) ?? null;
+const early = (s, k) => { const w = def(k)?.endWait, e = endAt(s, k); return w != null && e != null && s.t - e >= w; };
+const alone = (s) => !s.fam?.spouse && !(s.fam?.kids || []).length; // 12-23 혼자 사는 판: 장면의 alone 갈래(가족 식탁 → 부모님 전화)를 쓴다
+const parOk = (s) => (s.fam?.parents ?? 1) > 0 && s.flags?.parentGone == null; // 부모님이 안 계신 판은 gone 갈래(전화가 안 온다)
+const vOf = (d, v) => (d && v && d.alone ? { ...d, ...(v === 2 && d.gone ? d.gone : d.alone) } : d);
 
 // ───────── 끝 단계(goal_ui.js READ 가 '끝 단계예요'로 읽는 것과 같은 값) ─────────
 export function atEnd(s, k) {
@@ -74,8 +79,6 @@ export function atEnd(s, k) {
 const gradPupil = (s) => (s.tutoring?.bk?.L || []).find((x) => x.how === "grad" && x.dj && x.nm && s.t - x.t >= 12) || null; // 12-22 수능을 보고 졸업한 지 1년 넘은 제자
 // 매장이 하나도 없는 치킨은 2부를 잠시 멈춘다(트럭 글이 '내 가게'를 말한다)
 const noShop = (s, k) => k === "chicken" && !s.chicken?.stores?.length;
-// 타로 RPG 가 켜진 판: 갈래를 고른 지 trWait 달 전에는 2부를 시작하지 않는다(꺼진 판은 늘 false)
-const trHold = (s, k) => { if (k !== "tarot" || !TR_RPG_ON) return false; const c1 = s.tarot?.rpg?.tr?.c1; /* rpg 칸은 2차 전직 때 생겨서 스위치로 본다 */ return !(c1 && s.t - c1.t >= S2G.trWait); };
 // 중심 줄기(saga.js)에서 이미 본 일: buy = 파티룸 라이벌 방 인수 · pupil = 컨설팅 스승 줄기의 첫 제자
 function preOf(s, k) {
   const G = s.saga, o = {}; if (k === "airbnb" && s.ab?.tm?.t0 != null) o.team = 1; // 12-21 E: 에어씨앤씨 '같이 하는 사람들' 팀이 있는 판은 청소·응대 팀 한 명이 처음부터 있다
@@ -127,7 +130,7 @@ function doneLine(s, k, G) {
 // 지금 판의 갈래(글 textBy · 작은 장면 in 이 읽는다): @pre 마무리 전 · @ok 이룸 · @low 작게 이룸 · @quit 내려놓음(운영을 고르는 목표에서 안 엶) · @run 운영 중 · @off 운영을 넘김 · out 회사를 나옴
 function tags(s, k, G) {
   const T = new Set(); if (G.fin == null) T.add("@pre"); else T.add(quitOf(k, G) ? "@quit" : G.low ? "@low" : "@ok");
-  if (G.run) T.add(G.run.off != null ? "@off" : "@run"); if (isOut(s)) T.add("out"); return T;
+  if (G.run) T.add(G.run.off != null ? "@off" : "@run"); if (isOut(s)) T.add("out"); if (alone(s)) T.add(parOk(s) ? "@alone" : "@gone"); for (const e of Object.keys(G.ev || {})) T.add("ev:" + e); for (const q of Object.keys(G.c || {})) if (G.c[q] > 0) T.add("c:" + q); /* 12-23 이미 채운 조건(c:<열쇠>) */ /* 12-23 혼자 사는 판(@alone) · 본 사건(ev:<id>)으로도 글이 갈린다 */ if (k === "tarot" && TR.treeOn(s) && s.tarot.rpg.tr.c1) T.add("@" + s.tarot.rpg.tr.c1.d); /* 12-23 타로 갈래(@couns·@proph·@cont·@shop) */ return T;
 }
 const byOf = (G, T, by) => { for (const [f, v] of Object.entries(by || {})) if (G.f[f] || T.has(f)) return v; return null; };
 const KN = () => Object.fromEntries(Object.entries(CL.KINDS || {}).map(([k, v]) => [k, v.n]));
@@ -150,16 +153,18 @@ function effOf(s, k, p, cap) { // 선택지 한 갈래(choice · ok · ng)의 �
   const e = { ...(p?.eff || {}) }; if (p?.cash) { e.cash = cashOf(s, p.cash, cap); e.cashAs = def(k).lab || "그 밖의 일"; } return e;
 }
 function chOf(s, k, G, c, T, cap) {
+  if (c.by && T) { const v = byOf(G, T, c.by); if (v) c = { ...c, ...v }; } // 12-23 갈래마다 선택지 글과 돈을 함께 바꾼다(치킨 작은 마무리: 트럭을 산 판은 되판 돈이 들어온다)
   if (c.textBy && T) { const v = byOf(G, T, c.textBy); if (v) c = { ...c, text: v }; } // 결과 글도 갈래마다
+  if (c.tBy && T) { const v = byOf(G, T, c.tBy); if (v) c = { ...c, t: v }; } // 12-23 선택지 글도
   const t = fillT(s, k, G, c.t).split("{돈}").join(c.cash ? sgn(c.cash) + won(Math.abs(cashOf(s, c.cash, cap))) : "");
   if (c.check) return { t, check: c.check, ok: { text: fillT(s, k, G, c.ok?.text), eff: effOf(s, k, c.ok, cap) }, ng: { text: fillT(s, k, G, c.ng?.text), eff: effOf(s, k, c.ng, cap) } };
   const cost = c.cash < 0 ? -cashOf(s, c.cash, cap) : 0; // 돈이 드는 선택지: 현금이 모자라면 화면에서 흐리게(ui.js '현금이 모자라요' 틀)
   return { t, text: fillT(s, k, G, c.text), eff: effOf(s, k, c, cap), ...(cost ? { cost } : {}) };
 }
 function mk(s, k, G, d, ph) {
-  const X = def(k), T = tags(s, k, G); const text = byOf(G, T, d.textBy) || d.text, title = byOf(G, T, d.titleBy) || d.title;
+  const X = def(k), T = tags(s, k, G), av = d.alone && alone(s) ? (parOk(s) ? 1 : 2) : 0; d = vOf(d, av); const text = byOf(G, T, d.textBy) || d.text, title = byOf(G, T, d.titleBy) || d.title;
   let tx = text; for (const [f, v] of Object.entries(d.textAdd || {})) if (G.f[f] || T.has(f)) tx += v;
-  return { kind: "event", tag: X.tag, title: fillT(s, k, G, title), text: fillT(s, k, G, tx, d.money), bg: d.bg || X.bg, id: `s2g_${k}_${d.id}`, onChoose: "s2g", stem: "sj", _nofold: true, s2g: { k, id: d.id, ph }, ...(d.noLead ? { noLead: true } : {}), // noLead: 무대에 사람을 세우지 않는다(고객 어머니가 내 엄마로 잡히지 않게)
+  return { kind: "event", tag: X.tag, title: fillT(s, k, G, title), text: fillT(s, k, G, tx, d.money), bg: d.bg || X.bg, id: `s2g_${k}_${d.id}`, onChoose: "s2g", stem: "sj", _nofold: true, s2g: { k, id: d.id, ph, ...(av ? { av } : {}) }, ...(d.noLead ? { noLead: true } : {}), // noLead: 무대에 사람을 세우지 않는다(고객 어머니가 내 엄마로 잡히지 않게)
     choices: (d.choices || []).map((c) => chOf(s, k, G, c, T, ph === "yr" ? YR_CAP : 0)) };
 }
 const fits = (G, e) => Object.entries(e.need || {}).every(([q, v]) => (G.c[q] || 0) >= v) && !(e.no || []).some((f) => G.f[f]);
@@ -186,7 +191,7 @@ function gapAfter(s, k, G) {
   const X = def(k), [g0, g1] = X.gap || [8, 12];
   if (G.fin != null) { const AG = X.afterGap || S2G.afterGap; return between(s, k + "af", AG[0], AG[1]); } // 12-16 jobs.<키>.afterGap: 뒤 이야기 간격을 투잡마다 따로(취미 모임 [4, 6]. 없으면 12~18달)
   const left = Math.max(1, (X.ev || []).filter((e) => G.ev[e.id] == null).length + 1 + (X.after || []).length), mo = Math.max(0, (S2G.toAge - ageAt(s)) * 12);
-  const want = Math.max(g0, Math.min(S2G.gapMax, Math.round(mo / (left + 1))));
+  const want = Math.max(g0, Math.min(X.gapMax ?? S2G.gapMax /* 12-23 투잡마다 따로 */, Math.round(mo / (left + 1))));
   return Math.max(g0, Math.min(Math.max(g1, want), want + between(s, k + "gap", -1, 2)));
 }
 // ───────── 해마다 작은 장면(yr, 12-08 2차) ─────────
@@ -208,7 +213,7 @@ function yrGap(s, k, G) {
   return Math.max(YG[0], Math.min(YG[1], Math.round(mo / left) + between(s, k + "yg", -1, 1)));
 }
 // 그달 큰 장면(꼭 보는 것)이 있으면 비킨다
-const hard = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.yrk || x.c40k || x.g45 || x.unl || x.mergeCine || x.once === "big" || x.pace === "keep" || /^(saga|c40|g45)/.test(x.onChoose || "")));
+const hard = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.yrk || x.c40k || x.g45 || x.unl || x.mergeCine || x.once === "big" || x.pace === "keep" || x.trRpg === "dir" || x.trRpg === "cls2" /* 12-23 타로 갈래 고르기·직함 오름 */ || /^(saga|c40|g45|vb_clone|by_mid)|_cls$/.test(x.onChoose || "")));
 const must = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.g45 || x.unl || x.mergeCine || x.once === "big" || (x.c40k && x.pace === "keep") || /^(saga|g45)/.test(x.onChoose || ""))); // 12-16 rush 가 있는 투잡이 밀렸을 때도 비키는 장면: 결산·특전·결혼·45세·해금·40대 달력 큰일·중심 줄기
 
 // ───────── 달마다(core.js endMonth, 40대 달력·중심 줄기 뒤) ─────────
@@ -220,8 +225,7 @@ export function month(s, notes, scenes) {
   for (const k of order(s)) {
     if (!onJob(s, k) || !def(k) || noShop(s, k)) continue;
     let G = s.s2g?.[k];
-    if (G?.in == null && trHold(s, k)) continue; // 12-22 타로 RPG 판: 시작을 뒤로
-    if (!G) { if (!atEnd(s, k) || (def(k).from != null && ageAt(s) < def(k).from)) continue; G = start(s, k); } // 12-21 E: from(나이) 전에는 시작하지 않는다
+    if (!G) { if (!atEnd(s, k) || (def(k).from != null && ageAt(s) < def(k).from && !early(s, k) /* 12-23 endWait */)) continue; G = start(s, k); } // 12-21 E: from(나이) 전에는 시작하지 않는다
     syncPre(s, k, G); drip(s, k, G);
     if (done || s.cal === 12) continue;
     const mainDue = s.t >= G.nx, yrDue = yrReady(s, k, G); if (!mainDue && !yrDue) continue;
@@ -253,7 +257,7 @@ export function side(M) { let v = 0; for (const X of Object.values(DATA())) if (
 export function choose(s, r, i, okv, sc) {
   const o = sc?.s2g; if (!o) return []; const X = def(o.k), G = s.s2g?.[o.k]; if (!X || !G) return [];
   const d = o.ph === "in" ? X.intro : o.ph === "fin" ? (G.low ? X.fin.low : X.fin.ok) : o.ph === "af" ? (X.after || []).find((e) => e.id === o.id) : o.ph === "yr" ? (X.yr || []).find((e) => e.id === o.id) : (X.ev || []).find((e) => e.id === o.id);
-  const c = d?.choices?.[i]; if (!c) return [];
+  const c = vOf(d, o.av)?.choices?.[i]; if (!c) return [];
   const p = c.check ? (okv ? c.ok : c.ng) || {} : c, out = [];
   const add = { ...((c.check ? p.add : c.add) || {}) }; // 판정 선택지는 성공·실패 갈래 쪽만 읽는다
   for (const [q, v] of Object.entries(add)) G.c[q] = Math.max(0, (G.c[q] || 0) + v);
@@ -266,7 +270,7 @@ export function choose(s, r, i, okv, sc) {
     const ct = p.cut ?? c.cut; if (ct) { G.run.cut = Math.round((G.run.cut ?? 1) * ct * 100) / 100; if (X.run?.[G.run.m]?.base) out.push(`${X.lab} ×${ct}`); }
   }
   if (o.k === "club" && CL.mgEffect) out.push(...CL.mgEffect(s)); // 12-16 큰 모임 미니게임 점수(없으면 아무 일도 안 한다)
-  if (o.ph === "fin") log(s, `${X.tag}: ${X.name} ${G.low ? "(작게)" : ""} 마무리`, "work");
+  if (o.ph === "fin") log(s, `${X.tag}: ${X.name}${G.low ? " (작게)" : ""} 마무리`, "work");
   if (G.fin == null) { const g = goal(s, o.k), L = g ? g.items.filter((x, ix) => add[(X.items[ix] || {}).k]) : []; if (L.length) out.push(`${X.name} · ${L.map((x) => `${x.n} ${x.t || `${x.now}/${x.need}${x.u}`}`).join(" · ")}`); } // 오른 조건을 결과 줄에
   return out;
 }
@@ -274,7 +278,7 @@ export function choose(s, r, i, okv, sc) {
 export function botPick(s, sc) {
   const L = sc?.choices || []; if (L.length < 2) return 0; const o = sc.s2g, X = o ? def(o.k) : null;
   const d = !X ? null : o.ph === "in" ? X.intro : o.ph === "fin" ? (s.s2g?.[o.k]?.low ? X.fin.low : X.fin.ok) : o.ph === "af" ? (X.after || []).find((e) => e.id === o.id) : o.ph === "yr" ? (X.yr || []).find((e) => e.id === o.id) : (X.ev || []).find((e) => e.id === o.id);
-  const h = hn(`${s.seed}|s2gbot|${sc.id}`), fwd = (d?.choices || []).map((c, i) => ((c.add && Object.values(c.add).some((v) => v > 0)) || c.run || c.check ? i : -1)).filter((i) => i >= 0);
+  const h = hn(`${s.seed}|s2gbot|${sc.id}`), fwd = (vOf(d, o?.av)?.choices || []).map((c, i) => ((c.add && Object.values(c.add).some((v) => v > 0)) || c.run || c.check ? i : -1)).filter((i) => i >= 0);
   const can = (i) => !(L[i]?.cost > 0) || s.cash >= L[i].cost * 2; // 봇은 그 돈의 두 배가 있을 때만 큰돈 선택지를 고른다(사람도 통장 바닥에서 새 지점을 내진 않는다)
   const F = fwd.filter(can), A = L.map((_, i) => i).filter(can);
   if (F.length && h % 100 < 65) return F[(h >>> 8) % F.length];

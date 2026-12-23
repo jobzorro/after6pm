@@ -219,7 +219,7 @@ export function ens(s) {
   if (!I.met) I.met = {};
   ensF30(I);
   ensCh(s, I);
-  if (IG_RPG_ON && !I.rpg) { if (RPG.IG_OPEN0) rpgAdopt(s, I); else if (I.endT === undefined && (I.lv || 1) >= RPG.IG_MID.lv && (I.rh?.length || 0) >= 24) I.endT = s.t - TR.LATE.gap; /* 12-22 끈 채 오래 키운 큰 계정은 또 두 해를 기다리지 않는다 */ } // 12-14 분야 RPG: 스위치를 끈 채 저장한 판
+  if (IG_RPG_ON && !I.rpg) { if (RPG.IG_OPEN0) rpgAdopt(s, I); else if (I.endT === undefined && (I.f || 0) >= RPG.IG_MID.f && (I.rh?.length || 0) >= 24) I.endT = s.t - TR.LATE.gap; /* 12-22 끈 채 오래 키운 큰 계정은 또 두 해를 기다리지 않는다 */ } // 12-14 분야 RPG: 스위치를 끈 채 저장한 판
   else if (IG_RPG_ON && (I.rpg.v || 1) < 6) rpgFix(s, I); // 12-14 묶음 2: 묶음 1 꼴(v1) 저장 → v2(경험치는 첫 벽 앞에서 멈춘다) · 12-15 묶음 3: v3 칸 채움
   return I;
 }
@@ -1026,7 +1026,7 @@ function trendScene(s) {
   const I = s.ins, T = I.trend, st = stageOf(I), mine = I.cc.topic === T.topic;
   const hot = `${TOPICS[T.topic].n} × ${FMTS[T.fmt].n}`;
   const rec = mine ? 0 : st.i >= 3 ? 2 : st.i >= 2 ? 1 : 0;
-  return EV("trend", mine ? "물이 들어온다" : TREND_TI[(T.n || 0) % TREND_TI.length], `요즘 탐색 탭이 온통 '${hot}'이다. 내 컨셉(${ccName(I.cc)})은 지금 '${st.n}' 단계. ${mine ? "물이 들어온다. 노를 저을 때다." : "지킬까, 비틀까, 갈아탈까."}`, mine ? [
+  return EV("trend", mine ? "물이 들어온다" : TREND_TI[(T.n || 0) % TREND_TI.length], `요즘 탐색 탭이 온통 ${jo(`'${hot}'`, "이다", "다")}. 내 컨셉(${ccName(I.cc)})은 지금 '${st.n}' 단계. ${mine ? "물이 들어온다. 노를 저을 때다." : "지킬까, 비틀까, 갈아탈까."}`, mine ? [
     C("내 컨셉 그대로, 더 진하게 간다", { cons: 6, fan: 3 }, "피드가 한층 단단해졌다."),
     I.cc.fmt !== T.fmt ? C(`포맷만 ${jo(FMTS[T.fmt].n, "으로")} 맞춘다`, { twist: 1, cons: -4 }, "같은 주제, 새 그릇.") : C("톤만 살짝 바꿔 새로움을 준다", { twist: 1, cons: -4 }, "같은 그릇, 새 맛."), // 12-13 대표 "릴스를 하는데 포맷을 릴스로가 뜬다": 이미 같은 포맷이면 톤 비틀기(twist 처리도 같은 포맷이면 톤을 바꾼다)
   ] : [
@@ -1179,7 +1179,7 @@ export function month(s, r, notes, scenes = []) {
   I.eng = clamp(I.eng + (engBase * mod(s, "instaSave", 1) * (1 + tx(s, "eng")) - I.eng) * 0.12, 0.02, 0.16); // 12-09 instaSave(감각파 카드 · 특전 저장되는 계정)는 전엔 안 읽혔다
   // 6) 협찬 제안·DM
   syncOffers(s, r);
-  if (I.f >= 1000) { const lam = Math.min(2.5, I.f / 7000 * (I.eng / 0.06) * clamp(0.3 + I.cons / 80, 0.4, 1.3) * (s.era.winter ? 0.6 : 1) * pfReach(s) * (1 + tx(s, "offer"))); /* 컨셉이 흐린 계정엔 브랜드가 덜 온다. 대세를 떠난 곳엔 브랜드도 덜 온다 */ const k = r.poisson(lam); let a = 0; for (let i = 0; i < k; i++) if (addOffer(s, r)) a++; if (a) notes.push(`인별 협찬 제안 ${a}건(협찬함 ${I.offers.length})`); }
+  if (I.f >= 1000) { const lam = Math.min(2.5, I.f / 7000 * (I.eng / 0.06) * clamp(0.3 + I.cons / 80, 0.4, 1.3) * (s.era.winter ? 0.6 : 1) * pfReach(s)) * (1 + tx(s, "offer")); /* 12-23 트리 '미디어킷'·'라이브 협찬': 3만이 넘는 계정은 늘 상한 2.5 라 헛칸이었다 → 상한 밖에서 곱한다 */ /* 컨셉이 흐린 계정엔 브랜드가 덜 온다. 대세를 떠난 곳엔 브랜드도 덜 온다 */ const k = r.poisson(lam); let a = 0; for (let i = 0; i < k; i++) if (addOffer(s, r)) a++; if (a) notes.push(`인별 협찬 제안 ${a}건(협찬함 ${I.offers.length})`); }
   I.dm = (I.dm || []).filter((d) => !d.done ? s.t - d.t <= 3 : s.t - d.t <= 1);
   if (I.f >= 300 && r.chance(0.35)) addDm(s, r, "fan");
   if (I.f >= 1500 && r.chance(0.22)) addDm(s, r, "scam");
@@ -1404,7 +1404,7 @@ export function dropCard(s, id) { const R = s.ins?.rpg, i = R ? R.note.findIndex
 // 예전 저장(스위치를 끈 채 저장한 판): 이미 게시물이 있으면 첫 게시물 문을 건너뛰고, 노트 3칸을 컨셉 주제 카드로 채우고, 분야 경험치를 게시물 수로 채운다
 function rpgAdopt(s, I) {
   const R = I.rpg = RPG.rpgInit(), ups = (I.posts || 0) + (I.reels || 0);
-  if (!(ups > 0 || (I.feed || []).length)) return;
+  if (!(ups > 0 || (I.feed || []).length || (I.lv || 1) >= 2)) return; // 12-23 팔로워가 이미 있는 계정에 '첫 게시물 준비'를 띄우지 않는다
   R.n = RPG.IG_RPG.gate; R.open = -1; R.p1 = -1; R.old = 1; R.tr.rf = -1; ltFill(s, I); // 끈 채 키운 계정: 광고 숨김 거절 기록 없음 · 묶음 6 첫 게시물 달 어림
   const tp = I.cc?.topic; if (!tp || !RPG.FIELDS[tp]) return;
   R.gxp[tp] = Math.min(RPG.gxpCap(0), ups * RPG.IG_G.xp.on); R.pc[tp] = ups; // 12-14 묶음 2: 올린 글 수로 경험치를 채우고 첫 벽 앞에서 멈춘다
@@ -1480,7 +1480,7 @@ function rpgWallPick(s, r, i, okv, sc) {
   if (!okv) { L.re = s.t + G.wall.re; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
   L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'을 넘었다`, "work");
   const lv = RPG.gLv(R, f);
-  return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${lv} ${G.lvN[lv - 1]}`, ...(R.tr?.c1 && !treeFull(s) ? ["스킬 포인트 +1"] : []), ...xpLines(s, f, G.xp.wall)];
+  return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${lv} ${G.lvN[lv - 1]}`, ...(R.tr?.c1 && ptUse(s) ? ["스킬 포인트 +1"] : []), ...xpLines(s, f, G.xp.wall)];
 }
 // 달 마감(month 끝): 취미·투잡 연결 Lv2 · Lv4 인사이트 정보 · 벽 장면(한 달에 하나) · Lv10 강의·심사
 // ───────── 12-15 묶음 3: 밈 붐 · 유행 경쟁 몰림 · 붐 소문 · 계정 이미지 ─────────
@@ -1501,7 +1501,7 @@ function memePost(s, I, fk, cu, kind, g, lines) {
 }
 function memeScene(s, M) {
   const R = s.ins.rpg, heard = R.mmH === M.id, dc = 45 - (heard ? RPG.IG_G3.rumor.dc : 0), st = M.tw || "sense";
-  return EV("chal", "밈 붐", `${heard ? "귀띔받은 그 밈이 진짜로 떴다. " : ""}요즘 탐색 탭이 온통 '${M.n}'이다. 같은 음악, 같은 구도가 끝없이 올라온다. 따라 하면 노출은 좋겠지만, 내 컨셉과 어떻게 엮을지는 내 몫이다.`, [
+  return EV("chal", "밈 붐", `${heard ? "귀띔받은 그 밈이 진짜로 떴다. " : ""}요즘 탐색 탭이 온통 ${jo(`'${M.n}'`, "이다", "다")}. 같은 음악, 같은 구도가 끝없이 올라온다. 따라 하면 노출은 좋겠지만, 내 컨셉과 어떻게 엮을지는 내 몫이다.`, [
     C("그대로 따라 한다", { fp: 3, fcap: 2500, cons: -6, mm: "copy" }, "평범하게 묻혔다."),
     CK("내 컨셉으로 비틀어 올린다", st, dc, ["\"이걸 이렇게 바꾸네\" 탐색 탭에 걸렸다.", { fp: 8, fcap: 6000, fadd: 120, cons: 3, mm: "tw" }], ["어정쩡했다. 둘 다 아닌 게시물.", { cons: -3, mm: "ng" }]),
     C("패스한다", { cons: 2, mm: "pass" }, "밈은 그대로 흘러갔다. 내 피드는 평소대로."),
@@ -1596,14 +1596,15 @@ function rpgBond(s, ig) {
 }
 // ───────── 12-15 묶음 5(IG_RPG_ON): 전직형 스킬 트리·칭호 ─────────
 // 공통 틀 tree.js(찍기·반쯤 찍힌 칸·효과 합) + 인별 데이터 ig_tree.js. 상태는 s.ins.rpg.tr(저장 v5).
-// 12-22 타로처럼: 큰 계정(IG_MID.lv)이 된 뒤 두 해를 지키면 35세부터, 늦어도 40세에 갈래를 고른다(openTick). 점수 = tree.js latePts(갈래 3 + 직함 1 + 벽 돌파 + 글 올린 열두 달마다 1).
+// 12-22 타로처럼: 팔로워 3만(IG_MID.f)이 되는 순간 35세부터, 늦어도 40세에 갈래를 고른다(openTick). 점수 = tree.js latePts(갈래 3 + 직함 1 + 벽 돌파 + 글 올린 열두 달마다 1).
 // 칭호: 분야 Lv5·7·10 과 특별 칭호. 새로 받은 칭호를 프로필 위 칭호 띠에 건다(직접 고르면 그대로 둔다).
 const IGT_BOOK = 1.5; // 분야 교과서 책 인세 = 강의·심사 한 번 값 × 1.5
 export function treeOn(s) { return rpgOn(s) && !!s.ins?.rpg?.tr; }
 export function treePts(s) { const R = s.ins?.rpg; return TR.latePts(R?.tr, R?.pt); }
 export const treeFull = (s) => TR.lateFull(IGT.IG_TREE, s.ins?.rpg?.tr);
+const ptUse = (s) => !treeFull(s) || (s.ins.rpg.tr.x || 0) < IGT.IG_TREE.extra.max; // 12-23 점수를 쓸 데가 남았나(다 찍은 뒤에는 '몸에 밴 업로드' 다섯 번)
 function openTick(s, scenes, busy) {
-  const I = s.ins, L = RPG.IG_MID; if ((I.lv || 1) < L.min) return; if (I.endT === undefined && I.lv >= L.lv) I.endT = s.t;
+  const I = s.ins, L = RPG.IG_MID; if ((I.lv || 1) < L.min) return; if ((I.f || 0) >= L.f && !(I.endT <= s.t - TR.LATE.gap)) I.endT = s.t - TR.LATE.gap; /* 12-23 3만이 되는 순간 */
   if (!TR.lateDue(s, I.endT)) return; rpgAdopt(s, I); const T = I.rpg.tr; T.q1 = -99;
   if (!busy && !scenes.some((x) => x?.kind === "event")) { T.q1 = s.t; scenes.push(clsScene(s, 1)); }
 }
@@ -1619,7 +1620,7 @@ function treeTick(s, notes, scenes) {
   if (nw.length) { for (const id of nw) T.tt[id] = s.t; if (!T.tm) T.ts = nw[nw.length - 1]; const nm = nw.map((id) => IGT.titleName(id, R)); notes.push(`인별: 칭호 「${nm.join("」 「")}」`); log(s, `인별 칭호 「${nm.join("」 「")}」`, "work"); }
   if (scenes.some((x) => x?.onChoose === "ig_cls") || (s.sceneQ || []).some((x) => x?.onChoose === "ig_cls")) return;
   const again = (q) => q < 0 || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
-  if (T.c1 && upsThisMonth(s) > 0) { T.am = (T.am || 0) + 1; if (T.am % TR.LATE.ptMon === 0 && !treeFull(s)) notes.push("인별: 피드로 한 해를 채웠다 · 스킬 포인트 +1"); } // 12-22 점수가 생긴 달을 알린다
+  if (T.c1 && upsThisMonth(s) > 0) { T.am = (T.am || 0) + 1; if (T.am % TR.LATE.ptMon === 0 && ptUse(s)) notes.push("인별: 피드로 한 해를 채웠다 · 스킬 포인트 +1"); } // 12-22 점수가 생긴 달을 알린다
   if (!T.c1 && RPG.gateDone(R) && Math.max(I.lv || 1, lvOf(I.f || 0)) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
   if (TR.lateUp(IGT.IG_TREE, T) && s.t > T.c1.t && again(T.q2)) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
@@ -1671,12 +1672,15 @@ function treeBot(s) {
 // 숫자는 ig_rpg.js IG_LATE. 상태는 s.ins.rpg.lt(저장 v6). 조건이 맞는 달에 그때 생기고, 화면에 미리 알리지 않는다.
 // 장면(신분야 · 10년 전 오늘)은 그 달에 다른 사건 장면이 없을 때만 띄운다(판 변화·라이벌·히든 길·2부 목표 장면과 같은 달에 몰리지 않게).
 const LT = () => RPG.IG_LATE;
-// 첫 게시물 달·분야를 지난 기록에서(예전 저장): 첫 게시물 달이 있으면 그 달, 없으면 올린 글 수 ÷ 3달
+// 첫 게시물 달·분야를 지난 기록에서(중후반에 트리를 연 판 · 예전 저장): 첫 게시물 달이 있으면 그 달 → 인별을 시작한 달(sj.tipT) → 없으면 올린 글 수 ÷ 3달
+// 12-23 시작한 달을 먼저 본다(전에는 글 수로 어림해 트리를 연 달 가까이로 잡혀 '10년 전 오늘'이 18년째에 왔다). 이미 지난 10년·15년은 건너뛴다. 컨셉을 갈아엎은 적이 있으면 첫 분야를 모른 채 둔다(글에서 분야를 말하지 않는다)
+const agoDue = (y) => { const a = Math.floor(LT().age / 12), ev = Math.max(1, LT().ago.every || 1); return y < a ? 0 : a + Math.floor((y - a) / ev) * ev; }; // y년째에 이미 온(또는 오늘) 마디: 10 · 15 · 20
 function ltFill(s, I) {
   const R = I.rpg; if (!R) return; if (!R.lt) R.lt = RPG.ltInit(); const L = R.lt; if (L.t0 >= 0) return;
   const ups = (I.posts || 0) + (I.reels || 0);
-  if (R.p1 !== null && R.p1 !== undefined && R.p1 >= 0) L.t0 = R.p1; else if (ups > 0) L.t0 = Math.max(0, (s.t || 0) - Math.ceil(ups / 3));
-  if (L.t0 >= 0 && !L.f0) L.f0 = I.cc?.topic || null;
+  const st = s.sj?.tipT?.insta; if (R.p1 !== null && R.p1 !== undefined && R.p1 >= 0) L.t0 = R.p1; else if (ups > 0) L.t0 = st != null && st >= 0 && st <= (s.t || 0) ? st : Math.max(0, (s.t || 0) - Math.ceil(ups / 3));
+  if (L.t0 >= 0 && !L.f0) L.f0 = (I.rbT ?? -99) > -99 ? null : I.cc?.topic || null;
+  if (L.t0 >= 0 && !L.ag) { const y = Math.floor(((s.t || 0) - L.t0) / 12), d = agoDue(y); if (d && y > d) L.ag = d; }
 }
 export const ltAge = (s) => { const L = s.ins?.rpg?.lt; return L && L.t0 >= 0 ? s.t - L.t0 : -1; };
 const lv7s = (R) => Object.keys(RPG.FIELDS).filter((f) => RPG.gLv(R, f) >= LT().lv);
@@ -1737,7 +1741,7 @@ function lateTick(s, notes, scenes) {
   if (L.nf && !L.nf.cpN && s.t >= L.nf.cp) { L.nf.cpN = 1; notes.push(`인별: '${L.nf.n}' 결로 올리는 계정이 하나둘 늘었다`); }
   if (busyMonth(s, scenes) || scenes.some((x) => x?.onChoose === "ig_late") || (s.sceneQ || []).some((x) => x?.onChoose === "ig_late")) return;
   if (L.nq && !L.nf && L.mx && s.t - (L.nqT ?? -99) >= 3) { L.nqT = s.t; scenes.push(nfScene(s)); return; }
-  const age = ltAge(s), y = Math.floor(age / 12), y0 = Math.floor(LT().age / 12), ev = Math.max(1, LT().ago.every || 1), due = y0 + Math.floor((y - y0) / ev) * ev; // 12-16 밸런스: 해마다 → every 해마다(10·15·20년). 그해 내내 다른 장면에 밀렸으면 다음 조용한 달에 온다(제목은 그때 햇수)
+  const age = ltAge(s), y = Math.floor(age / 12), due = agoDue(y); // 12-16 밸런스: 해마다 → every 해마다(10·15·20년). 그해 내내 다른 장면에 밀렸으면 다음 조용한 달에 온다(제목은 그때 햇수)
   if (age >= LT().age && due > (L.ag || 0) && (R.p1 !== null && R.p1 !== undefined)) { L.ag = y; scenes.push(agoScene(s, y)); }
 }
 function nfScene(s) {
@@ -1746,20 +1750,20 @@ function nfScene(s) {
     text: `#${RPG.tagName(M.ka)} × #${RPG.tagName(M.kb)}. 섞어 올린 글 아래에 처음 보는 말이 달렸다. "이런 계정 또 없어요? 이 장르 이름이 뭐예요?" 찾아봤다. 이 결로 올리는 계정은 나 하나다.\n\n이름을 붙이면 그게 이 분야의 이름이 된다.`,
     choices: nm.map((n) => ({ t: `${jo(`'${n}'`, "이라고", "라고")} 부른다`, eff: {}, text: `프로필 소개에 한 줄을 더했다. '${n}'.` })) };
 }
-// 12-16 밸런스: 올 때마다 다른 글(첫 번째 · 두 번째 · 세 번째부터). 본문 b(y 햇수, f 첫 게시물 분야 이름, mv 플랫폼을 옮긴 적) · 고른 뒤 글 r[다시 올린다, 나란히 올린다, 덮는다]
+// 12-16 밸런스: 올 때마다 다른 글 · 12-23 본 수가 아니라 햇수로 고른다(10년 · 15년 · 20년). 본문 b(y 햇수, f 첫 게시물 분야 이름, mv 플랫폼을 옮긴 적, n 지금까지 본 수) · 고른 뒤 글 r[다시 올린다, 나란히 올린다, 덮는다]
 const AGO_TXT = [
   { b: (y, f) => `알림이 하나 떴다. "${y}년 전 오늘의 게시물을 돌아보세요." 첫 게시물이다. ${f ? `${f} 사진 한 장, ` : ""}지금 보면 서툰 캡션. 그날 좋아요를 눌러 준 아이디 몇 개는 아직도 낯익다.`,
     r: ["\"이때부터 봤어요\" 댓글이 줄줄이 달렸다.", "같은 구도, 다른 솜씨. 두 장 사이에 시간이 보였다.", "그날 밤 오랜만에 처음 계정을 만든 이유를 떠올렸다."] },
-  { b: (y, f) => `알림이 또 떴다. "${y}년 전 오늘의 게시물을 돌아보세요." 그 첫 게시물이다. 이번에는 댓글 창부터 열어 봤다. 그때 댓글을 달던 아이디 가운데 몇은 프로필 사진이 비어 있고, 몇은 지금도 새 글마다 제일 먼저 온다.${f ? ` ${f} 사진 한 장으로 시작한 계정이 여기까지 왔다.` : ""}`,
+  { b: (y, f, mv, n) => `알림이 ${n ? "또" : "하나"} 떴다. "${y}년 전 오늘의 게시물을 돌아보세요." ${n ? "그 첫 게시물이다. 이번에는" : "첫 게시물이다."} 댓글 창부터 열어 봤다. 그때 댓글을 달던 아이디 가운데 몇은 프로필 사진이 비어 있고, 몇은 지금도 새 글마다 제일 먼저 온다.${f ? ` ${f} 사진 한 장으로 시작한 계정이 여기까지 왔다.` : ""}`,
     r: ["\"아직도 하시네요\" 오래된 아이디들이 댓글 창에 모였다.", "두 장을 붙여 놓으니 구도는 그대로인데 빛을 다루는 손이 달라져 있었다.", "휴대폰을 엎어 두고 그때 쓰던 캡션 말투를 한참 떠올렸다."] },
-  { b: (y, f, mv) => `"${y}년 전 오늘의 게시물을 돌아보세요." 이 알림도 이제 낯설지 않다. 첫 게시물은 화질부터 요즘 것이 아니다. ${mv ? "플랫폼을 옮길 때마다 이 한 장은 빠뜨리지 않고 챙겨 왔다. " : ""}캡션 끝에 붙인 해시태그 다섯 개가 그 시절 그대로다.`,
+  { b: (y, f, mv, n) => `"${y}년 전 오늘의 게시물을 돌아보세요." ${n ? "이 알림도 이제 낯설지 않다." : "내가 이걸 이렇게 오래 했다."} 첫 게시물은 화질부터 요즘 것이 아니다. ${mv ? "플랫폼을 옮길 때마다 이 한 장은 빠뜨리지 않고 챙겨 왔다. " : ""}캡션 끝에 붙인 해시태그 다섯 개가 그 시절 그대로다.`,
     r: ["처음 보는 아이디들이 물었다. \"이게 첫 글이에요?\" 오래된 아이디들이 대신 답했다.", "나란히 놓은 두 장 아래에 \"이 계정이랑 같이 나이 먹었어요\"라는 댓글이 달렸다.", "저장만 눌러 두었다. 이 한 장은 다시 올리지 않아도 남는다."] },
 ];
 function agoScene(s, y) {
   const I = s.ins, L = I.rpg.lt, f0 = L.f0, far = !!(f0 && I.cc?.topic && !RPG.isNear(f0, I.cc.topic)), A = LT().ago;
-  const X = AGO_TXT[Math.min(AGO_TXT.length - 1, L.agN || 0)]; // 지금까지 본 수로 고른다
+  const X = AGO_TXT[y < 14 ? 0 : y < 19 ? 1 : 2]; // 12-23 햇수로 고른다
   return { kind: "event", tag: "인별그램", title: `${y}년 전 오늘`, onChoose: "ig_late", lt: "ago", far, rec: 0, best: [0],
-    text: `${X.b(y, f0 ? RPG.fieldN(f0) : "", (I.pf?.n || 0) >= 1)}${far ? " 지금 계정과는 결이 꽤 다르다." : ""}`,
+    text: `${X.b(y, f0 ? RPG.fieldN(f0) : "", (I.pf?.n || 0) >= 1, L.agN || 0)}${far ? " 지금 계정과는 결이 꽤 다르다." : ""}`,
     choices: [
       { t: `그 글을 다시 올린다 ⚡${A.ap}`, eff: {}, text: X.r[0] },
       { t: `그때와 지금을 나란히 올린다 ⚡${A.ap}`, eff: {}, text: X.r[1] },

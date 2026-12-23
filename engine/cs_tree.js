@@ -3,28 +3,29 @@
 // 그 뒤는 타로와 같다: 앞 장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 점수는 tree.js latePts(벽 점수는 갈래를 고른 뒤 넘은 것만).
 // 칸 그림은 web/img/cst(칸 id 의 번호가 그림 번호). 효과 키는 cs.js 에서 읽는 곳이 하나씩이다(csx).
 export const KEYS = {
-  light: "rpgFinish 가벼운 첨삭 합격 확률", doc: "rpgLvC 전략 고객 서류 통과", int: "c2Eval 면접 통과", eff: "rpgLvC 전략 효율", famX: "rpgLvC 주력 직군 전략 효율",
-  lead: "rpgLeadX 문의", ref: "c2Resolve 불합격 환불 확률", refer: "c2Resolve 합격 뒤 소개", rev: "c2Resolve 합격 뒤 후기", und: "c2Resolve 합격 뒤 업의 이해도",
-  lect: "lectFeeBase·lectAgMonth 강의료", lectP: "lectAgMonth 강의 섭외", fee: "c2Fee 전략 상품 값", per: "c2PerP 설득 확률", slots: "deskSlots 첨삭 책상 칸", vod: "month VOD·전자책 수입", xp: "rpgXp 주력 직군 경험치",
+  light: "lightX 가벼운 첨삭 합격 확률", doc: "rpgLvC 전략 고객 서류 통과", int: "c2Eval 면접 통과", eff: "rpgLvC 전략 효율", famX: "rpgLvC 주력 직군 전략 효율",
+  lead: "rpgLeadX 문의", ref: "c2Resolve 불합격 환불 확률", refer: "referGain 합격 뒤 소개(책상·전략 모두)", und: "c2Resolve·c2Month 합격 뒤 업의 이해도",
+  lect: "lectFeeBase·lectAgMonth 강의료", lectP: "lectAgMonth 강의 섭외", fee: "c2Fee 전략 상품 값", per: "c2PerP 설득 확률", slots: "deskSlots 첨삭 책상 칸", vod: "cs_vod.js pay VOD·전자책 수입", xp: "rpgXp 주력 직군 경험치",
 };
 const N = (id, n, d, fx, end) => ({ id, n, d, fx, ...(end ? { end: 1 } : {}) });
 export const CS_MAIN = { eff: 0.03, c2w: 1.5, other: 0.3 }; // 주력 직군: 전략 효율 +3% · 그 직군 전략 고객이 1.5배 자주 · 다른 직군 경험치는 30%만
 
 export const CS_TREE = {
+  extra: { n: "밤늦은 상담실 불빛", d: "문의 +1%", fx: { lead: 0.01 }, max: 5 }, // 12-23 다 찍은 뒤 남는 점수
   id: "cs", cost: { base: 1, grp: 2, s1: 2, s2: 3, half: 2 }, sub: 0, pairs: 1,
   base: [
     N("b1", "공고 열 장 해부", "주력 직군 경험치 +15%", { xp: 0.15 }),
-    N("b2", "두괄식 버릇", "가벼운 첨삭 합격 확률 +3%", { light: 0.03 }),
-    N("b3", "합격 문자 보관함", "합격 뒤 붙는 후기 +10%", { rev: 0.1 }),
+    N("b2", "첫 줄만 읽기", "가벼운 첨삭 합격 확률 +3%", { light: 0.03 }),
+    N("b3", "합격 문자 보관함", "눈높이 설득 확률 +3%p", { per: 0.03 }),
   ],
   groups: {
     desk: { n: "상담실 살림", nodes: [
       N("g1", "신청서 한 장", "문의 +3%", { lead: 0.03 }),
       N("g2", "안부 문자", "합격한 사람의 소개 +15%", { refer: 0.15 }),
-      N("g3", "환불 규정 세 줄", "불합격 뒤 환불 확률 −12%", { ref: -0.12 }),
-      N("g4", "합격 후기 벽", "합격 뒤 붙는 후기 +15%", { rev: 0.15 }),
-      N("g5", "녹화해 둔 설명", "VOD·전자책 수입 +15%", { vod: 0.15 }),
-      N("g6", "오래된 멘티", "합격 뒤 쌓이는 업의 이해도 +15%", { und: 0.15 }, 1),
+      N("g3", "환불 규정 세 줄", "전략 고객이 떨어졌을 때 환불 확률 −12%", { ref: -0.12 }),
+      N("g4", "합격 후기 벽", "전략 상품에서 받는 돈 +2%", { fee: 0.02 }),
+      N("g5", "녹화해 둔 설명", "VOD·전자책 수입 +10%", { vod: 0.1 }),
+      N("g6", "오래된 멘티", "합격 뒤 쌓이는 업의 이해도 +15% · 문의 +2%", { und: 0.15, lead: 0.02 }, 1),
     ] },
   },
   dirs: {
@@ -47,7 +48,7 @@ export const CS_TREE = {
       N("i1", "의도부터 묻기", "전략 고객 면접 통과 +3%", { int: 0.03 }),
       N("i2", "마주 앉는 의자", "눈높이 설득 확률 +4%p", { per: 0.04 }),
       N("i3", "꼬리질문 세 개", "전략 고객 면접 통과 +3%", { int: 0.03 }),
-      N("i4", "긴장 푸는 말", "불합격 뒤 환불 확률 −15%", { ref: -0.15 }),
+      N("i4", "긴장 푸는 말", "전략 고객이 떨어졌을 때 환불 확률 −15%", { ref: -0.15 }),
       N("i5", "녹화해서 다시 보기", "전략 효율 +2%", { eff: 0.02 }),
       N("i6", "면접관의 고개", "전략 고객 면접 통과 +4%", { int: 0.04 }, 1),
     ], s2: [
@@ -55,13 +56,13 @@ export const CS_TREE = {
       N("i8", "떨어진 날의 전화", "합격한 사람의 소개 +20%", { refer: 0.2 }),
       N("i9", "직무 질문지", "주력 직군 전략 효율 +4%", { famX: 0.04 }),
       N("i10", "압박 면접", "전략 고객 면접 통과 +4%", { int: 0.04 }),
-      N("i11", "마지막 한마디", "합격 뒤 붙는 후기 +25%", { rev: 0.25 }),
+      N("i11", "마지막 한마디", "전략 효율 +4%", { eff: 0.04 }),
       N("i12", "문 여는 사람", "전략 고객 면접 통과 +5%", { int: 0.05 }, 1),
     ] },
     move: { n: "이직", c1: "이직 설계자", c2: "커리어 파트너", s1: [
       N("m1", "경력기술서 뼈대", "전략 고객 서류 통과 +3%", { doc: 0.03 }),
       N("m2", "헤드헌터 명함첩", "문의 +3%", { lead: 0.03 }),
-      N("m3", "퇴사 말리기", "불합격 뒤 환불 확률 −15%", { ref: -0.15 }),
+      N("m3", "퇴사 말리기", "전략 고객이 떨어졌을 때 환불 확률 −15%", { ref: -0.15 }),
       N("m4", "연봉 협상 문장", "전략 상품에서 받는 돈 +2%", { fee: 0.02 }),
       N("m5", "성과 숫자표", "전략 효율 +2%", { eff: 0.02 }),
       N("m6", "환승 이직", "전략 고객 서류 통과 +4%", { doc: 0.04 }, 1),
@@ -74,17 +75,17 @@ export const CS_TREE = {
       N("m12", "같이 오른 산", "전략 상품에서 받는 돈 +3%", { fee: 0.03 }, 1),
     ] },
     lab: { n: "강의", c1: "강단의 컨설턴트", c2: "연구소장", s1: [
-      N("l1", "첫 강의안", "강의료 +6%", { lect: 0.06 }),
+      N("l1", "다시 쓴 강의안", "강의료 +6%", { lect: 0.06 }),
       N("l2", "앞줄의 질문", "강의 섭외 +10%", { lectP: 0.1 }),
-      N("l3", "녹화 강의 1탄", "VOD·전자책 수입 +20%", { vod: 0.2 }),
-      N("l4", "강의 후기함", "합격 뒤 붙는 후기 +20%", { rev: 0.2 }),
+      N("l3", "밤샘 촬영 조명", "VOD·전자책 수입 +15%", { vod: 0.15 }),
+      N("l4", "강의 후기함", "문의 +4%", { lead: 0.04 }),
       N("l5", "출강 달력", "강의 섭외 +12%", { lectP: 0.12 }),
       N("l6", "마이크 체질", "강의료 +8%", { lect: 0.08 }, 1),
     ], s2: [
       N("l7", "토크콘서트", "강의료 +10%", { lect: 0.1 }),
       N("l8", "강의 듣고 온 손님", "문의 +5%", { lead: 0.05 }),
       N("l9", "직군 전문 강의", "주력 직군 전략 효율 +4%", { famX: 0.04 }),
-      N("l10", "강의 묶음 상품", "VOD·전자책 수입 +30%", { vod: 0.3 }),
+      N("l10", "강의 묶음 상품", "VOD·전자책 수입 +20%", { vod: 0.2 }),
       N("l11", "강사 소개서", "강의 섭외 +15%", { lectP: 0.15 }),
       N("l12", "연구소 간판", "문의 +5%", { lead: 0.05 }, 1),
     ] },
@@ -93,12 +94,19 @@ export const CS_TREE = {
 export const DIRS = Object.keys(CS_TREE.dirs);
 const ENV = typeof process !== "undefined" ? process.env : null, DIR_ENV = ENV?.CSTREE_DIR; // 측정용: 봇이 고를 갈래를 고정
 if (ENV?.CSTREE_X) { const x = +ENV.CSTREE_X; for (const L of [CS_TREE.base, CS_TREE.groups.desk.nodes, ...Object.values(CS_TREE.dirs).flatMap((d) => [d.s1, d.s2])]) for (const n of L) for (const k of Object.keys(n.fx)) if (k !== "slots") n.fx[k] *= x; } // 측정용: 효과 크기 배율
-// 추천 갈래: 지금까지 가장 많이 한 일(전략 고객 분야별 합격 · 강의 횟수)
-export function recDir(cs) {
-  if (CS_TREE.dirs[DIR_ENV]) return DIR_ENV; const sp = cs.c2?.sp || {}, mini = Object.entries(cs.c2?.notes || {}).reduce((a, [k, n]) => a + (k.startsWith("mini:") ? n.win || 0 : 0), 0);
-  const v = { doc: (sp.total || 0) + (sp.public || 0), itv: (sp.interview || 0) + mini, move: (sp.move || 0) * 1.5, lab: (cs.lectN || 0) / 3 };
-  return DIRS.slice().sort((a, b) => v[b] - v[a])[0];
+export const CS_PT = 6; // 12-23 일한 달 여섯 달마다 1점(공통 틀은 열두 달). 컨설팅은 40세에야 갈래를 골라 남은 해가 짧다
+// 12-23 추천 갈래: 갈래마다 '능력 반 + 해 온 일 반'을 마흔 살의 보통 값(REC)으로 나눠 견준다. 횟수를 그대로 견주면 해마다 열댓 번 하는 강의가 늘 이겼다(60판 중 52판)
+export const REC = { write: 160, talk: 113, career: 130, charm: 109, sp: 50, mini: 6, mv: 2, spMove: 10, lect: 195 };
+export function recOf(s) {
+  const cs = s.cs, st = s.st || {}, sp = cs.c2?.sp || {}, nc = cs.niches || [], mini = Object.entries(cs.c2?.notes || {}).reduce((a, [k, n]) => a + (k.startsWith("mini:") ? n.win || 0 : 0), 0), mv = Math.max(0, (s.cos?.hist?.length || 1) - 1), R = REC;
+  return {
+    doc: 0.5 * (st.write || 0) / R.write + 0.5 * ((sp.total || 0) + (sp.public || 0)) / R.sp,
+    itv: 0.5 * (st.talk || 0) / R.talk + 0.5 * (((sp.total || 0) + (sp.public || 0)) / R.sp * 0.5 + 0.5) + 0.5 * mini / R.mini + (nc.includes("interview") ? 0.15 : 0),
+    move: 0.5 * (st.career || 0) / R.career + 0.25 * mv / R.mv + 0.25 + 0.5 * (sp.move || 0) / R.spMove + (nc.includes("career") ? 0.1 : 0),
+    lab: 0.5 * (st.charm || 0) / R.charm + 0.5 * (cs.lectN || 0) / R.lect,
+  };
 }
+export function recDir(s) { if (CS_TREE.dirs[DIR_ENV]) return DIR_ENV; const v = recOf(s); return DIRS.slice().sort((a, b) => v[b] - v[a])[0]; }
 export const CLS_TXT = {
   fam: "상담 전화를 받았는데 상대가 먼저 물었다. \"선생님은 어느 직군을 제일 잘 보세요?\" 다 봅니다, 하려다 말을 삼켰다. 다 본다는 사람한테 내 이력서를 맡기고 싶을까. 전화를 끊고 장부를 폈다. 손님이 몰린 직군이 눈에 띄었다.",
   c1: "직군은 정했다. 이번엔 상담실 문패다. 빨간 펜을 쥐고 밤을 새운 날, 모의면접을 하다 손님이 울다 웃은 날, 이직한 사람이 첫 월급날 전화를 준 날, 강의실 앞줄에서 누가 고개를 끄덕인 날. 다 내 일인데 하루는 스물네 시간이다.",

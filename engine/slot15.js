@@ -40,7 +40,7 @@ if (D.PIONEER_ON && D.PN4_ON) SWAP_SKIP.add("pioneer"); // 12-18 취미 개척: 
 //     초반 고생·배우는 기간을 통째로 없애도, 타로를 3단계에서 시작해도, 1억을 얹어도 파티룸 → 타로는 7~12%(잡음 안)라 BOOST.w(sj.js)는 그대로 두고 돈 쪽만 받친다.
 //     이 값(30만 · −20%p)으로 파티룸에서 갈아탄 판의 파이어: 타로 7~10 → 9~12% · 컨설팅 11 → 18% · 세차 17 → 25%(계속 판 판 33%, 물은 판이 버티면 32%). 봇은 늘 타로로 가므로(SWTO 로 바꿔 잼) 기본 측정은 가장 낮은 쪽이다.
 //     250만 · −60%p 면 타로가 22%(70% 선)까지 오르지만 컨설팅 43% · 세차 39%로 계속 판 판을 넘는다(갈아타기가 정답이 됨) → 쓰지 않음. 값을 바꾸려면 타로만 보지 말고 SWTO=cs·carwash 도 같이 잴 것
-export const CARRY = { pay: 30, payTo: 96, cut: 0.2 };
+export const CARRY = { pay: 30, payTo: 96, cut: 0.2, by: { club: 5 } }; // 12-23 by: 투잡마다 다른 한 달치. 취미 모임은 한 달 4만 벌던 모임이 정리금 1,880만을 받아서 5로
 if (typeof process !== "undefined" && process.env?.SWC) Object.assign(CARRY, JSON.parse(process.env.SWC)); // 봇 시험용(예: SWC='{"cut":0}')
 const on = (s) => !!D.SLOT15_ON && !!s?.sj && !s.flags?.noProbation;
 const N = (k) => D.SIDEJOBS[k]?.n || k;
@@ -162,9 +162,10 @@ function windDown(s, job) {
 }
 // 12-16 넘겨받는 것: 정리금(현금) + 새 투잡 부대비용 감면. 돌려주는 것 = { L 결과 창 줄, txt 장면 글에 붙일 문단 } — 모두 일어난 뒤 기록
 function carry(s, old, k, m) {
-  const L = [], T = [], pay = Math.round(Math.min(CARRY.payTo, Math.max(0, m)) * CARRY.pay * (s.pi || 1) / 10) * 10, cut = Math.max(0, +CARRY.cut || 0);
+  const L = [], T = [], pay = Math.round(Math.min(CARRY.payTo, Math.max(0, m)) * (CARRY.by[old] ?? CARRY.pay) * (s.pi || 1) / 10) * 10, cut = Math.max(0, +CARRY.cut || 0);
   const shop = WIND.has(old) && old !== "cs"; // 가게가 있던 투잡(집기·비품) / 몸과 장비로 하던 투잡
-  if (pay > 0) { s.cash += pay; addMoney(s, "inc", "투잡 정리금", pay); L.push(`${N(old)} 정리금 +${won(pay)} · ${shop ? "집기와 단골 명단을 넘겼다" : "장비와 자료를 넘겼다"}`); T.push(shop ? "집기와 비품은 중고로 넘겼고, 단골 명단은 자리를 이어받은 사람이 값을 치르고 가져갔다." : "쓰던 장비와 모아 둔 자료는 같은 일을 시작하는 후배가 값을 치르고 가져갔다."); }
+  const cl = old === "club"; // 12-23 모임에는 넘길 장비가 없다
+  if (pay > 0) { s.cash += pay; addMoney(s, "inc", "투잡 정리금", pay); L.push(`${N(old)} 정리금 +${won(pay)} · ${cl ? "단톡방과 의자를 넘겼다" : shop ? "집기와 단골 명단을 넘겼다" : "장비와 자료를 넘겼다"}`); T.push(cl ? "단톡방은 제일 오래된 회원이 이어받았다. 의자와 이름표 값이라며 봉투를 하나 줬다." : shop ? "집기와 비품은 중고로 넘겼고, 단골 명단은 자리를 이어받은 사람이 값을 치르고 가져갔다." : "쓰던 장비와 모아 둔 자료는 같은 일을 시작하는 후배가 값을 치르고 가져갔다."); }
   if (cut > 0) { (s.sj.swc = s.sj.swc || {})[k] = { f: old, t: s.t, m, cut }; L.push(`따라온 단골 · ${N(k)} 부대비용 −${Math.round(cut * 100)}${D.CUT_U}`); T.push(`단골 몇은 새 명함을 받아 갔다. "새로 하시는 것도 한번 볼게요."`); }
   return { L, txt: T.length ? `\n\n${T.join(" ")}` : "" };
 }

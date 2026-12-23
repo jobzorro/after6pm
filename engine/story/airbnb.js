@@ -43,7 +43,7 @@ const DEF = () => ({
 
 // ───────── 이벤트(stay 16 + 숙소용 단기임대 4 + 자체 2) ─────────
 // u = 이번 장면의 숙소. 효과 숫자는 그때그때 계산. 복잡한 결과는 onChoose "abs_ev".
-function evList(s) {
+export function evList(s) { // export: 시험(sim/qa/t_space1223.mjs)
   const A = s.ab, X = s.sx.airbnb, pi = SYN.pi(s), P = monthP(s), lv = stage(s), st = totStays(s);
   const us = live(s); if (!us.length) return [];
   const newest = us.reduce((a, u) => (u.months < a.months ? u : a), us[0]);
@@ -52,12 +52,13 @@ function evList(s) {
   const ill = us.find((u) => u.reg === "illegal");
   const p10 = Math.round(P * 0.1), p20 = Math.round(P * 0.2), p25 = Math.round(P * 0.25);
   const adr = (u) => Math.max(5, u.adr);
+  const H = AB.houseU, met = X.seen.includes("s01"), agedU = us.reduce((a, u) => (u.months > a.months ? u : a), us[0]); // 12-23 독채·한옥이면 옆집·대문 앞 글 · met = 동의서를 돌려 본 판
   return [
     // ── 초반: 영업신고증 · 첫 리뷰 ──
-    { id: "s01", ph: 0, u: newest, ok: () => newest.months <= 1, t: "입주민 동의서 돌리기", x: `토요일 오전, 동의서 서류철을 들고 ${newest.name} 같은 층 현관문을 두드린다. 302호는 흔쾌히 서명했다. 305호 할머니는 문틈으로 "외국인 캐리어 소리 싫어" 한마디를 남기고 문을 닫았다.`,
+    { id: "s01", ph: 0, u: newest, ok: () => newest.months <= 1, t: H(newest) ? "이웃 동의서 돌리기" : "입주민 동의서 돌리기", x: H(newest) ? `토요일 오전, 동의서 서류철을 들고 ${newest.name} 옆집 대문을 두드린다. 앞집은 흔쾌히 서명했다. 옆집 할머니는 대문 틈으로 "밤에 캐리어 소리 싫어" 한마디를 남기고 문을 닫았다.` : `토요일 오전, 동의서 서류철을 들고 ${newest.name} 같은 층 현관문을 두드린다. 302호는 흔쾌히 서명했다. 305호 할머니는 문틈으로 "외국인 캐리어 소리 싫어" 한마디를 남기고 문을 닫았다.`,
       c: [{ t: "소음 규칙표와 내 연락처를 들고 다시 찾아간다", check: { stat: "talk", dc: 40 }, ok: { text: "\"밤 10시 넘어서는 조용히 시킨다는 거지?\" 할머니가 서명했다. 귤도 두 개 받았다.", eff: { hp: -3, stat: { talk: 0.5 }, abs_nb: 15 } }, ng: { text: "세 번째 방문에 겨우 문이 열렸다. 서명은 받았는데 표정은 그대로다.", eff: { hp: -5, mental: -3, abs_nb: 3 } } },
-          { t: "305호는 건너뛰고 관리사무소 공지로 대신한다", eff: { abs_nb: -10 }, text: "주말은 지켰다. 복도에서 마주친 할머니가 고개를 돌렸다." }] },
-    { id: "s02", ph: 0, u: newest, ok: () => newest.months <= 8 && newest.photo < 75, t: "아이보리보다 연한 흰색", x: "페인트 가게에서 색상표를 30분째 보고 있다. 하얀색, 노란 기 도는 흰색, 아이보리보다 연한 흰색. 사장님 눈엔 다 같은 흰색인데 사진에서는 다르다. 9평 인테리어 견적은 200~300만 원이었다.",
+          { t: H(newest) ? "옆집은 건너뛰고 통장님께만 말씀드린다" : "305호는 건너뛰고 관리사무소 공지로 대신한다", eff: { abs_nb: -10 }, text: `주말은 지켰다. ${H(newest) ? "골목" : "복도"}에서 마주친 할머니가 고개를 돌렸다.` }] },
+    { id: "s02", ph: 0, u: newest, ok: () => newest.months <= 8 && newest.photo < 75, t: "아이보리보다 연한 흰색", x: `페인트 가게에서 색상표를 30분째 보고 있다. 하얀색, 노란 기 도는 흰색, 아이보리보다 연한 흰색. 사장님 눈엔 다 같은 흰색인데 사진에서는 다르다. ${H(newest) ? "작은 집 한 채" : "9평"} 인테리어 견적은 200~300만 원이었다.`,
       c: [{ t: "따뜻한 기 도는 흰색으로 주말 내내 직접 칠한다", eff: { hp: -9, stat: { sense: 1, hands: 0.5 }, abs_photo: 10 }, text: "어깨가 내려앉았다. 오전 햇살에 벽이 우윳빛으로 빛났다." },
           { t: "도배업체에 기본 흰색으로 맡긴다", eff: { cash: -Math.round(45 * pi), abs_photo: 2 }, text: "하루 만에 끝났다. 사진 속 벽은 그냥… 흰색이다." }] },
     { id: "s03", ph: 0, u: newest, ok: () => newest.photo < 80, t: "어떻게 보이느냐", x: `같은 방인데 사진 열 장이 열 개의 방처럼 보인다. 어떤 구도는 넓고 어떤 구도는 감옥 같다. ${newest.name} 예약은 사진 첫 장에서 결정된다.`,
@@ -69,7 +70,7 @@ function evList(s) {
     // ── 중반: 예약률 50% ──
     { id: "s05", ph: 1, u: best, ok: () => st >= 10, t: "하필 그날 바퀴벌레", x: `석 달 동안 한 번도 안 나왔다. 하필 여성 게스트 둘이 묵는 첫날 밤, ${best.name} 욕실에서 그분이 나오셨다. 새벽 1시, 사진과 비명 이모티콘이 도착했다.`,
       c: [{ t: "1박 요금 환불과 방역을 약속한다", eff: { cash: -Math.round(adr(best) + 12 * pi), abs_star: -0.02 }, text: "\"Thank you for quick reply.\" 별점은 4점에서 멈췄다. 다음 날 방역 업체를 불렀다." },
-          { t: "\"오래된 건물이라 어쩔 수 없어요\"라고 답한다", eff: { abs_star: -0.12, mental: -2 }, text: "리뷰 맨 위에 바퀴벌레 사진이 박혔다. 예약 문의가 뚝 끊겼다." }] },
+          { t: `"오래된 ${H(best) ? "집" : "건물"}이라 어쩔 수 없어요"라고 답한다`, eff: { abs_star: -0.12, mental: -2 }, text: "리뷰 맨 위에 바퀴벌레 사진이 박혔다. 예약 문의가 뚝 끊겼다." }] },
     { id: "s06", ph: 1, u: best, ok: () => st >= 8 && !X.proof, on: true, t: "깨진 머그컵, 증거 없음", x: "체크아웃 후 점검. 머그컵 둘이 깨졌고 스탠드 갓이 찌그러졌다. 게스트는 원래 그랬다고 한다. 입실 전 사진이 없다.",
       c: [{ t: "이번엔 넘기고, 체크인 전 사진을 루틴으로 만든다", eff: { cash: -Math.round(6 * pi) }, text: "머그컵은 새로 샀다. 이제 청소가 끝나면 방 사진 12장부터 찍는다." },
           { t: "끝까지 배상을 요구한다", check: { stat: "talk", dc: 60 }, ok: { text: "게스트가 마지못해 2만 원을 보냈다. 메시지 스무 통이 오갔다.", eff: { cash: 2, mental: -3 } }, ng: { text: "\"You are accusing me?\" 보복 리뷰가 달렸다.", eff: { abs_star: -0.06, mental: -5 } } }] },
@@ -93,7 +94,7 @@ function evList(s) {
           { t: "보증금으로 끝내고 퍼티를 사다 직접 메운다", eff: { cash: -Math.round(8 * pi), hp: -7, stat: { hands: 1 } }, text: "퍼티, 사포, 페인트. 새벽 1시에 벽이 다시 하얘졌다." }] },
     // ── 눌러앉은 손님 ── (회사에 들키는 장면은 engine/caught.js 가 맡는다)
     { id: "s24", ph: 1, u: best, ok: () => st >= 25, rep: true, t: "퇴실일이 어제였는데요", x: `${best.name} 3주 손님의 퇴실일은 어제였다. 도어락 기록은 오늘 아침에도 찍혔다. 메시지가 왔다. "일이 꼬여서 며칠만 더 있을게요. 돈은 다음 주에 드릴게요." 내일 오후 3시에 다음 손님이 온다.`,
-      c: [{ t: "플랫폼에 신고하고 오늘 안에 나가 달라고 한다", check: { stat: "talk", dc: 50 }, ok: { text: "플랫폼 상담원이 손님에게 직접 전화했다. 저녁 8시, 복도에서 캐리어 끄는 소리가 났다.", eff: { mental: -2 } }, ng: { text: "자정이 다 돼서야 나갔다. 새벽 2시까지 침구를 갈았다.", eff: { hp: -8, mental: -4 } } },
+      c: [{ t: "플랫폼에 신고하고 오늘 안에 나가 달라고 한다", check: { stat: "talk", dc: 50 }, ok: { text: `플랫폼 상담원이 손님에게 직접 전화했다. 저녁 8시, ${H(best) ? "대문 앞" : "복도"}에서 캐리어 끄는 소리가 났다.`, eff: { mental: -2 } }, ng: { text: "자정이 다 돼서야 나갔다. 새벽 2시까지 침구를 갈았다.", eff: { hp: -8, mental: -4 } } },
           { t: "연장 숙박비를 선불로 받고, 다음 손님을 다른 숙소로 옮긴다", eff: { abs_cash: Math.round(adr(best) * 2), abs_star: -0.04 }, text: "돈은 들어왔다. 옮겨 간 손님 후기에 \"예약한 방이 아니었어요\"가 남았다." },
           { t: "다음 손님에게 환불하고 며칠 기다려 준다", eff: { cash: -Math.round(adr(best) * 2), mental: -3 }, text: "닷새 뒤에 나갔다. 연장 숙박비는 절반만 들어왔다." }] },
     // ── 후반: 리뷰 50개 · 숙소 브랜드 ──
@@ -124,7 +125,7 @@ function evList(s) {
     { id: "s14", ph: 2, u: best, ok: () => !!(s.era?.intl || s.era?.pandemic || s.era?.winter) || us.every((u) => (u.last?.occ ?? 1) < 0.4), rep: true, on: true, t: "관광객이 오지 않는다", x: `뉴스는 외교 갈등과 경기 침체 이야기뿐이다. 외국인 관광객은 늘지 않고, 내국인은 해외로 나간다. 다음 달 예약률이 25%다.${X.longStay || X.shoot ? " 그래도 장기 손님 연락처와 촬영팀 명함이 있다." : ""}`,
       c: [{ t: "장기 숙박·촬영 대관으로 수요를 바꾼다", check: { stat: "mkt", dc: X.longStay || X.shoot ? 25 : 45 }, ok: { text: "출장자 한 달 숙박 하나, 촬영 대관 둘. 빈 달력이 조금 찼다.", eff: { abs_cash: p20, hp: -4, stat: { mkt: 0.5 } } }, ng: { text: "공고만 열 군데 올렸다. 연락은 한 통.", eff: { abs_cash: Math.round(P * 0.05), hp: -5, mental: -3 } } },
           { t: "가격을 20% 내린다", eff: {}, text: "예약이 조금 돌아왔다. 가격은 올리는 게 내리는 것보다 어렵다." }] },
-    { id: "s27", ph: 1, u: us.find((u) => u.ty !== "detached") || best, ok: () => st >= 20 && us.some((u) => u.ty !== "detached"), on: true, t: "관리규약 개정 투표", x: `엘리베이터에 공고문이 붙었다. '단기 숙박 영업 금지 조항 신설. 입주민 투표 다음 주 수요일.' 통과되면 이 건물 숙소는 접어야 한다.${X.nb >= 60 ? " 305호 할머니가 \"그 집은 조용하던데\" 하고 반상회에서 한마디 해 주셨다고 한다." : " 발의자 명단에 동의서에 서명했던 이웃 이름이 있다."}`,
+    { id: "s27", ph: 1, u: us.find((u) => !H(u)) || best, ok: () => st >= 20 && us.some((u) => !H(u)), on: true, /* 12-23 한옥에는 엘리베이터가 없다 */ t: "관리규약 개정 투표", x: `엘리베이터에 공고문이 붙었다. '단기 숙박 영업 금지 조항 신설. 입주민 투표 다음 주 수요일.' 통과되면 이 건물 숙소는 접어야 한다.${X.nb >= 60 ? ` ${met ? "동의서에 서명해 준 할머니가" : "같은 층 이웃이"} "그 집은 조용하던데" 하고 반상회에서 한마디 해 주셨다고 한다.` : ` 발의자 명단에 ${met ? "동의서에 서명했던" : "같은 층"} 이웃 이름이 있다.`}`,
       c: [{ t: "집집마다 찾아가 소음 규칙과 내 연락처를 건넨다", check: { stat: "talk", dc: X.nb >= 60 ? 35 : 55 }, ok: { text: "\"밤 10시 넘으면 바로 전화하세요.\" 투표는 부결됐다. 반대표가 생각보다 많았다.", eff: { hp: -5, abs_nb: 10 } }, ng: { text: "부결은 됐는데 조건이 붙었다. 밤 9시 이후 체크인 금지. 늦은 비행기 손님을 못 받는다.", eff: { hp: -5, abs_nb: -5, abs_star: -0.04 } } },
           { t: "투표 전에 스스로 인원·체크인 시간을 줄인다", eff: { cash: -p10, abs_nb: 12 }, text: "최대 2인, 체크인 저녁 8시까지. 예약이 조금 줄었다. 안건은 투표 전날 철회됐다." },
           { t: "결과를 기다린다", eff: { abs_nb: -10, mental: -4 }, text: "한 표 차로 부결됐다. 찬성표가 누구였는지, 엘리베이터에서 자꾸 세어 보게 된다." }] },
@@ -135,6 +136,18 @@ function evList(s) {
     { id: "s22", ph: 2, u: oldest, ok: () => oldest.months >= 18 && us.length >= 1, t: "집주인이 집을 판대요", x: `${oldest.name} 집주인에게서 전화가 왔다. 집을 팔게 됐으니 계약 끝나면 나가 달라고 한다. 이미 받아 둔 예약 여섯 건이 계약 만료일을 넘는다.`, on: true,
       c: [{ t: "새 집주인과 재계약을 협상한다", check: { stat: "talk", dc: 50 }, ok: { text: "새 집주인도 숙박업 동의서에 서명했다. 대신 월세가 조금 올랐다.", eff: { hp: -3 } }, ng: { text: "재계약은 됐다. 월세가 꽤 올랐다. 그래도 리뷰 쌓인 숙소를 잃는 것보단 낫다.", eff: { hp: -3, mental: -4 } } },
           { t: "게스트를 근처 숙소로 옮겨 주고 정리한다", eff: { cash: -Math.round(adr(oldest) * 3), hp: -8 }, text: "여섯 팀에게 일일이 사과 메시지를 보냈다. 보증금은 돌려받았다. 리뷰는 지켰다." }] },
+    // ── 12-23 마흔셋 뒤: 오래 한 호스트에게 오는 일 ──
+    { id: "s28", ph: 2, u: agedU, ok: () => s.age >= 43 && st >= 500, t: "둘이 왔다가 넷이 왔다", x: `예약 메모에 한 줄이 적혀 있다. "We stayed at your place years ago. We are four now." 예전에 둘이 묵고 간 부부가 아이 둘을 데리고 ${agedU.name}에 온다. 그때 후기를 찾아 읽어 봤다. 나는 답글을 세 줄이나 달아 놓았다. 요즘은 한 줄이다.`,
+      c: [{ t: "아이들 먹을 것과 작은 이불을 챙겨 둔다", eff: { cash: -Math.round(6 * pi), hp: -3, mental: 5, abs_star: 0.03 }, text: "퇴실 날 방명록에 크레용 그림이 있었다. 넷이 문 앞에 서 있고, 옆에 열쇠를 든 사람이 하나 있다." },
+          { t: "1박을 빼 준다", eff: { cash: -Math.round(adr(agedU)), mental: 4 }, text: "\"No way.\" 한참 실랑이하다 저녁을 얻어먹었다. 1박 값보다 비싼 저녁이었다." }] },
+    { id: "s29", ph: 2, u: best, ok: () => s.age >= 43 && !A.cohost && A.clean !== "team" && st >= 120, t: "이불 네 채", x: `빨래방에서 찾은 이불 네 채를 안고 ${H(best) ? "대문 턱에서" : "계단에서"} 멈춰 섰다. 숨이 차다. 처음 시작할 때는 여섯 채도 한 번에 들었다. 다음 손님은 세 시에 온다.`,
+      c: [{ t: "세탁 업체에 수거까지 맡긴다", eff: { cash: -Math.round(18 * pi), hp: 5, mental: 2 }, text: "업체 기사님이 여섯 채를 한 번에 들고 갔다. 스물일곱이라고 했다." },
+          { t: "두 번에 나눠 나른다", eff: { hp: -5, stat: { hands: 0.5 } }, text: "두 번 오르내렸다. 두 시 오십 분에 끝났다. 시간은 아직 맞출 수 있다." },
+          { t: "얇은 이불로 싹 바꾼다", eff: { cash: -Math.round(30 * pi), abs_photo: 3 }, text: "새 이불은 한 채가 1킬로도 안 된다. 사진을 다시 찍었더니 방도 밝아 보였다." }] },
+    { id: "s30", ph: 2, u: best, ok: () => s.age >= 45 && st >= 250, t: "호스트 모임의 막내였는데", x: "동네 호스트 모임에 오랜만에 나갔다. 다들 스물몇 살이다. 옆자리 사람이 앱 화면을 넘기며 물었다. \"몇 년이나 하셨어요? 저 다음 달에 첫 손님인데, 뭐부터 해야 돼요?\" 나도 이 자리에서 똑같이 물어본 적이 있다.",
+      c: [{ t: "청소 순서표와 손님 답장 모음을 통째로 보내 준다", eff: { mental: 5, stat: { talk: 0.6 } }, text: "한 달 뒤 사진이 왔다. 첫 후기, 별 다섯 개. \"순서표대로 했어요.\"" },
+          { t: "\"단속이랑 세금부터 알아봐요\"라고 말해 준다", eff: { mental: 2, stat: { num: 0.5 } }, text: "그 사람이 메모장을 켰다. 다른 테이블에서도 의자를 끌고 왔다." },
+          { t: "손님 겹치는 날 서로 넘겨 주기로 한다", eff: { abs_cash: Math.round(adr(best) * 1.5), hp: -2 }, text: "그 달에 손님 한 팀이 넘어왔다. 내가 넘긴 팀은 두 팀이다." }] },
   ];
 }
 
@@ -185,7 +198,7 @@ export default {
 
   eff(s, eff, out) {
     const A = s.ab, X = s.sx.airbnb; if (!A || !X) return;
-    const u = unitOf(s), tg = u ? [u] : A.units;
+    const u = (eff.abs_uid && A.units.find((x) => x.id === "U" + eff.abs_uid)) || unitOf(s), tg = u ? [u] : A.units; // 12-23 abs_uid: 이 숙소에만(파티 사건 별점. 'U3' → 3)
     if (eff.abs_star && tg.length) { for (const x of tg) x.rating = clamp(x.rating + eff.abs_star, 3.4, 4.99); out.push(`숙소 별점 ${eff.abs_star > 0 ? "+" : ""}${eff.abs_star.toFixed(2)}`); }
     if (eff.abs_photo && tg.length) { for (const x of tg) x.photo = clamp(x.photo + eff.abs_photo, 0, 100); out.push(`사진·소개 ${eff.abs_photo > 0 ? "+" : ""}${eff.abs_photo}`); }
     if (eff.abs_nb) { X.nb = clamp(X.nb + eff.abs_nb, 0, 100); out.push(`이웃 인심 ${eff.abs_nb > 0 ? "+" : ""}${eff.abs_nb}`); }

@@ -3,6 +3,7 @@
 // 몇 해에 한 번 다른 브랜드 본사가 "간판을 바꾸자"고 제안한다(갈아타기·지금 본사와 협상·거절). 그 선택이 맞을지는 그 뒤 인기가 정한다.
 // chicken.js 가 f(s)·dem(s)·name(s) 를 읽고, month 에서 brandMonth 를 부른다. onChoose 는 "chb_ev"(CHB_CHOOSE, core.js 에 등록).
 import * as D from "../defs.js";
+import * as CKT from "../ck_tree.js"; // 12-23 가맹 재계약을 넘기면 스킬 점수
 import * as SYN from "../syn.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다)
 import { addMoney, log, won, jo } from "../core.js";
@@ -195,13 +196,13 @@ export const CHB_CHOOSE = {
     const C = s.chicken, c = sc?.choices?.[i] || {}; if (!C) return [];
     if (sc.chb === "area") { const cd = (C.cands || []).find((x) => x.ai === c.chbA) || (C.cands || [])[0]; C.pickA = cd ? { ai: cd.ai, loc: cd.loc } : { ai: 0, loc: 1 }; log(s, `치킨집 자리를 ${jo(AREAS[C.pickA.ai].n, "으로", "로")} 정했다.`, "work"); return [`자리: ${AREAS[C.pickA.ai].n}`, "'창업 준비'를 한 번 더 누르면 브랜드를 골라요"]; }
     if (sc.chb === "renew") {
-      const B = CHB_BAL;
+      const B = CHB_BAL, tp = CKT.gain(C, s.t);
       if (c.chbA === "swap" && BRANDS[sc.choices[i].chbTo]) { const to = sc.choices[i].chbTo, old = name(s); C.brand = to; C.scandal = 0; C.bSwaps = (C.bSwaps || 0) + 1;
         for (const st of C.stores) { st.name = st.name.replace(old, BRANDS[to].n); st.lost = (st.lost || 0) + B.lost; st.rating = clamp(st.rating - B.star, 3.4, 5); st.freshM = Math.max(st.freshM || 0, B.fresh); st.old = false; }
-        log(s, `계약 갱신: 간판을 ${old}에서 ${jo(BRANDS[to].n, "으로", "로")} 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`]; }
-      if (c.chbA === "und") { C.cost = (C.cost || 0) - CHB_UND.mat; log(s, `${jo(name(s), "과", "와")} 장부를 펴 놓고 재계약했다.`, "work"); return [`재료비 −${Math.round(CHB_UND.mat * 100)}%`, "재계약비 절반", "재계약 · 업의 이해도 덕분"]; }
-      if (c.chbA === "nego" && okv) { C.cost = (C.cost || 0) - B.nego; return [`재료비 −${Math.round(B.nego * 100)}%`, "재계약"]; }
-      log(s, `${jo(name(s), "과", "와")} 재계약했다.`, "work"); return ["재계약"];
+        log(s, `계약 갱신: 간판을 ${old}에서 ${jo(BRANDS[to].n, "으로", "로")} 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`, ...tp]; }
+      if (c.chbA === "und") { C.cost = (C.cost || 0) - CHB_UND.mat; log(s, `${jo(name(s), "과", "와")} 장부를 펴 놓고 재계약했다.`, "work"); return [`재료비 −${Math.round(CHB_UND.mat * 100)}%`, "재계약비 절반", "재계약 · 업의 이해도 덕분", ...tp]; }
+      if (c.chbA === "nego" && okv) { C.cost = (C.cost || 0) - B.nego; return [`재료비 −${Math.round(B.nego * 100)}%`, "재계약", ...tp]; }
+      log(s, `${jo(name(s), "과", "와")} 재계약했다.`, "work"); return ["재계약", ...tp];
     }
     if (sc.chb === "pick") { const k = BRANDS[c.chbK] ? c.chbK : "gold"; C.brand = k; C.bf = C.bf || {}; log(s, `치킨 브랜드를 ${jo(BRANDS[k].n, "으로", "로")} 정했다.`, "work"); return [`${BRANDS[k].n} 가맹 상담을 잡았어요`, "'창업 준비'를 한 번 더 누르면 상담실로 가요"]; }
     if (sc.chb === "offer") {

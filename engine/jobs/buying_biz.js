@@ -11,6 +11,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won } from "../core.js";
 import * as SYN from "../syn.js";
+import * as BT from "../by_tree.js"; // 12-23 스킬 트리: 낡는 속도 · 손보기 값 · 권리금 달 수
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const on = () => !!D.BY_BIZ_ON;
@@ -42,7 +43,7 @@ const runAge = (s) => { const B = s.buying, z = B?.bz; return Math.max(0, (s.t |
 export const wearOf = (s) => clamp(s.buying?.bz?.wear || 0, 0, 100);
 const wx = (s) => Math.pow(wearOf(s) / 100, BY_BIZ.hit.pow);
 const md = (s) => clamp(s.buying?.mode || 1, 1, 4);
-export const fixCost = (s) => Math.round((BY_BIZ.fix.cost[md(s)] || 0) * pi(s) / 10) * 10;
+export const fixCost = (s) => Math.round((BY_BIZ.fix.cost[md(s)] || 0) * BT.mul(s, "fix") * pi(s) / 10) * 10;
 export const chnCost = (s) => Math.round((BY_BIZ.chn.cost[md(s)] || 0) * pi(s) / 10) * 10;
 export const chnLive = (s) => (s.buying?.bz?.chT ?? -1) > s.t;
 export const freshLive = (s) => (s.buying?.bz?.freshT ?? -1) > s.t;
@@ -69,9 +70,9 @@ const W_NOTE = { 2: ["상점 첫 화면 사진이 몇 해 전 그대로다. 포�
   4: ["거래처 진열대의 우리 물건 자리가 구석으로 밀렸다. 영업 자료도 몇 해 전 것이다", "매장 담당자가 바뀌며 '요즘 새로 들어온 데' 이야기를 한다. 진열대 앞이 비어 간다"] };
 export function month(s, r, notes, scenes) {
   if (!on()) return; const B = s.buying; if (!B || (B.mode || 1) < 2) return;
-  const z = bz(s), W = BY_BIZ.wear, was = wearOf(s), vol = (B.mOrd || 0) + (B.last?.soldM || 0) + (B.mode >= 4 ? (B.dl || 0) * 5 : 0);
+  const wr = BT.mul(s, "wear"), z = bz(s), W = BY_BIZ.wear, was = wearOf(s), vol = (B.mOrd || 0) + (B.last?.soldM || 0) + (B.mode >= 4 ? (B.dl || 0) * 5 : 0);
   if (z.fixHalf) { z.fixHalf = false; notes.push("구매대행: 손보기가 끝났어요. 새 단장 사진을 올렸어요."); }
-  z.wear = Math.round(clamp(was + W.base + W.per * vol, 0, 100) * 10) / 10;
+  z.wear = Math.round(clamp(was + W.base * wr + W.per * vol * wr, 0, 100) * 10) / 10;
   const now = wearOf(s), seen = z.wSeen || 0, L = W_NOTE[clamp(B.mode, 2, 4)];
   if (now >= 80 && seen < 80) { z.wSeen = 80; notes.push(`구매대행: ${L[1]}(낡음 ${Math.round(now)} · 문의 −${Math.round(BY_BIZ.hit.dem * wx(s) * 100)}%). 손보기로 되돌릴 수 있어요.`); }
   else if (now >= 50 && seen < 50) { z.wSeen = 50; notes.push(`구매대행: ${L[0]}(낡음 ${Math.round(now)}).`); }
@@ -120,7 +121,7 @@ export function quote(s) {
   if (run < K.run) return { ...base, why: `문 연 지 ${K.run}달이 안 됨` };
   if (a <= 0) return { ...base, why: "최근 6달 적자" };
   const z = B.bz || {}, wq = z.fixT != null && s.t - z.fixT < 6 ? Math.max(wearOf(s), z.fixW0 || 0) : wearOf(s); // 손본 지 6달 안이면 손보기 전 낡음으로 값을 매긴다(넘기기 직전에 손봐서 권리금만 올리는 길 막기 · 새 단장 효과는 6달 이익에 들어간다)
-  const mo = Math.max(K.min, (K.mo[md(s)] || 12) - K.wearMo * wq / 100 - K.mkMo * mkHit(s)) * (run >= K.young ? 1 : K.youngX);
+  const mo = Math.max(K.min, (K.mo[md(s)] || 12) - K.wearMo * wq / 100 - K.mkMo * mkHit(s) + BT.tx(s, "key")) * (run >= K.young ? 1 : K.youngX);
   const key = Math.round(a * mo / 10) * 10;
   return { ...base, key, mo: Math.round(mo * 10) / 10, total: asset + key };
 }
@@ -152,7 +153,7 @@ export function onPro(s) { const B = s.buying, cy = B?.bz?.cy; if (!on() || !cy 
 function offerScene(s, q, price) {
   const B = s.buying, nm = N_SELL(B), y = Math.floor(q.run / 12) + 1;
   return { kind: "event", tag: "구매대행", title: `${nm} 넘겨받고 싶다는 연락`, onChoose: "by_bzoffer", bzo: { price },
-    text: `${y}년 차. ${B.mode >= 3 ? "같은 분야 수입사 대표가 점심을 먹자고 했다. \"창고, 거래처, 브랜드 계약까지 그대로 넘겨받고 싶어요.\"" : "단골 판매자 모임에서 개인 메시지가 왔다. \"후기 쌓인 상점 그대로 넘겨받고 싶어요. 계정이랑 거래처 목록 포함해서요.\""} 부른 값은 ${won(price)}. 그냥 넘기면 받는 값은 ${won(q.total)}이다.`,
+    text: `${y}년 차. ${B.mode >= 3 ? "같은 분야 수입사 대표가 점심을 먹자고 했다. " + (B.mode >= 4 ? `\"창고, ${(B.dl || 0) > 0 ? "거래처" : "재고"}, 브랜드 계약까지 그대로 넘겨받고 싶어요.\"` : `\"창고, ${stockOf(B) > 0 ? "재고, " : ""}상점까지 그대로 넘겨받고 싶어요.\"`) /* 12-23 유통사 전에는 브랜드 계약이 없다 */ : "단골 판매자 모임에서 개인 메시지가 왔다. \"후기 쌓인 상점 그대로 넘겨받고 싶어요. 계정이랑 해외 상점 목록 포함해서요.\""} 부른 값은 ${won(price)}. 그냥 넘기면 받는 값은 ${won(q.total)}이다.`,
     choices: [
       { t: `넘긴다 (${won(price)})`, eff: {}, text: "인수인계 표를 사흘 밤 동안 만들었다. 마지막 날 통장 숫자를 두 번 확인했다." },
       { t: "안 넘긴다", eff: {}, text: "\"아직은 제가 더 해 볼게요.\" 답장을 보내고 다음 달 주문 표를 열었다." },

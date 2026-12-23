@@ -867,20 +867,32 @@ const CRISIS = [
   { id: "cleaner", n: "청소 업체 펑크", ok: (s) => s.cal === 12 && s.pr.sys.cleanContract, stat: "hands", text: (rm) => `12월 연속 예약 한가운데, 청소 업체가 "인력이 없어요" 문자 한 통. ${rm.name} 다음 손님 입실까지 2시간.` },
   { id: "police", n: "소음 신고·경찰 출동", ok: (s, rm) => s.cal === 12 && rm.hid.sound !== "좋음", stat: "talk", text: (rm) => `새벽 1시, ${rm.name} 앞에 경찰차가 섰다. 옆 건물에서 소음 신고. 건물주에게서도 전화가 온다.` },
 ];
-function crisis(s, r, rm, rev) {
+export function crisis(s, r, rm, rev) { // export: 시험(sim/qa/t_space1223.mjs)
   const L = CRISIS.filter((c) => c.ok(s, rm)); if (!L.length) return null; const c = r.pick(L);
   const pi = SYN.pi(s), fixF = (1 - Math.min(0.6, helperPower(s, "pr_repair") * 0.5)) * mod(s, "damageMult", 1);
   const sib = s.pr.rooms.some((x) => x !== rm && x.status === "open");
   const loss = Math.round(rev * r.range(0.25, 0.4) * (sib ? 0.6 : 1)), fix = Math.round(r.int(80, 250) * pi * fixF);
-  s._prCrisis = { id: rm.id, loss, fix, n: c.n };
-  return { kind: "event", title: `성수기 사고 · ${c.n}`, tag: "파티룸", text: `${c.text(rm)} (그대로 두면 예약 환불 약 ${won(loss)}${sib ? ", 다른 지점으로 옮겨 드려서 이만큼으로 줄었다" : ""})`, onChoose: "pr_crisis", choices: [
+  return { kind: "event", title: `성수기 사고 · ${c.n}`, tag: "파티룸", prEv: { id: rm.id, loss, fix, n: c.n, nm: rm.name } /* 12-23 사고 값은 장면마다 따로 싣는다(한 달에 두 지점에서 나면 뒤 사고가 앞 사고를 덮어쓰던 것) */, text: `${c.text(rm)} (그대로 두면 예약 환불 약 ${won(loss)}${sib ? ", 다른 지점으로 옮겨 드려서 이만큼으로 줄었다" : ""})`, onChoose: "pr_crisis", choices: [
     { t: `긴급 출장 수리·대응 (${won(Math.round(fix * 1.6))})`, eff: {}, text: "새벽에 기사님이 왔다. 손님들은 거의 몰랐다." },
     { t: `환불하고 다음 주에 고친다 (−${won(loss + fix)}, 별점 −)`, eff: {}, text: "사과 문자 12통. 별점 1개짜리 후기가 달렸다." },
     { t: `내가 직접 달려간다 (${D.STATS[c.stat]} 판정, 다음 달 행동력 −2)`, check: { stat: c.stat, dc: 55 }, ok: { text: "밤새 붙어서 해결했다. 손님이 \"사장님 멋있어요\" 후기를 남겼다.", eff: {} }, ng: { text: "더 망가뜨렸다. 결국 업체를 불렀고 환불까지 했다.", eff: {} } },
   ] };
 }
-export function crisisChoose(s, i, ok) {
-  const o = s._prCrisis; if (!o) return []; const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return [];
+// 12-23 "1억 2,345만" → 만원 숫자
+const wonOf = (t) => { const m = /(?:(\d+)억\s*)?(?:([\d,]+)만)?/.exec(t || ""); return m ? (+m[1] || 0) * 10000 + (+(m[2] || "0").replace(/,/g, "") || 0) : 0; };
+const wonIn = (t) => { const m = /(\d+억(?: [\d,]+만)?|[\d,]+만)/.exec(t || ""); return m ? wonOf(m[1]) : 0; };
+const roomIn = (s, t) => s.pr.rooms.filter((x) => String(t || "").includes(x.name)).sort((a, b) => b.name.length - a.name.length)[0] || null;
+// 12-23 장면이 실은 값(prEv). 예전 저장에서 열려 있던 장면은 값이 없으므로 글에 적힌 지점 이름·금액에서 되살린다
+function evOf(s, sc, old, kind) {
+  if (sc?.prEv) return sc.prEv; if (!sc?.choices) return old || null;
+  const rm = roomIn(s, sc.text); if (!rm) return null;
+  if (kind === "furn") return { id: rm.id, c: wonIn(sc.choices[0]?.t) || old?.c || 0, nm: rm.name };
+  const fix = Math.round(wonIn(sc.choices[0]?.t) / 1.6), all = wonIn(sc.choices[1]?.t);
+  return old && old.id === rm.id && Math.abs(old.loss + old.fix - all) <= 1 ? old : { id: rm.id, fix, loss: Math.max(0, all - fix), nm: rm.name };
+}
+const goneRoom = (s, o) => { s._sceneText = `${jo(o?.nm || "그 지점", "은", "는")} 이미 내 손을 떠난 곳이다. 새 주인 연락처만 알려 줬다.`; return []; }; // 12-23 장면이 서 있는 사이 넘긴 지점
+export function crisisChoose(s, i, ok, sc) {
+  const o = evOf(s, sc, s._prCrisis, "crisis"); delete s._prCrisis; if (!o) return goneRoom(s, o); const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return goneRoom(s, o);
   const pay = (v, k) => { s.cash -= v; addMoney(s, "exp", k, v); };
   if (i === 0) { const c = Math.round(o.fix * 1.6); pay(c, "파티룸 사고 수리"); return [`긴급 수리 −${won(c)}`]; }
   if (i === 1) { pay(o.loss, "파티룸 환불"); pay(o.fix, "파티룸 사고 수리"); rm.rating = clamp(rm.rating - 0.12, 2.5, 5); rm.buzz = Math.max(0, (rm.buzz || 0) - 8); return [`환불 −${won(o.loss)}`, `수리 −${won(o.fix)}`, `${rm.name} 별점 −0.12`, "입소문 −8"]; }
@@ -890,17 +902,16 @@ export function crisisChoose(s, i, ok) {
   return [`환불 −${won(o.loss)}`, `수리 −${won(Math.round(o.fix * 1.3))}`, `${rm.name} 별점 −0.15`, "다음 달 행동력 −2"];
 }
 // v4.27 가구 교체
-function furnScene(s, rm) {
+export function furnScene(s, rm) {
   const c = Math.round(D.INTERIORS[rm.interior].cost * D.PR_HARD.furnCost * (rm.size / 22) * SYN.pi(s) / 10) * 10;
-  s._prFurn = { id: rm.id, c };
-  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", text: `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
+  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", prEv: { id: rm.id, c, nm: rm.name } /* 12-23 값은 장면마다 */, text: `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
     { t: `전부 새로 바꾼다 (${won(c)})`, eff: {}, text: "새집 냄새가 난다. 별점이 다시 오를 것 같다." },
     { t: `소파와 조명만 바꾼다 (${won(Math.round(c * 0.45))})`, eff: {}, text: "급한 불은 껐다. 1년 반쯤은 버틸 것 같다." },
     { t: "아직은 버틴다", eff: {}, text: "돈은 아꼈다. 별점은 조금씩 내려간다." },
   ] };
 }
-export function furnChoose(s, i) {
-  const o = s._prFurn; if (!o) return []; const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return [];
+export function furnChoose(s, i, sc) { // biz2.js 는 sc 없이 부른다(s._prFurn 을 잠깐 넣고)
+  const o = evOf(s, sc, s._prFurn, "furn"); if (!o) return sc ? goneRoom(s, o) : []; const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return sc ? goneRoom(s, o) : [];
   const H = D.PR_HARD, R0 = R(s), pay = (v) => { s.cash -= v; addMoney(s, "exp", "가구·소품 교체", v); };
   const st0 = rm.stale || 0;
   if (i === 0) { pay(o.c); if (D.BIZ2_ON) rm.fT = s.t; /* 12-17 사업형 틀: 낡음 막대가 0부터 */ rm.furnAt = s.t + R0.int(H.furn[0], H.furn[1]); rm.rating = clamp(rm.rating + 0.1, 2.5, 4.98); rm.stale = st0 * PR_MV.stale.furn; return [`가구 교체 −${won(o.c)}`, `${rm.name} 별점 +0.1`, ...(st0 >= 0.01 ? [`식상함 −${Math.round(st0 * 100)}% → −${Math.round(rm.stale * 100)}%`] : [])]; }

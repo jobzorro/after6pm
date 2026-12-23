@@ -67,7 +67,7 @@ export function make(cfg) {
 const DEF = cfg.def, D = DEF.dirs, DK = Object.keys(D), GRP = Object.values(DEF.groups)[0], GN = GRP.nodes, GLOW = cfg.glow, IC = { root: cfg.ic.root };
 for (const k of DK) { [...D[k].s1, ...D[k].s2].forEach((x, i) => { IC[x.id] = [k, cfg.ix ? cfg.ix(x.id, i) : i]; }); IC["@" + k] = [k, 12]; }
 DEF.base.forEach((x, i) => { IC[x.id] = cfg.ic.base[i]; }); GN.forEach((x, i) => { IC[x.id] = cfg.ic.grp[i]; });
-const DX = DK.length === 3 ? [0.18, 0.5, 0.82] : [0.13, 0.375, 0.625, 0.87];
+const DX = DK.length === 2 ? [0.27, 0.73] : DK.length === 3 ? [0.18, 0.5, 0.82] : [0.13, 0.375, 0.625, 0.87];
 const iconCss = (id) => { const [k, i] = IC[id] || IC.root; return `background-image:url(${cfg.img}/${k}.webp);background-position:${((i % 4) * 100) / 3}% ${(Math.floor(i / 4) * 100) / 3}%`; };
 const hasIcon = (id) => !!IC[id];
 
@@ -92,10 +92,11 @@ function open(c, opt = {}) {
     DK.forEach((k, i) => L.push({ id: "@" + k, k, t: "dir", x: DX[i], y: d === k ? 664 : 656, s: d === k ? 84 : 66, n: d === k ? D[k].c1 : D[k].n }));
     if (d) { D[d].s1.forEach((x, i) => L.push({ ...x, t: "s1", i, x: i % 2 ? 0.73 : 0.27, y: 828 + (i >> 1) * 134, s: 72 }));
       L.push({ id: "gate", t: "gate", x: 0.5, y: 1240, s: 104, n: X.c2 ? D[d].c2 : "" });
-      D[d].s2.forEach((x, i) => L.push({ ...x, t: "s2", i, x: i % 2 ? 0.73 : 0.27, y: 1404 + (i >> 1) * 134, s: 72 })); }
+      D[d].s2.forEach((x, i) => L.push({ ...x, t: "s2", i, x: i % 2 ? 0.73 : 0.27, y: 1404 + (i >> 1) * 134, s: 72 }));
+      if (DEF.extra && cfg.full(S)) L.push({ id: "@x", t: "x", x: 0.5, y: 1838, s: 84, d: DEF.extra.d, n: `${DEF.extra.n} ${X.x || 0}/${DEF.extra.max || 5}` }); } // 12-23 다 찍은 뒤 남는 점수
     return L; };
   const pairOf = (n) => { const h = TREE.find(DEF, n.id); return h && h.tier !== "base" ? h.line[h.i ^ 1] : null; };
-  const state = (n) => { if (n.t === "root") return "got"; if (n.t === "dir") return !dir() ? "can" : n.k === dir() ? "got" : "shut"; if (n.t === "gate") return X.c2 ? "got" : "dark";
+  const state = (n) => { if (n.t === "root") return "got"; if (n.t === "dir") return !dir() ? "can" : n.k === dir() ? "got" : "shut"; if (n.t === "gate") return X.c2 ? "got" : "dark"; if (n.t === "x") return (X.x || 0) >= (DEF.extra.max || 5) ? "got" : free() > 0 ? "can" : "few";
     if (TREE.has(X, n.id)) return "got"; const r = TREE.can(DEF, X, n.id, 99); if (!r.ok) return r.why === "fork" ? "shut" : "dark"; return dir() && TREE.costOf(DEF, X, n.id) <= free() ? "can" : "few"; };
   const draw = () => {
     const W = map.clientWidth || 390, L = nodes(), M = Object.fromEntries(L.map((n) => [n.id, n])), E = [], d = dir(), col = (n) => (n.t === "base" || n.t === "grp" ? "#e2b566" : "var(--g)");
@@ -104,27 +105,27 @@ function open(c, opt = {}) {
     const fork = (from, N) => { for (let i = 0; i < N.length; i += 2) for (const j of [0, 1]) { if (!i) add(from, N[j].id); else for (const p of [2, 1]) add(N[i - p].id, N[i + j].id); } };
     add("root", DEF.base[0].id); DEF.base.slice(1).forEach((x, i) => add(DEF.base[i].id, x.id)); fork("root", GN);
     for (const k of DK) { const n = M["@" + k], x = n.x * W, v = 0.385 * W; add("root", "@" + k, `M${0.5 * W} 128C${v} 190 ${v} 210 ${v} 290L${v} 500C${v} 585 ${x} 560 ${x} ${n.y}`); }
-    if (d) { const e = D[d].s1; fork("@" + d, e); add(e[4].id, "gate"); add(e[5].id, "gate"); fork("gate", D[d].s2); }
+    if (d) { const e = D[d].s1; fork("@" + d, e); add(e[4].id, "gate"); add(e[5].id, "gate"); fork("gate", D[d].s2); if (M["@x"]) { add(D[d].s2[4].id, "@x"); add(D[d].s2[5].id, "@x"); } }
     E.sort((a, b) => a[1] - b[1]);
     const svg = E.map(([p, s, B, nw]) => (s < 0 ? `<path class="trt-e trt-eb" d="${p}"/>` : `<path class="trt-e trt-e0" d="${p}"/><path class="trt-e trt-e1" d="${p}"/>${s ? `<g style="--c:${col(B)}">${[1, 2, 3].map((i) => `<path pathLength="1" class="trt-e trt-l${i}${nw ? " trt-new" : ""}" d="${p}"/>`).join("")}</g>` : ""}`)).join("");
     map.style.height = (d ? 2000 : 1040) + "px"; ov.style.setProperty("--g", GLOW[d] || "#e2b566");
     const foc = map.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     map.innerHTML = `<svg aria-hidden="true">${svg}</svg><div class="trt-cap" style="left:14%;top:192px">기본기</div><div class="trt-cap" style="left:74%;top:192px">${esc(GRP.n)}</div>${L.map((n) => { const s = state(n), nm = s === "dark" ? "" : n.n, ty = n.t === "root" || n.t === "base" || n.t === "grp" ? " o" : n.t === "dir" ? " em" : n.t === "gate" ? " em gate" : "";
-      return `<button class="trt-n ${s}${ty}${TREE.half(X, n.id) ? " half" : ""}${sel === n.id ? " sel" : ""}${fresh === n.id ? " pop" : ""}" style="left:${n.x * 100}%;top:${n.y}px;--s:${n.s}px" data-id="${n.id}" aria-label="${esc(nm || "어두운 칸")}${s === "got" ? " · 찍음" : s === "shut" ? " · 접어 둔 쪽" : (s === "can" || s === "few") && n.t !== "dir" ? ` · ${TREE.costOf(DEF, X, n.id)}점${s === "can" ? " · 찍을 수 있음" : ""}` : ""}${sc && n.t === "dir" && sc.best?.includes(sc.dirs.indexOf(n.k)) ? " · 추천" : ""}"><i style="${iconCss(n.t === "gate" ? "@" + d : n.id)}"></i>${sc && n.t === "dir" && sc.best?.includes(sc.dirs.indexOf(n.k)) ? "<u>추천</u>" : ""}${(s === "can" || s === "few") && n.t !== "dir" ? `<em>${TREE.costOf(DEF, X, n.id)}</em>` : ""}${nm ? `<span>${esc(nm)}</span>` : ""}</button>`; }).join("")}`;
+      return `<button class="trt-n ${s}${ty}${TREE.half(X, n.id) ? " half" : ""}${sel === n.id ? " sel" : ""}${fresh === n.id ? " pop" : ""}" style="left:${n.x * 100}%;top:${n.y}px;--s:${n.s}px" data-id="${n.id}" aria-label="${esc(nm || "어두운 칸")}${s === "got" ? " · 찍음" : s === "shut" ? " · 접어 둔 쪽" : (s === "can" || s === "few") && n.t !== "dir" ? ` · ${TREE.costOf(DEF, X, n.id)}점${s === "can" ? " · 찍을 수 있음" : ""}` : ""}${sc && n.t === "dir" && sc.best?.includes(sc.dirs.indexOf(n.k)) ? " · 추천" : ""}"><i style="${iconCss(n.t === "gate" || n.t === "x" ? "@" + d : n.id)}"></i>${sc && n.t === "dir" && sc.best?.includes(sc.dirs.indexOf(n.k)) ? "<u>추천</u>" : ""}${(s === "can" || s === "few") && n.t !== "dir" ? `<em>${TREE.costOf(DEF, X, n.id)}</em>` : ""}${nm ? `<span>${esc(nm)}</span>` : ""}</button>`; }).join("")}`;
     if (foc) map.querySelector(`[data-id="${foc}"]`)?.focus({ preventScroll: true });
-    const full = !!d && cfg.full(S), f = free();
+    const all = !!d && cfg.full(S), full = all && !(DEF.extra && (X.x || 0) < (DEF.extra.max || 5)), f = free();
     $(".trt-hd b").textContent = d ? (X.c2 ? D[d].c2 : D[d].c1) : cfg.ask; $(".trt-hd small").textContent = !d ? cfg.title : full ? `${D[d].n} · 끝까지 이은 길` : `${D[d].n} · 남은 포인트`;
     const o = $(".trt-orb"); o.style.display = full || !d ? "none" : ""; o.textContent = f; o.className = "trt-orb" + (f ? "" : " zero");
     sheet(M[sel]); };
   const sheet = (n) => {
     const o = $(".trt-sh"); if (!n || n.t === "root") { o.hidden = true; return; }
     const s = state(n), dk = s === "dark"; let t = n.d || "", w = "", b = "";
-    if (n.t === "dir") { if (!dir()) { t = `"${cfg.pick[n.k]}" · ${D[n.k].c1}`; w = `고르면 나머지 ${DK.length === 3 ? "두" : "세"} 길은 꺼진다. 한번 고르면 바꾸지 않는다.`; b = "이 길로 간다"; } else t = n.k === dir() ? "지금 걷는 길" : "가지 않은 길"; }
+    if (n.t === "dir") { if (!dir()) { t = `"${cfg.pick[n.k]}" · ${D[n.k].c1}`; w = `고르면 나머지 ${["", "", "한", "두", "세"][DK.length]} 길은 꺼진다. 한번 고르면 바꾸지 않는다.`; b = "이 길로 간다"; } else t = n.k === dir() ? "지금 걷는 길" : "가지 않은 길"; }
     else if (n.t === "gate") t = cfg.gate;
     else if (s === "can") { const p = pairOf(n); if (p) w = `찍으면 「${p.n}」 쪽은 꺼진다.`; b = `${TREE.costOf(DEF, X, n.id)}점 찍기`; }
     else if (s === "few") w = dir() ? `${TREE.costOf(DEF, X, n.id)}점짜리 · 지금 ${free()}점` : ""; else if (s === "shut") w = "접어 둔 쪽";
     if (TREE.half(X, n.id) && !dk) t += " · 손에 익어 1점 싸다";
-    o.innerHTML = `<div class="ic" style="${iconCss(n.t === "gate" ? "@" + dir() : n.id)}${dk || s === "shut" ? ";filter:grayscale(1) brightness(.4)" : ""}"></div><b>${dk ? "아직 어두운 칸" : `${s === "got" && n.t !== "dir" && n.t !== "gate" ? "✓ " : ""}${esc(n.n)}`}</b><div>${dk ? "" : esc(t)}</div>${w ? `<small>${esc(w)}</small>` : ""}${b ? `<button class="go">${b}</button>` : ""}<button class="x" aria-label="설명 닫기">✕</button>`; o.hidden = false; };
+    o.innerHTML = `<div class="ic" style="${iconCss(n.t === "gate" || n.t === "x" ? "@" + dir() : n.id)}${dk || s === "shut" ? ";filter:grayscale(1) brightness(.4)" : ""}"></div><b>${dk ? "아직 어두운 칸" : `${s === "got" && n.t !== "dir" && n.t !== "gate" ? "✓ " : ""}${esc(n.n)}`}</b><div>${dk ? "" : esc(t)}</div>${w ? `<small>${esc(w)}</small>` : ""}${b ? `<button class="go">${b}</button>` : ""}<button class="x" aria-label="설명 닫기">✕</button>`; o.hidden = false; };
   const sparks = (id) => { if (calm()) return; const el = map.querySelector(`[data-id="${id}"]`); if (!el?.animate) return;
     for (let i = 0; i < 16; i++) { const p = document.createElement("u"); p.className = "trt-sp"; p.style.left = el.offsetLeft + "px"; p.style.top = el.offsetTop + "px"; map.append(p); const a = (i / 16) * 6.283, r = 54 + (i % 4) * 16;
       p.animate([{ transform: "translate(-3px,-3px)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.2)`, opacity: 0 }], { duration: 760, delay: 400, easing: "ease-out", fill: "both" }).onfinish = () => p.remove(); } };
@@ -139,6 +140,7 @@ function open(c, opt = {}) {
     if (n.t === "dir") { if (!sc || dir()) return; const i = sc.dirs.indexOf(n.k), r = c.E.choose(S, i); sc = null; sel = null; c.save(); c.FX.play("win"); if (!X.c1) return close(); light(n.id, D[n.k].c1, (r.lines || []).filter((x) => /포인트/.test(x)).join(" · ")); later(() => go(850), 1000); ov.focus({ preventScroll: true }); return; }
     const r = cfg.take(S, n.id); if (!r.ok) { c.toast([], r.msg); return; }
     c.save(); c.FX.play("ok"); sel = null; light(n.id); ov.focus({ preventScroll: true });
+    if (n.t === "x") { later(() => go(1838), 300); return; }
     if (cfg.full(S)) banner("끝까지 이은 길", `${D[dir()].c2}의 스킬을 다 찍었다`); else if (n.t[0] === "s" && n.i < 4) later(() => go(n.y + 110), 700); };
   const close = (keep) => { if (gone) return; gone = true; OPEN = null; timers.forEach(clearTimeout); removeEventListener("resize", onSize); document.removeEventListener("keydown", onKey, true); ov.remove(); try { prev?.focus?.({ preventScroll: true }); } catch (e) {} if (keep) return opt.reread?.(); c.render(); opt.done?.(); };
   const leave = () => { if (sel) { sel = null; fresh = null; draw(); } else close(!!sc); }; // 갈래를 아직 안 골랐으면 장면 글로 돌아간다

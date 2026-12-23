@@ -3,6 +3,7 @@ import * as CH from "../engine/jobs/chicken.js";
 import * as BZ2U from "./biz2_ui.js"; // 12-17 사업형 공통 카드(낡음·손보기·신메뉴 바꾸기·지금 넘기면 얼마, 스위치 BIZ2_ON)
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 import * as BR from "../engine/jobs/chbrand.js"; // 브랜드(11-23)
+import * as CKTU from "./chicken_tree_ui.js"; // 12-23 스킬 트리(40세부터)
 import { tycoonScene } from "../tycoon_ui.js"; // 12-05 보드 외관: 매장마다 거리 판 하나(0곳도 판 하나)
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 커진 보드: 공통 '업의 이해도' 카드를 맨 위 요약 줄 아래(매장 카드 뒤)에
 
@@ -232,13 +233,16 @@ function bigPage(c) {
   const corp = lv >= 5 && !C.corp ? `<div class="row" style="margin-top:6px"><span class="grow tiny muted">법인 전환: 세무 관리로 기타 비용이 줄어요</span><button class="btn sm gold" data-chcorp="1">법인 전환</button></div>` : "";
   const none = !C.stores.length ? `<div class="card tiny muted">매장이 없어요. 투잡 탐색에서 치킨을 접거나, 자금이 되면 다시 창업할 수 있어요.</div>` : "";
   const prep = C.step < 3 ? prepCard(c) : ""; // 커진 뒤에 창업 준비가 남은 판(이론상 없음. 예전 저장 대비)
-  return `${boardHead("chicken", false, undefined, true)}${top}${danger}${prep}${area}${stores}${undBoardCard(S, "chicken")}${grow}${corp}${none}`;
+  return `${boardHead("chicken", false, undefined, true)}${top}${treeCard(c)}${danger}${prep}${area}${stores}${undBoardCard(S, "chicken")}${grow}${corp}${none}`;
 }
+const treeCard = (c) => { const V = CH.treeView(c.S); if (!V) return ""; CKTU.css(); return CKTU.card(c, { tree: V }); }; // 12-23 갈래를 고른 뒤에만 보인다
 // 시험 주소: -chs0 시작 보드(창업 준비 0단계 그대로) · -chs0q 견적 단계 · -chn3 매장 셋 · -chul 해금 장면(-chmerge 를 붙이면 같은 달 화보에 합친 모습)
 function demoHash() { return typeof location !== "undefined" ? location.hash || "" : ""; }
 
 export default {
   key: "chicken", ic: "coin", bg: "pub", sjBg: "pub",
+  scene: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 1 && CH.treeOn(c.S) && CKTU.dirScene(c, sc, done), // 12-23 갈래 고르기는 트리 위에서
+  sceneEnd: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 2 && CH.treeOn(c.S) && CKTU.open(c, { lit: "cls2", done }),
   icons: { ch_survey: "search", ch_prep: "brief", ch_shift: "wrench", ch_market: "mega", ch_crew: "users", ch_mgr: "users" },
   tile: (S) => (S.chicken.stores.length ? `${S.chicken.stores.length}곳 · ★${S.chicken.stores[0].rating.toFixed(1)}` : ["상담 전", "교육 전", "오픈 전"][S.chicken.step] || "준비 중"),
   side: (S) => `치킨 Lv${S.chicken.lv}`,
@@ -269,7 +273,7 @@ export default {
     else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / Math.max(1, CH.bepNeedOf(S, st1) * CH.LV_K.bep)) : 0; // 12-05 단계 속도: 투자금 70%
     else if (lv === 4) prog = Math.min(1, C.stores.length / 3) * 0.5 + (sal15 > 0 ? Math.min(1, Math.max(0, last) / sal15) : 0) * 0.5; // 12-05 매장 수만 세어 막대가 꽉 차던 것: 순이익 조건(월급의 1.5배)도 반을 센다
     else prog = 1;
-    return `${sc}${boardHead("chicken")}<div class="card"><h3>${esc(C.brand || C.stores.length || C.step ? BR.name(S) : "브랜드 미정")} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
+    return `${sc}${boardHead("chicken")}${treeCard(c)}<div class="card"><h3>${esc(C.brand || C.stores.length || C.step ? BR.name(S) : "브랜드 미정")} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
       ${C.brand || C.stores.length ? `<div class="tiny muted" style="margin:-4px 0 6px">${esc(BR.f(S).tag)} · 올해 주문 ${BR.dem(S) >= 1 ? "+" : "−"}${Math.abs(Math.round((BR.dem(S) - 1) * 100))}% · 재료비 ${Math.round(BR.f(S).mat * 100)}%${BR.f(S).ad ? ` · 광고 분담금 ${(BR.f(S).ad * 100).toFixed(1)}%` : ""} · 업계 ${BR.rank(S).findIndex((x) => x.k === BR.cur(S)) + 1}위</div>` : ""}
       <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${last >= 0 ? "good" : "bad"}">${won(last)}</div></div><div><div class="k">매장</div><div class="v">${C.stores.length}/3곳</div></div>
       <div><div class="k">회수</div><div class="v gold">${inv ? `${pct(Math.max(0, cum), inv)}%` : "-"}</div></div>${C.scandal ? `<div><div class="k">불매</div><div class="v bad">${C.scandal}달</div></div>` : ""}${C.costUp ? `<div><div class="k">닭값 급등</div><div class="v bad">${C.costUp}달</div></div>` : ""}</div>
@@ -287,6 +291,7 @@ export default {
   },
   bind(c) {
     const { q, save, render, toast, openWin, closeWin, won } = c;
+    q("[data-trtopen]", (el) => { if (el.dataset.trtopen === "chicken") CKTU.open(c); }); // 12-23 스킬 트리
     q("[data-chprice]", (el) => { const [id, d] = el.dataset.chprice.split(":"); CH.setPrice(c.S, id, +d); save(); render(); });
     q("[data-chflag]", (el) => { const [id, d] = el.dataset.chflag.split(":"); CH.setFlags(c.S, id, +d); save(); render(); });
     q("[data-chrev]", (el) => { const m = CH.toggleRev(c.S, el.dataset.chrev); save(); render(); if (m) toast([], m); });

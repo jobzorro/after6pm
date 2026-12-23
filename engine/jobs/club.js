@@ -7,7 +7,8 @@ import { addMoney, log, won, gainStat, pushUnl, jo, mod } from "../core.js"; // 
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as CG from "./club_guest.js"; // 12-16 손님 장면(모임 전용 라이벌·스승 글을 파티룸 줄기 사이에)
-import * as CPN from "./club_pn.js"; // 12-22 모임을 굴리다 취미 개척을 발견하는 장면(함수 안에서만 쓴다)
+import * as CPN from "./club_pn.js";
+import * as CLT from "./club_late.js"; /* 12-23 모임 첫날 · 오래된 모임의 장면 */ // 12-22 모임을 굴리다 취미 개척을 발견하는 장면(함수 안에서만 쓴다)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -189,14 +190,24 @@ const QT_ALL = {
   year: ["모임 총회", "한 해에 한 번, 회비를 어디에 썼는지 밝히고 다음 계획을 정하는 날이다.", "식당을 빌려 총회 겸 잔치를 연다", "정산표를 화면에 띄우고 박수로 통과시켰다. 개근상을 받은 회원이 울컥했다. 구경 온 지인 둘이 가입을 물었다.", "단톡방 투표로 대신한다", "투표 세 건, 반대 없음. 십 분 만에 끝났다. 남는 시간에 평소 모임을 했다."],
 };
 const QT_ORDER = ["sig", "new", "out", "year"];
+// 12-23 대표 "추천대로": '올해의 모임'이 판당 18~20번 같은 글이던 것 → YR_FULL 번까지만 장면(차례를 돌려 글이 겹치지 않게), 그 뒤는 지난번 고른 대로 열고 알림 한 줄. 저장 C.qt.sl 올해의 모임 장면을 본 횟수 · C.qt.p 지난번 고른 것(0 크게 · 1 가볍게)
+export const YR_FULL = 3; const YR_ORDER = ["sig", "out", "year"];
+export function yrFold(s) { // 접히는 해: { note } · 장면을 낼 해: null
+  const C = s.club, Q = CL_QT; if (!qtSlow(s) || C.qt?.p == null || (C.qt.sl || 0) < YR_FULL) return null;
+  const c = Math.max(5, Math.round(Q.big * pi(s) / 5) * 5), big = C.qt.p === 0 && s.cash >= c, nm = (QT_SIG[C.kind]?.[0] || "모임").replace(/^분기 /, ""); C.qt = { ...C.qt, n: (C.qt.n || 0) + 1, t: s.t };
+  C.sat = clamp(C.sat + Q.sat[big ? 0 : 1], 0, 100);
+  if (!big) return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 가볍게 열었어요. 만족도 +${Q.sat[1]}.` };
+  const b = C.members; s.cash -= c; C.cum -= c; addMoney(s, "exp", "모임 비용", c); C.members = Math.min(Math.max(capOf(s), b), b + Q.mem); C.peak = Math.max(C.peak || 0, C.members);
+  return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 크게 열었어요. −${won(c)} · 만족도 +${Q.sat[0]}${C.members > b ? ` · 회원 +${C.members - b}명` : ""}.` };
+}
 const qtSlow = (s) => (s.club?.qt?.n || 0) >= CL_QT.fastN || s.s2g?.club?.in != null;
 export function qtDue(s) {
   const C = s.club, Q = CL_QT; if (!C?.kind || C.members < CL_BAL.thin || (C.months || 0) < Q.from) return false;
   return !C.qt || s.t - C.qt.t >= (qtSlow(s) ? Q.slow : Q.gap);
 }
 export function qtScene(s, force) { // force: 시험용(차례 이름을 바로 준다. 기록하지 않는다)
-  const C = s.club, Q = CL_QT, slow = qtSlow(s), id = force || (slow ? "sig" : QT_ORDER[(C.qt?.n || 0) % QT_ORDER.length]), X = (id === "sig" ? QT_SIG[C.kind] : QT_ALL[id]) || QT_ALL.new;
-  if (!force) C.qt = { n: (C.qt?.n || 0) + 1, t: s.t };
+  const C = s.club, Q = CL_QT, slow = qtSlow(s), id = force || (slow ? YR_ORDER[(C.qt?.sl || 0) % YR_ORDER.length] /* 12-23 전에는 늘 sig */ : QT_ORDER[(C.qt?.n || 0) % QT_ORDER.length]), X = (id === "sig" ? QT_SIG[C.kind] : QT_ALL[id]) || QT_ALL.new;
+  if (!force) C.qt = { ...(C.qt || {}), n: (C.qt?.n || 0) + 1, t: s.t, ...(slow ? { sl: (C.qt?.sl || 0) + 1 } : {}) };
   const c = Math.max(5, Math.round(Q.big * pi(s) / 5) * 5);
   return { kind: "event", tag: "취미 모임", title: slow && !force ? `올해의 모임 · ${X[0].replace(/^분기 /, "")}` : `이번 분기 모임 · ${X[0]}`, text: X[1], bg: "cafe", onChoose: "cl_qt", clQt: id,
     choices: [{ t: `${X[2]} (−${won(c)})`, cost: c, eff: { cash: -c, cashAs: "모임 비용", hp: Q.hp }, text: X[3] }, { t: X[4], eff: { mental: 1 }, text: X[5] }] };
@@ -257,7 +268,7 @@ export default {
       const ks = openKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
       C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0) /* 12-23 준비한 만큼 첫 모임에만 */; C.sat = 65; C.months = 0;
       log(s, `${jo(K.n, "을", "를")} 만들었다. 첫 회원 ${C.members}명.`, "work");
-      return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: (s.hb?.cnt?.[k] || 0) >= B.need ? "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" : "친한 사람 셋에게 메시지를 보냈다. \"나 모임 하나 만들었는데 자리만 채워 줘.\"" };
+      return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: (s.hb?.cnt?.[k] || 0) >= B.need ? "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" : "친한 사람 셋에게 메시지를 보냈다. \"나 모임 하나 만들었는데 자리만 채워 줘.\"", ...(() => { const d = CLT.dayScene(s); return d ? { scene: d } : {}; })() /* 12-23 첫 모임 날 장면(한 판에 한 번) */ };
     }
     if (id === "cl_host") { C.run++; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, "만족도 +"], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }
     if (id === "cl_promo") { C.promo += boost; return { lines: ["다음 달 새 회원 +"], msg: "모임 소개 글에 사진 세 장을 붙였다." }; }
@@ -282,12 +293,14 @@ export default {
       return out;
     },
     cl_qt(s, r, i, okv, sc) { // 12-16 분기 모임: 0 크게 연다(만족도 · 새 회원) · 1 가볍게 한다(만족도 조금). 돈 · 스태미너 · 멘탈은 선택지 eff 가 처리한다
-      const C = s.club, Q = CL_QT, out = []; if (!C?.kind) return out;
+      const C = s.club, Q = CL_QT, out = []; if (!C?.kind) return out; if (C.qt) C.qt.p = i; /* 12-23 */
       const v = Q.sat[i] ?? 0; C.sat = clamp(C.sat + v, 0, 100); if (v) out.push(`만족도 +${v}`);
       if (i === 0) { const b = C.members; C.members = Math.min(Math.max(capOf(s), b), b + Q.mem); C.peak = Math.max(C.peak || 0, C.members); if (C.members > b) out.push(`회원 +${C.members - b}명`); else out.push("정원이 차 있어 새 회원은 못 받았다"); C.cum -= sc?.choices?.[0]?.cost || 0; /* 12-16 QA: 분기 모임에 쓴 돈도 '지금까지 남긴 돈'에서 뺀다 · 정원이 찼으면 그렇게 적는다 */ }
       out.push(...mgEffect(s)); return out;
     },
     cl_gst: (s, r, i, okv, sc) => CG.choose(s, r, i, okv, sc), // 12-16 손님 장면
+    cl_day: (s, r, i) => CLT.dayChoose(s, i), // 12-23 모임 첫날
+    cl_lt: (s, r, i, okv, sc) => CLT.choose(s, i, sc), // 12-23 오래된 모임
     cl_pn: (s, r, i, okv, sc) => CPN.choose(s, r, i, okv, sc), // 12-22 취미 개척으로
   },
   slot: (s) => !!(s.club?.kind && SJ.isActive(s, "club") && myRoom(s)), // 내 파티룸에서 열면 투잡 칸을 안 쓴다
@@ -323,8 +336,9 @@ export default {
     const alone = C.members === 0 && CPN.due(s); /* 12-23 QA: 다른 사건과 겹친 달에는 멈추지 않고 다음 달에 낸다 */ /* 12-22 마지막 회원이 나간 달: 모임을 멈추기 전에 '새판' 장면 */
     if (C.members === 0 && C.months >= 4 && !alone) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s)); // 12-22 "직접 만들어 볼 생각 없어요?"(그달엔 분기 모임·사람 사건을 내지 않는다)
-    else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) scenes.push(qtScene(s)); // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
+    else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); } // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
+    if (C.kind && !scenes.some((x) => x.kind === "event")) { const ls = CLT.scene(s); if (ls) scenes.push(ls); } // 12-23 모임만 하는 판의 40대
     C.run = 0; C.promo = 0; C.after = 0;
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     UND.fxNote(s, "club", C, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
@@ -352,5 +366,5 @@ export default {
     { trait: "copywriter", t: "모집 글 한 줄이 다르다: 취미 모임 새 회원 +8%", m: { clJoin: 1.08 } },
     { trait: "homebody", t: "모임 날 저녁이 버겁다: 취미 모임 이탈 +10%", m: { clLeave: 1.1 } },
   ],
-  info: { inc: "회원 20명이면 월 60~120만", hours: "주 1회 저녁" },
+  info: { inc: "회원 20명이면 월 0~30만" /* 12-23 실제 셈: 기본 회비 −10~+34만 */, hours: "주 1회 저녁" },
 };

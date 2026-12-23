@@ -8,17 +8,17 @@
 // 효과 키는 엔진(tarot.js)에서 읽는 곳이 하나씩이다(KEYS). 끈 판·트리 없는 판은 tx() 가 0 이라 모든 식이 그대로다.
 
 export const KEYS = {
-  note: "tr_practice 연습 노트 건수 +", freeRev: "doRead 무료 리딩 후기 배율", drain: "drainPer 리딩 멘탈 소모", deckCost: "buyDeck 덱 값", spEarly: "spreadLv 관계 펼치기 3단계부터",
+  hitB: "month 적중 확률", drain: "drainPer 리딩 멘탈 소모", deckCost: "buyDeck 덱 값", spP: "setMix 쓰리 카드 아닌 스프레드 건당 값", // 12-23 헛칸 바꿈: 연습 노트 건수 · 무료 리딩 후기 · 관계 펼치기 3단계(모두 35세엔 이미 지난 일)를 뺐다
   dexN: "cbCount 조합 도감 손님 수", peerXp: "rpgStudy 합평 경험치", peakDr: "drainPer 11~1월 멘탈 소모", churn: "month 단골 이탈", callV: "capPerRead 통화 읽는 양",
   callDr: "drainPer 통화 멘탈 소모", bnd: "makeLeads 범위 안내문 문의 손해", anxDr: "setMix 불안형 멘탈 소모", re: "makeLeads 단골 재문의", bigP: "setMix 큰손형 건당 값",
-  cls: "month 주말 클래스 수입(만)", reg: "doRead 단골 전환", mindLead: "rpgLeadPost 마음·관계 문의", hvMax: "month 매일 오는 손님 멘탈 상한", perkN: "perks 선을 긋는 상담사 리딩 수",
+  cls: "month 주말 클래스 수입(만)", reg: "doRead 단골 전환", mindLead: "rpgLeadPost 마음·관계 문의", hvMax: "month 매일 오는 손님 멘탈 상한", repT: "month 평판이 자리 잡는 높이",
   eHit: "month 사건 카드 적중", sBuzz: "month 단정 말투 입소문", sMiss: "month 단정 말투 빗나감 감점", share: "month 결과가 돌아오는 몫", miss: "month 빗나감 감점",
   buzzMax: "month 입소문 상한", fest: "tr_booth 10월 축제 부스 손님", live: "month 적중 두 번인 달 팔로워", pkUnit: "unitPrice 대목 패키지 건당 값", hitFol: "month 적중 팔로워",
   ai: "makeLeads AI 타로 앱 문의 손해", cardDec: "tr_card 같은 달 반복 감소", follow: "tr_card 오늘의 카드 팔로워", serLead: "rpgLeadPost 간판 주제 문의", folCap: "tr_card 팔로워 포화",
   feb: "makeLeads 2월 문의", subCap: "month 구독 상한", vid: "watchVideo 영상 횟수·경험치", cap: "capPerRead 한 번에 읽는 양", insta: "makeLeads 인별 시너지 문의",
-  kitAge: "month 키트 판매가 식는 속도", brandFol: "nextNeed 브랜드 팔로워 조건", bReg: "tr_booth 부스 단골 전환", bSlot: "tr_booth 부스 손님", bCut: "tr_booth 장소 몫",
-  bTwice: "can tr_booth 달 두 번", bKit: "tr_booth 부스 날 키트", partner: "rpgTick5 북카페 협업", agentCut: "month 위탁 몫", rent: "month 상담실 월세",
-  kitCap: "can tr_kit 키트 상한", shopW: "tr_booth 워크숍 손님", ownDeck: "lateTick 내 손 덱 조건", goodsEnd: "endings 카드 굿즈 브랜드 조건(만)",
+  kitAge: "month 키트 판매가 식는 속도", brandP: "unitPrice 브랜드 건당 값", bReg: "tr_booth 부스 단골 전환", bSlot: "tr_booth 부스 손님", bCut: "tr_booth 장소 몫(몫이 없는 자리면 그만큼 더 받는다)",
+  bTwice: "can tr_booth 달 두 번", bKit: "tr_booth 부스 날 키트", cafe: "month 카페 구석 자리 리딩(만)", agentCut: "month 위탁 몫", rent: "month 상담실 월세",
+  kitCap: "can tr_kit 키트 상한", shopW: "tr_booth 워크숍 손님", ownDeck: "lateTick 내 손 덱 조건", goods: "month 키트·굿즈 값", wsP: "tr_booth 부스·워크숍 한 사람 값",
 };
 const N = (id, n, d, fx, end) => ({ id, n, d, fx, ...(end ? { end: 1 } : {}) });
 
@@ -27,15 +27,16 @@ export const TR_TREE = {
   cost: { base: 1, grp: 2, s1: 2, s2: 3, half: 2 },
   sub: 0, /* 12-22 갈래 굳히기: 다른 방향은 못 찍는다 */
   pairs: 1, /* 12-22 방향 줄·손님·동료는 두 칸씩 둘 중 하나 */
+  extra: { n: "손때 묻은 덱", d: "단골 전환 +1%, 적중 +0.5%p", fx: { reg: 0.01, hitB: 0.005 }, max: 5 }, /* 12-23 다 찍은 뒤 1점씩 다섯 번. 둘 다 확률에 더하는 값이라 반올림에 안 먹힌다 */
   base: [
-    N("b1", "78장 암기", "연습 노트 한 번에 +1건", { note: 1 }),
-    N("b2", "첫 후기 받기", "무료 리딩 후기 +10%", { freeRev: 0.1 }),
+    N("b1", "다시 펼친 78장", "적중 +1%p", { hitB: 0.01 }), // 12-23 바꿈: 연습 노트 +1건(5단계에선 세지 않는 수)
+    N("b2", "첫 후기 다시 읽기", "단골 전환 +2%", { reg: 0.02 }), // 12-23 바꿈: 무료 리딩 후기 +10%(35세엔 무료 리딩이 없다)
     N("b3", "리딩 전 심호흡", "리딩 멘탈 소모 −5%", { drain: -0.05 }),
   ],
   groups: {
     ppl: { n: "손님·동료", nodes: [
       N("g1", "덱 수집가", "새 덱 값 −30%", { deckCost: -0.3 }),
-      N("g2", "스프레드 감", "관계 펼치기를 3단계부터", { spEarly: 1 }),
+      N("g2", "스프레드 감", "쓰리 카드 말고 다른 스프레드로 읽으면 건당 값 +6%", { spP: 0.06 }), // 12-23 헛칸 바꿈: 관계 펼치기를 3단계부터
       N("g3", "명조합 메모", "조합 도감에 적히는 손님 10명 → 7명", { dexN: -3 }),
       N("g4", "동료 리더 합평", "합평 경험치 +50%", { peerXp: 0.5 }),
       N("g5", "대목 체력", "11~1월 리딩 멘탈 소모 −10%", { peakDr: -0.1 }),
@@ -58,7 +59,7 @@ export const TR_TREE = {
         N("c2c", "상담심리 공부", "단골 전환 +5%", { reg: 0.05 }), // 바꿈: 히든 길 '심리 타로 센터' 조건 → 단골 전환(hidden2.js 는 다른 담당)
         N("c2d", "회사 복지 너머", "마음·인간관계 문의 +8%", { mindLead: 0.08 }), // 바꿈: 판 변화 2차 손해 절반 → 마음·관계 문의(wave.js)
         N("c2e", "단골 장부", "매일 찾아오는 손님 멘탈 상한 −8 → −6", { hvMax: -2 }),
-        N("c2f", "선생님의 자리", "특전 '선을 긋는 상담사' 리딩 1,500 → 1,200건", { perkN: -300 }, 1),
+        N("c2f", "선생님의 자리", "타로 평판이 자리 잡는 높이 +5", { repT: 5 }, 1), // 12-23 헛칸 바꿈: 특전 리딩 1,500 → 1,200건
       ] },
     proph: { n: "예언형", c1: "적중 리더", c2: "소문난 예언가",
       s1: [
@@ -74,7 +75,7 @@ export const TR_TREE = {
         N("p2b", "예언 라이브", "적중 두 번 이상인 달 팔로워 +300", { live: 300 }),
         N("p2c", "신년 대예언", "대목 패키지 건당 값 ×1.2 → ×1.3", { pkUnit: 0.1 }),
         N("p2d", "화제 점괘", "적중 팔로워 +30%", { hitFol: 0.3 }), // 바꿈: 한방 바이럴 미지근 확률 → 적중 팔로워
-        N("p2e", "AI와 다른 한마디", "AI 타로 앱 뒤 문의 −8% → −4%", { ai: 0.04 }),
+        N("p2e", "AI와 다른 한마디", "AI 타로 앱이 나온 뒤 문의 +4%p", { ai: 0.04 }), // 12-23 공감 상담·챗봇을 고른 판도 받는다(전에는 0)
         N("p2f", "이름이 점괘", "단골 이탈 −10%", { churn: -0.1 }, 1),
       ] },
     cont: { n: "콘텐츠형", c1: "오늘의 카드 작가", c2: "운세 채널 진행자",
@@ -90,26 +91,26 @@ export const TR_TREE = {
         N("k2a", "주간 운세 영상", "상담 영상 달 +1번", { vid: 1 }), // 바꿈: 판 변화 1차 길 B 판정 → 영상(wave.js) · 12-15 측정: '영상 경험치 두 배'를 빼다(콘텐츠형만 판 끝 경험치 +1,800, Lv10 100% 대 다른 방향 3~8%)
         N("k2b", "라이브 리딩", "리딩 한 번에 읽는 양 +1", { cap: 1 }),
         N("k2c", "영상 범람 방패", "오늘의 카드 팔로워 +10%", { follow: 0.1 }), // 바꿈: 판 변화 2차 손해 절반 → 팔로워(wave.js)
-        N("k2d", "인별 합방", "인별 시너지 문의 +12 → +18%", { insta: 0.06 }),
+        N("k2d", "인별 합방", "문의 +3%, 인별을 같이 하면 +6%", { insta: 0.06 }), // 12-23 인별을 안 하는 판도 받는다(전에는 0)
         N("k2e", "키트 연재", "리딩 키트 판매가 덜 식는다(달 −3 → −2%)", { kitAge: -0.01 }),
-        N("k2f", "채널 브랜드", "브랜드 조건 팔로워 1만 → 8천", { brandFol: -2000 }, 1),
+        N("k2f", "채널 브랜드", "브랜드 건당 값 ×1.25 → ×1.3", { brandP: 0.05 }, 1), // 12-23 헛칸 바꿈: 브랜드 조건 팔로워 1만 → 8천
       ] },
     shop: { n: "가게형", c1: "부스 사장", c2: "타로 하우스 대표",
       s1: [
         N("h1a", "부스 단골 카드", "부스 단골 전환 12 → 16%", { bReg: 0.04 }),
         N("h1b", "동행자 무료", "부스 손님 +10%", { bSlot: 0.1 }),
-        N("h1c", "장소 협상", "부스 장소 몫 −5%p", { bCut: -0.05 }),
+        N("h1c", "장소 협상", "부스 장소 몫 −5%p, 몫이 없는 자리면 매출 +5%", { bCut: -0.05 }), // 12-23 상담실·파티룸이 있는 판도 받는다
         N("h1d", "한 달 두 번 부스", "부스 달 1 → 2번", { bTwice: 1 }),
         N("h1e", "키트 진열", "부스 날 키트 5개 더 팔림", { bKit: 5 }),
-        N("h1f", "단골 카페", "북카페 협업(수수료 15%)을 장면 없이", { partner: 1 }, 1),
+        N("h1f", "단골 카페", "달마다 카페 구석 자리 리딩 수입 4만", { cafe: 4 }, 1), // 12-23 헛칸 바꿈: 북카페 협업을 장면 없이
       ],
       s2: [
         N("h2a", "후배 리더 둘", "위탁 몫 40 → 30%", { agentCut: -0.1 }),
         N("h2b", "상담실 예약표", "상담실 월세 −15%", { rent: -0.15 }), // 바꿈: 예약률 미달 기준 20 → 14건(알림 글만 바뀌어서) → 월세
         N("h2c", "굿즈 라인", "리딩 키트 상한 +2", { kitCap: 2 }),
         N("h2d", "워크숍 정례화", "'타로의 밤' 워크숍 손님 ×1.3 → ×1.5", { shopW: 0.2 }),
-        N("h2e", "내 덱 준비", "직접 그리는 덱에 필요한 감각 70 → 60", { ownDeck: 1 }),
-        N("h2f", "타로 하우스", "엔딩 '카드 굿즈 브랜드' 조건 150 → 120만", { goodsEnd: -30 }, 1),
+        N("h2e", "내 덱 준비", "키트·굿즈 매출 +10%, 직접 그리는 덱에 필요한 감각 70 → 60", { goods: 0.1, ownDeck: 1 }), // 12-23 감각이 이미 70인 판도 받는다
+        N("h2f", "타로 하우스", "부스·워크숍 한 사람 값 +10%", { wsP: 0.1 }, 1), // 12-23 바꿈: 엔딩 조건 150 → 120만(150만은 다들 넘어서 헛칸)
       ] },
   },
 };

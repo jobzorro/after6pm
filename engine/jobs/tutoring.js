@@ -1077,11 +1077,15 @@ function arcChoose(s, i, sc) {
   return [];
 }
 // ⑤ 진급 면담: 중학교·고등학교에 올라가는 학생 가운데 가장 오래 다닌 아이
+// 12-23 대표 "추천대로": 판당 15번 같은 장면이던 것 → PM_FULL 번까지만 장면, 그 뒤는 지난번 고른 대로 하고 알림 한 줄. 저장 tutoring.pmL = 지난번 고른 칸(0 수업안 · 1 값 묶기 · 2 학원 상담)
+export const PM_FULL = 3;
+const PM_LINE = [(n, sc) => `${sc}에 올라가는 ${n}: 첫 학기 수업안을 보내고 계속 다녀요(다음 달 행동력 −1).`, (n, sc) => `${sc}에 올라가는 ${n}: 수업료를 한 해 묶고 계속 다녀요.`, (n, sc) => `${sc}에 올라가는 ${n}: 학원 상담에 같이 갔어요. 자리가 하나 비고 소개 문의가 하나 왔어요.`];
+function promoFold(s) { const T = T_(s), o = s._tuPm, i = T.pmL, st = T.studs.find((x) => x.id === o?.id); if (!st) { s._tuPm = null; return null; } const nm = st.nm; promoChoose(s, i, null); return `화상과외: ${(PM_LINE[i] || PM_LINE[0])(nm, o.hi ? "고등학교" : "중학교")}`; }
 function promoScene(s) {
   const T = T_(s); if (T.lv < 3) return null;
   const st = T.studs.filter((x) => !x.grp && x.nm && ["초6", "중3"].includes(x.g) && (x.months || 0) >= BK.promoM).sort((a, b) => b.months - a.months)[0]; if (!st) return null;
   const hi = st.g === "중3", sch = hi ? "고등학교" : "중학교", g1 = hi ? "고1" : "중1", m = st.months, y = Math.floor(m / 12), dur = y >= 1 ? `${y}년${m % 12 >= 6 ? " 반" : ""}` : `${m}달`, nm = st.nm;
-  s._tuPm = { id: st.id, hi: hi ? 1 : 0 }; T.seen.bkpm = (T.seen.bkpm || 0) + 1;
+  s._tuPm = { id: st.id, hi: hi ? 1 : 0 }; if (T.pmL != null && (T.seen.bkpm || 0) >= PM_FULL) return { fold: promoFold(s) }; T.seen.bkpm = (T.seen.bkpm || 0) + 1;
   return { kind: "event", tag: "화상과외", title: `${sch}에 올라가는 ${nm}`, onChoose: "tu_promo", pm: { id: st.id, hi: hi ? 1 : 0 }, /* 12-20 미니게임 tutoring5 가 읽는다 */
     text: `2월 마지막 주, ${nm} 어머니에게서 전화가 왔다. "선생님, ${sch} 가면 다들 큰 학원으로 옮긴다던데요. ${jo(nm, "은", "는")} ${jo(dur, "을", "를")} 선생님하고만 했잖아요. 이제 바꿔 줘야 하나 싶어서요." 화면 구석에서 ${jo(nm, "이", "가")} 듣고 있다.`,
     choices: [{ t: `${g1} 첫 학기 수업안을 새로 짜서 보여 준다 (다음 달 행동력 −1)`, eff: {}, text: "한 장짜리 계획표를 보냈다. 30분 뒤 답장이 왔다. \"1학기까지는 그대로 갈게요.\"" },
@@ -1090,7 +1094,8 @@ function promoScene(s) {
 }
 function promoChoose(s, i, sc) {
   const T = T_(s), o = s._tuPm; s._tuPm = null; const st = T.studs.find((x) => x.id === o?.id); if (!st) return [];
-  if (i === 0) { s.apNext = (s.apNext || 0) - 1; const L = [`${st.nm}: 그대로 다닌다`, "다음 달 행동력 −1"]; promoMg(s, sc, st, L); return L; }
+  T.pmL = i; /* 12-23 */
+  if (i === 0) { s.apNext = (s.apNext || 0) - 1; const L = [`${st.nm}: 그대로 다닌다`, "다음 달 행동력 −1"]; if (sc) promoMg(s, sc, st, L); /* 12-23 한 줄로 접힌 해에는 미니게임이 없다 */ return L; }
   if (i === 1) { st.fzF = st.fee ?? feeOf(s, st); st.fz = s.t + BK.frz; return [`${st.nm}: 그대로 다닌다`, `수업료를 ${BK.frz}달 동안 월 ${won(st.fzF)}에 묶음`]; }
   const nm = st.nm; lose(s, st, null, null, o.hi ? "promoH" : "promoM"); newLeadDet(s, "ref"); return [`${nm}: 학원으로 옮김 · 장부에 한 줄`, "소개 문의 +1"];
 }
@@ -1382,7 +1387,7 @@ export default {
     // 12) 장면: 평가 개편(11-26) → 위기 → 단계 이벤트 → 분위기
     const rf = evalTick(s, r, notes, scenes.length < 3);
     if (rf && scenes.length < 3) scenes.push(rf);
-    if (BOOK && cal === 2 && scenes.length < 3) { const pm = promoScene(s); if (pm) scenes.push(pm); } /* 12-19 진급 면담(해마다 2월, 한 명) */
+    if (BOOK && cal === 2 && scenes.length < 3) { const pm = promoScene(s); if (pm?.fold !== undefined) { if (pm.fold) notes.push(pm.fold); } else if (pm) scenes.push(pm); } /* 12-19 진급 면담(해마다 2월, 한 명) */
     if (scenes.length < 3) {
       let sc = f30Scene(s, r, cal, notes);
       if (!sc && T.studs.length && r.chance(0.35)) sc = crisisEvent(s, r, rev, "e14") || crisisEvent(s, r, rev, "e15");

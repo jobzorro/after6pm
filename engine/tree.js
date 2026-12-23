@@ -27,6 +27,7 @@ export const newState = () => ({ c1: null, c2: null, got: {}, sp: 0 });
 // 칸 찾기: { node, tier: base|grp|s1|s2, line(같은 줄 칸 목록), i(줄 안 순서), dir?, grp? }
 const IDX = new WeakMap(); // def → { id: 찾은 칸 } (효과를 자주 읽어서 한 번만 만든다)
 export function find(def, id) {
+  if (id === "@x") return def.extra ? { node: { id: "@x", ...def.extra }, tier: "x", line: [], i: 0 } : null; // 12-23 다 찍은 뒤 남는 점수 쓰는 칸(def.extra = { n, d, fx, max })
   let M = IDX.get(def); if (!M) { M = {}; for (const x of all(def)) M[x.node.id] = find0(def, x.node.id); IDX.set(def, M); }
   return M[id] || null;
 }
@@ -52,12 +53,14 @@ export const subUsed = (def, st) => Object.entries(def.dirs || {}).reduce((n, [k
 
 export function costOf(def, st, id) {
   const h = find(def, id); if (!h) return 99;
+  if (h.tier === "x") return 1;
   if (half(st, id)) return def.cost.half;
   return def.cost[h.tier] ?? 1;
 }
 // 찍을 수 있나: { ok, why }. why 는 화면에 그대로 쓰지 않는다(예고 문구 금지라 화면은 찍을 수 있는 칸만 버튼으로 보여 준다)
 export function can(def, st, id, free) {
   const h = find(def, id); if (!h || !st) return { ok: false, why: "none" };
+  if (h.tier === "x") return !lateFull(def, st) ? { ok: false, why: "order" } : (st.x || 0) >= (def.extra.max || 5) ? { ok: false, why: "got" } : free < 1 ? { ok: false, why: "pt" } : { ok: true };
   if (has(st, id)) return { ok: false, why: "got" };
   /* 12-22 def.pairs: 방향 줄(s1·s2)과 공통 묶음은 두 칸씩 '둘 중 하나'(0·1, 2·3, 4·5). 앞 짝에서 하나를 골라야 다음 짝이 열린다 */
   if (def.pairs && h.tier !== "base") {
@@ -78,6 +81,7 @@ export function can(def, st, id, free) {
 }
 export function take(def, st, id, free) {
   const c = can(def, st, id, free); if (!c.ok) return c;
+  if (id === "@x") { st.x = (st.x || 0) + 1; st.sp = (st.sp || 0) + 1; return { ok: true, cost: 1 }; }
   const cost = costOf(def, st, id); st.got[id] = 1; st.sp = (st.sp || 0) + cost;
   const h = find(def, id); if (h.tier === "s1" && st.c2) { const y = def.dirs[h.dir].s2?.[h.i]; if (y && !st.got[y.id]) st.got[y.id] = 0.5; } // 12-15 QA: 2차 전직 뒤에 찍은 1차판 칸도 짝이 반쯤 찍힌다
   return { ok: true, cost };
@@ -105,10 +109,11 @@ export function classUp2(def, st, t) {
 export function fx(def, st, key) {
   if (!st?.got) return 0; let v = 0;
   for (const id in st.got) { if (st.got[id] !== 1) continue; const h = find(def, id); const x = h?.node.fx?.[key]; if (typeof x === "number") v += x; }
+  if (st.x && typeof def.extra?.fx?.[key] === "number") v += st.x * def.extra.fx[key];
   return v;
 }
 // 지금 찍을 수 있는 칸들(화면·봇)
-export const open = (def, st, free) => all(def).filter((x) => can(def, st, x.node.id, free).ok).map((x) => x.node.id);
+export const open = (def, st, free) => all(def).filter((x) => can(def, st, x.node.id, free).ok).map((x) => x.node.id).concat(def.extra && can(def, st, "@x", free).ok ? ["@x"] : []);
 // 봇 규칙(간단): 견습 → 주방향 1차판 → 반쯤 찍힌 칸 → 주방향 2차판 → 공통 묶음 → 부방향 1차판(sub 칸까지). subPref = 부방향 고르는 순서
 export function botPick(def, st, free, subPref = []) {
   const ok = (id) => can(def, st, id, free).ok, D = def.dirs || {}, m = st.c1 ? D[st.c1.d] : null;
@@ -118,6 +123,7 @@ export function botPick(def, st, free, subPref = []) {
   for (const x of m?.s2 || []) if (ok(x.id)) return x.id;
   for (const g of Object.values(def.groups || {})) for (const x of g.nodes) if (ok(x.id)) return x.id; // need 가 안 찬 묶음은 can 이 거른다
   for (const k of subPref) if (D[k] && k !== st.c1?.d) for (const x of D[k].s1) if (ok(x.id)) return x.id;
+  if (def.extra && ok("@x")) return "@x";
   return null;
 }
 // 데이터 점검(점검 도구용): 문제 목록(빈 배열이면 통과). keys = 엔진이 읽는 효과 키 목록
@@ -144,7 +150,7 @@ export function check(def, keys) {
 export const LATE = { age: 35, gap: 24, max: 40, ptMon: 12, start: 3 };
 export const lateDue = (s, endT) => s.age >= LATE.max || (s.age >= LATE.age && endT !== undefined && s.t - endT >= LATE.gap);
 // 점수 = 갈래 고르기 start + 직함 오름 1 + 벽 돌파 pt + 일한 달(am) ptMon 마다 1
-export const latePts = (st, pt) => (st?.c1 ? LATE.start + (st.c2 ? 1 : 0) + (pt || 0) + Math.floor((st.am || 0) / LATE.ptMon) : 0);
+export const latePts = (st, pt) => (st?.c1 ? LATE.start + (st.xp || 0) /* 12-23 갈래 장면에서 받은 점수(tree_ev.js) */ + (st.c2 ? 1 : 0) + (pt || 0) + Math.floor((st.am || 0) / LATE.ptMon) : 0);
 // 더 찍을 칸이 없나(찍었거나 접어 둔 쪽뿐)
 export const lateFull = (def, st) => !!(st?.c1 && st.c2) && !all(def).some((h) => (!h.dir || h.dir === st.c1.d) && !has(st, h.node.id) && can(def, st, h.node.id, 99).why !== "fork");
 // 앞 장 셋째 갈림까지 골랐나(직함이 오르는 때)

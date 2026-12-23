@@ -9,6 +9,7 @@
 // 숫자는 모두 여기(만원 × 물가). 봇 시험: BYDAY=0 끄기 · BYD=JSON 덮어쓰기
 import { addMoney, log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
 import { bossN } from "../coseat.js";
+import * as BT from "../by_tree.js"; // 12-23 스킬 트리: 낮의 일 수입 · 못 간 날 몫
 import { waiting } from "../hard40.js";
 const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q)); // 담당자·세관 사람의 말은 바탕 글로(엉뚱한 인물 말풍선 막기)
 const narSc = (q) => { q.text = nar(q.text); for (const c of q.choices) { c.text = nar(c.text); for (const k of ["ok", "ng"]) if (c[k]) c[k].text = nar(c[k].text); } return q; };
@@ -63,7 +64,7 @@ const DAYS = [
     note: "서울에 하루 들른 브랜드 담당자를 못 만났어요. 다른 수입상이 만났대요", f: ["브랜드 담당자와 창고를 같이 돌았어요. 공급가를 깎았어요", "담당자가 비행기 시간까지 내 창고에 있다가 갔어요. 다음 물량을 좋은 값에 잡았어요"] },
 ];
 const valOf = (s, e) => Math.round((e.v[clamp((s.buying.mode || 2) - 2, 0, 2)] || e.v[2]) * BY_DAY.k * pi(s));
-const pay = (s, v) => { v = Math.round(v); if (v <= 0) return 0; const B = s.buying; s.cash += v; addMoney(s, "inc", "구매대행 수입", v); B.mRev = (B.mRev || 0) + v; return v; };
+const pay = (s, v, raw) => { v = Math.round(raw ? v : v * BT.mul(s, "day")); /* 12-23 트리: 낮의 일 수입 */ if (v <= 0) return 0; const B = s.buying; s.cash += v; addMoney(s, "inc", "구매대행 수입", v); B.mRev = (B.mRev || 0) + v; return v; };
 const cost = (s, v) => { v = Math.round(v); if (v <= 0) return 0; const B = s.buying; s.cash -= v; addMoney(s, "exp", "구매대행 비용", v); B.mCost = (B.mCost || 0) + v; return v; };
 const star = (B, v) => { B.rating = clamp(B.rating + v, 3, 5); };
 
@@ -110,8 +111,8 @@ export function month(s, r, notes, scenes, good) {
     if (s.t - (d.t ?? -99) < BY_DAY.gap || !r.chance(BY_DAY.p)) return;
     const L = DAYS.filter((e) => B.mode >= e.from), nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= BY_DAY.again);
     if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
-    const e = r.pick(L), v = valOf(s, e); d.t = s.t; d.n++; d.lost += v; if (e.fee) cost(s, e.fee * pi(s)); star(B, -BY_DAY.star);
-    notes.push(`구매대행: ${e.note}. 약 ${won(v)}을 놓쳤어요(못 간 낮 ${d.n}번째).`); return;
+    const e = r.pick(L), aw = BT.tx(s, "away"), v = valOf(s, e) * (1 - aw), got = aw > 0 ? pay(s, valOf(s, e) * aw, 1) : 0; d.t = s.t; d.n++; d.lost += Math.round(v); if (e.fee) cost(s, e.fee * pi(s)); star(B, -BY_DAY.star);
+    notes.push(`구매대행: ${e.note}. 약 ${won(v)}을 놓쳤어요(못 간 낮 ${d.n}번째).${got > 0 ? ` 대신 간 사람이 ${won(got)}은 받아 왔어요.` : ""}`); return;
   }
   // 회사를 나온 뒤
   if (d.ft == null) d.ft = s.t;
@@ -138,7 +139,7 @@ export const choose = {
     const lose = (x, w) => { x = Math.round(x); d.n++; d.lost += x; out.push(`${w} 약 ${won(x)}(못 간 낮 ${d.n}번째)`); };
     if (i === 0) { const n = E.n ?? halfN(s), u = n * BY_DAY.halfUp, a = BY_DAY.half[0] + u, b = BY_DAY.half[1] + u; d.half = [...d.half.filter((t) => s.t - t < 12), s.t]; s.co.perf = clamp(s.co.perf - a, 0, 100); s.co.boss = clamp(s.co.boss - b, 0, 100); out.push(`구매대행 수입 +${won(pay(s, v))}`, `회사 성과 −${a} · ${bossN(s)} 호감 −${b}`); star(B, 0.02); if (e.cand && good && BY_DAY.good) out.push(good() ? "새 후보 하나를 찾았어요. 아이템에서 골라요" : "후보 네 자리가 이미 다 차 있어 명함만 받아 왔어요"); }
     else if (i === 1 && ok) { out.push(`구매대행 수입 +${won(pay(s, v * BY_DAY.lunch))}`); lose(v * (1 - BY_DAY.lunch), "놓친 돈"); s.hp = clamp(s.hp - 6, 0, s.hpMax); out.push("스태미너 −6"); }
-    else { if (i === 1) { s.hp = clamp(s.hp - 6, 0, s.hpMax); out.push("스태미너 −6"); } if (e.fee) out.push(`보관료 −${won(cost(s, e.fee * pi(s)))}`); star(B, -BY_DAY.star); out.push(`별점 −${BY_DAY.star.toFixed(2)}`); lose(v, "놓친 돈"); }
+    else { if (i === 1) { s.hp = clamp(s.hp - 6, 0, s.hpMax); out.push("스태미너 −6"); } if (e.fee) out.push(`보관료 −${won(cost(s, e.fee * pi(s)))}`); star(B, -BY_DAY.star); out.push(`별점 −${BY_DAY.star.toFixed(2)}`); const aw = BT.tx(s, "away"); if (aw > 0) out.push(`대신 간 사람이 받아 온 돈 +${won(pay(s, v * aw, 1))}`); lose(v * (1 - aw), "놓친 돈"); }
     delete s._byDay; return out;
   },
   by_dayq() { return []; },

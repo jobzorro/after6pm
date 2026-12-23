@@ -79,7 +79,7 @@ export const PN_BAL = {
   fmLog: 0.75, fmMeet: 0.05, fmCls: 0.12, fmBiz: 1.4, fmMedia: 0.9, fmT: [[20, 0.6], [50, 0.5], [80, 0.35], [101, 0.3]], fmDecay: 0.008, fmVid: 0.5,
   g2: { sk: 30, meets: 20 }, g3: { sk: 50, fm: 20 }, g4: { sk: 70, fm: 50, studs: 300 }, g5: { sk: 90, fm: 80, studs: 800 },
   goods: 0.15, Q: { fm: 0.045, fans: 0.03, base: 3, carry: 0.4 }, one: { size: 6, p0: 2.5, pSk: 25 }, course: { size: 8, x: 1.7 },
-  kit: { per: 0.22, m: 1.6 }, ws: { p: 0.3, fee: 30, sk: 0.4 }, adv: { from: 60, per: 12 }, media: { x: 4, cap: 24 }, book: { need: 6, roy: 0.25 },
+  kit: { per: 0.42, m: 1.6 }, ws: { p: 0.3, fee: 50, sk: 0.4 }, adv: { from: 60, per: 20 }, media: { x: 7.5, cap: 24 }, book: { need: 6, roy: 0.45 }, /* 12-23 대표 "추천대로"(27% 쪽): 바로 시작한 판 2회차 파이어 17.7%(240판) → 25.0%(300판), 모임에서 넘어오는 판까지 합친 취미 모임은 34.3%(300판). 한 칸 더 올린 값(.46·54·22·8·.5)은 28.0%였지만 모임 쪽이 41.7%까지 올라 이 값으로. 초반은 그대로 두고 전문가(4단계)부터 받는 돈만 키웠다. 전 값 kit .22 · ws.fee 30 · adv.per 12 · media.x 4 · roy .25 */
   taste: { share: 0.6, max: 5, half: 0.8 }, /* 12-21 재미 손질 B-4: 동네 고수(2단계) 동안만 모임 끝 맛보기 체험(온 사람의 share, 많아야 max 명 · 원데이 값의 half 배). 1회차 봇 80판 3년 투잡 수입 204 → 979만(0.35·4·0.5 는 524만, 0.8·6·0.8 은 1,179만) */
   ev: { p: 0.3, gap: 3 }, op: { p: 0.4, max: 4, bore: 0.012, idle: 24, idleC: 0.01 }, up: { cap: 2, ven: 0.2, rc: 0.06, keep: 0.03, sk: 0.05, churn: 0.08, fm: 0.06, cls: 0.04, Q: 0.04 },
 };

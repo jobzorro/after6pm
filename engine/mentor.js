@@ -9,7 +9,7 @@
 // onChoose: "ms_q"(스승 턴) · "sn_q"(선배 턴) · "ms_side"(투잡 인연). 봇: botPick(s, sc, rnd). 난수는 r 만.
 import * as D from "./defs.js";
 import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
-import { CHAR, jo, log, gainStat, ensureRel, giveBrk, helloOf, unlWait } from "./core.js";
+import { CHAR, jo, log, gainStat, ensureRel, addAff, giveBrk, helloOf, unlWait } from "./core.js";
 import * as SJ from "./sj.js";
 import * as GEN from "../gen/data.js"; // 12-03 스승의 편지 추가 줄(extras.json letter)
 import { hidSee, hidReveal } from "./hidden.js";
@@ -332,9 +332,9 @@ export function mentorMonth(s, r, notes, scenes) {
   // 4) 투잡 인연
   sideMonth(s, r, scenes);
 }
-function sideMonth(s, r, scenes) {
+export function sideMonth(s, r, scenes, test) { // test: 시험(sim/qa/t_space1223.mjs)
   const M = msState(s);
-  if (s.t - M.sideT < SIDE_P.gap || scenes.some((x) => x.kind === "event") || !r.chance(SIDE_P.p)) return;
+  if (!test && (s.t - M.sideT < SIDE_P.gap || scenes.some((x) => x.kind === "event") || !r.chance(SIDE_P.p))) return;
   const act = s.sj.active || []; if (!act.length) return;
   const cand = [];
   for (const c of Object.values(CHAR)) for (const sd of c.side || []) if (act.includes(sd.job) && !c.mentor && !s.rel[c.id]?.spouse && !s.rel[c.id]?.lover && !s.rel[c.id]?.affair && s.rel[c.id]?.exT == null && s.rel[c.id]?.gone == null /* 12-14 연인·바람·전 연인·떠난 사람은 새 인연으로 소개하지 않는다 */ && (!FIT.isCoWorker(c.id) || s.rel[c.id]) /* 12-13 모르는 옛 회사 사람은 빼고 */ && !FIT.frozen(s, c.id) && FIT.canMeet(s, c.id) && !(s.rel[c.id]?.sideDone || []).includes(sd.job)) cand.push([c, sd]);
@@ -343,10 +343,11 @@ function sideMonth(s, r, scenes) {
   const known = (s.rel[c.id]?.aff || 0) >= 10, jb = FIT.jobNow(s, c), head = /[()]/.test(jb) ? `${c.name} · ${jb}` : `${c.name}(${jb})`; // 12-14 이미 아는 사이면 결과 글을 바꾼다 · 직업 글에 괄호가 있으면 겹치지 않게
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요."; // 11-23 새 역할(side)에 딸린 대사를 먼저. 없으면 인사말(3단계부터 hello3). 옛 조력자 대사(helper.line)는 다른 투잡 얘기라 쓰지 않는다
   scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
-    choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: { aff: 6 } }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: { aff: 2 } } }, { t: "인사만 하고 다음을 기약한다", eff: { aff: 2 }, text: "\"다음에 꼭 얘기해요.\"" }] });
+    choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: {} }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: {} } }, { t: "인사만 하고 다음을 기약한다", eff: {}, text: "\"다음에 꼭 얘기해요.\"" }], sideAff: SIDE_AFF /* 12-23 호감은 ms_side 가 관계를 만든 뒤에 올린다 */ });
 }
 
 // ───────── 선택 처리(core.js SCENE_FN) ─────────
+const SIDE_AFF = [6, 2]; // 투잡 인연: 오래 나눈 이야기가 통했을 때 · 그 밖
 export const MS_CHOOSE = {
   ms_q(s, r, i, okv, sc) {
     const M = msState(s), m = sc?.ms, ch = sc?.choices?.[i]; if (!m || !ch || !M.cur || M.cur.kind !== "m") return [];
@@ -364,9 +365,12 @@ export const MS_CHOOSE = {
     return out;
   },
   ms_side(s, r, i, okv, sc) {
-    const sd = sc?.side, x = s.rel[sc?.who]; if (!sd || !x) return [];
-    (x.sideDone = x.sideDone || []).push(sd.job);
+    const sd = sc?.side, id = sc?.who; if (!sd || !CHAR[id]) return [];
     const out = [];
+    // 12-23 처음 보는 사람이면 여기서 아는 사이가 된다(전에는 '연락처를 주고받았다'면서 호감도 기록도 안 남았다). 고를 때 만들므로 미뤄지다 못 본 장면은 사람만 늘지 않는다. 예전 저장의 장면도 같다
+    const nw = !s.rel[id]; if (nw) { if (s.cast && !s.cast.includes(id)) s.cast.push(id); ensureRel(s, id); }
+    if (sc.sideAff || nw) { const L = sc.sideAff || SIDE_AFF, g = addAff(s, id, i === 0 && okv ? L[0] : L[1]); out.push(`${CHAR[id].name} 호감 +${g}`); }
+    const x = s.rel[id]; x.sideDone = x.sideDone || []; if (!x.sideDone.includes(sd.job)) x.sideDone.push(sd.job);
     if (okv === true) { const E = SJ.ENTRY[sd.job]; if (E) out.push(`${D.STATS[E.st]} +${gainStat(s, E.st, 0.6).toFixed(1)}`); if (/히든 길/.test(sd.role)) { const l = hidSee(s, sd.job, "인연"); if (l) out.push(l); } }
     return out;
   },

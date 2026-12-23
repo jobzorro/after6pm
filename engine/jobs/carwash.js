@@ -376,9 +376,16 @@ export function prepScene(s, C, co) {
       { t: "처방 노트를 같이 정리한다", eff: { hp: -3, stat: { hands: 0.4, write: 0.3 } }, text: "노트 스무 장을 같이 넘겼다. 직원이 모서리에 자기 메모를 작게 적었다." }] }; }
   return null;
 }
+export const evTest = (s, id, b) => ev(s, null, id, b); /* 12-23 시험용 */ export const CW_NOTE = { gap: 3, n: 8, slow: 6 }; // 12-23 밀린 회차·지친 고객 알림: 석 달에 한 줄, n 줄을 본 뒤로는 slow 달에 한 줄(석 달로만 묶으면 판당 72 → 71줄로 거의 안 줄었다. 회차가 늘 밀리는 투잡이다)
 function ev(s, r, id, b) {
   const C = s.carwash, P = pi(s), bn = b?.n || "거점", help = bldHelp(s), keys = []; let t, x, c;
-  if (id === "complain") {
+  if (id === "complain" && b?.tier === 2) { // 12-23 동호회 모임에는 엘리베이터도 관리사무소도 없다(전에는 "엘리베이터에 쪽지가 붙었다"). 차례·판정은 같다
+    t = "모임장의 전화"; x = `${bn}. 모임장이 전화했다. "바닥이 젖어서 미끄럽다는 말이 나왔어요. 자리 빌려준 쪽도 눈치를 주고요." 이번 모임에서 계속 부를지 정한다고 한다. 여기 정기 고객은 ${b.cust ?? 0}명이다.`;
+    c = [{ t: help ? "모임에 나가 직접 말한다(아는 사람이 먼저 말을 꺼내 준다)" : "모임에 나가 직접 말한다", check: { stat: "talk", dc: Math.round(52 - 15 * Math.min(1, help)) }, ok: { text: "차들 사이에 서서 물 받는 매트를 펴 보였다. 물이 한 방울도 안 샜다. 누가 박수를 쳤다. 얘기는 바로 휠로 넘어갔다.", eff: {} }, ng: { text: "\"취미로 모인 자리잖아요. 장사 얘기는 좀 그래요.\" 몇 사람이 고개를 끄덕였다. 당분간 쉬어 달라고 했다.", eff: { mental: -4 } } },
+      { t: "모임이 끝난 밤에만 닦는다", eff: {}, text: "다들 돌아간 뒤에 남은 차만 닦기로 했다. 말은 줄었다. 내 잠도 줄었다." },
+      { t: "이 모임은 그만 나간다", eff: { mental: -2 }, text: "단톡방에 인사를 남기고 나왔다. 모임장이 따로 문자를 보냈다. \"제 차는 계속 부탁드려도 되죠?\" 자리가 없어 어렵다고 했다." }];
+    keys.push("meet", "move", "drop");
+  } else if (id === "complain") {
     t = "주민 민원"; x = `${bn}. 엘리베이터에 쪽지가 붙었다. "주차장에서 장사해도 되나요?" 관리사무소에서 전화가 왔다. 승인을 다시 보겠다고 한다. 이 건물 정기 고객은 ${b?.cust ?? 0}명이다.`;
     c = [{ t: help ? "주민 대표를 만난다(관리 쪽 아는 사람이 다리를 놓아 준다)" : "주민 대표를 만난다", check: { stat: "talk", dc: Math.round(52 - 15 * Math.min(1, help)) }, ok: { text: "작업 자리와 시간, 물 처리 방법을 종이 한 장에 적어 갔다. 대표가 게시판에 붙여 줬다. 민원은 거기서 멈췄다.", eff: {} }, ng: { text: "\"우리는 외부 영업 자체가 싫어요.\" 말이 안 통했다. 관리사무소가 당분간 작업을 멈춰 달라고 했다.", eff: { mental: -4 } } },
       { t: "작업 시간을 평일 밤으로 옮긴다", eff: {}, text: "차가 다 들어온 밤 10시 이후에만 하기로 했다. 민원은 줄었다. 내 잠도 줄었다." },
@@ -398,7 +405,7 @@ function ev(s, r, id, b) {
     if (hasTag(s, "grit")) { c.push({ t: "거름판과 미트를 꺼내 공정을 보여 준다", eff: {}, text: "통 바닥의 거름판과 색깔별 미트를 주차장 바닥에 늘어놓았다. 어느 미트로 어디를 닦았는지 순서대로 짚었다." }); keys.push("grit"); }
     if (C.ins) { c.push({ t: "보험으로 접수한다", eff: {}, text: "사고 접수 번호를 고객에게 보냈다. 자기부담금은 내가 냈다." }); keys.push("ins"); }
     c.push({ t: "내 돈으로 수리해 준다", eff: { item: "cw_polish" }, text: "듀얼 광택기를 사 와서 주차장에서 잔흠집을 직접 잡았다. 고객이 차를 한 바퀴 돌아보고 고개를 끄덕였다." }); keys.push("self");
-    if (!C.photo) { c.push({ t: "원래 있던 흠집이라고 한다", check: { stat: "talk", dc: 66 }, ok: { text: "고객은 한참 사진을 보다가 알겠다고 했다. 증거는 나에게도 없었다.", eff: { mental: -2 } }, ng: { text: "\"지난주엔 없었어요.\" 고객은 정기 관리를 끊었다. 그 건물 단체 대화방에 사진이 올라갔다.", eff: { mental: -6 } } }); keys.push("deny"); }
+    if (!C.photo) { c.push({ t: "원래 있던 흠집이라고 한다", check: { stat: "talk", dc: 66 }, ok: { text: "고객은 한참 사진을 보다가 알겠다고 했다. 증거는 나에게도 없었다.", eff: { mental: -2 } }, ng: { text: `\"지난주엔 없었어요.\" 고객은 정기 관리를 끊었다. ${b?.tier === 2 ? "동호회 단톡방에" /* 12-23 */ : "그 건물 단체 대화방에"} 사진이 올라갔다.`, eff: { mental: -6 } } }); keys.push("deny"); }
   } else if (id === "tar") {
     const add = Math.round(15 * P);
     t = "와 보니 타르 범벅"; x = `${bn}. 새로 온 고객의 흰색 SUV다. 보내 준 사진과 다르다. 하체와 문짝 아래가 타르와 철분으로 덮여 있다. 고객은 "온 김에 해 주세요"라고 한다. 추가 요금 ${won(add)}을 말해 볼 수는 있다. 내 약품으로 될지는 모르겠다.`;
@@ -533,7 +540,7 @@ export default {
       if (k === "ins") { C.ins = 2; C.g.ins = true; C.proT = s.t; C.lv = 4; C.care = Math.max(C.care, careNeed(C)); log(s, "배상 보험 한도를 올렸다. 이제 차량 관리 회사다.", "work"); return { lines: ["관문 4/4 통과 · 보험 한도", "차량 관리 회사가 됐어요", "법인 계약이 시작돼요 · 입찰과 차량 늘리기가 열려요"], msg: "법인 담당자가 보험 증권 사본을 받고서야 차 키 상자를 넘겨줬다." }; }
     }
     if (id === "cw_bid") { C.bidT = s.t; if (r.chance(bidP(s) * boost)) { const c = newCorp(s, r); C.bidN = Math.max(0, C.bidN - 1); return { lines: [`법인 계약 +1: ${c.n}`, `월 ${c.cars}대 · 계약 ${C.corps.length}/${corpMax(s)}건`], msg: "지난 계약의 작업 기록을 그대로 들고 갔다. 숫자가 말을 대신했다." }; } C.bidN++; return { lines: ["입찰에서 떨어졌어요"], msg: "큰 업체가 단가를 더 낮췄다. 다음 공고를 적어 뒀다." }; }
-    if (id === "cw_van") { const need = Math.round(G.van * P); borrow(need, "세차 작업차"); C.vans++; C.invest = (C.invest || 0) + need; log(s, `작업 차량 ${C.vans}호를 들였다. ${won(need)}`, "work"); return { lines: [`작업 차량 ${C.vans}대`, `직원 ${staffCap(s)}명 · 법인 계약 ${corpMax(s)}건까지`], msg: "두 번째 차는 다른 구로 보낸다. 이제 내가 못 가는 곳에서도 일이 돈다." }; }
+    if (id === "cw_van") { const need = Math.round(G.van * P); borrow(need, "세차 작업차"); C.vans++; C.invest = (C.invest || 0) + need; log(s, `작업 차량 ${C.vans}호를 들였다. ${won(need)}`, "work"); return { lines: [`작업 차량 ${C.vans}대`, `직원 ${staffCap(s)}명 · 법인 계약 ${corpMax(s)}건까지`], msg: C.vans >= 3 ? `${C.vans}호 차에 번호를 붙였다. 이제 내 차가 지나가도 누가 탔는지 멀리서는 모르겠다.` /* 12-23 세 번째 차에도 "두 번째 차" 라고 하던 것 */ : "두 번째 차는 다른 구로 보낸다. 이제 내가 못 가는 곳에서도 일이 돈다." }; }
     if (id === "cw_buy") { const it = ITEM[arg] || ITEM[buyPick(s)], c = cost(itemCost(s, it)); C.own[it.id] = 1; const fit = bagFree(s) || bagWt(C) + it.wt <= B.rx.wt; if (fit && !C.bag.includes(it.id)) C.bag.push(it.id);
       return { lines: [`${it.n} (${SLOTS.find((x) => x.id === it.slot).n} · ${TIER_N[it.tier]})`, `값 −${won(c)}`, fit ? "가방에 넣었어요" : "가방이 꽉 찼어요. 다음에 쌀 때 넣어요"], msg: it.memo || "포장을 뜯고 뒷면의 쓰는 법부터 읽었다." }; }
     if (id === "cw_pack") {
@@ -587,9 +594,9 @@ export default {
   choose: {
     cw_ev(s, r, i, ok) {
       const C = s.carwash, B = CW_BAL, E = s._cwEv || {}, k = E.keys?.[i], b = C.bases.find((x) => x.id === E.b), o = [], P = pi(s);
-      const sat = (v) => { if (b) { b.sat = clamp(b.sat + v, 0, 100); o.push(`그 건물 평판 ${v > 0 ? "+" : ""}${v}`); } }, lose = (n) => { if (b && n > 0) { const m = Math.min(b.cust, n); b.cust -= m; b.owed = Math.max(0, b.owed - m * B.per2); b.back = Math.min(b.back || 0, b.cust * B.per2); if (m) o.push(`정기 고객 −${m}명`); } };
+      const sat = (v) => { if (b) { b.sat = clamp(b.sat + v, 0, 100); o.push(`${b.tier === 2 ? "그 모임" /* 12-23 */ : "그 건물"} 평판 ${v > 0 ? "+" : ""}${v}`); } }, lose = (n) => { if (b && n > 0) { const m = Math.min(b.cust, n); b.cust -= m; b.owed = Math.max(0, b.owed - m * B.per2); b.back = Math.min(b.back || 0, b.cust * B.per2); if (m) o.push(`정기 고객 −${m}명`); } };
       if (E.id === "complain") {
-        if (k === "meet") { if (ok) { sat(10); if (b && b.cust < b.cap) { b.cust++; o.push("주민 대표가 자기 차도 맡겼어요(정기 +1)"); } } else if (b) { if (r.chance(0.35)) { dropBase(C, b, true); o.push("승인이 취소됐어요. 거점을 잃었어요"); } else { b.hold = 2; o.push("이 거점은 두 달 동안 작업을 못 해요"); } } }
+        if (k === "meet") { if (ok) { sat(10); if (b && b.cust < b.cap) { b.cust++; o.push(b.tier === 2 ? "모임장이 자기 차도 맡겼어요(정기 +1)" /* 12-23 */ : "주민 대표가 자기 차도 맡겼어요(정기 +1)"); } } else if (b) { if (r.chance(0.35)) { dropBase(C, b, true); o.push("승인이 취소됐어요. 거점을 잃었어요"); } else { b.hold = 2; o.push("이 거점은 두 달 동안 작업을 못 해요"); } } }
         else if (k === "move") { if (b) { b.night = 12; o.push("이 거점은 한 해 동안 밤에만 작업해요(더 지쳐요)"); } sat(3); }
         else if (b) { dropBase(C, b, false); o.push("거점을 접었어요"); }
       } else if (E.id === "water") {
@@ -654,7 +661,9 @@ export default {
       if (b.night > 0) b.night--;
     }
     for (const b of C.bases) if (b.hold > 0) { b.hold--; if (!b.hold) notes.push(`출장 세차: ${b.n} 작업이 다시 풀렸어요.`); }
-    const back = backAll(C); if (back || gone) notes.push(`출장 세차: ${[back ? `못 돈 회차 ${back}건이 다음 달로 밀렸어요${wet >= 2 ? `(비·결빙 ${wet}주)` : ""}.` : "", gone ? `기다리다 지친 정기 고객 ${gone}명이 끊었어요.` : ""].filter(Boolean).join(" ")}`);
+    const back = backAll(C), BN = C.bkN || { t: -99, g: 0 }; // 12-23 같은 알림이 판당 73줄이던 것 → 처음과 석 달마다, 나중에는 반년마다 한 줄(그사이 끊은 고객 수는 모아서 적는다). 저장 carwash.bkN = { t 알린 달, g 아직 안 알린 끊은 고객, n 알린 횟수 }
+    BN.g += gone; if ((back || BN.g) && s.t - BN.t >= ((BN.n || 0) >= CW_NOTE.n ? CW_NOTE.slow : CW_NOTE.gap)) { notes.push(`출장 세차: ${[back ? `못 돈 회차 ${back}건이 다음 달로 밀렸어요${wet >= 2 ? `(비·결빙 ${wet}주)` : ""}.` : "", BN.g ? `기다리다 지친 정기 고객 ${BN.g}명이 끊었어요.` : ""].filter(Boolean).join(" ")}`); BN.t = s.t; BN.g = 0; BN.n = (BN.n || 0) + 1; }
+    if (C.bkN || back || gone) C.bkN = BN;
     if (goneP) notes.push(`출장 세차: 값이 부담스럽다며 정기 고객 ${goneP}명이 끊었어요. 지금 값이 시세보다 많이 높아요.`);
     if (!C.gift && (s.sj?.rp?.carwash?.sen || 0) >= 3) { // 선배(봉하준)를 세 번 찾아가면 자기 거점의 한 층을 넘겨준다(한 번)
       const gb = C.bases.find((q) => !q.tier && !q.hold && roomOf(C, q) > 0);
@@ -677,7 +686,7 @@ export default {
       if (v.st === "auto" && v.g < cur && r.chance(R.switchP)) { v.g = cur; v.p = KL.paints.includes("new") ? "new" : "std"; ch = "차를 신형으로 바꿨어요"; }
       else if (v.st === "auto" && cur - v.g >= 2 && v.p !== "old" && KL.paints.includes("old") && r.chance(R.oldP)) { v.p = "old"; ch = "차가 오래돼 상태가 달라졌어요"; }
       else if (v.st === "wait" && s.t - (v.wT ?? v.since) >= R.wait) { C.vips = C.vips.filter((x) => x !== v); goneW++; if (b) b.sat = clamp(b.sat - 3, 0, 100); continue; }
-      if (ch) { seen(C, v); const N = C.notes[noteKey(v)]; if (N) toAuto(C, v, N); else { v.st = "wait"; v.tries = 0; v.wT = s.t; swN++; syncBase(C, b); } if (swN <= 2 || N) notes.push(`출장 세차: ${b?.n || "거점"}의 ${CUSTS[v.c].n} 고객이 ${ch}(${vipName(v)}).${N ? " 노트에 있어 그대로 돌아요." : " 처방을 다시 짜야 해요."}`); } }
+      if (ch) { seen(C, v); const N = C.notes[noteKey(v)]; if (N) toAuto(C, v, N); else { v.st = "wait"; v.tries = 0; v.wT = s.t; swN++; syncBase(C, b); } if (swN <= 2 || N) notes.push(`출장 세차: ${b?.n || "거점"}의 ${CUSTS[v.c].n.replace(/ 고객$/, "") /* 12-23 "신차 출고 고객 고객이" */} 고객이 ${ch}(${vipName(v)}).${N ? " 노트에 있어 그대로 돌아요." : " 처방을 다시 짜야 해요."}`); } }
     if (goneW) notes.push(`출장 세차: 처방을 기다리던 차 ${goneW}대가 다른 곳으로 갔어요.`);
     for (const k of C.corps) if (k.swapT != null && s.t >= k.swapT) { k.swapT = null; k.g = genOf(C, k.m); if (!corpOk(C, k)) { corpVip(s, k); notes.push(`출장 세차: ${k.n}이 신형으로 바뀌었어요(${carName(k.m, k.g)}). 노트가 없어 직원들 손이 느려져요. 처방을 풀어 줘요.`); } }
     if (keeperOn(C)) { const kv = Math.round(R.keeper * P * K); rev += kv; C.keepCum = (C.keepCum || 0) + kv; } // 히든 길: 전속 관리인의 월 관리비

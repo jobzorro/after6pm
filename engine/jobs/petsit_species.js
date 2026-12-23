@@ -129,6 +129,7 @@ export function crisisDue(s, r, homes) {
   const C = s.petsit;
   for (const k of SP_ORDER) { const N = C.sp?.[k]; if (!N || !N.cr) continue;
     const h = homes.find((x) => x.id === N.cr); if (!h) { N.cr = 0; continue; }
+    if (h.since === s.t) continue; // 12-23 맡은 달에는 사건이 없다(사전 만남 장면보다 첫 고비가 먼저 나오던 것)
     if (s.t < N.crT && !r.chance(PS_SP.crisis.p)) continue;
     const miss = [0, 1, 2].filter((q) => !(h.ck || []).includes(q)); N.cr = 0;
     return { h, q: miss.length ? r.pick(miss) : null };

@@ -15,13 +15,13 @@ import { log, jo, won } from "../core.js";
 export const CP = { months: 6, mem: 8, ask: 2, gap: 18, end: 48.5 }; // 묻는 조건: 모임 연 지 달 · 회원 · 묻는 횟수 · 다시 묻는 간격 · 이 나이부터는 안 묻는다(새로 키울 시간이 없다)
 if (typeof process !== "undefined" && process.env?.CLPNB) Object.assign(CP, JSON.parse(process.env.CLPNB)); // 봇 시험용
 export const on = () => !!(D.CLPN_ON && D.PN3_ON);
-export const RT = { redM: 6, redN: 3, tiredM: 14, gap: 10, again: 18, mental: 50, hp: 40, late: 20, max: 2 }; // red: 연 지 redM 달부터, 최근 redN 달 합이 적자 · tired: 연 지 tiredM 달부터(적자 장면을 봤으면 그 뒤 gap 달), 멘탈·스태미너가 이 밑이거나 연 지 late 달 · 다시 묻는 간격 again · tired 횟수 max
+export const RT = { zeroM: 4, redM: 9 /* 12-23 6 → 9: 적자 장면이 6~7달째에 와서 모임을 해 볼 새가 없었다 */, redN: 3, tiredM: 14, gap: 10, again: 18, mental: 50, hp: 40, late: 20, max: 2 }; // red: 연 지 redM 달부터, 최근 redN 달 합이 적자 · tired: 연 지 tiredM 달부터(적자 장면을 봤으면 그 뒤 gap 달), 멘탈·스태미너가 이 밑이거나 연 지 late 달 · 다시 묻는 간격 again · tired 횟수 max
 if (typeof process !== "undefined" && process.env?.CLRT) Object.assign(RT, JSON.parse(process.env.CLRT)); // 봇 시험용
 export const own = (s) => !!(D.CLUB1_ON && s.club?.kind && s.sj?.dum?.k !== "club"); // 처음부터 고른(본 투잡인) 모임인가
 const last = (s, n) => { const h = (s.club.hist || []).slice(-n); return h.length < n ? null : h.reduce((a, b) => a + b, 0); };
 function mood(s) { // "red" · "tired" · null
   const C = s.club, A = C.pnA || {}, m = C.months || 0;
-  if (A.red == null && s.t - (A.t ?? -99) >= RT.gap) { const x = last(s, RT.redN); if (m >= RT.redM && (C.members === 0 || (x != null && x < 0))) return "red"; }
+  if (A.red == null && s.t - (A.t ?? -99) >= RT.gap) { const x = last(s, RT.redN); if (C.members === 0 ? m >= RT.zeroM : m >= RT.redM + ((C.last?.joined || 0) > (C.last?.left || 0) ? 1 : 0) /* 회원이 는 달은 한 달 미룬다(축하받고 바로 접던 것) */ && x != null && x < 0) return "red"; } /* 12-23 아무도 안 남은 달은 redM 을 기다리지 않는다(모임이 멈추기 전에 묻는다) */
   if ((A.td || 0) >= RT.max || m < RT.tiredM) return null;
   const since = s.t - (A.t ?? -99); if (since < (A.td ? RT.again : RT.gap)) return null;
   return s.mental < RT.mental || s.hp < RT.hp || m >= RT.late || C.members === 0 ? "tired" : null;
@@ -48,10 +48,11 @@ function ownScene(s) { // 처음부터 고른 모임: 내가 스스로 새판을
   const C = s.club, X = Q[C.kind], K = CL.KINDS[C.kind], red = mood(s) !== "tired", A = C.pnA || {}, again = (A.td || 0) > 0, L = C.last || {}, rent = CL.venueOf(s) === "rent", n = C.members;
   C.pnA = { ...A, n: (A.n || 0) + 1, t: s.t, ...(red ? { red: s.t } : { td: (A.td || 0) + 1 }) };
   const cut = Math.max(1, Math.round(-(last(s, RT.redN) || 0))), end = `새로 시작하면 ${jo(K.n, "은", "는")} 여기서 닫는다. ${n >= 3 ? "남겠다는 셋과 처음부터 다시 연다." : "처음부터 다시 연다."}`;
+  const did = C.qt?.n ? ` 분기 모임도 ${C.qt.n}번 열었다.` : ""; // 12-23 넘어가는 장면에 내가 한 일 한 줄
   const text = red
     ? n === 0 ? `모임 날인데 아무도 안 왔다. 의자를 여덟 개 깔아 놓고 삼십 분을 기다리다 다시 접었다.\n\n장부를 폈다. ${K.n}. 검색하면 우리 동네에만 열 곳이 넘게 나온다. 굳이 여기로 올 이유가 없다. 나라도 안 온다.\n\n이대로는 안 되겠다. 아예 새판을 짜야겠다. 아무 데도 없는 취미면 사람도 오고 돈도 낸다. 메모장에 세 개를 적었다.\n\n${end}`
-      : `모임이 끝나고 장부를 폈다. 회비를 걷어 ${rent ? "자리값과 재료값" : "재료값"}을 내고 나니 석 달 동안 ${won(cut)}이 내 통장에서 나갔다. 내가 만든 모임에 내가 제일 비싼 회비를 내고 있다.\n\n${K.n}. 검색하면 우리 동네에만 열 곳이 넘게 나온다. 회비도 다 고만고만하다. 굳이 여기로 와서 돈을 더 낼 이유가 없다.\n\n이대로는 안 되겠다. 아예 새판을 짜야겠다. 아무 데도 없는 취미면 사람도 오고 돈도 낸다. 메모장에 세 개를 적었다.\n\n${end}`
-    : `${again ? "덮어 뒀던 메모장을 다시 폈다.\n\n" : ""}${K.venue ? "모임이 끝나고 혼자 의자를 접었다." : "다들 먼저 가고 혼자 남아 짐을 챙겼다."} ${jo(K.n, "을", "를")} 연 지 ${C.months}달째다. ${n ? `회원은 ${n}명, 지난달 ${(L.profit || 0) > 0 ? `남은 돈은 ${won(L.profit)}` : "남은 돈은 없다"}.` : "오늘은 아무도 안 왔다."} 장부를 앞으로 넘겨 봤는데 몇 달째 숫자가 비슷하다.\n\n집에 와서 신발도 못 벗고 현관에 앉았다. 재미있어서 시작했는데 요즘은 모임 날만 되면 한숨부터 나온다.\n\n더 열심히 한다고 될 일이 아니었다. 남들 다 하는 걸 하고 있으니까. ${again ? "메모장에는 그때 적어 둔 세 개가 그대로 있다." : "아무도 안 하는 걸 만들어 보면 어떨까. 메모장에 세 개를 적었다."}\n\n${end}`;
+      : `모임이 끝나고 장부를 폈다. 회비를 걷어 ${rent ? "자리값과 재료값" : "재료값"}을 내고 나니 석 달 동안 ${won(cut)}이 내 통장에서 나갔다. 내가 만든 모임에 내가 제일 비싼 회비를 내고 있다.${did}\n\n${K.n}. 검색하면 우리 동네에만 열 곳이 넘게 나온다. 회비도 다 고만고만하다. 굳이 여기로 와서 돈을 더 낼 이유가 없다.\n\n이대로는 안 되겠다. 아예 새판을 짜야겠다. 아무 데도 없는 취미면 사람도 오고 돈도 낸다. 메모장에 세 개를 적었다.\n\n${end}`
+    : `${again ? "덮어 뒀던 메모장을 다시 폈다.\n\n" : ""}${K.venue ? "모임이 끝나고 혼자 의자를 접었다." : "다들 먼저 가고 혼자 남아 짐을 챙겼다."} ${jo(K.n, "을", "를")} 연 지 ${C.months}달째다.${did} ${n ? `회원은 ${n}명, 지난달 ${(L.profit || 0) > 0 ? `남은 돈은 ${won(L.profit)}` : "남은 돈은 없다"}.` : "오늘은 아무도 안 왔다."} ${n && ((C.wait || 0) > 0 || n >= CL.capOf(s)) ? "자리는 꽉 찼고 들어오겠다는 사람도 있다. 그런데 의자를 세다 보니 내 자리가 없었다. 세 시간 내내 서 있었다." /* 12-23 대기 명단이 있는데 "숫자가 비슷하다" 던 것 */ : "장부를 앞으로 넘겨 봤는데 몇 달째 숫자가 비슷하다."}\n\n집에 와서 신발도 못 벗고 현관에 앉았다. 재미있어서 시작했는데 요즘은 모임 날만 되면 한숨부터 나온다.\n\n더 열심히 한다고 될 일이 아니었다. 남들 다 하는 걸 하고 있으니까. ${again ? "메모장에는 그때 적어 둔 세 개가 그대로 있다." : "아무도 안 하는 걸 만들어 보면 어떨까. 메모장에 세 개를 적었다."}\n\n${end}`;
   return { kind: "event", tag: "취미 모임", title: red ? "이대로는 안 되겠다" : again ? "덮어 둔 메모장" : "또 그 자리", bg: red ? "cafe" : "home", onChoose: "cl_pn", clPn: X.ks, clOwn: red ? "red" : "tired", text,
     choices: [...X.ks.map((k) => ({ t: `${PN.HOBS[k].ic} ${PN.HOBS[k].n} · ${PN.HOBS[k].tag}`, eff: {}, text: "" })), { t: red ? "조금만 더 버텨 본다" : "그래도 하던 걸 한다", eff: {}, text: "" }] };
 }
@@ -65,7 +66,7 @@ export function scene(s) {
 export function choose(s, r, i, ok, sc) {
   const C = s.club, k = sc?.clPn?.[i]; if (!C?.kind) return [];
   const K = CL.KINDS[C.kind], kind = C.kind, mem = C.members, H = PN.HOBS[k];
-  if ((!k || !H) && sc?.clOwn) { s._sceneText = sc.clOwn === "red" ? "메모장을 덮었다. 다음 달 모집 글부터 다시 쓴다. 여덟 명만 넘기면 달라진다고들 했다." : "메모장을 덮고 씻었다. 다음 주 모임 공지는 평소대로 올렸다."; return []; }
+  if ((!k || !H) && sc?.clOwn) { s._sceneText = sc.clOwn === "red" ? "메모장을 덮었다. 다음 달 모집 글부터 다시 쓴다. " + (C.members < 8 ? "여덟 명만 넘기면 달라진다고들 했다." : C.members < 20 ? `지금 ${C.members}명이다. 스무 명이면 달라진다고들 했다.` : "사람은 있다. 회비 얘기를 꺼낼 용기가 없을 뿐이다.") /* 12-23 이미 열두 명인데 "여덟 명만 넘기면" 이라던 것 */ : "메모장을 덮고 씻었다. 다음 주 모임 공지는 평소대로 올렸다."; return []; }
   if (!k || !H || made(s)) { s._sceneText = "\"그럼 다음 모임 준비나 합시다.\" 다 같이 웃고 불을 껐다. 집에 오는 길에 그 말이 자꾸 생각났다."; return []; }
   const sj = s.sj, back = JSON.stringify({ a: sj.active, d: sj.dum || null, c: C }), dum = sj.dum?.k === "club" ? { ...sj.dum } : null, mine = CL.venueOf(s) === "mine", part = mine ? Math.max(0, Math.floor(mem / CL.CL_PRF.per) - CL.hbHome(s)) : 0; // part: 모임이 풀어 주던 파티룸 2차 감소를 그대로 이어받을 만큼의 유치한 모임 수(prFill 과 같은 셈)
   if (D.CLUB1_ON) (sj.hid = sj.hid || {}).pioneer = s.t; // 이 판에서 히든 투잡을 찾았다

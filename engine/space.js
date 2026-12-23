@@ -12,7 +12,7 @@ import * as SYN from "./syn.js";
 import * as MGP from "./mg_phase.js"; // 12-19 미니게임 페이즈(재계약 사건. 함수 안에서만 쓴다)
 
 export const SPACE = {
-  airbnb: { units: (s) => s.ab?.units, label: "에어씨앤씨 비용", base: (u) => u.setup || 1200, rent: true, furn: [30, 42], furnCost: 0.55, what: "침구·가전·소품 교체", call: 0.08, fix: [15, 60],
+  airbnb: { units: (s) => s.ab?.units, callsH: ["새벽 3시, 게스트 메시지. \"도어락 비밀번호가 안 돼요!\"", "새벽 2시, 옆집 문자. \"골목에서 캐리어 소리 좀…\"", "새벽 4시, \"뜨거운 물이 안 나와요\" 영어 메시지 다섯 통."], /* 12-23 독채·한옥만 있을 때 */ label: "에어씨앤씨 비용", base: (u) => u.setup || 1200, rent: true, furn: [30, 42], furnCost: 0.55, what: "침구·가전·소품 교체", call: 0.08, fix: [15, 60],
     calls: ["새벽 3시, 게스트 메시지. \"도어락 비밀번호가 안 돼요!\"", "새벽 2시, 아랫집 인터폰. \"위층 캐리어 소리 좀…\"", "새벽 4시, \"뜨거운 물이 안 나와요\" 영어 메시지 다섯 통."] },
   ucafe: { units: (s) => s.uc?.stores, label: "무인카페 비용", base: (st) => Math.max(800, (st.invested || 0) - (st.dep || 0) - (st.key || 0)), rent: true, furn: [24, 36], furnCost: 0.6, what: "머신 정비·인테리어 손보기", call: 0.12, fix: [20, 80],
     calls: ["새벽 1시, CCTV 알림. 누가 커피 머신을 발로 찼다.", "새벽 2시, \"키오스크가 카드를 먹었어요\" 전화.", "새벽 3시, 제빙기 누수로 바닥이 물바다라는 문자.", "새벽 5시, 밤새 머문 손님이 쓰레기를 잔뜩 두고 갔다."] },
@@ -68,7 +68,7 @@ export function spaceMonth(s, r, notes) {
     }
     if (L.length >= 2) {
       const extra = L.length - 1;
-      if (r.chance(C.call * extra)) { s.hp = Math.max(0, s.hp - 3); s.mental = Math.max(0, s.mental - 3); notes.push(`${r.pick(C.calls)} 잠을 설쳤다 (스태미너·멘탈 −3)`); }
+      if (r.chance(C.call * extra)) { s.hp = Math.max(0, s.hp - 3); s.mental = Math.max(0, s.mental - 3); notes.push(`${r.pick(C.callsH && L.every((u) => u.ty === "hanok" || u.ty === "detached") ? C.callsH : C.calls)} 잠을 설쳤다 (스태미너·멘탈 −3)`); }
       if (r.chance(0.15 * extra)) { const c = Math.round(r.int(C.fix[0], C.fix[1]) * pi); s.cash -= c; addMoney(s, "exp", C.label, c); notes.push(`${r.pick(L).name}: 잔고장 수리 −${won(c)}`); }
     }
   }

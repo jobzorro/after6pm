@@ -14,6 +14,8 @@ import * as TREE from "./tree.js"; // 12-22 스킬 트리 공통 틀
 import * as CT from "./cs_tree.js"; // 12-22 컨설팅 스킬 트리 자료
 import * as RPG from "./cs_rpg.js"; // 12-14 직무 RPG 묶음 1 자료(직군 17·세부 직무 136·Lv·벽·손잡이). 스위치 CS_RPG_ON 이 꺼져 있으면 아무 데서도 안 읽힌다
 export { CS_RPG_ON } from "./cs_rpg.js";
+import * as VOD from "./cs_vod.js"; // 12-23 VOD 컬렉션(부문 넷에 한 편씩)
+export { VOD };
 import * as MT from "./cs_mentee.js"; // 12-19 멘티 장부(스위치 CS_MENTEE_ON 이 꺼져 있으면 아래 고리가 모두 건너뛴다 = 예전과 글자까지 같다)
 export { MT };
 if (MT.ON && D.ACTIONS && !D.ACTIONS.cs_care) { D.ACTIONS.cs_care = { n: "멘티 챙기기", sn: "멘티 챙기기", track: "일", ap: 1, hp: 2, desc: "멘티 목록에서 세 명까지 골라 메시지를 보낸다. 떨어진 멘티는 다음 공채에 다시 넣을 힘이 생기고, 붙은 멘티는 후기와 소개로 돌아온다. 한 달에 두 번." }; if (D.ACT_SN) D.ACT_SN.cs_care = "멘티 챙기기"; }
@@ -207,7 +209,7 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
 export function init() {
   return { open: false, niche: null, niches: [], nick: null, price: "low", reviews: 0, passes: 0, fails: 0, clients: 0, friends: 0,
     queue: [], outcomes: [], ch: { kmong: { on: false, q: 0 }, blog: { posts: 0, idx: 0, lastT: -99 }, insta: { f: 0 }, youtube: { subs: 0, videos: 0 }, kakao: { m: 0 } },
-    ads: 0, template: 0, vod: { prog: 0, n: 0, income: 0 }, lv: 1, offers: 0, refer: 0, revHist: [], monthRev: 0, leads: 0, conv: 0, src: {}, evT: -99, groupT: -1, seminarT: -1, seq: 0, newThisMonth: 0,
+    ads: 0, template: 0, vod: { prog: 0, n: 0, income: 0, p: {}, mk: {}, bk: 0, ease: 0, lm: 0 } /* 12-23 cs_vod.js */, lv: 1, offers: 0, refer: 0, revHist: [], monthRev: 0, leads: 0, conv: 0, src: {}, evT: -99, groupT: -1, seminarT: -1, seq: 0, newThisMonth: 0,
     guar: 0, mask: "name", maskSeen: false, guarSeen: false, leakT: -99, leakN: 0, lectN: 0, bidT: -99, leave: 0, gRef: 0, gRefN: 0, gRefAll: 0 };
 }
 export const entrySteps = (s) => {
@@ -295,7 +297,7 @@ export function can(s, id, arg) {
   if (id === "cs_focus") return !cs.queue.length ? "대기 고객이 없어요" : cs.focusH === focusHalf(s) ? `집중 첨삭은 상·하반기에 한 번씩이에요. 지금 효과가 ${focusLeft(s)}달 남았어요` : null;
   if (id === "cs_template") return !cs.open ? "개업 후 가능" : cs.template >= 3 ? "템플릿 완성" : null;
   if (id === "cs_group") { if (!cs.niche) return "포지션을 먼저 정하세요"; if (!(cs.ch.kakao.m >= 150 || cs.reviews >= 25)) return "오픈채팅 150명 또는 후기 25개"; const w = grpWait(s); if (w > 0) return `다음 기수 모집은 ${w}달 뒤예요`; return null; }
-  if (id === "cs_vod") return cs.reviews < 20 ? "후기 20개부터" : null;
+  if (id === "cs_vod") return VOD.can(s, arg); // 12-23 컬렉션: 인자 = 부문 또는 up:부문
   if (id === "cs_jstudy") return rpgStudyWhy(s, arg); // 12-14 직무 RPG
   if (id === "cs_care") return MT.ON ? MT.careWhy(s, arg) : "지금은 할 수 없어요"; // 12-19 멘티 장부
   return null;
@@ -452,11 +454,7 @@ export function act(s, r, id, arg, boost = 1) {
   }
   if (id === "cs_template") { cs.template = Math.min(3, cs.template + 0.5); return { lines: [`템플릿 ${cs.template.toFixed(1)}/3${Math.floor(cs.template) ? ` · 고객 처리 용량 +${Math.floor(cs.template)}` : ""}`], msg: "자주 쓰는 첨삭 코멘트 40개를 정리했다." }; }
   if (id === "cs_group") return grpOpen(s, r); // 12-10 기수제: 석 달에 한 번 모집 판정
-  if (id === "cs_vod") {
-    cs.vod.prog += 25 * mod(s, "vodMult", 1) * boost; s.mental = clamp(s.mental + mod(s, "vodMental", 0), 0, 100);
-    if (cs.vod.prog >= 100) { cs.vod.prog = 0; cs.vod.n++; cs.vod.income += Math.round(30 + cs.reviews * 0.6 + cs.ch.youtube.subs / 250); log(s, `VOD·전자책 ${cs.vod.n}호 출시`, "work"); return { lines: [`${cs.vod.n}호 출시! 매달 약 ${won(cs.vod.income)} 자동 판매`], msg: "\"자소서 한 권으로 끝내기\" 표지를 올렸다." }; }
-    return { lines: [`제작 ${Math.round(cs.vod.prog)}%`], msg: "녹화 버튼을 누르고 같은 말을 세 번 했다." };
-  }
+  if (id === "cs_vod") return VOD.act(s, arg, boost); // 12-23 컬렉션
   return null;
 }
 
@@ -582,7 +580,7 @@ export function month(s, r, notes, scenes) {
   for (const o of due) {
     const okP = r.chance(o.p); if (D.CSDESK_ON) dkOut(s, o, okP, RS);
     if (okP && o.fam && rpgLive(s)) rpgWin(s, o.fam, o.sub, 0); // 12-14 직무 RPG: 직군 합격 수 · 세부 직무 ★
-    if (okP) { pass++; cs.passes++; if (o.dp) cs.reviews += DESK_BAL.deep.rev; /* 12-21 깊게 고친 손님 */ if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); const rvd = r.chance(0.7); if (rvd) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } if (MT.ON) MT.onDesk(s, o, true, rvd); cs.refer = Math.min(CS_BAL.refMax, cs.refer + 0.25 * mod(s, "referMult", 1)); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
+    if (okP) { pass++; cs.passes++; if (o.dp) cs.reviews += DESK_BAL.deep.rev; /* 12-21 깊게 고친 손님 */ if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); const rvd = r.chance(0.7); if (rvd) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } if (MT.ON) MT.onDesk(s, o, true, rvd); referGain(s, 0.25); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
     else if (o.g) { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; const back = Math.round(o.price * Math.min(1, (CS_F30.guar[o.g]?.back || 0) * (o.cold ? 1 + CS_CH.cold.guarUp * CS_CH.k : 1)) * 10) / 10; /* 한파에 판 보장 상품: 약속보다 더 돌려 달라고 한다 */ if (back > 0) { s.cash -= back; addMoney(s, "exp", "환불", back); cs.monthRev -= back; cs.gRef += back; cs.gRefN++; cs.gRefAll = (cs.gRefAll || 0) + back; } } // f30 합격 보장 환불
     else { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; if (o.cold && r.chance(Math.min(0.6, CS_CH.cold.failRef * CS_CH.k))) { const bk = Math.round(o.price * CS_CH.cold.failBack * 10) / 10; s.cash -= bk; addMoney(s, "exp", "환불", bk); cs.monthRev -= bk; cs.reviews = Math.max(0, cs.reviews - 0.3); cs.coldRefM = (cs.coldRefM || 0) + 1; cs.coldRefN = (cs.coldRefN || 0) + 1; cs.coldRefAll = (cs.coldRefAll || 0) + bk; } /* 한파: 떨어진 고객의 환불 요구 */ if (o.prod === "pkg" && r.chance(0.2)) { s.cash -= Math.round(o.price * 0.5); addMoney(s, "exp", "환불", Math.round(o.price * 0.5)); notes.push("불합격 패키지 고객 50% 환불"); } }
     if (MT.ON && !okP) MT.onDesk(s, o, false, false);
@@ -602,7 +600,7 @@ export function month(s, r, notes, scenes) {
   // 광고비
   if (cs.ads && cs.open) { if (D.CSDESK_ON) adPay(s, notes); else { s.cash -= cs.ads; addMoney(s, "exp", "컨설팅 광고·수수료", cs.ads); } }
   // VOD
-  if (cs.vod.income) { const v = vodPay(s); s.cash += v; addMoney(s, "inc", "VOD·전자책", v); cs.vod.income *= 0.985; }
+  VOD.month(s); // 12-23 컬렉션: 신선함 × 수준, 천장 있음
   // 실명 활동 노출
   if (cs.open && cs.nick === "real") s.co.eye = clamp(s.co.eye + 1 * eyeMult(s) / 1.4, 0, 100);
   // 강의 섭외
@@ -615,7 +613,7 @@ export function month(s, r, notes, scenes) {
   if (cs.reviews >= 10 && cs.clients >= 20) lv = 2;
   if (lv === 2 && cs.passes >= 5 && ch.blog.posts >= 30) lv = 3;
   if (lv === 3 && cs.passes >= 30 && last3.length === 3 && last3.every((x) => x >= 200)) lv = 4;
-  if (lv === 4 && cs.passes >= 100 && (ch.youtube.subs >= 10000 || cs.vod.n >= 2)) lv = 5;
+  if (lv === 4 && cs.passes >= 100 && (ch.youtube.subs >= 10000 || VOD.brand(s))) lv = 5; // 12-23 VOD 두 편 → 수준 7 넘는 네 편(두 편이면 서른넷에 바로 Lv5 가 됐다)
   if (lv > cs.lv) { cs.lv = lv; notes.push(`컨설팅 Lv${lv} 「${D.CS_LEVELS[lv - 1].n}」`); log(s, `컨설팅 Lv${lv} 「${D.CS_LEVELS[lv - 1].n}」`, "work"); }
   if (cs.refunds) notes.push(`컨설팅 환불 ${cs.refunds}건(가격 대비 실력 ${skill(s)}/${priceNeed(s)})`);
   let f30Id = null;
@@ -784,7 +782,7 @@ export function csEvChoose(s, i, ok) {
   if (id === "noshow") { if (i === 0) { if (R(s).chance(0.5)) rev(-1); else out.push("고객이 수긍했다"); } else cash(-P, "환불"); }
   return out;
 }
-export const vodPay = (s) => Math.round((s.cs?.vod?.income || 0) * (1 + csx(s, "vod"))); // 받는 돈과 화면에 적는 돈이 같게(스킬 트리 배율 포함)
+export const vodPay = (s) => { if (!s.cs?.vod) return 0; VOD.ens(s); return VOD.pay(s).sum; }; // 받는 돈과 화면에 적는 돈이 같게
 export function passive(s) { return vodPay(s); }
 export function todos(s) {
   const cs = s.cs, t = [];
@@ -797,6 +795,7 @@ export function todos(s) {
   if (cs.open && (cs.cold?.on || cs.cold?.warned)) t.push({ lv: 0, text: cs.cold.on ? `채용 한파 ${Math.max(0, cs.cold.end - s.t)}달 남음: 문의는 몰린다, 합격률과 환불을 챙기기` : `채용 한파 예고: 약 ${Math.max(1, cs.cold.at - s.t)}달 뒤${cs.guar ? " · 합격 보장을 다시 보기" : ""}`, go: "cs" });
   { const fs = formStat(s); if (cs.open && fs.open && fs.a < fs.target && (fs.f > 0 || s.t >= CS_CH.form.from - 12)) t.push({ lv: fs.f >= 0.1 && fs.a < 40 ? 1 : 0, text: `전형 대응도 ${Math.round(fs.a)}: 새 전형 연구(행동 1번)`, go: "cs" }); }
   if (cs.offers && !(D.CSDESK_ON && cs.open && deskStage(s) < 4)) t.push({ lv: 1, text: `강의 섭외 ${cs.offers}건 대기`, go: "cs" });
+  if (VOD.cardOn(s) && cs.vod?.p) { const k = VOD.view(s).stale; if (k) t.push({ lv: 0, text: `VOD ${k}편이 오래돼서 덜 팔려요(업데이트)`, go: "cs" }); } // 12-23
   if (D.CS2_ON) c2Todos(s, t);
   if (D.CS2_ON && c2LectOn() && s.cs.c2?.lect?.length) t.push({ lv: 1, text: `강의 제안 ${s.cs.c2.lect.length}건(값 보고 고르기)`, go: "cs" });
   return t;
@@ -970,7 +969,7 @@ const UND_MONO = {
 };
 function undMonth(s, lightPass, notes, scenes) {
   const c2 = c2of(s), U = B2.und;
-  undAdd(s, U.month + lightPass * U.light);
+  undAdd(s, U.month + lightPass * U.light * (1 + csx(s, "und")));
   const st = c2.stage || 1, to = c2.open["total:std"] === undefined ? 1 : undV(s) >= U.stage3 ? 3 : 2;
   if (to > st) { c2.stage = to; if (to === 3 && scenes) scenes.push(chStory("컨설팅", UND_MONO[3][0], UND_MONO[3][1], "consult", ["업의 이해도가 깊어졌어요", "합격 사례집에 있는 조합은 전략이 저절로 채워져요", "이제 승부는 설득과 고객 관리예요"])); }
 }
@@ -1507,8 +1506,8 @@ function c2Resolve(s, r, c, notes) {
     N.win++; N.t = s.t; N.cards = Object.values(c.plan).flat().filter((id) => C2CARD[id]); for (const id of N.cards) if (c2.cards[id]) c2.cards[id].w = (c2.cards[id].w || 0) + 1;
     if (c.cold) coldCnt(s, 1, 0); if (c.nf) formGain(s, CS_CH.form.passGain); gainStat(s, "career", 0.15, "cs_pass");
     { const U = B2.und, hard = c.f === "public" || c.tier === "mini" ? 0 : Math.max(0, c2Gap(c.co, c.job, c.spec)); undAdd(s, (1 + csx(s, "und")) * U.win[c.tier] * (1 + U.gap * Math.min(3, hard)) * (c.cold ? U.cold : 1) * (N.win === 1 ? U.first : 1)); }
-    { const rvd = r.chance(0.8); if (rvd) cs.reviews += MK.rev * W.rev[c.tier] * (1 + csx(s, "rev")); if (MT.ON) MT.onResult(s, c, 1, { rv: rvd, co: T.co, job: T.job, apps }); }
-    cs.refer = Math.min(CS_BAL.refMax, cs.refer + W.refer * mod(s, "referMult", 1) * (1 + csx(s, "refer"))); if (W.fame[c.tier]) s.fame = clamp((s.fame || 0) + W.fame[c.tier], 0, 100);
+    { const rvd = r.chance(0.8); if (rvd) cs.reviews += MK.rev * W.rev[c.tier]; if (MT.ON) MT.onResult(s, c, 1, { rv: rvd, co: T.co, job: T.job, apps }); }
+    referGain(s, W.refer); if (W.fame[c.tier]) s.fame = clamp((s.fame || 0) + W.fame[c.tier], 0, 100);
     if (c.f === "total" && r.chance(W.backP)) { c2.back.push({ t: s.t + r.int(W.back[0], W.back[1]), side: (c.plan.goal || []).includes("g_side") && c.per === "ok" ? 1 : 0 }); if (MT.ON && c.mi) { c2.back[c2.back.length - 1].mid = c.mi; const m = MT.byId(s, c.mi); if (m) m.bk = 1; } }
     notes.push(`${c2Who(c)} 합격! ${where} · ${fun}${N.win === 1 ? " · 합격 사례집에 새 장" : ""}${c.per === "ok" && c.bl.some((b) => b.k === "high") ? " · 눈높이를 옮긴 것이 통했어요" : ""}`);
     c2Drop(s, c); return 1;
@@ -1709,7 +1708,9 @@ const dkWho = (s, q) => (q.who && CHAR[q.who] ? `${CHAR[q.who].name}님` : MT.ON
 function dkOpts(s, q) { const l = dkLine(s, q), a = [l.sym, ...l.wrong], k = (q.id || 0) % 3; return [a[k], a[(k + 1) % 3], a[(k + 2) % 3]].map((x) => ({ k: x, n: DKD.SYMPTOMS[x].n })); }
 // 합격 가능성: 지금 식(passProb)에서 down 만큼 내리고, 처방이 맞으면 +hit · 빗나가면 +miss. 처방 없이 끝난 고객(공동 코치 · 집중 첨삭)은 예전 그대로
 const dkAdj = (q) => (!D.CSDESK_ON || q.rx === undefined ? 0 : (q.rx ? DESK_BAL.hit : DESK_BAL.miss) - DESK_BAL.down);
-const dkP = (s, q, rx) => Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.niche) + (rx === undefined ? -DESK_BAL.down : (rx ? DESK_BAL.hit : DESK_BAL.miss) - DESK_BAL.down));
+// 12-23 직군 Lv 과 '가벼운 첨삭' 스킬만큼 곱하는 몫. 화면 숫자(dkP)와 실제(rpgFinish)가 같이 쓴다
+const lightX = (s, q) => { if (!q.fam || !rpgLive(s)) return 1; const E = RPG.CS_RPG.light, L = rpgLv(rpgOf(s), q.fam); return (1 + E.per * Math.min(E.max, L - 1)) * (L >= 7 ? RPG.CS_RPG.light7 : 1) * (1 + csx(s, "light")); };
+const dkP = (s, q, rx) => { const p = Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.niche) + (rx === undefined ? -DESK_BAL.down : (rx ? DESK_BAL.hit : DESK_BAL.miss) - DESK_BAL.down)); return q.fam && rpgLive(s) ? Math.min(0.95, p * lightX(s, q)) : p; };
 // 오늘 볼 수 있는 칸: 3칸에서 시작해 템플릿 완성 · Lv4 · 글쓰기로 한 칸씩. 본업이면 하루를 다 쓴다. 소수는 다음 책상으로 넘긴다
 export function deskSlots(s, boost = 1, peek = true) {
   const cs = s.cs, dk = dkOf(s), B = DESK_BAL, why = [`기본 ${B.base}칸`]; let b = B.base;
@@ -2005,8 +2006,10 @@ export function adInfo(s) {
 const RK = RPG.CS_RPG;
 // ── 12-22 스킬 트리(자료 cs_tree.js) · 주력 직군. 상태 cs.rpg.tr = tree.js newState 꼴 + fam 주력 직군 · q0~q2 장면 달 · am 일한 달 · p0 고를 때까지 넘은 벽 수
 export function csx(s, k) { const T = RPG.CS_RPG_ON ? s?.cs?.rpg?.tr : null; return T?.c1 ? TREE.fx(CT.CS_TREE, T, k) : 0; } // 찍은 칸 효과 합(끈 판·트리 없는 판은 0)
+// 12-23 합격 뒤 소개: 책상 손님과 전략 고객이 같은 셈을 쓴다. 소개는 늘 끝(refMax)까지 차 있어서, 스킬은 쌓이는 끝도 같이 올린다(안 그러면 찍어도 아무 일이 없다)
+function referGain(s, v) { const x = 1 + csx(s, "refer"), cs = s.cs, top = CS_BAL.refMax * x; cs.refer = Math.min(top, cs.refer + v * mod(s, "referMult", 1) * x); }
 export const mainFam = (s) => (RPG.CS_RPG_ON ? s?.cs?.rpg?.tr?.fam || null : null);
-export function treePts(s) { const R = s.cs?.rpg, T = R?.tr; return T ? TREE.latePts(T, Math.max(0, (R.pts || 0) - (T.p0 || 0))) : 0; }
+export function treePts(s) { const R = s.cs?.rpg, T = R?.tr; return T ? TREE.latePts(T, Math.max(0, (R.pts || 0) - (T.p0 || 0)) + Math.floor((T.am || 0) / CT.CS_PT) - Math.floor((T.am || 0) / TREE.LATE.ptMon)) : 0; } // 12-23 여섯 달마다 1점
 export const treeFree = (s) => Math.max(0, treePts(s) - (s.cs?.rpg?.tr?.sp || 0));
 export const treeFull = (s) => TREE.lateFull(CT.CS_TREE, s.cs?.rpg?.tr);
 export function treeTake(s, id) {
@@ -2015,10 +2018,11 @@ export function treeTake(s, id) {
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
 export function treeView(s) { const T = s.cs?.rpg?.tr; if (!rpgLive(s) || !T?.c1) return null; const f = treeFree(s); return { def: CT.CS_TREE, st: T, pts: treePts(s), free: f, open: TREE.open(CT.CS_TREE, T, f) }; }
+const PT_SAY = ["상담실 화분에 새잎이 났다", "커피 머신 필터를 새로 갈았다", "상담 의자 바퀴를 갈았다", "상담 장부 한 권을 다 썼다", "빨간 펜 한 다스를 다 썼다"];
 const topFams = (s, R) => rVisible(s, R).sort((a, b) => (R.x[b] || 0) - (R.x[a] || 0)).slice(0, 3);
 function treeTick(s, notes, scenes) {
   const R = rpgOf(s), g = deskStage(s); let T = R.tr;
-  if (T?.c1 && s.cs.monthRev > 0) { T.am = (T.am || 0) + 1; if (T.am % TREE.LATE.ptMon === 0 && !treeFull(s)) notes.push("컨설팅: 상담실에서 한 해를 채웠다 · 스킬 포인트 +1"); }
+  if (T?.c1 && s.cs.monthRev > 0) { T.am = (T.am || 0) + 1; if (T.am % CT.CS_PT === 0 && (!treeFull(s) || (T.x || 0) < CT.CS_TREE.extra.max)) notes.push(`컨설팅: ${T.am === CT.CS_PT ? "문패를 걸고 반년이 갔다" : PT_SAY[(T.am / CT.CS_PT) % PT_SAY.length]} · 스킬 포인트 +1`); }
   if (scenes.some((x) => x?.kind === "event") || (s.sceneQ || []).some((x) => x?.onChoose === "cs_cls")) return;
   if (!T) { if (g < 3 || s.age < TREE.LATE.max) return; /* 대표 결정 12-22: 컨설팅은 40세에 주력 직군을 정한다 */ T = R.tr = { ...TREE.newState(), fam: null }; }
   const again = (q) => q === undefined || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
@@ -2030,7 +2034,7 @@ function clsScene(s, n) {
   const R = rpgOf(s), T = R.tr, D0 = CT.CS_TREE.dirs, X = CT.CLS_TXT;
   if (n === 0) { const L = topFams(s, R); return { kind: "event", tag: "컨설팅", title: "제일 자신 있는 직군", onChoose: "cs_cls", cls: 0, fams: L, rec: 0, best: [0], bg: "consult", text: `${X.fam}\n\n간판에 적을 직군 하나를 정한다. 한번 적으면 그 직군으로 굳는다.`,
     choices: L.map((f) => ({ t: `${RPG.FAM[f].n} (Lv${rpgLv(R, f)} · 합격 ${R.fp[f] || 0}명)`, eff: {}, text: `간판 아래에 작은 글씨를 한 줄 더 달았다. '${RPG.FAM[f].n} 전문'.` })) }; }
-  if (n === 1) { const ks = CT.DIRS, i = Math.max(0, ks.indexOf(CT.recDir(s.cs))); return { kind: "event", tag: "컨설팅", title: "상담실 문패", onChoose: "cs_cls", cls: 1, dirs: ks, rec: i, best: [i], bg: "consult", text: `${X.c1}\n\n문패를 하나 고른다. 한번 걸면 그 길로만 간다.`,
+  if (n === 1) { const ks = CT.DIRS, i = Math.max(0, ks.indexOf(CT.recDir(s))); return { kind: "event", tag: "컨설팅", title: "상담실 문패", onChoose: "cs_cls", cls: 1, dirs: ks, rec: i, best: [i], bg: "consult", text: `${X.c1}\n\n문패를 하나 고른다. 한번 걸면 그 길로만 간다.`,
     choices: ks.map((d) => ({ t: `${X.pick[d]} (${D0[d].n})`, eff: {}, text: `문패를 걸었다. '${D0[d].c1}'.` })) }; }
   const d = D0[T.c1.d];
   return { kind: "event", tag: "컨설팅", title: `새 문패 · ${d.c2}`, onChoose: "cs_cls", cls: 2, rec: 0, best: [0], bg: "consult", text: `${X.c2[T.c1.d]}\n\n상담실 문패가 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 손에 익은 것은 반쯤 채워진 채 남는다.`,
@@ -2103,8 +2107,8 @@ function rpgC2Post(s, c, f) {
 export const c2JobN = (c, j) => (c?.sub && j === c.job && RPG.CS_RPG_ON ? c.sub : C2D.JOBS[j].n); // 전략 고객 목표 칸에 세부 직무 이름
 function rpgLvC(s, c, T) { const R = rpgOf(s), L = rpgLv(R, c.fam), E = RK.eff; const mn = mainFam(s) === c.fam; return { eff: 1 + E.per * Math.min(E.max, L - 1) + csx(s, "eff") + (mn ? CT.CS_MAIN.eff + csx(s, "famX") : 0), doc: (L >= 7 ? RK.doc7 : 1) * (1 + csx(s, "doc")), int: 1 + csx(s, "int"), want: RK.want8 && L >= 8 && T.job === c.job ? C2D.JOBS[c.job]?.want || null : null }; }
 function rpgFinish(s, q, o) { // 책상 손님을 다 본 순간: 경험치 +2(적중 +1), 합격 확률에 직군 Lv, 발표 때 셀 직군
-  const R = rpgOf(s), L = rpgLv(R, q.fam), E = RK.light; rpgXp(s, q.fam, RK.xp.desk + (q.rx ? RK.xp.hit : 0));
-  o.p = Math.min(0.95, o.p * (1 + E.per * Math.min(E.max, L - 1)) * (L >= 7 ? RK.light7 : 1) * (1 + csx(s, "light"))); o.fam = q.fam; o.sub = q.sub;
+  const x = lightX(s, q); rpgXp(s, q.fam, RK.xp.desk + (q.rx ? RK.xp.hit : 0)); // 배수는 경험치를 더하기 전 Lv 로(화면에 보이던 값)
+  o.p = Math.min(0.95, o.p * x); o.fam = q.fam; o.sub = q.sub;
 }
 function rpgWin(s, f, sub, xp) {
   const R = rpgOf(s); if (!RPG.FAM[f]) return; R.fp[f] = (R.fp[f] || 0) + 1;
@@ -2147,7 +2151,7 @@ function wallScene(s, R, f) {
     if (!wallMats(s, f).every((k) => matOk(s, R, f, k)) || (R.wr[f] ?? -1) > s.t) return null;
     const okI = RPG.u01(`${rKey(s)}:w1:${f}:${R.wr[f] ?? 0}`) < 0.5 ? 0 : 1, ch = [{ t: F.w1.ok, eff: {}, text: "" }, { t: F.w1.no, eff: {}, text: "" }];
     if (okI) ch.reverse();
-    return { kind: "event", tag: "컨설팅", title: F.w1.n, text: `${F.w1.say}\n\n${wallMats(s, f).map((k) => RPG.MAT_N[k]).join(", ")}. 모은 것이 책상 위에 있다. 오늘은 무엇부터 고칠까.`, bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 1, okI, choices: ch };
+    return { kind: "event", tag: "컨설팅", title: F.w1.n, text: `${(s.cs.passes || 0) >= 300 ? `합격자를 ${Math.floor(s.cs.passes / 100) * 100}명 넘게 냈는데 이 직군 앞에서는 아직 손이 멈춘다. ` : ""}${F.w1.say}\n\n${wallMats(s, f).map((k) => RPG.MAT_N[k]).join(", ")}. 모은 것이 책상 위에 있다. 오늘은 무엇부터 고칠까.`, bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 1, okI, choices: ch };
   }
   const WF = (t) => String(t).replace(/\{F\}/g, F.n).replace(/\{P\}/g, fp); // 12-21 둘째·셋째 벽 글은 직군 묶음 여섯 벌(cs_rpg.js WALL_X)
   if (wb === 1 && fp >= W.case) { const X = RPG.wallX(f, 2); return { kind: "story", tag: "컨설팅", title: `${F.n} · 사례의 벽`, text: WF(X.x), bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 2, okI: 0, choices: [{ t: X.c, eff: {}, text: "" }] }; }

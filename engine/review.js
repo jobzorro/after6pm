@@ -96,9 +96,9 @@ const RV = [
     x: (u) => `${u.name} 후기. "밤 11시에 도착했는데 골목에서 건물을 못 찾았어요. 도어락 안내는 한국어뿐이고 호스트는 전화를 안 받았어요." 그 시간에 나는 자고 있었다.`,
     c: (P) => [{ t: `길 사진이 든 체크인 안내서를 만든다 (번역 포함 ${won(Math.round(P.fix / 2))})`, eff: {}, text: "지하철 출구부터 현관까지 사진 일곱 장. 영어·일본어·중국어로 붙였다." }, { t: "사과 답글을 달고 밤 12시까지는 전화를 받는다 (스태미너 −4)", eff: { hp: -4 }, text: "휴대폰 무음을 풀었다. 그 주에만 밤 전화가 세 번 왔다." }, { t: "\"안내 메시지에 다 있어요\" 하고 둔다", eff: {}, text: "안내는 있었다. 한국어로." }],
     go: (s, u, i, ok, P) => i === 0 ? [pay(s, Math.round(P.fix / 2), P.costK), star(u, 0.05), buzz(u, 2)] : i === 1 ? [star(u, 0.02)] : [star(u, -0.07)] },
-  { id: "abnoise", job: "ab", t: "\"옆집 TV 소리가 다 들려요\"", ok: () => true,
-    x: (u) => `${u.name} 후기에 별 4개. "깨끗하고 위치도 좋은데 벽이 얇아요. 새벽 6시에 윗집 발소리에 깼어요." 방은 고칠 수 있어도 이웃은 못 고친다.`,
-    c: (P) => [{ t: "귀마개·백색소음기를 두고 소개 글에 미리 적는다 (−3만)", eff: {}, text: "\"소리에 예민하신 분은 참고해 주세요.\" 알고 온 사람은 소리로 별을 깎지 않는다." }, { t: `침실 벽에 흡음 패널을 댄다 (${won(P.fix)})`, eff: {}, text: "발소리는 그대로다. TV 소리는 줄었다." }, { t: "오래된 건물이라 어쩔 수 없다", eff: {}, text: "같은 말이 다음 달 후기에 또 나왔다." }],
+  { id: "abnoise", job: "ab", t: (P) => (P.house ? "\"새벽마다 개가 짖어요\"" : "\"옆집 TV 소리가 다 들려요\""), ok: () => true, // 12-23 독채·한옥이면 윗집이 없다
+    x: (u, P) => P.house ? `${u.name} 후기에 별 4개. "깨끗하고 위치도 좋은데 새벽 6시마다 옆집 개 짖는 소리에 깼어요." 집은 고칠 수 있어도 이웃은 못 고친다.` : `${u.name} 후기에 별 4개. "깨끗하고 위치도 좋은데 벽이 얇아요. 새벽 6시에 윗집 발소리에 깼어요." 방은 고칠 수 있어도 이웃은 못 고친다.`,
+    c: (P) => [{ t: "귀마개·백색소음기를 두고 소개 글에 미리 적는다 (−3만)", eff: {}, text: "\"소리에 예민하신 분은 참고해 주세요.\" 알고 온 사람은 소리로 별을 깎지 않는다." }, P.house ? { t: `침실 창에 덧창을 단다 (${won(P.fix)})`, eff: {}, text: "개는 그대로 짖는다. 방 안에서는 멀리 들린다." } : { t: `침실 벽에 흡음 패널을 댄다 (${won(P.fix)})`, eff: {}, text: "발소리는 그대로다. TV 소리는 줄었다." }, { t: P.house ? "동네 개를 어쩔 수는 없다" : "오래된 건물이라 어쩔 수 없다", eff: {}, text: "같은 말이 다음 달 후기에 또 나왔다." }],
     go: (s, u, i, ok, P) => i === 0 ? [pay(s, 3, P.costK), star(u, 0.03)] : i === 1 ? [pay(s, P.fix, P.costK), star(u, 0.05)] : [star(u, -0.05)] },
   { id: "abtrans", job: "ab", t: "번역기가 만든 별 2개", ok: (s, u) => (u.reviews || 0) >= 5,
     x: (u) => `${u.name}에 외국어 후기, 별 2개. 자동 번역은 "주인이 차가웠다." 원문을 다시 보니 '방이 추웠다'는 말이다. 번역문만 읽는 한국 손님들에겐 불친절한 호스트로 보인다.`,
@@ -130,7 +130,7 @@ export function reviewEvent(s, r, job, u, box) {
   const e = r.pick(L); box.rvT = s.t; box.rvSeen = [...last, e.id].slice(-4); s._rv = { job, id: u.id, ev: e.id };
   return { kind: "event", tag: job === "pr" ? "파티룸" : "에어씨앤씨", title: "후기 · " + (typeof e.t === "function" ? e.t(P) : e.t), onChoose: job + "_rv", text: e.x(u, P), choices: e.c(P).map((c) => ({ text: "", ...c })) };
 }
-function cfg(s, job, u, box) { const pi = s.pi || 1; return { job, box, revEv: box.revEv || "none", refund: job === "pr" ? Math.max(5, Math.round(u.price || 20)) : Math.max(5, Math.round((u.adr || 10) * 2)), fix: Math.round(20 * pi), costK: job === "pr" ? "파티룸 비용" : "에어씨앤씨 비용" }; }
+function cfg(s, job, u, box) { const pi = s.pi || 1; return { job, box, house: u?.ty === "hanok" || u?.ty === "detached", revEv: box.revEv || "none", refund: job === "pr" ? Math.max(5, Math.round(u.price || 20)) : Math.max(5, Math.round((u.adr || 10) * 2)), fix: Math.round(20 * pi), costK: job === "pr" ? "파티룸 비용" : "에어씨앤씨 비용" }; }
 export function reviewChoose(s, r, i, ok, units) {
   const o = s._rv; s._rv = null; if (!o) return []; const u = units.find((x) => x.id === o.id); if (!u) return [];
   const e = RV.find((x) => x.id === o.ev); if (!e) return [];

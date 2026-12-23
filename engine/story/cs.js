@@ -17,6 +17,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, jo, CHAR, quitReady, monthlySpend, clientOk, clientCareer } from "../core.js";
 import * as SYN from "../syn.js";
+import * as VOD from "../cs_vod.js"; // 12-23
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -102,7 +103,7 @@ function evList(s, who) {
     { id: "p12", ph: "mid", ok: () => cs.lv >= 3 && s.t >= 36, t: "출생아 23만 8천 명", on: true,
       x: "뉴스에 작년 출생아 수가 나왔다. 23만 8천 명. 지금 취준생 세대의 절반도 안 된다. 15년 뒤 내 고객은 어디에 있을까.",
       c: [{ t: "경력 이직 컨설팅으로 축을 넓힌다", eff: { stat: { career: 1.5, mkt: 0.5 } }, text: "신입은 줄어도 이직은 늘어난다. 경력기술서 첨삭 사례를 모으기 시작했다." },
-          { t: "강의·콘텐츠 자산을 만든다", eff: { hp: -4, css_vod: 30 }, text: "한 번 찍어 두면 15년 뒤에도 팔린다. 녹화 버튼을 눌렀다." }] },
+          { t: "강의·콘텐츠 자산을 만든다", eff: { hp: -4, css_vod: 30 }, text: "한 번 찍어 두면 자는 동안에도 팔린다. 조명부터 샀다." }] },
     // 11-23: p13 '패키지 고객의 불합격'(환불 요구)은 엔진의 '불합격 환불 요구'·'어머니가 대신 상담을'과 같은 일이라 뺐다(옛 jobEvent 가 다시 띄우지 않게 takeover 표시는 그대로 16개)
     { id: "p14", ph: "crisis", ok: () => cs.lv >= 2 && cs.clients >= 30 && !X.taxClean, t: "세무서에서 온 우편", on: true,
       x: "계좌이체로, 가끔은 현금으로 받은 상담료가 꽤 쌓였다. 어느 날 우편함에 세무서 안내문이 꽂혀 있다. 업계 세무조사 소문이 돈다.",
@@ -276,11 +277,11 @@ export default {
     if (!X || !cs.niche) return;
     // 시너지
     if (SYN.on(s, "css_tutor")) s.hp = clamp(s.hp + 2, 0, s.hpMax);
-    if (SYN.on(s, "css_tarot")) cs.refer = Math.min(REF_MAX, cs.refer + 0.15);
+    if (SYN.on(s, "css_tarot")) cs.refer = Math.max(cs.refer, Math.min(REF_MAX, cs.refer + 0.15));
     // 책 원고(8개월)
     if (X.bookT && !X.book) {
       if (s.t >= X.bookT) {
-        X.book = true; cs.vod.n += 1; cs.vod.income += Math.round(25 * pi); cs.reviews += 3; cs.refer = Math.min(REF_MAX, cs.refer + 1);
+        X.book = true; VOD.book(s, Math.round(25 * pi)); /* 12-23 책 인세는 VOD 네 편과 따로 */ cs.reviews += 3; cs.refer = Math.max(cs.refer, Math.min(REF_MAX, cs.refer + 1));
         notes.push("취업 실전서 출간! 인세·강의 문의가 따라온다(후기 +3)"); log(s, "취업 실전서를 냈다.", "work");
       } else { s.hp = clamp(s.hp - 2, 0, s.hpMax); notes.push(`책 원고 작업 중(${8 - (X.bookT - s.t)}/8달, 스태미너 −2)`); }
     }
@@ -303,12 +304,12 @@ export default {
     if (e.css_refund) { money(e.css_refund, "exp", "환불", "환불", true); cs.refundAll = (cs.refundAll || 0) + 1; }
     if (e.css_tax) money(e.css_tax, "exp", "세무 비용", "세무 비용", false);
     if (e.css_rev) { cs.reviews = Math.max(0, cs.reviews + e.css_rev); out.push(`컨설팅 후기 ${e.css_rev > 0 ? "+" : ""}${r1(e.css_rev)}`); }
-    if (e.css_refer) { cs.refer = clamp(cs.refer + e.css_refer, 0, REF_MAX); out.push(`소개 ${e.css_refer > 0 ? "+" : ""}${r1(e.css_refer)}`); }
+    if (e.css_refer) { cs.refer = clamp(cs.refer + e.css_refer, 0, Math.max(REF_MAX, cs.refer)); /* 12-23 스킬로 6을 넘긴 소개를 깎지 않게 */ out.push(`소개 ${e.css_refer > 0 ? "+" : ""}${r1(e.css_refer)}`); }
     if (e.css_blog) { cs.ch.blog.idx = Math.max(0, cs.ch.blog.idx + e.css_blog); out.push(`블로그 검색 지수 +${e.css_blog}`); }
     if (e.css_kq) { cs.ch.kmong.q = clamp(cs.ch.kmong.q + e.css_kq, 0, 200); out.push(`크멍 상세페이지 품질 ${e.css_kq > 0 ? "+" : ""}${e.css_kq}`); }
     if (e.css_kakao) { cs.ch.kakao.m = Math.max(0, cs.ch.kakao.m + e.css_kakao); out.push(`오픈채팅 +${e.css_kakao}명`); }
     if (e.css_kakaoX) { cs.ch.kakao.m = Math.round(cs.ch.kakao.m * e.css_kakaoX); out.push(`오픈채팅 −${Math.round((1 - e.css_kakaoX) * 100)}%`); }
-    if (e.css_vod) { cs.vod.prog = Math.min(99, cs.vod.prog + e.css_vod); out.push(`VOD·전자책 제작 +${e.css_vod}%`); }
+    if (e.css_vod) { const m = VOD.stock(s, e.css_vod); if (m) out.push(m); } // 12-23 컬렉션
     if (e.css_tpl) { cs.template = Math.min(3, cs.template + e.css_tpl); out.push(`첨삭 템플릿 ${cs.template.toFixed(1)}/3`); }
     // 발표 기다리는 고객의 합격 확률을 올린다(engine/cs.js outcomes.p, 상한 0.9)
     const boost = (d) => { let n = 0; for (const o of cs.outcomes || []) { o.p = Math.min(0.9, o.p + d); n++; } if (n) out.push(`발표 대기 고객 ${n}명 합격 확률 +${Math.round(d * 100)}%p`); };
@@ -318,7 +319,7 @@ export default {
       boost(0.05);
     }
     if (e.css_zr2) { // 직소싱·회사가 직무보다·환승 이직 → 경력 고객 결과와 소개
-      cs.refer = clamp(cs.refer + 1, 0, REF_MAX); cs.reviews += 2; out.push("소개 +1", "컨설팅 후기 +2");
+      cs.refer = clamp(cs.refer + 1, 0, Math.max(REF_MAX, cs.refer)); cs.reviews += 2; out.push("소개 +1", "컨설팅 후기 +2");
       boost(0.08);
     }
   },

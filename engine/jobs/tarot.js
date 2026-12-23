@@ -91,7 +91,7 @@ export const fameK = (T) => (TR_FAME.on ? TR_FAME.lo + (TR_FAME.hi - TR_FAME.lo)
 export function unitPrice(s) {
   const T = s.tarot; if (T.lv < 3) return 0;
   const base = (callsOn(T) ? TR_BAL.unitCall : TR_BAL.unitText) * D.sideK("tarot", T.lv); // 텍스트 1장 0.5·3장 1.0 → 통화 30분 3만이 섞이면 평균(TR_BAL)
-  return r1(base * priceList(s)[priceIx(s)].m * (T.niche ? nicheX(s, "unit") : 1) * (T.room === "lease" ? 1.3 : T.room === "hourly" ? 1.1 : 1) * (T.brand ? 1.25 : 1) * (pkOn(s) ? TR_F30.peak.unit + tx(s, "pkUnit") : 1) * SYN.pi(s) * fameK(T) * (rpgOn(s) ? rpgUnit(s) * setMix(s).p : 1)); // 묶음 3: 상담 세트(스프레드 건당 값 · 찰떡 · 명조합) // 12-15 주제 RPG: Lv7 그 주제 건당 값
+  return r1(base * priceList(s)[priceIx(s)].m * (T.niche ? nicheX(s, "unit") : 1) * (T.room === "lease" ? 1.3 : T.room === "hourly" ? 1.1 : 1) * (T.brand ? 1.25 + tx(s, "brandP") : 1) * (pkOn(s) ? TR_F30.peak.unit + tx(s, "pkUnit") : 1) * SYN.pi(s) * fameK(T) * (rpgOn(s) ? rpgUnit(s) * setMix(s).p : 1)); // 묶음 3: 상담 세트(스프레드 건당 값 · 찰떡 · 명조합) // 12-15 주제 RPG: Lv7 그 주제 건당 값
 }
 export function capPerRead(s, boost = 1) {
   const T = s.tarot;
@@ -101,6 +101,7 @@ export function drainPer(s) {
   const T = s.tarot;
   return (callsOn(T) ? 0.5 : 0.32) * (T.boundary ? 0.65 : 1) * (T.tail ? 1.15 : 1) * (rpgOn(s) && T.niche && TRR.TOPICS[T.rpg.focus] ? TRR.TOPICS[T.rpg.focus].dr : T.niche === "love" ? 1.15 : 1) * mod(s, "trDrain", 1) * (rpgOn(s) ? rpgDrain(s) : 1);
 }
+const agentPct = (s) => Math.round((0.4 + tx(s, "agentCut")) * 100); // 12-23 위탁 몫(%): 돈과 글이 같은 값을 읽는다
 const feeRate = (T) => (T.brand ? 0.1 : 0.18) * (T.room === "lease" ? 0.5 : 1); // 재능마켓 수수료(대면 상담은 수수료 없음)
 function priceDemand(s, T) { const p = priceIx(s), X = TR_UND.deep; return p === 0 ? 1.3 : p === 2 ? clamp(0.45 + T.rep / 180, 0.45, 1) : p === 3 ? clamp(X.lo + T.rep / X.per, X.lo, X.hi) : 1; }
 
@@ -112,7 +113,7 @@ export function nextNeed(s) {
   if (T.lv === 2) return [{ n: "무료 리딩", cur: T.free, goal: 10 }, { n: "후기", cur: Math.floor(T.reviews), goal: 10 }];
   if (T.lv === 3) return [{ n: "유료 리딩 누적", cur: T.paid, goal: 100 }, { n: "재구매율", cur: T.rebuy, goal: 20, u: "%" }];
   if (T.lv === 4) return [{ n: "한 달 매출(만)", cur: Math.round(T.peak), goal: 150 /* 12-05 단계 속도(측정 담당 추천·대표 승인): 100 → 150 */ }, { n: "전문 분야", cur: T.niche ? 1 : 0, goal: 1 }];
-  if (!T.brand) return [{ n: "예약 대기 5명 이상 연속(달)", cur: T.waitM, goal: 3 }, { n: "팔로워", cur: Math.round(T.follow), goal: 10000 + tx(s, "brandFol") }];
+  if (!T.brand) return [{ n: "예약 대기 5명 이상 연속(달)", cur: T.waitM, goal: 3 }, { n: "팔로워", cur: Math.round(T.follow), goal: 10000 }];
   return [];
 }
 function checkLv(s, out) {
@@ -376,6 +377,62 @@ const GC = [
     b: ["'컵 2' 카드로 '마지막'보다 '지금'을 본다", "\"늦은 연애는 없어요. 이 카드는 지금 둘이 마주 보고 있다는 뜻이에요.\" 손님이 웃었다."],
     t: ["hear", "연애 이야기를 처음부터 끝까지 듣는다", "첫 데이트 장소, 처음 잡은 손. 손님이 신나서 한 시간을 말했다. 듣는 쪽도 기분이 좋아졌다."],
     back: "첫 연애라던 손님이다. \"아직 만나요. 이번엔 그 사람 부모님 뵙는 날이요.\" 목소리가 떨린다." },
+  /* ── 12-23 열한 명 더(22 → 33명) ── */
+  { id: "g23", n: "밤 근무표", k: "career", who: "3교대로 일하는 간호사 손님", say: "이번 달 밤 근무가 열 번이에요. 빼 달라고 말해도 될까요? 다들 참는데.", card: "완드 10",
+    f: ["\"말하세요. 이번 주 안에요.\" 날짜까지 정해 준다", "금요일에 문자가 왔다. '열 번이 일곱 번 됐어요.' 숫자만 있는 문자가 제일 반가웠다.", "\"말했더니 다음 달이 열한 번이에요.\" 손님이 웃는데 눈은 안 웃었다."],
+    b: ["지팡이 열 개를 하나씩 세며 내려놓을 것을 고른다", "\"이건 제 짐이 아니네요.\" 손님이 세 개를 골라냈다. 하나는 남의 인수인계였다."],
+    t: ["hear", "근무 끝나고 뭘 먹는지부터 묻는다", "편의점 삼각김밥 이야기로 시작해 40분이 갔다. 손님은 카드를 보다가 하품을 했다. 좋은 하품이었다."],
+    back: "간호사 손님이 낮 두 시에 전화했다. \"저 낮 근무만 하는 데로 옮겼어요. 지금 햇빛이요, 장난 아니에요.\"" },
+  { id: "g24", n: "두 시간 반 기차", k: "love", who: "4년째 주말마다 기차를 탄다는 손님", say: "둘 중 하나는 회사를 옮겨야 같이 살아요. 근데 둘 다 그 말을 안 꺼내요.", card: "전차",
+    f: ["\"먼저 꺼내는 쪽이 이깁니다.\" 등을 민다", "\"제가 꺼냈어요. 그 사람도 이력서를 써 놨더라고요.\" 손님이 울다가 웃었다.", "\"꺼냈다가 주말 내내 싸웠어요.\" 기차표 취소 수수료 이야기까지 들었다."],
+    b: ["말 두 마리가 다른 쪽을 보는 그림을 같이 본다", "\"둘 다 끌고 있긴 하네요.\" 손님이 각자 옮길 때 드는 돈을 표로 적어 보기로 했다."],
+    t: ["more", "한 장 더 뽑아 '같이 사는 첫 주'를 본다", "컵 10이 나왔다. 손님이 벌써 싱크대 이야기를 시작했다.", "소드 2가 나왔다. 눈 가린 카드다. \"우리 얘기네요.\" 손님 목소리가 작아졌다."],
+    back: "기차 타던 손님이다. \"같이 살아요. 이제는 양말 때문에 싸워요. 이것도 봐 주시나요?\"" },
+  { id: "g25", n: "아버지 밭", k: "money", who: "삼 형제의 둘째라는 손님", say: "형은 아버지 밭을 팔재요. 막내는 못 판대요. 저는 가운데서 전화만 받아요.", card: "펜타클 10",
+    f: ["\"파는 게 맞습니다.\" 한쪽으로 정해 준다", "손님은 그 말을 핑계 삼아 셋이 모이는 날을 잡았다. \"핑계가 필요했거든요.\"", "\"타로가 팔라더라고 했다가 형한테 혼났어요.\" 할 말이 없었다."],
+    b: ["카드 속 할아버지와 개와 아이를 하나씩 짚는다", "\"다들 같은 문 앞에 서 있네요.\" 손님은 밭 이야기 전에 밥부터 먹기로 했다."],
+    t: ["line", "\"땅 나누는 건 카드 말고 법무사예요\" 선을 긋는다", "상속 서류 물어볼 곳을 적어 줬다. 카드는 형제 사이만 한 장 봤다. 손님이 한결 가벼운 얼굴로 갔다."],
+    back: "밭 이야기를 하던 둘째 손님이 감자 한 상자를 보냈다. \"안 팔았어요. 셋이 심었는데 막내만 허리가 나갔어요.\"" },
+  { id: "g26", n: "개명 신청서", k: "life", who: "이름을 바꾸려고 서류까지 떼 왔다는 손님", say: "마흔둘인데요. 이름을 바꾸면 좀 다르게 살아질까요?", card: "심판",
+    f: ["\"바꾸세요. 부르는 소리가 달라집니다.\"", "새 이름으로 온 첫 문자가 나한테 왔다. 받는 사람 이름이 낯설어서 한참 봤다.", "\"바꿨는데 엄마만 옛날 이름으로 불러요.\" 손님은 그게 제일 싫다고 했다."],
+    b: ["지금 이름으로 잘한 일 세 가지를 같이 적는다", "두 개까지는 금방 나왔다. 세 번째를 찾다가 손님이 서류를 가방에 도로 넣었다. 버리진 않았다."],
+    t: ["hear", "지금 이름이 왜 싫은지 끝까지 듣는다", "초등학교 때 별명 이야기가 나왔다. 30년 된 별명인데 말하는 데 30분이 걸렸다."],
+    back: "\"결국 안 바꿨어요. 대신 가게 이름을 그때 그 이름으로 지었어요.\" 개명 서류를 들고 왔던 손님이다. 명함을 내밀었다." },
+  { id: "g27", n: "윗집 발소리", k: "life", who: "석 달째 귀마개를 끼고 잔다는 손님", say: "윗집이 밤 열한 시에 뛰어요. 올라갈까요, 이사 갈까요?", card: "완드 5",
+    f: ["\"올라가세요. 롤케이크 하나 들고요.\"", "윗집에 다섯 살짜리가 있었다. 지금은 뛰기 전에 인터폰이 온다고 했다.", "문을 열어 준 사람이 더 크게 화를 냈다고 한다. 롤케이크는 손님이 다 먹었다."],
+    b: ["막대 다섯 개가 싸움인지 놀이인지 같이 본다", "\"애가 있나?\" 손님이 처음으로 윗집 사람을 떠올렸다. 우선 쪽지를 써 보기로 했다."],
+    t: ["line", "\"이건 관리사무소가 먼저예요\" 선을 긋는다", "전화할 곳을 순서대로 적어 줬다. \"카드값 아까우니까 이거라도 봐요.\" 남은 시간엔 잠 이야기를 했다."],
+    back: "귀마개 손님이다. \"윗집 애가 이번에 초등학교 갔어요. 저 입학 선물 샀어요. 왜 그랬을까요?\"" },
+  { id: "g28", n: "7 대 3", k: "money", who: "대학 친구에게 동업 제안을 받은 손님", say: "7 대 3으로 하재요. 제가 3이요. 근데 돈은 반반 내재요.", card: "펜타클 3",
+    f: ["\"하지 마세요.\" 세 글자로 끝낸다", "\"아, 그죠?\" 손님은 이미 답을 알고 있었다. 친구에게는 '카드가 안 좋대'라고 했단다.", "\"선생님이 말려서 접었는데, 걔네 줄 서요.\" 사진까지 왔다. 줄이 길긴 했다."],
+    b: ["카드 속 세 사람이 각자 뭘 들고 있는지 본다", "망치, 도면, 돈. \"저는 셋 다 들고 있는데요?\" 손님이 조건을 다시 적어 가기로 했다."],
+    t: ["more", "한 장 더 뽑아 '1년 뒤 둘 사이'를 본다", "완드 4가 나왔다. 잔치 카드다. \"그럼 5 대 5로 다시 말해 볼게요.\"", "소드 5가 나왔다. 손님이 카드를 뒤집어 놓았다. \"이건 못 본 걸로 할게요.\""],
+    back: "7 대 3 손님이다. \"5 대 5로 시작했어요. 이번엔 간판 색으로 싸워요. 파란색 카드 있어요?\"" },
+  { id: "g29", n: "스무 번째 오디션", k: "career", who: "낮에는 카페에서 일하고 밤에는 연습하는 배우 지망생", say: "열아홉 번 떨어졌어요. 내일이 스무 번째예요. 잠이 안 와요.", card: "힘",
+    f: ["\"내일은 됩니다.\" 눈을 보고 말한다", "대사 세 줄짜리 역이었다. 손님은 방송 날짜를 나한테 제일 먼저 알려 줬다.", "스무 번째도 떨어졌다. '그래도 어제는 잘 잤어요.' 답장을 쓰다 몇 번 지웠다."],
+    b: ["사자 입을 여는지 닫는지 물어본다", "\"닫는 줄 알았는데 여는 거네요.\" 손님이 내일 대사를 한 번 읽어 줬다. 상담실이 잠깐 무대가 됐다."],
+    t: ["hear", "떨어진 열아홉 번을 1번부터 듣는다", "7번은 신발 때문이었고 12번은 앞사람이 너무 잘해서였다. 19번까지 듣고 나니 둘 다 웃고 있었다."],
+    back: "배우 지망생이던 손님이다. 이제 지망생은 뺐다고 한다. \"저 이번에 죽는 역이에요. 2화에서요. 꼭 보세요.\"" },
+  { id: "g30", n: "러닝머신 옆자리", k: "love", who: "헬스장에 넉 달째 같은 시간에 간다는 손님", say: "옆 러닝머신 사람이 좋아요. 말은 한 번도 안 해 봤어요. 어떻게 시작하죠?", card: "컵 기사",
+    f: ["\"내일 '몇 분 뛰세요?'라고 물으세요.\" 대사를 준다", "\"40분이래요!\" 손님은 그 숫자를 고백받은 사람처럼 말했다.", "그 사람이 이어폰을 안 뺐다고 한다. 손님은 새벽반으로 옮겼다."],
+    b: ["잔을 들고 천천히 가는 기사 그림을 짚는다", "\"말이 안 뛰네요?\" \"네, 걸어요.\" 손님은 일단 눈인사부터 하기로 했다."],
+    t: ["more", "한 장 더 뽑아 '그 사람 쪽'을 본다", "컵 2가 나왔다. 손님이 카드 사진을 찍어도 되냐고 물었다. 세 장 찍었다.", "완드 8이 나왔다. 빨리 지나가는 카드다. \"그 사람 진짜 빨리 뛰긴 해요.\" 손님이 풀이 죽었다."],
+    back: "러닝머신 손님이다. \"같이 대회 나가요. 저는 아직 5분 뛰면 죽어요.\" 자랑인지 하소연인지 모르겠다." },
+  { id: "g31", n: "빈방 하나", k: "life", who: "막내까지 독립시켰다는 쉰여덟 손님", say: "애들 방이 비었어요. 남편은 창고로 쓰재요. 저는 문을 못 열겠어요.", card: "은둔자",
+    f: ["\"그 방, 손님 방으로 쓰세요.\" 딱 정해 준다", "일주일 뒤 책상 사진이 왔다. 그 위에 손님 돋보기가 놓여 있었다.", "\"창고 됐어요. 김치냉장고 들어왔어요.\" 손님 목소리가 평평했다."],
+    b: ["등불이 어디를 비추는지 같이 본다", "\"자기 발밑이네요.\" 손님은 방 말고 내일 뭐 할지부터 이야기했다. 도서관 카드가 있다고 했다."],
+    t: ["hear", "아이 셋 이야기를 큰애부터 듣는다", "둘째 차례에서 휴지를 뽑았고, 막내 차례에서 배를 잡고 웃었다. 카드는 한 장이면 됐다."],
+    back: "빈방 이야기를 하던 손님이다. \"그 방에서 그림 그려요. 애가 왔다가 잘 데가 없대서 거실에서 재웠어요.\"" },
+  { id: "g32", n: "마지막 노선", k: "career", who: "정년이 한 해 남은 시내버스 기사님", say: "서른한 해를 같은 길만 돌았어요. 내년부턴 어디로 가야 하나 싶어서요.", card: "세계",
+    f: ["\"쉬시면 안 됩니다. 뭐든 하세요.\" 세게 말한다", "\"그 말 우리 마누라랑 똑같네.\" 기사님은 수영장 등록증을 보여 줬다. 어제 끊었다고 했다.", "\"쉬는 게 소원인데요.\" 기사님이 껄껄 웃었다. 민망한 건 나였다."],
+    b: ["다 돌고 나면 다시 첫 장이라는 걸 보여 준다", "\"종점이 차고지네요.\" 기사님은 가 보고 싶던 정류장 세 곳을 적었다. 다 남의 노선이었다."],
+    t: ["hear", "서른한 해 노선 이야기를 첫 정류장부터 듣는다", "매일 같은 자리에 타던 학생이 나중에 아이를 안고 탔다고 했다. 듣다 보니 내가 내릴 때를 놓쳤다."],
+    back: "버스 기사님이 손님 자격으로 버스를 타고 왔다. \"뒷자리가 이렇게 흔들리는 줄 몰랐네.\" 이번엔 여행 운을 물었다." },
+  { id: "g33", n: "날짜만 안 잡은 사이", k: "love", who: "결혼식 없이 9년째 같이 산다는 손님", say: "저희는 이대로 좋은데 양가에서 올해는 꼭 날을 잡으래요. 잡아야 하나요?", card: "교황",
+    f: ["\"안 잡아도 됩니다.\" 편을 들어 준다", "\"녹음해도 돼요?\" 손님이 진짜로 휴대폰을 꺼냈다. 명절에 틀겠다고 했다.", "그 말을 전했다가 집안이 뒤집혔단다. 별 세 개 후기에 '선생님은 죄 없음'이라고 적혀 있었다."],
+    b: ["식을 원하는 사람이 누구인지 한 명씩 놓아 본다", "카드 네 장 가운데 손님 자리만 뒤집혀 있었다. \"밥 한 끼로 줄여 볼게요.\" 답은 손님이 냈다."],
+    t: ["line", "\"혼인신고는 구청에, 저는 마음만요\" 선을 긋는다", "서류로 달라지는 것은 구청에 물어보라고 했다. 손님이 \"제일 현실적인 타로네요\" 하고 웃었다."],
+    back: "9년째 같이 살던 손님이다. \"열 명 불러서 국수 먹었어요. 사진 세 장 찍었고요. 그걸로 끝.\" 국수 맛집을 알려 줬다." },
 ];
 const GC_AGAIN = ["비슷한 사연이 또 들어왔다.", "이 고민은 올해만 벌써 몇 번째다. 그래도 이 손님에겐 처음이다.", "어디서 많이 들은 이야기다. 듣는 쪽이 익숙해도 말하는 쪽은 처음이다."]; /* 같은 사연이 두 번째로 올 때 머리글 */
 function gcScene(s, r) {
@@ -430,8 +487,8 @@ function makeLeads(s, r) {
   }
   const base = [0, 0, 7, 11, 16][T.lv - 1] + T.follow / 300 + Math.min(14, T.reviews * 0.12);
   const rep = T.regulars * (0.7 + tx(s, "re")) * (rpgOn(s) && T.lv >= 3 ? setMix(s).re : 1) * (UND.at(s, "tarot", UND.TH.전문) ? TR_UND.rep : 1); // 11-28 이해도 전문: 단골이 조금 더 자주 다시 찾는다
-  const mult = seas * priceDemand(s, T) * (0.7 + T.rep / 100 * 0.6) * (T.niche ? nicheX(s, "lead") : 1) * (SYN.on(s, "tr_insta") ? 1.12 + tx(s, "insta") : 1)
-    * mod(s, "trLead", 1) * mod(s, "trMult", 1) /* 12-09 trMult(퍼포먼스 마케터·타로 덱·점집 분위기)는 전엔 아무 데서도 안 읽혔다 */ * (T.seen.includes("e12") ? (T.empathy ? 1.03 : T.bot ? 0.95 : 0.92 + tx(s, "ai")) : 1) * (T.room === "lease" ? 1.15 : 1) * (T.boundary ? 0.92 + tx(s, "bnd") : 1) * (s.era?.winter ? 0.95 : 1) * SJ.ramp(s, "tarot") * SJ.skillRamp(s, "tarot") * (1 + (T.buzzH || 0) / 100) * (TR_F30.style[T.style ?? 1]?.lead || 1) * (pkOn(s) ? TR_F30.peak.lead * (s.cal === 11 && T.pk.k === 2 ? TR_F30.peak.suneung : 1) : 1); // 유료 첫 달부터 초반 고생 · v4.25b 배우는 기간
+  const mult = seas * priceDemand(s, T) * (0.7 + T.rep / 100 * 0.6) * (T.niche ? nicheX(s, "lead") : 1) * (SYN.on(s, "tr_insta") ? 1.12 + tx(s, "insta") : 1 + tx(s, "insta") / 2)
+    * mod(s, "trLead", 1) * mod(s, "trMult", 1) /* 12-09 trMult(퍼포먼스 마케터·타로 덱·점집 분위기)는 전엔 아무 데서도 안 읽혔다 */ * (T.seen.includes("e12") ? (T.empathy ? 1.03 : T.bot ? 0.95 : 0.92) + tx(s, "ai") : 1) * (T.room === "lease" ? 1.15 : 1) * (T.boundary ? 0.92 + tx(s, "bnd") : 1) * (s.era?.winter ? 0.95 : 1) * SJ.ramp(s, "tarot") * SJ.skillRamp(s, "tarot") * (1 + (T.buzzH || 0) / 100) * (TR_F30.style[T.style ?? 1]?.lead || 1) * (pkOn(s) ? TR_F30.peak.lead * (s.cal === 11 && T.pk.k === 2 ? TR_F30.peak.suneung : 1) : 1); // 유료 첫 달부터 초반 고생 · v4.25b 배우는 기간
   const cap = LEAD_CAP[T.lv - 1] * (T.brand ? 1.4 : 1) * (s.fullJob === "tarot" ? 1.25 : 1);
   const raw = (base * crK(T) + rep) * mult; /* 12-17 논란 바람: 새 문의만 준다 */
   const lead = cap * (1 - Math.exp(-raw / cap)) * (1 + 0.1 * r.normal());
@@ -449,7 +506,7 @@ function doRead(s, r, boost) {
   if (T.lv < 3) { // 무료 리딩(지인·선착순)
     n = T.lv === 1 ? Math.min(3, cap) : Math.min(T.queue, cap);
     if (T.lv >= 2) T.queue -= n;
-    T.free += n; T.reads += n; T.reviews += n * (T.lv === 1 ? 0.55 : 0.8) * (boost > 1.1 ? 1.15 : 1) * (1 + tx(s, "freeRev"));
+    T.free += n; T.reads += n; T.reviews += n * (T.lv === 1 ? 0.55 : 0.8) * (boost > 1.1 ? 1.15 : 1);
     T.rep = clamp(T.rep + n * 0.15 * (boost - 0.8), 0, 100);
     lines.push(`무료 리딩 ${n}건`, `후기 ${Math.floor(T.reviews)}개`);
   } else {
@@ -556,7 +613,7 @@ export default {
     tr_booth: { n: "플리마켓·카페 부스", ap: 2, hp: 7, mental: -3, desc: "주말 대면 30분 4만. 장소 수수료 20%. 단골·팔로워 +", stat: { charm: 0.4 } },
     tr_kit: { n: "리딩 키트 만들기", ap: 1, hp: 3, desc: "질문·해석법을 묶어 디지털 키트로. 다 만들면 자는 동안 팔린다", stat: { write: 0.4 } },
     ...(TRR.TR_RPG_ON ? { tr_draw: { n: "내 손 덱 그리기", ap: 1, hp: 2, hide: 1, desc: "카드 78장을 직접 그린다", stat: { sense: 0.3 } } } : {}), // 12-15 주제 RPG 묶음 6(켤 때만, 생긴 판에서만 주제 카드에 보인다)
-    tr_agent: { n: "후배 리더에게 위탁/해지", ap: 0, hp: 0, desc: "문의 70%를 대신 읽고 수익 40%를 가져가요(투잡 칸 +1)" },
+    tr_agent: { n: "후배 리더에게 위탁/해지", ap: 0, hp: 0, desc: "문의 70%를 대신 읽고 수익에서 제 몫을 떼 가요(투잡 칸 +1)" /* 12-23 몫은 계약할 때와 달마다 알림에 실제 값으로 */ },
     ...(TRR.TR_RPG_ON ? { tr_book: { n: "타로 해설서 펼치기", ap: 1, hp: 2, /* 12-21 재미 손질: 단추 이름을 타로 말로 */ desc: "고른 주제의 책을 읽는다. 그 주제 경험치 +8(달 2번)", stat: { sense: 0.2 } }, tr_peer: { n: "리더끼리 서로 카드 봐 주기", ap: 1, hp: 2, mental: -1, desc: "다른 리더와 서로의 리딩을 읽어 준다. 그 주제 경험치 +10(달 1번)", stat: { talk: 0.2 } } } : {}), // 12-15 주제 RPG 묶음 2(스위치를 켤 때만 있는 행동)
   },
   mg: { tr_read: "talk" },
@@ -576,7 +633,7 @@ export default {
     const T = s.tarot, pi = SYN.pi(s), up = [];
     if (id === "tr_read") { const o = doRead(s, r, boost); checkLv(s, up); return { lines: [...o.lines, ...up], msg: o.msg }; }
     if (id === "tr_practice") {
-      const g = Math.max(1, Math.round((4 + (s.st.sense || 0) / 20) * (SYN.on(s, "tr_class") ? 1.5 : 1) / (1 + T.practN * 0.4))) + tx(s, "note"); T.practN++;
+      const g = Math.max(1, Math.round((4 + (s.st.sense || 0) / 20) * (SYN.on(s, "tr_class") ? 1.5 : 1) / (1 + T.practN * 0.4))); T.practN++;
       T.notes += g; if (T.lv >= 3) T.rep = clamp(T.rep + 0.8 / T.practN, 0, 100); gainStat(s, "talk", 0.2);
       if (rpgOn(s)) up.push(...rpgPractice(s, arg)); // 12-15 주제 RPG: 오늘 연습한 고민(주제)
       checkLv(s, up);
@@ -586,15 +643,15 @@ export default {
       const g = Math.round((90 + (s.st.sense || 0) * 2.5 + (s.st.write || 0)) * (T.series ? 1.25 : 1) * (SYN.on(s, "tr_insta") ? 1.3 : 1) * Math.max(0.05, 1 - T.follow / (16000 + tx(s, "folCap"))) / (1 + T.cardN * (0.6 + tx(s, "cardDec"))) * boost * (0.8 + 0.4 * r.range(0, 1)));
       T.cardN++; const gx = rpgOn(s) ? Math.round(g * (tx(s, "follow") + deckFol(s, "card"))) : 0; T.follow = Math.max(0, T.follow + g + gx); // 12-15 주제 RPG 묶음 5: 콘텐츠형
       checkLv(s, up);
-      return { lines: [`팔로워 +${g} (${Math.round(T.follow).toLocaleString()})`, ...up], msg: r.pick(["\"이 카드를 뽑은 당신, 오늘은 한 걸음 물러서야 합니다.\"", company(s) ? "출근 전 7시 업로드. 별 조명 아래 카드 한 장." : "아침 7시 업로드. 별 조명 아래 카드 한 장.", "'월요일 아침의 소드 8' 저장 수가 유독 높다. 다들 갇혀 있구나."]) };
+      return { lines: [`팔로워 +${g + gx} (${Math.round(T.follow).toLocaleString()})`, ...up], msg: r.pick(["\"이 카드를 뽑은 당신, 오늘은 한 걸음 물러서야 합니다.\"", company(s) ? "출근 전 7시 업로드. 별 조명 아래 카드 한 장." : "아침 7시 업로드. 별 조명 아래 카드 한 장.", "'월요일 아침의 소드 8' 저장 수가 유독 높다. 다들 갇혀 있구나."]) };
     }
     if (id === "tr_booth") {
       if (rpgOn(s) && T.boothT === s.t) T.rpg.b2 = s.t; // 12-15 트리 '한 달 두 번 부스'
       T.boothT = s.t;
       const seas = Math.sqrt(SEASON[(s.cal || 1) - 1]), slots = clamp(Math.round((5 + (s.st.charm || 0) / 15 + T.rep / 20) * seas * (T.brand ? 1.3 + tx(s, "shopW") : 1) * (SYN.on(s, "tr_pr") ? 1.2 : 1) * (rpgOn(s) ? boothX(s) : 1)) + r.int(-1, 1), 3, 20 * (rpgOn(s) ? boothX(s, 1) : 1));
-      const price = (T.brand ? 5 : 4) * pi, gross = Math.round(slots * price);
+      const price = (T.brand ? 5 : 4) * pi * (1 + tx(s, "wsP")); let gross = Math.round(slots * price); // 12-23 트리 '타로 하우스'
       const bs = rpgOn(s) ? boothSpot(s, arg) : null; // 12-15 주제 RPG: 부스 장소(장소 몫이 다르다. 협업·파티룸·상담실은 그대로)
-      const feeR0 = SYN.on(s, "tr_pr") || T.room === "lease" ? 0 : T.partner ? 0.15 : bs ? TRR.SPOTS[bs].cut : 0.2, feeR = rpgOn(s) && feeR0 > 0 ? Math.max(0, feeR0 + tx(s, "bCut")) : feeR0, fee = Math.round(gross * feeR), cost = fee + Math.round(3 * pi);
+      const feeR0 = SYN.on(s, "tr_pr") || T.room === "lease" ? 0 : T.partner ? 0.15 : bs ? TRR.SPOTS[bs].cut : 0.2, feeR = rpgOn(s) && feeR0 > 0 ? Math.max(0, feeR0 + tx(s, "bCut")) : feeR0; if (!feeR0) gross = Math.round(gross * (1 - tx(s, "bCut"))); /* 12-23 '장소 협상': 몫을 안 내는 자리면 그만큼 더 받는다 */ const fee = Math.round(gross * feeR), cost = fee + Math.round(3 * pi);
       s.cash += gross - cost; addMoney(s, "inc", "타로 부스", gross); addMoney(s, "exp", "타로 비용", cost);
       const nr = Math.round(slots * (0.12 + tx(s, "bReg")) + (r.chance(0.5) ? 1 : 0)); T.regulars += nr; T.follow += rpgOn(s) ? Math.round(slots * 12 * (1 + deckFol(s, "booth"))) : slots * 12; T.reviews += slots * 0.3; T.reads += slots; T.gross += gross;
       T.rep = clamp(T.rep + 1, 0, 100);
@@ -606,14 +663,14 @@ export default {
     }
     if (id === "tr_kit") {
       const g = Math.round((28 + (s.st.write || 0) / 3) * boost); T.kitProg += g;
-      if (T.kitProg >= 100) { T.kitProg = 0; T.kits++; T.kitAge.push(0); checkLv(s, up); return { lines: [`리딩 키트 ${T.kits}호 출시!`, `${T.brand ? "굿즈 포함 " : ""}1개 ${T.brand ? "2.5" : "1.9"}만, 다음 달부터 팔려요`, ...up], msg: r.pick(["'이직 앞둔 당신을 위한 3장 스프레드' 노숀 키트 완성.", "PDF 32쪽. 내 연습 노트가 상품이 됐다."]) }; }
+      if (T.kitProg >= 100) { T.kitProg = 0; T.kits++; T.kitAge.push(0); checkLv(s, up); return { lines: [`리딩 키트 ${T.kits}호 출시!`, `${T.brand ? "굿즈 포함 " : ""}1개 ${r1((T.brand ? 2.5 : 1.9) * pi)}만, 다음 달부터 팔려요`, ...up], msg: r.pick(["'이직 앞둔 당신을 위한 3장 스프레드' 노숀 키트 완성.", "PDF 32쪽. 내 연습 노트가 상품이 됐다."]) }; }
       return { lines: [`키트 작업 ${T.kitProg}%`], msg: "자주 받는 질문 30개를 정리 중. 답이 늘 비슷하다는 게 신기하다." };
     }
     if (id === "tr_book" || id === "tr_peer") return rpgStudy(s, id, arg); // 12-15 주제 RPG 묶음 2
     if (id === "tr_draw") return drawDeck(s); // 12-15 묶음 6
     if (id === "tr_agent") {
       T.agent = !T.agent;
-      return { lines: [T.agent ? "위탁 계약: 문의 70%를 후배 리더가, 수익 40%를 가져가요" : "위탁 해지"], msg: T.agent ? "\"선생님 스타일대로 읽을게요. 어려운 손님은 넘길게요.\"" : "다시 내 목소리로 읽는다." };
+      return { lines: [T.agent ? `위탁 계약: 문의 70%를 후배 리더가 읽고 수익 ${agentPct(s)}%를 가져가요` : "위탁 해지"], msg: T.agent ? "\"선생님 스타일대로 읽을게요. 어려운 손님은 넘길게요.\"" : "다시 내 목소리로 읽는다." };
     }
     return null;
   },
@@ -638,10 +695,10 @@ export default {
     if (TR_FAME.on && T.lv >= 3 && T.months % 12 === 0 && (T.paid || 0) > 0) { const pct = Math.round((fameK(T) / TR_FAME.lo - 1) * 100); if (pct >= 5) notes.push(`타로: 지금까지 돈 받고 본 상담 ${T.paid.toLocaleString("ko-KR")}건. 찾는 사람이 늘어 1회 값이 처음보다 ${pct}% 올랐어요.`); } /* 12-17 성장형: 오른 것은 눈에 보이게 */
     // 위탁: 후배가 남은 문의의 70%를 읽는다
     if (T.agent && T.lv >= 3 && T.queue > 0) {
-      const n = Math.round(T.queue * 0.7), rev = Math.round(n * unitPrice(s) * 0.85), cut = Math.round(rev * (0.4 + tx(s, "agentCut"))), fee = Math.round(rev * feeRate(T));
+      const n = Math.round(T.queue * 0.7), rev = Math.round(n * unitPrice(s) * 0.85), cut = Math.round(rev * agentPct(s) / 100), fee = Math.round(rev * feeRate(T));
       s.cash += rev - cut - fee; addMoney(s, "inc", "타로 상담료", rev); addMoney(s, "exp", "타로 수수료", cut + fee);
       T.queue -= n; T.paid += n; T.served += n; T.gross += rev;
-      notes.push(`타로 위탁: 후배가 ${n}건 읽음(수익 40%${cut + fee >= 0.5 ? `·수수료 −${won(cut + fee)}` : ""})`);
+      notes.push(`타로 위탁: 후배가 ${n}건 읽음(수익 ${agentPct(s)}%${cut + fee >= 0.5 ? `·수수료 −${won(cut + fee)}` : ""})`);
     }
     // 남은 문의: 일부는 예약 대기로, 나머지는 떠난다
     if (T.lv >= 3) {
@@ -649,13 +706,13 @@ export default {
       T.wait = wait; T.queue = 0;
       // 평판은 '얼마나 제때·잘 읽어 줬나'를 향해 천천히 움직인다
       const ratio = T.served / Math.max(1, T.served + lost);
-      const target = 30 + Math.min(25, (s.st.talk || 0) / 4) + ratio * 30 + (T.boundary ? 3 : 0) - (T.tail ? 5 : 0) + (T.empathy ? 5 : 0) - (T.bot ? 3 : 0) - (T.agent ? 6 : 0);
+      const target = 30 + Math.min(25, (s.st.talk || 0) / 4) + ratio * 30 + (T.boundary ? 3 : 0) - (T.tail ? 5 : 0) + (T.empathy ? 5 : 0) - (T.bot ? 3 : 0) - (T.agent ? 6 : 0) + tx(s, "repT"); // 12-23 트리 '선생님의 자리'
       T.rep = clamp(T.rep + (target - T.rep) * 0.2, 0, 100);
       if (lost >= 5) notes.push(`타로 문의 ${lost}건이 기다리다 떠났다(평판 −)`);
       T.waitM = T.wait >= 5 && T.rep >= 50 ? T.waitM + 1 : 0;
     } else { T.queue = 0; T.wait = 0; }
     // 단골 이탈
-    T.regulars = Math.max(0, T.regulars - (T.regulars > 0 && r.chance(Math.min(1, T.regulars * 0.08 * (TR_F30.style[T.style ?? 1]?.churn || 1) * (rpgOn(s) ? Math.max(0.3, 1 + tx(s, "churn")) : 1))) ? Math.max(1, Math.round(T.regulars * 0.08)) : 0));
+    T.regulars = Math.max(0, T.regulars - (T.regulars > 0 && r.chance(Math.min(1, T.regulars * 0.08 * (TR_F30.style[T.style ?? 1]?.churn || 1) * (rpgOn(s) ? Math.max(0.3, 1 + tx(s, "churn")) : 1))) ? Math.max(1, Math.round(T.regulars * 0.08 * (rpgOn(s) ? Math.max(0.3, 1 + tx(s, "churn")) : 1))) : 0)); // 12-23 단골이 열셋을 넘으면 떠날 확률이 늘 1이라 '이탈 −15%' 칸들이 헛돌았다 → 떠나는 수에도 곱한다
     // 구독
     if (T.subOn && T.lv >= 3) {
       const capS = 1 + T.lv + (T.brand ? 10 : 0) + tx(s, "subCap");
@@ -672,7 +729,7 @@ export default {
     // f30 적중 기록부
     if (T.lv >= 3 && T.served > 0) {
       const Hc = TR_F30.hit, St = TR_F30.style[T.style ?? 1], n = Math.round(T.served * (rpgOn(s) ? hitShare(s) : Hc.share)); // 12-15 결과가 돌아오는 몫(트리·결정형·사건 카드 ↑, 오라클 몫은 기록에 안 셈)
-      const p = clamp(Hc.base + (s.st.sense || 0) * Hc.perSense + (T.rep - 50) * Hc.perRep + (rpgOn(s) ? rpgHitP(s) + setMix(s).hit + tx(s, "eHit") * setMix(s).dsh.e : 0), Hc.lo, Hc.hi); // 12-15 주제 RPG: Lv8~ 그 주제 적중 +3%p
+      const p = clamp(Hc.base + (s.st.sense || 0) * Hc.perSense + (T.rep - 50) * Hc.perRep + (rpgOn(s) ? rpgHitP(s) + setMix(s).hit + tx(s, "hitB") + tx(s, "eHit") * setMix(s).dsh.e : 0), Hc.lo, Hc.hi); // 12-15 주제 RPG: Lv8~ 그 주제 적중 +3%p
       let h = 0, m = 0; for (let i = 0; i < n; i++) if (r.chance(p)) h++; else m++;
       T.hitN += h; T.missN += m; if (rpgOn(s)) rpgHit(s, h, m, notes); // 12-15 주제 RPG: 적중·빗나감을 주제로 · 경험치
       T.buzzH = clamp((T.buzzH || 0) * Hc.decay + h * Hc.buzzPer * St.buzz * (rpgOn(s) ? rpgBuzzK(s) : 1), 0, Hc.buzzMax + tx(s, "buzzMax")); T.follow += Math.round(h * Hc.follow * St.buzz * (1 + tx(s, "hitFol"))) + (rpgOn(s) && h >= 2 ? tx(s, "live") : 0);
@@ -688,6 +745,7 @@ export default {
     }
     if (T.bot) kitRev += Math.round(6 * pi);
     if (rpgOn(s)) kitRev += lateGoods(s); // 12-15 묶음 6: 내 손 덱 굿즈
+    kitRev = Math.round(kitRev * (1 + tx(s, "goods"))); // 12-23 트리 '내 덱 준비'
     if (kitRev) { const f = Math.round(kitRev * 0.1); s.cash += kitRev - f; addMoney(s, "inc", "타로 키트·굿즈", kitRev); addMoney(s, "exp", "타로 수수료", f); T.gross += kitRev; }
     // 고정비
     const fix = Math.round(1 * pi) + (T.room === "hourly" ? Math.round(12 * pi) : 0);
@@ -784,12 +842,12 @@ export default {
     { key: "tr_lv5", title: "내 분야", test: (s) => s.tarot?.lv >= 5, lines: ["한 달 매출 150만. 프로필 첫 줄을 바꿨다.", "1,200명 중 한 명이 아니라, 이 고민엔 이 사람."] },
     { key: "tr_brand", title: "예약 대기", test: (s) => !!s.tarot?.brand, lines: ["예약 페이지에 '다음 가능일: 3주 뒤'가 떴다.", "팔로워 1만. 이제 카드가 아니라 내 이름을 보고 온다."] },
     { key: "tr_end_wait", end: true, kind: "good", epi: "타로 예약은 지금도 3주 뒤까지 차 있다. 카드보다 사람 얘기를 더 오래 듣는다.", title: "예약 대기 3주의 리더", test: (s) => { const T = s.tarot; if (!T) return false; if ((T.goodM || 0) >= 12) return true; const h = T.rh || []; return h.length >= 12 && h.reduce((a, b) => a + b, 0) / h.length >= 200 * (s.pi || 1) && (T.rebuy || 0) >= 30; }, /* 11-21: 연속 12달은 계절 탓에 거의 불가능 → 최근 12달 평균으로도 인정 */ lines: ["재구매율 30%, 월 매출 200만을 1년 동안 지켰다.", "카드를 뽑기 전에 다들 먼저 안부부터 묻는다."] },
-    { key: "tr_end_goods", end: true, kind: "good", epi: "내가 그린 카드 덱이 팔린다. 리딩보다 택배 송장 뽑는 시간이 더 길다.", title: "카드 굿즈 브랜드", test: (s) => { const T = s.tarot; if (!T?.kh || T.kh.length < 12) return false; const k = T.kh.reduce((a, b) => a + b, 0), rd = T.rh.reduce((a, b) => a + b, 0); return k >= 150 + tx(s, "goodsEnd") && k > rd; }, lines: ["키트·굿즈 매출이 상담 매출을 넘었다.", "이제는 내가 만든 카드로 남들이 운을 점친다."] },
+    { key: "tr_end_goods", end: true, kind: "good", epi: "내가 그린 카드 덱이 팔린다. 리딩보다 택배 송장 뽑는 시간이 더 길다.", title: "카드 굿즈 브랜드", test: (s) => { const T = s.tarot; if (!T?.kh || T.kh.length < 12) return false; const k = T.kh.reduce((a, b) => a + b, 0), rd = T.rh.reduce((a, b) => a + b, 0); return k >= 150 && k > rd; }, lines: ["키트·굿즈 매출이 상담 매출을 넘었다.", "이제는 내가 만든 카드로 남들이 운을 점친다."] },
     { key: "tr_end_witch", end: true, kind: "bad", epi: "타로는 결국 내려놓았다. 남의 고민을 들어 주다 내 멘탈이 두 번 바닥났다.", title: "탈진한 마녀", test: (s) => (s.tarot?.witch || 0) >= 2, lines: ["멘탈 0. 두 번째다.", "남의 미래는 잘 보였는데, 내 내일은 보이지 않았다."] },
   ],
   perks: [
     { id: "p_tr_eye", n: "사람을 읽는 눈", line: "카드보다 표정이 먼저 보인다", pro: "타로 문의 +15%", m: { trLead: 1.15 }, got: "유료 리딩 1,000건 + 단골 60명", test: (s) => (s.tarot?.paid || 0) >= 1000 && (s.tarot?.regulars || 0) >= 60 },
-    { id: "p_tr_calm", n: "선을 긋는 상담사", line: "들어 주되, 떠안지 않는다", pro: "리딩 멘탈 소모 −25%", m: { trDrain: 0.75 }, got: "리딩 1,500건 + 상담 범위 안내문 + 평판 79.5", test: (s) => (s.tarot?.reads || 0) >= 1500 + tx(s, "perkN") && !!s.tarot?.boundary && (s.tarot?.rep || 0) >= 79.5 },
+    { id: "p_tr_calm", n: "선을 긋는 상담사", line: "들어 주되, 떠안지 않는다", pro: "리딩 멘탈 소모 −25%", m: { trDrain: 0.75 }, got: "리딩 1,500건 + 상담 범위 안내문 + 평판 79.5", test: (s) => (s.tarot?.reads || 0) >= 1500 && !!s.tarot?.boundary && (s.tarot?.rep || 0) >= 79.5 },
   ],
   perkCine: { p_tr_eye: "tr_lv4", p_tr_calm: "tr_brand" },
   synergy: [
@@ -1011,7 +1069,7 @@ function wallChoose(s, i, ok, sc) {
   if (i === 2) return ["덱을 한 달 쉬게 뒀다"];
   if (!ok) { L.re = s.t + TRR.TR_G.wall.re - 1; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `타로 ${TN(k)} '${nm}'에 막혔다`, "work"); return [`${TN(k)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
   L.n++; L.m = {}; L.nb = 0; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `타로 ${TN(k)} '${nm}'을 넘었다`, "work");
-  return [`${TN(k)} '${nm}'을 넘었다`, `${TN(k)} Lv${TRR.gLv(R, k)} ${TRR.lvName(TRR.gLv(R, k))}`, ...(R.tr?.c1 && !treeFull(s) ? ["스킬 포인트 +1"] : []), ...gxpAdd(s, k, TRR.TR_G.xp.wall)];
+  return [`${TN(k)} '${nm}'을 넘었다`, `${TN(k)} Lv${TRR.gLv(R, k)} ${TRR.lvName(TRR.gLv(R, k))}`, ...(R.tr?.c1 && ptUse(s) ? ["스킬 포인트 +1"] : []), ...gxpAdd(s, k, TRR.TR_G.xp.wall)];
 }
 // 주제 책 · 합평 · 영상의 주제: 고른 주제(arg) → 연습할 고민 → 간판 → 연애
 export const studyTopic = (s, arg) => practiceTopic(s, arg);
@@ -1055,7 +1113,7 @@ function rpgTick2(s, notes, scenes, ev) {
 // ───────── 12-15 주제 RPG 묶음 3: 상담 세트 칸 · 덱 · 명조합 · 조합 도감 · 힌트 ─────────
 export const setSlots = (s) => { const T = s.tarot; return T.lv < 3 ? 0 : TRR.SET_G.slots[T.brand ? 2 : T.lv >= 4 ? 1 : 0]; };
 const deckOk = (R, d) => !!R.dk?.[d];
-export const spreadLv = (s, p) => (TRR.SPREADS[p]?.lv ?? 9) - (p === "rel" && tx(s, "spEarly") ? 1 : 0); // 트리 '스프레드 감'
+export const spreadLv = (s, p) => TRR.SPREADS[p]?.lv ?? 9;
 const spreadOk = (s, p) => { const S = TRR.SPREADS[p]; return !!S && s.tarot.lv >= spreadLv(s, p) && (!S.peak || pkOn(s)); };
 // 그 유형 손님을 읽는 세트(칸에 없으면 첫 칸). 열두 달은 대목 패키지 달이 아니면 쓰리 카드로 읽는다
 export function setFor(s, t) {
@@ -1069,7 +1127,7 @@ export function setMix(s) {
   const T = s.tarot, R = T.rpg; if (!R || T.lv < 3) return MIX0;
   const tm = R.tm || TRR.typeMix(R.mx || TRR.topicMix(R)); let v = 0, p = 0, reg = 0, hit = 0, dr = 0, re = 0, rev = 0, sh = 0, miss = 0, bz = 0; const dsh = { b: 0, o: 0, e: 0, w: 0, l: 0, m: 0 }, G = TRR.DECK_G;
   for (const t of TRR.TYPE_KEYS) { const w = tm[t] || 0; if (!w) continue; const S = setFor(s, t), d = deckOk(R, S.d) ? S.d : "b", f = TRR.setFx(S, t, s.st, d === S.d); dsh[d] += w;
-    const tv = f.v * TRR.typeFx(t, "v"), tp = f.p * TRR.typeFx(t, "p") * (t === "big" ? 1 + tx(s, "bigP") : 1); // 12-15 손님 유형 효과 · 트리 '한 시간 상담'
+    const tv = f.v * TRR.typeFx(t, "v"), tp = f.p * TRR.typeFx(t, "p") * (t === "big" ? 1 + tx(s, "bigP") : 1) * (S.p !== "three" ? 1 + tx(s, "spP") : 1) /* 12-23 트리 '스프레드 감' */; // 12-15 손님 유형 효과 · 트리 '한 시간 상담'
     v += w * tv; p += w * tv * tp; reg += w * f.reg * (d === "m" ? 1 + G.m.reg : 1); hit += w * f.hit;
     dr += w * (1 + Math.max(0, TRR.typeFx(t, "dr") + (t === "anx" ? tx(s, "anxDr") : 0))); re += w * (1 + TRR.typeFx(t, "re")); rev += w * (1 + TRR.typeFx(t, "rev"));
     sh += w * (1 + TRR.typeFx(t, "share")) * (d === "e" ? 1 + G.e.share : 1) * (d === "o" ? 0 : 1); miss += w * (1 + TRR.typeFx(t, "miss")) * (d === "e" ? 1 + G.e.miss : 1); bz += w * TRR.typeFx(t, "buzz"); }
@@ -1180,7 +1238,7 @@ function treeLead(s) { const R = s.tarot.rpg, mx = R.mx || {}; return 1 + tx(s, 
 // 스킬 트리: 공통 틀 tree.js + 타로 데이터 tr_tree.js. 상태는 s.tarot.rpg.tr(저장 v4).
 // 포인트(12-22) = 갈래 고르기 3 + 직함 오름 1 + 주제 벽 돌파(rpg.pt) + 연 뒤 리딩한 달 TR_OPEN.ptMon 마다 1(tr.am).
 export const treeOn = (s) => rpgOn(s) && !!s.tarot.rpg.tr;
-export function treePts(s) { const R = s.tarot?.rpg, X = R?.tr; if (!X?.c1) return 0; return 3 /* 갈래를 고르면 바로 첫 갈림을 고를 수 있게 */ + (X.c2 ? 1 : 0) + (R.pt || 0) + Math.floor((X.am || 0) / TRR.TR_OPEN.ptMon); } /* 12-22 갈래를 고른 뒤부터 센다 */
+export function treePts(s) { const R = s.tarot?.rpg, X = R?.tr; if (!X?.c1) return 0; return 3 /* 갈래를 고르면 바로 첫 갈림을 고를 수 있게 */ + (X.c2 ? 1 : 0) + (X.xp || 0) + (R.pt || 0) + Math.floor((X.am || 0) / TRR.TR_OPEN.ptMon); } /* 12-22 갈래를 고른 뒤부터 센다 */
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.tarot.rpg.tr.sp || 0)) : 0);
 const KN = ["영", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 function clsScene(s, n) {
@@ -1204,11 +1262,11 @@ function clsPick(s, i, sc) {
 function treeTick(s, notes, scenes, ev) {
   const T = s.tarot, R = T.rpg, X = R.tr; if (!X) return;
   const u = UND.score(s, "tarot"), un = Object.values(UND.TH).filter((x) => u >= x).length; if (un > (X.uh || 0)) X.uh = un;
-  if (tx(s, "partner") && !T.partner && T.lv >= 4) { T.partner = true; notes.push("타로: 단골 카페 사장님이 부스 자리를 내줬다 · 부스 수수료 15%"); }
+  if (tx(s, "cafe") && T.lv >= 3) { const v = Math.round(tx(s, "cafe") * SYN.pi(s)); s.cash += v; addMoney(s, "inc", "타로 상담료", v); T.gross += v; } // 12-23 트리 '단골 카페': 카페 구석 자리 리딩
   if (s.cal === 12 && TREE.has(X, "g6") && R.mY !== s.year && T.regulars >= 5) { R.mY = s.year; notes.push(`타로: 단골 손님 모임 · ${T.regulars}명 가운데 여럿이 왔다`); }
   if (TREE.has(X, "c2b") && T.lv >= 3) { const v = Math.round(tx(s, "cls") * SYN.pi(s)); s.cash += v; addMoney(s, "inc", "타로 상담료", v); T.gross += v; } // 주말 클래스
+  if (X.c1 && (T.served || 0) > 0) { X.am = (X.am || 0) + 1; /* 12-22 점수가 쌓이는 달 · 12-23 아래 장면 줄보다 먼저 센다(장면이 있던 달을 빠뜨려 열두 달이 열다섯 달쯤 걸리던 것) */ if (X.am % TRR.TR_OPEN.ptMon === 0 && ptUse(s)) notes.push("타로: 리딩으로 한 해를 채웠다 · 스킬 포인트 +1"); /* 12-22 점수가 생긴 달을 알린다(트리를 다 채웠으면 조용히) */ }
   if (ev || scenes.some((x) => x?.onChoose === "tr_rpg")) return; // 그달 타로 장면이 있으면 다음 달로
-  if (X.c1 && (T.served || 0) > 0) { X.am = (X.am || 0) + 1; /* 12-22 점수가 쌓이는 달 */ if (X.am % TRR.TR_OPEN.ptMon === 0 && !treeFull(s)) notes.push("타로: 리딩으로 한 해를 채웠다 · 스킬 포인트 +1"); /* 12-22 점수가 생긴 달을 알린다(트리를 다 채웠으면 조용히) */ }
   if ((!TRR.TR_OPEN.now || T.lv >= 4) && !X.c1 && s.t - (R.dq ?? -99) >= 3) { R.dq = s.t; scenes.push(clsScene(s, 1)); return; } // 장면이 안 골라진 채 지나갔으면 석 달 뒤 한 번 더
   if (X.c1 && !X.c2 && s.t > X.c1.t && TT.TR_TREE.dirs[X.c1.d].s1.slice(-2).some((x) => TREE.has(X, x.id)) && s.t - (X.q2 ?? -99) >= 3) /* 12-22 앞 장 셋째 갈림까지 고르면 직함이 오른다 */ { X.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
@@ -1221,6 +1279,7 @@ export function treeTake(s, id) {
 }
 // 더 찍을 칸이 없나(찍었거나 접어 둔 쪽뿐). 간판을 새로 달기 전이면 아직 아니다
 export const treeFull = (s) => { const X = s.tarot?.rpg?.tr; if (!X?.c1 || !X.c2) return false; return !TREE.all(TT.TR_TREE).some((h) => (!h.dir || h.dir === X.c1.d) && !TREE.has(X, h.node.id) && TREE.can(TT.TR_TREE, X, h.node.id, 99).why !== "fork"); };
+const ptUse = (s) => !treeFull(s) || (s.tarot.rpg.tr.x || 0) < TT.TR_TREE.extra.max; // 12-23 점수를 쓸 데가 남았나(다 찍은 뒤에는 '손때 묻은 덱' 다섯 번)
 export function treeDir() { return { ok: false, msg: "한번 고른 길은 바꾸지 않아요" }; } /* 12-22 갈래 굳히기 */
 export function treeView(s) { if (!treeOn(s) || !s.tarot.rpg.tr.c1) return null; /* 12-22 고르기 전에는 화면에 없다 */ const X = s.tarot.rpg.tr, f = treeFree(s); return { def: TT.TR_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(TT.TR_TREE, X, f), sub: TREE.subUsed(TT.TR_TREE, X) }; }
 function treeBot(s) { const X = s.tarot?.rpg?.tr; if (!X) return; const pref = TT.SUB_PREF[X.c1?.d] || []; for (let g = 0; g < 40; g++) { const id = TREE.botPick(TT.TR_TREE, X, treeFree(s), pref); if (!id) break; TREE.take(TT.TR_TREE, X, id, treeFree(s)); } }
@@ -1241,7 +1300,7 @@ function lateTick(s, notes, scenes, ev) {
     if (mr > 0) { const z = TRR.zOf(`${sd}:trmx:${s.t}`), luck = Math.exp(G.vol * z - G.vol * G.vol / 2), v = Math.round(mr * unitPrice(s) * (G.unit * luck - 1));
       if (v > 0) { s.cash += v; addMoney(s, "inc", "타로 상담료", v); T.gross += v; } else if (v < 0) { s.cash += v; addMoney(s, "exp", "타로 비용", -v); }
       M.n = (M.n || 0) + mr; M.ra = (M.ra || 0) + mr * G.regP; const nr = Math.floor(M.ra); if (nr > 0) { M.ra -= nr; T.regulars += nr; M.rg = (M.rg || 0) + nr; if (s.t - (M.wy ?? M.t) >= 12) { M.wy = s.t; M.wc = 0; } M.wc = (M.wc || 0) + nr; }
-      if (z < G.flopZ && s.t - (M.fl ?? -99) >= G.flopGap) { M.fl = s.t; T.rep = clamp(T.rep - G.flopRep, 0, 100); R.img = 0; notes.push(`타로: '${TRR.mixName(M.a, M.b)}'이 엇나갔다. "그래서 둘 중 뭘 보신 거예요?" · 평판 −${G.flopRep} · 간판이 흔들린다`); }
+      if (z < G.flopZ && s.t - (M.fl ?? -99) >= G.flopGap) { M.fl = s.t; T.rep = clamp(T.rep - G.flopRep, 0, 100); R.img = 0; M.fn = (M.fn || 0) + 1; notes.push(`타로: ${jo(`'${TRR.mixName(M.a, M.b)}'`, "이", "가")} 엇나갔다. ${FLOP[(TRR.hashInt(`${sd}:trfl`, 0, FLOP.length - 1) + M.fn) % FLOP.length]} · 평판 −${G.flopRep} · 간판이 흔들린다`); } /* 12-23 조사 · 손님 말 다섯 벌(판마다 다른 데서 시작해 차례로) */
       else if (Math.abs(v) >= 1) notes.push(`타로: 섞은 상담 '${TRR.mixName(M.a, M.b)}' ${mr}건 ${v >= 0 ? "+" : "−"}${won(Math.abs(v))}`); }
     // 새 주제: 섞은 상품으로 1년에 단골 10명 · 또는 섞은 주제에 붐(그달 타로 장면이 없을 때, 석 달 간격)
     const B = TRR.boomAt(sd, s.t), boomHit = B && B.a === 0 && (B.b.f.includes(M.a) || B.b.f.includes(M.b));
@@ -1249,8 +1308,9 @@ function lateTick(s, notes, scenes, ev) {
   }
   if (L.nt && s.t - L.nt.t === L.nt.cpA) notes.push(`타로: 재능마켓에 '${L.nt.n}' 상담이 하나둘 생겼다`);
 }
+const FLOP = ["\"그래서 둘 중 뭘 보신 거예요?\"", "\"하나만 제대로 봐 주시지.\"", "\"질문 하나 들고 왔는데 두 개가 됐어요.\"", "손님이 카드를 번갈아 보다가 시계를 봤다", "\"아까 건 어느 쪽 얘기였어요?\""]; // 12-23 같은 문장이 되풀이되던 것
 function ntScene(s) { const M = s.tarot.rpg.lt.mx, ns = TRR.ntNames(M.a, M.b);
-  return { kind: "event", tag: "타로", title: "새 주제", onChoose: "tr_rpg", trRpg: "nt", best: [0], text: `'${TRR.mixName(M.a, M.b)}'을 찾는 손님이 따로 생겼다. 검색창에 같은 말이 자꾸 들어온다. 이 고민에 이름을 붙이자.`,
+  return { kind: "event", tag: "타로", title: "새 주제", onChoose: "tr_rpg", trRpg: "nt", best: [0], text: `${jo(`'${TRR.mixName(M.a, M.b)}'`, "을", "를")} 찾는 손님이 따로 생겼다. 검색창에 같은 말이 자꾸 들어온다. 이 고민에 이름을 붙이자.`,
     choices: ns.map((n) => ({ t: `'${n}'`, eff: {}, text: `상담 페이지에 '${n}' 칸을 새로 만들었다.` })) }; }
 function ntPick(s, i, sc) { const R = s.tarot.rpg, L = R.lt, M = L.mx; if (!M || L.nt) return []; const ns = TRR.ntNames(M.a, M.b), n = ns[i] || ns[0];
   L.nt = { n, a: M.a, b: M.b, t: s.t, i: ns.indexOf(n), cpA: TRR.hashInt(`${s.seed ?? 0}:trcp`, TRR.LATE_G.cp[0], TRR.LATE_G.cp[1]) }; log(s, `타로 새 주제 '${n}'`, "work");

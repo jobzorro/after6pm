@@ -138,7 +138,7 @@ function f30Feed() {
   else if (i.fan >= INS.F30.meet.minFan - 10 && i.f >= INS.F30.meet.minF && !INS.banned(s)) out.push(`<div class="igtip" style="padding:0 14px 6px">🎉 팬 모임: ${esc(why)}</div>`);
   return out.join("");
 }
-// 12-14 분야 RPG 묶음 1(스위치를 켤 때만, 주소 해시 -igrpg): 첫 게시물 준비(촬영 n/3) · 콘텐츠 노트 6칸 · 촬영(⚡1, 달 2번) 장소 고르기
+// 12-14 분야 RPG 묶음 1(12-23 부터 기본 켬, 끄기 -igrpgoff): 첫 게시물 준비(촬영 n/3) · 콘텐츠 노트 6칸 · 촬영(⚡1, 달 2번) 장소 고르기
 // 12-15 분야 RPG 묶음 3: 계정 이미지 한 줄(최근 12편 중 같은 분야 8편 '굳는 중' · 11편 '굳음') · 지금 도는 밈. 일어난 것만 쓴다
 function rpgImg() {
   const s = S(), i = I(), R = i.rpg; if (!INS.rpgOn(s) || !R || !i.cc || !INS.RPGD.gateDone(R)) return "";

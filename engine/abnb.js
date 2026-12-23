@@ -62,6 +62,12 @@ export function setRevEv(s, k) { if (!D.PR_REVIEW.ev[k]) return { ok: false }; s
 export const AB_ENTRY = { houseP: 0.35, trapP: 0.45, askBase: 0.22, askTalk: 1 / 150, askPlus: 0.25, plusRent: 0.1, warm: 0.35 /* 11-25 웃돈 없이 동의한 집주인 중 반기는 비율(설득 판정 아래쪽 35%) */, docBase: 0.35, docNum: 1 / 110, regWait: 1, waitMo: [2, 3], quitLoss: 0.3,
   boom: { n: 5, f0: 0.28, bad: 4.3, badF: 0.8, half: 0.5, friendAff: 40, friendCost: 6, photoDc: 50, photoF: 0.15, photoMax: 0.3 } };
 if (typeof process !== "undefined" && process.env?.ABB) Object.assign(AB_ENTRY, JSON.parse(process.env.ABB)); // 봇 시험용
+// 12-23 독채·한옥에는 같은 층·아랫집·엘리베이터·관리사무소가 없다. 장면 글을 고를 때 쓴다(제주 독채 · 종로/경주 한옥)
+export const houseU = (u) => u?.ty === "hanok" || u?.ty === "detached";
+export const allHouse = (s) => { const L = s.ab?.units || []; return L.length > 0 && L.every(houseU); };
+const TRAP_H = { bld: { text: "구청에서 등록 신청이 반려됐다. 건축물대장에 '위반 건축물' 도장이 찍혀 있다. 마당에 덧댄 방 한 칸이 무허가였다. 계약할 때는 아무도 말해 주지 않았다." },
+  crowd: { n: "이 골목에 숙소가 이미 셋이다", text: "등록하러 갔더니 담당자가 한숨을 쉰다. 이 골목에서만 민원이 올해 열두 건이라고 한다. 이미 숙소가 세 곳이고, 주민들이 새 등록을 막아 달라는 서명을 냈다.", doc: "같은 골목에 숙소가 이미 세 곳이고 민원이 쌓여 있다" } };
+export const trapT = (u) => ({ ...AB_TRAPS[u.trap], ...(houseU(u) ? TRAP_H[u.trap] : null) });
 export const AB_TRAPS = {
   addr: { n: "전입신고가 안 된다", text: "주민센터 창구에서 서류가 되돌아왔다. 이 주소에 이미 다른 사람이 올라가 있다고 한다. 전에 살던 세입자가 주소를 안 뺐다. 집주인은 전화를 안 받는다.", wait: "전 세입자를 찾아 주소를 빼 달라고 한다(그동안 월세는 나간다)", doc: "전입세대 열람에 다른 사람 이름이 남아 있다" },
   bld: { n: "위반 건축물이었다", text: "구청에서 등록 신청이 반려됐다. 건축물대장에 '위반 건축물' 도장이 찍혀 있다. 옥상에 올린 방 한 칸이 무허가였다. 계약할 때는 아무도 말해 주지 않았다.", wait: "집주인에게 원상 복구를 요구하고 기다린다(그동안 월세는 나간다)", doc: "건축물대장에 위반 건축물 표시가 있다" },
@@ -88,7 +94,7 @@ export function docs(s, r, id) {
   gainStat(s, "num", 0.4);
   if (!r.chance(clamp(AB_ENTRY.docBase + (s.st.num || 0) * AB_ENTRY.docNum, 0.2, 0.97))) return { ok: true, msg: "건축물대장, 등기부, 전입세대 열람. 서류 세 장을 봤는데 뭘 봐야 하는지 모르겠다. 한 번 더 봐야 한다.", lines: ["서류를 다 못 읽었어요(다시 볼 수 있어요)", "숫자 +0.4"] };
   L.doc = true;
-  return { ok: true, msg: L.trap ? `서류에서 걸리는 게 나왔다. ${AB_TRAPS[L.trap].doc}.` : "건축물대장 깨끗, 용도 주택, 전입세대 없음. 걸리는 게 없다.", lines: [L.trap ? `숨은 함정 발견: ${AB_TRAPS[L.trap].n}` : "서류 이상 없음", "숫자 +0.4"] };
+  return { ok: true, msg: L.trap ? `서류에서 걸리는 게 나왔다. ${trapT(L).doc}.` : "건축물대장 깨끗, 용도 주택, 전입세대 없음. 걸리는 게 없다.", lines: [L.trap ? `숨은 함정 발견: ${trapT(L).n}` : "서류 이상 없음", "숫자 +0.4"] };
 }
 // 첫 후기 5개 전의 노출 배율
 export function boomF(u) { const B = AB_ENTRY.boom; if ((u.reviews || 0) >= B.n || u.boomOff) return 1; return clamp((B.f0 + (1 - B.f0) * 0.6 * (u.reviews || 0) / B.n) * (u.rating < B.bad ? B.badF : 1) * (1 + (u.bPhoto || 0)), 0.1, 1); }
@@ -106,7 +112,7 @@ export function friendStay(s, r, id) {
 }
 export function trapDemo(s, k) { const u = s.ab.units[0]; if (!u) return null; u.trap = k && AB_TRAPS[k] ? k : "addr"; u.regT = s.t; u.trapDone = true; return trapScene(s, u); } // 화면 시험용
 function trapScene(s, u) {
-  const T = AB_TRAPS[u.trap], back = Math.round(u.dep * (1 - AB_ENTRY.quitLoss));
+  const T = trapT(u), back = Math.round(u.dep * (1 - AB_ENTRY.quitLoss));
   return { kind: "event", tag: "에어씨앤씨", title: `${u.name} · ${T.n}`, onChoose: "ab_trap", abU: u.id, warn: true, text: `${T.text} ${u.trapSeen ? "서류에서 본 그대로다." : "서류를 한 번만 떼어 봤어도 알았을 일이다."} 세팅은 끝났고 월세는 이미 나가고 있다.`, choices: [
     { t: `계약을 깨고 나온다 (돌려받는 보증금 ${won(back)})`, eff: {}, text: "집주인과 한참 실랑이를 했다. 보증금 일부와 세팅비는 수업료가 됐다." },
     { t: "미등록으로 그냥 연다 (단속 위험)", eff: {}, text: "등록번호 칸을 비운 채 숙소를 올렸다. 예약 알림이 울릴 때마다 초인종 소리처럼 들린다." },
@@ -190,6 +196,7 @@ export const DAYAB = makeDay({ key: "airbnb", pre: "ab_", tag: "에어씨앤씨"
   pay(s, v) { s.cash += v; addMoney(s, "inc", "에어씨앤씨 매출", v); s.ab._dayM = (s.ab._dayM || 0) + v; return v; },
   cost(s, v) { s.cash -= v; addMoney(s, "exp", "에어씨앤씨 비용", v); s.ab._dayM = (s.ab._dayM || 0) - v; return v; },
   star(s, dv) { for (const u of s.ab.units) u.rating = clamp(u.rating + dv, 3.4, 4.99); },
+  skip: (s, e) => (e.k === "fire" || e.k === "mgmt") && allHouse(s), /* 12-23 엘리베이터·관리단 이야기는 건물에 든 숙소가 있을 때만 */
   num: { star: 0.03, k: 0.35, p: 0.18, sg: 0.1, cleanOut: 1 } }); // 12-13 대표 "본업판 50% 수준, 본업 아닌 판 35% 전후": 봇 2회차 400판 나간 판 파이어 46%(끔) → 54% · 회사와 같이 41% → 36% (판마다 ±3~4%p). 배율 그대로(×1.30)·청소 0.75 는 96%
 export function month(s, r, notes, scenes) {
   const A = s.ab, pi = SYN.pi(s); let total = 0, abX = 0; fillA(A);
@@ -262,7 +269,7 @@ export function month(s, r, notes, scenes) {
       const fine = Math.round(r.int(AB_LAW.fine[0], AB_LAW.fine[1]) * pi); A.raidT = s.t; A.raidN = (A.raidN || 0) + 1; s._abRaid = { id: u.id, fine };
       const canReg = u.house && (!lawOn(s) || legalCount(s) < legalSlots(s));
       scenes.push({ kind: "event", tag: "에어씨앤씨", title: "불법 숙박 단속", onChoose: "ab_raid", text: `${u.name}에 구청 단속반이 왔다. ${lawOn(s) ? "법이 바뀐 뒤라 미등록 숙소를 집중 점검 중이다." : "이웃 신고였다."} 그대로면 과태료 ${won(fine)}에 3개월 영업정지. 어떻게 할까?`, choices: [
-        { t: "아랫집에 떡 돌리고 사정을 설명한다", check: { stat: "talk", dc: AB_LAW.talkDc }, ok: { text: "\"젊은 사람이 애쓰네.\" 이웃이 신고를 취하했다. 경고장 한 장으로 끝났다.", eff: {} }, ng: { text: "\"시끄러운 건 시끄러운 거죠.\" 신고는 그대로 갔다.", eff: {} } },
+        { t: `${houseU(u) ? "옆집" : "아랫집"}에 떡 돌리고 사정을 설명한다`, check: { stat: "talk", dc: AB_LAW.talkDc }, ok: { text: "\"젊은 사람이 애쓰네.\" 이웃이 신고를 취하했다. 경고장 한 장으로 끝났다.", eff: {} }, ng: { text: "\"시끄러운 건 시끄러운 거죠.\" 신고는 그대로 갔다.", eff: {} } },
         { t: canReg ? "바로 숙박업 등록을 하겠다고 약속한다" : u.house ? "명의가 모자라 등록은 못 하지만 운영을 줄이겠다고 한다" : "오피스텔이라 등록은 못 하지만 운영을 줄이겠다고 한다", eff: {}, text: canReg ? "등록 서류를 냈다. 과태료는 절반, 정지는 1개월로 줄었다. 이제 합법 숙소다." : "선처를 받아 과태료가 30% 줄었다. 정지 2개월." },
         { t: "과태료 내고 버틴다", eff: {}, text: "과태료를 냈다. 3개월 동안 리스팅이 내려간다." },
       ] });
@@ -410,7 +417,7 @@ function recallScene(s, h, why) {
   const nm = nameLabel(h), parOk = (s.fam?.parents || 0) > 0 && !s.ab.names.some((x) => x.kind === "parents") && s.ab.units.length <= D.AB_NAME.parentsMax;
   const reason = why === "late" ? `용돈이 ${h.owed}달째 밀렸다(${won(h.debt)}). "이럴 거면 명의 빼 줘."` : ["\"나 청약 넣어야 해서 주소 옮겨야 돼.\"", "\"회사에서 겸직 조사한대. 미안한데 빼 줘.\"", "\"결혼하는데 배우자가 이거 알면 난리 나.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\""][s.t % 4];
   return { kind: "event", tag: "에어씨앤씨", title: "명의 빼 달라", onChoose: "ab_recall", who: CHAR[h.id] ? h.id : undefined, text: `${nm}에게서 전화가 왔다. ${reason}`, choices: [
-    { t: why === "late" ? `밀린 돈 다 주고 사정한다 (${won(h.debt)}, 붙잡을 확률 ${Math.round(keepP(s, h, why) * 100)}%)` : `용돈을 30% 올려 붙잡는다 (${Math.round(keepP(s, h, why) * 100)}%)`, eff: {}, text: "" },
+    { t: why === "late" ? `밀린 돈 다 주고 사정한다 (${won(h.debt)}, 붙잡을 확률 ${Math.round(keepP(s, h, why) * 100)}%)` : `용돈을 30% 올려 붙잡는다 (${Math.round(keepP(s, h, why) * 100)}%)`, eff: {}, text: "", ...(why === "late" ? { cost: h.debt } : {}) /* 12-23 밀린 돈이 모자라면 흐리게(다른 보기는 돈이 안 든다) */ },
     { t: "명의를 돌려준다", eff: {}, text: "고마웠다고 말했다. 한 채가 다시 불안해졌다." },
     ...(parOk ? [{ t: "부모님 주소로 바꾼다", eff: {}, text: "엄마에게 전화했다. \"그래, 우리 주소 써라.\"" }] : []),
   ] };
@@ -466,7 +473,7 @@ export function setLong(s, id, v) { const u = s.ab.units.find((x) => x.id === id
 export function gift(s) {
   const A = s.ab; if (A.giftT === s.t) return { ok: false, msg: "이번 달은 이미 다녀왔어요" };
   const c = Math.round(AB_F30.nb.gift * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "에어씨앤씨 비용", c); A.giftT = s.t;
-  return { ok: true, msg: `관리실에 음료 한 상자 (${won(c)}) · 이웃 인심 ${nbAdd(s, AB_F30.nb.giftUp)}` };
+  return { ok: true, msg: `${allHouse(s) ? "옆집과 통장님 댁" : "관리실"}에 음료 한 상자 (${won(c)}) · 이웃 인심 ${nbAdd(s, AB_F30.nb.giftUp)}` };
 }
 function f30Month(s, r, notes, scenes, n0, shortSum) {
   const A = s.ab, K = AB_F30, n = A.units.length; let tot = 0; if (!n) return 0;
@@ -513,6 +520,13 @@ function longScene(s, u) {
 }
 function nbScene(s) {
   const fee = Math.round(AB_F30.nb.gift * SYN.pi(s)), ill = s.ab.units.some((u) => u.reg === "illegal");
+  if (allHouse(s)) return { kind: "event", tag: "에어씨앤씨", title: "통장님 전화", onChoose: "ab_nb", // 12-23 독채·한옥만 있을 때(결과는 같다)
+    text: `통장님 전화. "골목에 캐리어 끄는 소리, 분리수거 날마다 영어 영수증 붙은 쓰레기봉투. 동네 사람들이 다 알아요." 이웃 인심 ${nbGet(s)}.${ill ? " 미등록 숙소는 이웃 신고 한 통이면 단속이다." : ""}`,
+    choices: [
+      { t: `음료 돌리고 분리수거 규칙을 게스트 안내에 넣는다 (${won(fee)})`, eff: {}, text: "\"이렇게 와 주니 고맙네.\" 통장님이 음료를 한 병 도로 쥐여 줬다." },
+      { t: "주말마다 내가 분리수거를 맡는다 (스태미너 −6, 인심 크게 +)", eff: {}, text: "일요일 아침 7시, 골목을 쓸다가 옆집 아저씨와 친해졌다." },
+      { t: "모른 척한다", eff: {}, text: "전화를 끊었다. 골목에서 마주친 이웃이 눈을 피했다." },
+    ] };
   return { kind: "event", tag: "에어씨앤씨", title: "관리사무소 호출", onChoose: "ab_nb",
     text: `관리소장님 전화. "엘리베이터 바닥에 캐리어 자국, 분리수거장엔 영어 영수증 붙은 쓰레기봉투. 주민들이 다 알아요." 이웃 인심 ${nbGet(s)}.${ill ? " 미등록 숙소는 이웃 신고 한 통이면 단속이다." : ""}`,
     choices: [
@@ -547,7 +561,7 @@ export const AB_CHOOSE = {
   ...DAYAB.choose, // 12-13 낮의 일 ab_day · ab_dayq
   ab_trap(s, r, i, ok, sc) { // 11-24 숨은 함정
     const A = s.ab, u = A.units.find((x) => x.id === sc.abU); if (!u) return [];
-    if (i === 0) { const back = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); s.cash += back; addMoney(s, "inc", "보증금 회수", back); A.units = A.units.filter((x) => x !== u); log(s, `${u.name}: ${AB_TRAPS[u.trap].n}. 계약을 깨고 나왔다.`, "work"); return [`보증금 ${won(back)} 회수`, `세팅비·보증금 ${won(u.invested - back)} 손실`]; }
+    if (i === 0) { const back = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); s.cash += back; addMoney(s, "inc", "보증금 회수", back); A.units = A.units.filter((x) => x !== u); log(s, `${u.name}: ${trapT(u).n}. 계약을 깨고 나왔다.`, "work"); return [`보증금 ${won(back)} 회수`, `세팅비·보증금 ${won(u.invested - back)} 손실`]; }
     if (i === 1) { u.reg = "illegal"; delete u.regT; log(s, `${u.name}: 등록이 막혀 미등록으로 열었다.`, "work"); return ["미등록으로 영업 시작", "노출이 줄고 단속 위험이 있어요"]; }
     const m = r.int(AB_ENTRY.waitMo[0], AB_ENTRY.waitMo[1]); u.regT = s.t + m; if (u.trap === "crowd") nbAdd(s, -10); return [`${m}개월쯤 걸려요`, "그동안 월세만 나가요", ...(u.trap === "crowd" ? ["이웃 인심 −10"] : [])];
   },
@@ -575,12 +589,12 @@ export const AB_CHOOSE = {
   },
   ab_recall(s, r, i) {
     const o = s._abName; s._abName = null; if (!o) return []; const A = s.ab, h = A.names.find((x) => x.id === o.id); if (!h) return [];
-    const ok = i === 0 && r.chance(keepP(s, h, o.why)); if (i === 0) s._sceneText = ok ? "\"…알았어. 이번만이야.\"" : "\"미안, 이번엔 진짜 안 돼.\"";
+    const ok = i === 0 && r.chance(keepP(s, h, o.why)), poor = i === 0 && o.why === "late" && s.cash < h.debt; if (i === 0) s._sceneText = poor ? "보낼 돈이 모자랐다. \"말만 하지 말고. 그냥 빼 줘.\"" /* 12-23 돈이 모자란데 '이번만이야' 하고 명의를 잃던 것 */ : ok ? "\"…알았어. 이번만이야.\"" : "\"미안, 이번엔 진짜 안 돼.\"";
     if (i === 0) {
       if (o.why === "late" && s.cash >= h.debt) { s.cash -= h.debt; addMoney(s, "exp", "명의 용돈", h.debt); const d = h.debt; h.debt = 0; h.owed = 0; if (ok) return [`밀린 용돈 −${won(d)}`, "명의 유지"]; return [`밀린 용돈 −${won(d)}`, ...dropName(s, h, "돈은 받고 떠났다")]; }
       if (o.why !== "late" && ok) { h.mult = (h.mult || 1) * 1.3; return [`용돈 +30% (월 ${won(feeOf(s, h))})`, "명의 유지"]; }
       if (CHAR[h.id]) addAff(s, h.id, -5);
-      return dropName(s, h, "설득 실패");
+      return dropName(s, h, poor ? "밀린 돈을 못 줬다" : "설득 실패");
     }
     if (i === 2) { const out = dropName(s, h, "부모님 주소로 교체"); A.names.push({ id: "parents0", kind: "parents", label: "부모님 주소", t0: s.t, mult: 1, owed: 0, debt: 0 }); if (lawOn(s)) { const u = A.units.find((x) => x.reg === "illegal" && x.house); if (u && legalCount(s) < legalSlots(s)) { u.reg = "legal"; out.push(`${u.name} 다시 합법`); } } return [...out, "부모님 주소 명의 +1"]; }
     if (CHAR[h.id]) addAff(s, h.id, 3);
@@ -622,15 +636,22 @@ export function undWarn(s, sc, id) {
 }
 const AB_EV_CD = 6, AB_WINTER = [11, 12, 1, 2], AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1, "생일 파티 소동": 1, "새벽 2시의 단체 손님": 1, "촬영이라더니": 1 };
 // 12-21 재미 손질: '파티 금지 위반'이 판당 11번(최대 24번) 같은 글로 왔다. 글 네 벌을 차례로 돌리고(ab.evN.party = 본 횟수), 세 번 본 뒤로는 쉬는 달을 6 → 10달로. 쉬는 달 기록(evCd)은 벌과 상관없이 '파티 금지 위반' 한 칸. 끄기(봇 견주기): ABPARTY=0
-export const AB_PARTY = { on: !(typeof process !== "undefined" && process.env?.ABPARTY === "0"), after: 3, cd: 10 };
+export const AB_PARTY = { on: !(typeof process !== "undefined" && process.env?.ABPARTY === "0"), after: 3, cd: 10, all: 4, cdAll: 12 }; // 12-23 네 벌을 다 본 뒤(all)에는 한 해 한 번(cdAll)
 export function partyV(s, u, n) { // export: 시험(sim/qa/t_space1221.mjs)
   const pi = SYN.pi(s), ok20 = { cash: Math.round(20 * pi) }, sorry = { mental: -3, cash: -Math.round(5 * pi) };
-  return [
-    { t: "파티 금지 위반", x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: ok20 }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: sorry, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
-    { t: "생일 파티 소동", x: `${u.name} 2인 예약 게스트가 생일 파티를 열었다. 현관 앞에 신발이 열두 켤레. 아랫집에서 관리실에 전화했다.`, c: [{ t: "인원 초과 요금을 청구하고 파티를 정리시킨다", check: { stat: "lang", dc: 45 }, ok: { text: "규정 화면을 캡처해 보냈다. 초과 요금이 들어왔다.", eff: ok20 }, ng: { text: "\"Just a small party!\" 별점 2개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "관리실과 아랫집에 먼저 사과한다", eff: sorry, text: "롤케이크 하나 들고 관리실에 들렀다. 경비 아저씨가 웃었다." }] },
-    { t: "새벽 2시의 단체 손님", x: `새벽 2시, ${u.name} 현관 카메라에 캐리어 없는 사람들이 줄지어 들어간다. 예약은 2명이었다. 옆집 할머니가 문자를 보냈다. "사장님, 시끄러워서 잠을 못 자요."`, c: [{ t: "영상 캡처를 보내고 정중히 퇴실을 요청한다", check: { stat: "lang", dc: 45 }, ok: { text: "캡처 석 장을 보냈다. 20분 뒤 현관 카메라에 나가는 뒷모습이 찍혔다. 위약금도 받았다.", eff: ok20 }, ng: { text: "\"They are just friends!\" 실랑이 끝에 별점 1개.", eff: { mental: -6 } } }, { t: "옆집 할머니께 먼저 사과드린다", eff: sorry, text: "아침에 과일 한 상자를 들고 갔다. \"젊은 사람이 고생이 많네.\"" }] },
-    { t: "촬영이라더니", x: `${u.name} 게스트가 '조용한 촬영'이라며 예약했다. 오후 3시, 조명과 스피커를 든 스무 명이 엘리베이터를 탔다. 관리실에서 전화가 왔다.`, c: [{ t: "상업 촬영 요금을 청구한다", check: { stat: "lang", dc: 45 }, ok: { text: "촬영 대행사가 군말 없이 추가 요금을 냈다.", eff: ok20 }, ng: { text: "\"촬영이 파티는 아니잖아요.\" 별점 1개와 환불 요구가 왔다.", eff: { mental: -6 } } }, { t: "관리실에 사과하고 촬영을 일찍 끝내게 한다", eff: sorry, text: "음료 박스를 들고 관리실에 갔다. 촬영 팀은 두 시간 일찍 짐을 쌌다." }] },
-  ][AB_PARTY.on ? n % 4 : 0];
+  const uid = +String(u.id).slice(1) || 0, bad = (v) => ({ mental: -6, abs_star: v, abs_uid: uid }); // 12-23 나쁜 후기가 달리면 그 숙소 별점도 깎인다(전에는 글만 있었다)
+  const H = houseU(u); // 12-23 독채·한옥이면 옆집·대문 앞·통장님
+  return (H ? [
+    { t: "파티 금지 위반", x: `${u.name} 마당에서 게스트 8명이 파티를 열었다. 옆집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: ok20 }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: bad(-0.05) } }, { t: "이웃에게 먼저 사과하러 간다", eff: sorry, text: "케이크 하나 들고 옆집 초인종을 눌렀다. 이웃이 조금 누그러졌다." }] },
+    { t: "생일 파티 소동", x: `${u.name} 2인 예약 게스트가 생일 파티를 열었다. 대문 앞에 차가 네 대. 옆집에서 통장님께 전화했다.`, c: [{ t: "인원 초과 요금을 청구하고 파티를 정리시킨다", check: { stat: "lang", dc: 45 }, ok: { text: "규정 화면을 캡처해 보냈다. 초과 요금이 들어왔다.", eff: ok20 }, ng: { text: "\"Just a small party!\" 별점 2개 후기가 달렸다.", eff: bad(-0.04) } }, { t: "통장님과 옆집에 먼저 사과한다", eff: sorry, text: "롤케이크 하나 들고 통장님 댁에 들렀다. 통장님이 웃었다." }] },
+    { t: "새벽 2시의 단체 손님", x: `새벽 2시, ${u.name} 대문 카메라에 캐리어 없는 사람들이 줄지어 들어간다. 예약은 2명이었다. 옆집 할머니가 문자를 보냈다. "사장님, 시끄러워서 잠을 못 자요."`, c: [{ t: "영상 캡처를 보내고 정중히 퇴실을 요청한다", check: { stat: "lang", dc: 45 }, ok: { text: "캡처 석 장을 보냈다. 20분 뒤 대문 카메라에 나가는 뒷모습이 찍혔다. 위약금도 받았다.", eff: ok20 }, ng: { text: "\"They are just friends!\" 실랑이 끝에 별점 1개.", eff: bad(-0.05) } }, { t: "옆집 할머니께 먼저 사과드린다", eff: sorry, text: "아침에 과일 한 상자를 들고 갔다. \"젊은 사람이 고생이 많네.\"" }] },
+    { t: "촬영이라더니", x: `${u.name} 게스트가 '조용한 촬영'이라며 예약했다. 오후 3시, 조명과 스피커를 든 스무 명이 대문 앞에 짐을 내렸다. 통장님에게서 전화가 왔다.`, c: [{ t: "상업 촬영 요금을 청구한다", check: { stat: "lang", dc: 45 }, ok: { text: "촬영 대행사가 군말 없이 추가 요금을 냈다.", eff: ok20 }, ng: { text: "\"촬영이 파티는 아니잖아요.\" 별점 1개와 환불 요구가 왔다.", eff: bad(-0.05) } }, { t: "이웃에 사과하고 촬영을 일찍 끝내게 한다", eff: sorry, text: "음료 박스를 들고 골목을 한 바퀴 돌았다. 촬영 팀은 두 시간 일찍 짐을 쌌다." }] },
+  ] : [
+    { t: "파티 금지 위반", x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: ok20 }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: bad(-0.05) } }, { t: "이웃에게 먼저 사과하러 간다", eff: sorry, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
+    { t: "생일 파티 소동", x: `${u.name} 2인 예약 게스트가 생일 파티를 열었다. 현관 앞에 신발이 열두 켤레. 아랫집에서 관리실에 전화했다.`, c: [{ t: "인원 초과 요금을 청구하고 파티를 정리시킨다", check: { stat: "lang", dc: 45 }, ok: { text: "규정 화면을 캡처해 보냈다. 초과 요금이 들어왔다.", eff: ok20 }, ng: { text: "\"Just a small party!\" 별점 2개 후기가 달렸다.", eff: bad(-0.04) } }, { t: "관리실과 아랫집에 먼저 사과한다", eff: sorry, text: "롤케이크 하나 들고 관리실에 들렀다. 경비 아저씨가 웃었다." }] },
+    { t: "새벽 2시의 단체 손님", x: `새벽 2시, ${u.name} 현관 카메라에 캐리어 없는 사람들이 줄지어 들어간다. 예약은 2명이었다. 옆집 할머니가 문자를 보냈다. "사장님, 시끄러워서 잠을 못 자요."`, c: [{ t: "영상 캡처를 보내고 정중히 퇴실을 요청한다", check: { stat: "lang", dc: 45 }, ok: { text: "캡처 석 장을 보냈다. 20분 뒤 현관 카메라에 나가는 뒷모습이 찍혔다. 위약금도 받았다.", eff: ok20 }, ng: { text: "\"They are just friends!\" 실랑이 끝에 별점 1개.", eff: bad(-0.05) } }, { t: "옆집 할머니께 먼저 사과드린다", eff: sorry, text: "아침에 과일 한 상자를 들고 갔다. \"젊은 사람이 고생이 많네.\"" }] },
+    { t: "촬영이라더니", x: `${u.name} 게스트가 '조용한 촬영'이라며 예약했다. 오후 3시, 조명과 스피커를 든 스무 명이 엘리베이터를 탔다. 관리실에서 전화가 왔다.`, c: [{ t: "상업 촬영 요금을 청구한다", check: { stat: "lang", dc: 45 }, ok: { text: "촬영 대행사가 군말 없이 추가 요금을 냈다.", eff: ok20 }, ng: { text: "\"촬영이 파티는 아니잖아요.\" 별점 1개와 환불 요구가 왔다.", eff: bad(-0.05) } }, { t: "관리실에 사과하고 촬영을 일찍 끝내게 한다", eff: sorry, text: "음료 박스를 들고 관리실에 갔다. 촬영 팀은 두 시간 일찍 짐을 쌌다." }] },
+  ])[AB_PARTY.on ? n % 4 : 0];
 } // 12-02 지점 사건: 같은 사건은 6달 쉬고, 한 달에 하나만(여러 지점이 같은 달에 같은 사건 금지). 저장 칸 ab.evCd[제목] = 마지막으로 띄운 달
 function abEvent(s, r, u, dmgOnly) {
   const A = s.ab, cd = A.evCd || {}; if (Object.values(cd).includes(s.t)) return null;
@@ -641,7 +662,7 @@ function abEvent(s, r, u, dmgOnly) {
     { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: {}, text: "답글 없는 숙소는 노출이 조금 준다." }] },
     { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text: /* 12-01 2차 10번: 사건 금액 셋(배상 +20 · 사과 −5 · 전기장판 −3)도 물가 배율을 탄다 */ "게스트가 웃으며 사진을 찍었다." }] },
   ];
-  const pN = A.evN?.party || 0, cdOf = (x) => (x.t === "파티 금지 위반" && AB_PARTY.on && pN >= AB_PARTY.after ? AB_PARTY.cd : AB_EV_CD); // 12-21 파티는 세 번 본 뒤로 10달 쉰다
+  const pN = A.evN?.party || 0, cdOf = (x) => (x.t === "파티 금지 위반" && AB_PARTY.on && pN >= AB_PARTY.after ? (pN >= AB_PARTY.all ? AB_PARTY.cdAll : AB_PARTY.cd) : AB_EV_CD); // 12-21 파티는 세 번 본 뒤로 10달 쉰다
   const L2 = L.filter((x) => (!dmgOnly || x.dmg) && s.t - (cd[x.t] ?? -99) >= cdOf(x) && (x.t !== "고장 난 보일러" || AB_WINTER.includes(s.cal)));
   if (!L2.length) return null;
   let e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;

@@ -75,7 +75,7 @@ export function makeDay(cfg) {
       const A = C.ask;
       if (!s.co?.move && s.cal !== 12 && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
       if (s.t - (d.t ?? -99) < C.gap || !r.chance(C.p)) return;
-      const L = days().filter((e) => L0 >= (e.from || 0)); if (!L.length) return;
+      const L = days().filter((e) => L0 >= (e.from || 0) && !cfg.skip?.(s, e)); if (!L.length) return; /* 12-23 skip: 지금 사정에 안 맞는 일은 뺀다(에어씨앤씨 독채) */
       const nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= C.again);
       if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
       const e = r.pick(L), v = valOf(s, e); d.t = s.t; d.n++; d.lost += v; if (e.fee) cost(s, e.fee * pi(s)); star(s, -C.star);
@@ -85,7 +85,7 @@ export function makeDay(cfg) {
     const G = stgs()[d.fs], mo = s.t - d.ft;
     if (G && mo >= (G.mo || 0) && L0 >= (G.lv || 0) && free()) { const i = d.fs++; if (i === 3) s.fame = (s.fame || 0) + 3; scenes.push(narSc(stgScene(i))); log(s, `${cfg.tag} 본업: ${G.t}`, "work"); }
     if (!r.chance(C.fp)) return;
-    const L = days().filter((q) => L0 >= (q.from || 0)); if (!L.length) return;
+    const L = days().filter((q) => L0 >= (q.from || 0) && !cfg.skip?.(s, q)); if (!L.length) return;
     const e = r.pick(L), v = pay(s, valOf(s, e) * r.range(0.9, 1.2)); d.got++; d.sum += v; star(s, C.star / 3);
     if (e.good && good) good(s, r);
     notes.push(`${cfg.tag}: ${e.f[d.got % e.f.length]}(+${won(v)}).`);

@@ -174,12 +174,18 @@ const WEEK = {
   newMid: ["간판은 달았는데 평일 손님은 다시 모아야 한다. 첫 가게 때가 떠오른다.", "본업 손님과 이 판 손님은 다른 사람들이었다. 평일 칸이 비어 있다."],
   newLo: ["새로 연 판이라 아는 손님이 없다. 평일 낮은 처음부터 다시다.", "처음 하는 일은 늘 평일이 먼저 조용하다. 입소문을 기다린다."],
 };
+// 12-23 '첫 주'가 두 번째부터는 첫 주가 아니다(판당 최대 다섯 번 같은 제목): 본 횟수로 제목·앞글을 바꾼다. 회사로 돌아가면 s.fp 를 지우므로 횟수는 밖에 둔다(저장 s.fpW = { n 본업, w 새 투잡 })
+const AGAIN = {
+  out: [["다시 평일이 생겼다", "회사 밖 평일이 처음은 아니다. 화요일 낮 공원에 누가 있는지 이제 안다."], ["또 평일이 생겼다", "사원증을 또 반납했다. 알람은 안 맞췄는데 여섯 시 반에 눈이 떠졌다."], ["평일은 낯이 익다", "이제 놀랍지도 않다. 커피를 내리고 달력부터 폈다."]],
+  nw: [["평일 칸이 하나 더", "새로 연 쪽 달력은 이번에도 하얗다."], ["이번에도 처음부터", "새 일을 열 때마다 평일이 먼저 빈다. 그건 안 바뀐다."]],
+};
 export function weekScene(s, job) {
   const p = s.fp?.prep?.[job] ?? 0, w = s.fp?.wk?.[job] ?? 1, nw = s.fp?.nw?.[job] != null, t0 = p >= 70 ? "hi" : p >= 40 ? "mid" : "lo";
   const tier = nw ? "new" + t0[0].toUpperCase() + t0.slice(1) : t0 === "lo" && s.co?.retired ? "loRetire" : t0 === "lo" && s.co?.fired ? "loFired" : t0;
   const loss = Math.round((1 - w) * hitOf(job) * 100);
-  return { kind: "story", tag: "평일 수요", title: `${nw ? "새 투잡" : "본업"} 첫 주 · ${jn(job)} 평일 손님`, onChoose: "fp", fpJob: job,
-    text: `${WEEK_GJ[job] || WEEK_G[groupOf(job)]} ${pick(s, "wk|" + job + "|" + s.t, WEEK[tier])}\n(준비도 ${p} · 평일 수요 ${Math.round(w * 100)}% · 이익 −${loss}%. 달마다 입소문으로 ${Math.round(FULLPREP.grow * 100)}%p씩 차요)${nw ? "" : `
+  const F = (s.fpW = s.fpW || { n: 0, w: 0 }), k = nw ? "w" : "n", seen = F[k]++, ag = seen ? AGAIN[nw ? "nw" : "out"] : null, G = ag ? ag[Math.min(seen - 1, ag.length - 1)] : null; // 12-23
+  return { kind: "story", tag: "평일 수요", title: G ? `${G[0]} · ${jn(job)}` : `${nw ? "새 투잡" : "본업"} 첫 주 · ${jn(job)} 평일 손님`, onChoose: "fp", fpJob: job,
+    text: `${G ? G[1] + " " : ""}${WEEK_GJ[job] || WEEK_G[groupOf(job)]} ${pick(s, "wk|" + job + "|" + s.t, WEEK[tier])}\n(준비도 ${p} · 평일 수요 ${Math.round(w * 100)}% · 이익 −${loss}%. 달마다 입소문으로 ${Math.round(FULLPREP.grow * 100)}%p씩 차요)${nw ? "" : `
 ${apLine(s)}`}`,
     choices: [
       { t: "평일 대책을 세운다 (이번 달 대책 하나 행동력 없이)", eff: {}, text: "수첩에 평일 손님 찾는 법 세 줄을 적었다. 하나는 이번 주에 바로 해 본다." },

@@ -9,7 +9,7 @@
 //   club  취미 모임 큰 모임(jobs/club_mg_ui.js 가 clubKey 로 고른다. 효과는 club.js mgEffect 그대로)
 // 횟수: pool 은 큰 일 두 판 안. ev·club 은 횟수 밖이되 한 달 한 판, 큰 일과 합쳐 한 해 CAP.year 판까지(큰 일이 있는 투잡을 하면 두 판은 큰 일 몫으로 남긴다).
 // 보상: 돈을 바로 주지 않는다. 대성공이면 다음 달 '선택지 한 장'(card: 얻는 것과 드는 것이 같이 있다), 아쉬움이면 '되묻는 장면 하나'(ask), 건너뛰면 아무 일도 없다.
-// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달, last{키: 지난번 직접 한 점수 0~1}, yk{키: 사건 장면을 낸 해 — perYear 인 게임만} } (t_oldsave STRIP · last 는 12-20 · yk 는 12-21)
+// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달, last{키: 지난번 직접 한 점수 0~1}, deal{재계약 접기 12-23}, yk{키: 사건 장면을 낸 해 — perYear 인 게임만} } (t_oldsave STRIP · last 는 12-20 · yk 는 12-21)
 // 12-20 되풀이 손질(스위치 D.MG_REPEAT_ON): 두 번째부터 화면이 안내 창을 건너뛴다(web/mg_phase.js). 세 번째부터 사건 장면에 '지난번처럼 한다'가 붙는다(deco · repIdx: 게임 없이 지난 점수 × REP.k).
 //   다섯 번째 · 열 번째 판부터 게임에 판 수 opts.ctx.n 이 넘어가 고수 판이 된다(mg2/deal1 · carwash2 · webnovel4). 새로 reg 한 게임에도 deco · repIdx 는 저절로 걸린다(사건 장면 · 판정 자리 둘 다).
 //       s._mgp(화면 → 엔진 점수) · s._mgpE(그달 사건 대기) · s._mgpA(판정 자리 결과)는 잠깐 쓰고 지운다.
@@ -142,10 +142,10 @@ export function choose(s, r, i, v, sc) {
   const key = sc?.mgp?.k, def = PHASE[key], d = sc?.mgp?.d || {}; if (!ON || !def) return [];
   const P = s._mgp && s._mgp.k === key ? s._mgp : null; delete s._mgp;
   const x = P ? +P.score : BOT_SC[BOT] != null && capOk(s) ? BOT_SC[BOT] : null; // 점수가 없으면(건너뛰기 · 두 번째 선택지 · 봇 기본) 보통 결과 = 아무 일도 없다
-  if (i !== 0 && P == null) return [];
-  if (x == null || !Number.isFinite(x)) return [];
+  if ((i !== 0 && P == null) || x == null || !Number.isFinite(x)) { if (def.fold) def.fold.done(s, null); return []; } /* 12-23 서류대로 · 건너뜀도 '지난번 고른 것'으로 기억한다 */
   const lines = played(s, key, d, x, P?.grade, { rep: P?.rep });
   let t = ""; try { t = def.said?.(s, d, tierOf(x)) || ""; } catch (e) {}
+  if (def.fold) def.fold.done(s, x); /* 12-23 */
   s._sceneText = t || "직접 나서서 끝까지 해냈다."; /* 12-20 결과 글이 없는 게임이면 건너뛰기 글이 나오지 않게 */
   return lines;
 }
@@ -199,6 +199,7 @@ export function month(s, notes, scenes) {
   if (M?.news?.length) { for (const t of M.news) notes.push(t); M.news = []; }
   if (E?.length) for (const e of E) { // 사건 → 장면 하나(한 달에 하나, 한 해 판 수 안에서)
     const def = PHASE[e.k], job = e.d.job || def?.job; if (!def || !def.scene || !isOn(s, job)) continue;
+    if (def.fold && def.fold.auto(s, e.d, notes)) continue; /* 12-23 세 번 본 재계약은 지난번 고른 대로 한 줄(판 수에 안 든다) */
     if (!capOk(s, true)) break;
     let sc = null; try { sc = evScene(s, e.k, e.d); } catch (err) { console.warn("[미니게임 페이즈]", e.k, err); }
     if (!sc) continue;
@@ -241,9 +242,22 @@ function dealCut(s, d, to, lines) { // 월세를 '오르기 전 × (1 + to%)'로
   const u = dealUnit(s, d); if (!u || !(d.was > 0) || u.rent !== d.now || !(to < d.pct)) return;
   u.rent = Math.round(d.was * (1 + to / 100)); lines.push(`${d.name || "가게"} 월세 +${pc1(d.pct)}% → +${pc1(to)}% (${won(u.rent)})`);
 }
+// 12-23 재계약 접기: 장면을 DEAL_FOLD.from 번 보고 나면 네 번째부터는 지난번 고른 대로 처리하고 영수증에 결과 한 줄만 남긴다(서류대로였으면 서류대로 · 직접 흥정했으면 지난 점수 × REP.k 로).
+//   DEAL_FOLD.again 달이 지나면 장면으로 다시 묻는다(고른 것을 바꿀 수 있게). 저장: s.mgp.deal { n 본 횟수, x 지난 점수(null = 서류대로), t 마지막으로 물은 달 }. 끄기(견주기): 봇 DEALFOLD=0
+export const DEAL_FOLD = { on: !(typeof process !== "undefined" && process.env?.DEALFOLD === "0"), from: 3, again: 96 };
+const dealFold = {
+  done(s, x) { const M = st(s), o = M.deal || { n: 0 }; M.deal = { n: (o.n || 0) + 1, x: x == null ? null : +x.toFixed(3), t: s.t }; },
+  auto(s, d, notes) {
+    const o = s.mgp?.deal; if (!DEAL_FOLD.on || !o || !(o.n >= DEAL_FOLD.from) || s.t - o.t >= DEAL_FOLD.again) return false;
+    const who = d.job === "airbnb" ? "집주인" : "건물주", nm = d.name || "가게";
+    if (o.x == null) { notes.push(`${nm}: 지난번처럼 서류대로 도장을 찍었다`); return true; } /* 오른 값은 투잡 엔진이 이미 적었다 */
+    const L = [], tier = tierOf(clamp(o.x * REP.k, 0, 1)), k = tier === "great" ? 3 : tier === "good" ? 2 : tier === "mid" ? 1 : 0; dealCut(s, d, dealSteps(d)[k], L);
+    notes.push(L.length ? `지난번처럼 ${jo(who, "과", "와")} 마주 앉아 깎았다. ${L[0]}` : `${nm} 재계약: 지난번처럼 흥정했지만 이번엔 안 깎였다(월세 +${pc1(d.pct)}%, ${won(d.now)})`); return true;
+  },
+};
 const dealStar = (s, d, v) => { const u = dealUnit(s, d); if (!u || typeof u.rating !== "number") return []; const hi = d.job === "ucafe" ? 4.95 : 5; if (d.job === "chicken") { for (const x of s.chicken.stores) x.rating = Math.min(hi, x.rating + v); } else u.rating = Math.min(hi, u.rating + v); return [`${d.job === "chicken" ? "매장" : u.name || "가게"} 별점 +${v.toFixed(2)}`]; };
 reg("deal1", {
-  jobs: ["pr", "ucafe", "airbnb", "chicken"], job: "pr", kind: "ev", stat: "talk", tag: "재계약",
+  jobs: ["pr", "ucafe", "airbnb", "chicken"], job: "pr", kind: "ev", stat: "talk", tag: "재계약", fold: dealFold, /* 12-23 */
   name: (s, d) => DEAL_N[d?.job] || "도장 찍기 전",
   head: (s, d) => (d.job === "chicken" ? "가맹 계약 갱신 날이 왔다" : "월세 재계약 날이 왔다"),
   sub: (s, d) => (d.job === "chicken" ? "본사 담당자가 조건표를 들고 왔다. 숫자는 아직 안 정해졌다." : `${d.job === "airbnb" ? "집주인이" : "건물주가"} 서류를 들고 왔다. 도장은 아직 안 찍었다.`),

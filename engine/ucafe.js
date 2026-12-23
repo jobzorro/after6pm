@@ -266,10 +266,10 @@ function hoursScene(s, st) {
 }
 // 12-21 재미 손질: '새벽의 무인카페'가 판당 15번 넘게 같은 글 세 벌(무작위)로 왔다. 여섯 벌로 늘리고 덜 본 벌부터(U.nightN[벌] = 본 횟수, 난수는 전처럼 한 번).
 // 여섯 번 본 뒤로는 새벽 사고 간격을 3 → 5달로(UC_NIGHT2.gap). 끄기(봇 견주기): UCNIGHT=0 → 예전 세 벌 무작위·3달
-export const UC_NIGHT2 = { on: !envOff("UCNIGHT"), after: 6, gap: 5 };
+export const UC_NIGHT2 = { on: !envOff("UCNIGHT"), after: 6, gap: 12 }; // 12-23 여섯 벌을 다 본 뒤에는 한 해 한 번(5 → 12달)
 export const nightGap = (U) => (UC_NIGHT2.on && Object.values(U?.nightN || {}).reduce((a, b) => a + b, 0) >= UC_NIGHT2.after ? UC_NIGHT2.gap : 3);
 function nightList(s, nm) {
-  const off = s.co?.quit || s.co?.fired, morn = off ? "아침 6시에 들러" : "출근 전 6시에 들러";
+  const morn = "{co:출근 전 6시에 들러|아침 6시에 들러}"; // 12-23 장면을 여는 때의 사정으로 고른다(회사를 나온 달에 미리 만든 장면이 '출근 전'이라 하던 것)
   return [
     { t: "새벽 3시의 취객", m: 1, x: `새벽 3시, ${nm} CCTV. 취객이 테이블에 엎드려 잠들었다. 바닥엔 쏟은 커피.`, c0: "경찰·보안 업체에 맡기고 아침에 치운다", r0: `${morn} 바닥을 닦았다.` },
     { t: "새벽의 컵라면 국물", m: 1, x: `새벽 2시, ${nm}에 10대 여섯 명. 컵라면 국물이 키오스크 앞까지 흘렀다.`, c0: "보안 업체에 순찰을 맡기고 아침에 치운다", r0: `${morn} 국물 자국을 닦았다. 키오스크 틈에서 젓가락이 나왔다.` },
@@ -280,15 +280,15 @@ function nightList(s, nm) {
   ];
 }
 function nightScene(s, r, st) {
-  const k = r.int(0, 2), c = Math.round(5 * SYN.pi(s)), U = s.uc, L = nightList(s, st.name), off = s.co?.quit || s.co?.fired;
+  const k = r.int(0, 2), c = Math.round(5 * SYN.pi(s)), U = s.uc, L = nightList(s, st.name);
   let v = k; // 예전(끈 상태): 앞 세 벌 무작위
   if (UC_NIGHT2.on) { const N = (U.nightN = U.nightN || {}), lo = Math.min(...L.map((_, i) => N[i] || 0)), pool = L.map((_, i) => i).filter((i) => (N[i] || 0) === lo); v = pool[k % pool.length]; N[v] = (N[v] || 0) + 1; }
   const e = L[v], cost = Math.round(c * e.m);
   return { kind: "event", tag: "무인카페", title: UC_NIGHT2.on ? e.t : "새벽의 무인카페", onChoose: "uc_night", f30: { id: st.id, c: cost },
     text: `${e.x} 24시간 매장의 밤은 내 몫이다.`,
     choices: [
-      { t: `${UC_NIGHT2.on ? e.c0 : "경찰·보안 업체에 맡기고 아침에 치운다"} (${won(cost)})`, eff: {}, text: UC_NIGHT2.on ? e.r0 : off ? "아침 6시에 들러 바닥을 닦았다." : "출근 전 6시에 들러 바닥을 닦았다." },
-      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: off ? "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 집에 왔다." : "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 출근했다." },
+      { t: `${UC_NIGHT2.on ? e.c0 : "경찰·보안 업체에 맡기고 아침에 치운다"} (${won(cost)})`, eff: {}, text: UC_NIGHT2.on ? e.r0 : "{co:출근 전 6시에 들러|아침 6시에 들러} 바닥을 닦았다." },
+      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 {co:출근했다|집에 왔다}." },
       { t: "이참에 밤엔 닫는다", eff: {}, text: "자동문 잠금 견적을 받았다." },
     ] };
 }
@@ -304,7 +304,7 @@ function chainScene(s, st) {
 }
 export function f30Scene(s, r, what) { // 시험용
   const st = s.uc.stores[0]; if (!st) return null;
-  return what === "hours" ? hoursScene(s, st) : what === "night" ? nightScene(s, r, st) : (st.chain = (st.chain || 0) + 1, chainScene(s, st));
+  return what === "hours" ? hoursScene(s, st) : what === "night" ? nightScene(s, r, st) : what === "swap" ? swapScene(s, st) : (st.chain = (st.chain || 0) + 1, chainScene(s, st));
 }
 const ucStore = (s, sc) => s.uc.stores.find((x) => x.id === sc?.f30?.id);
 // 장면 선택(core.js 가 SCENE_FN 에 붙인다). 봇 기본 선택: 모두 0번
@@ -327,7 +327,7 @@ export const UC_CHOOSE = {
 };
 Object.assign(UC_CHOOSE, {
   uc_lease(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st || !st.rentAsk) return []; const half = i === 1 && ok; return [leaseApply(s, st, half ? sc.f30.up / 2 : sc.f30.up), half ? "협상 성공: 인상 폭 절반" : i === 1 ? "협상 실패: 부른 대로" : "다음 재계약은 2년 뒤"]; },
-  uc_swap(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 0) return [swapMachine(s, st.id).msg]; if (i === 2 && st.machine === "buy") return [swapMachine(s, st.id, "rent").msg]; st.mHold = true; return [`${st.name}: 기계를 그대로 쓴다. 해마다 고장이 늘고 맛이 떨어져요`, "보드 매장 카드에서 언제든 바꿀 수 있어요"]; },
+  uc_swap(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 0 || (i === 2 && st.machine === "buy")) { const R0 = swapMachine(s, st.id, i === 2 ? "rent" : undefined); if (!R0.ok) s._sceneText = "카탈로그를 펴 놓고 통장을 봤다. 모자란다. 이번엔 그대로 쓰기로 했다."; return [R0.msg]; } /* 12-23 못 샀는데 '새 기계가 들어왔다'고 하던 것 */ st.mHold = true; return [`${st.name}: 기계를 그대로 쓴다. 해마다 고장이 늘고 맛이 떨어져요`, "보드 매장 카드에서 언제든 바꿀 수 있어요"]; },
   uc_move(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 1) return [close(s, st.id).msg, `${D.UC_AREAS[st.ak].n}에는 ${UC_CH.sale.block}달 동안 다시 못 열어요. 다른 상권에서 자리를 찾아보세요`]; return ["보드 매장 카드에서 '지금 팔면 받는 돈'을 달마다 볼 수 있어요"]; },
   uc_reg(s, r, i) { if (i === 0) return s.uc.stores.map((st) => buyGate(s, st.id).msg); for (const st of s.uc.stores) st.gate = false; return ["출입 인증기 없이 간다: 다음 달부터 밤 영업 금지(잔 수 −20%)", "보드 매장 카드에서 언제든 설치할 수 있어요"]; },
 });
@@ -426,9 +426,9 @@ function swapScene(s, st) {
     { t: `새 기계로 재계약한다 (월 렌탈 ${won(Math.round(rentalOf(st) * pi))} → ${won(Math.round(A.rental2 * pi))})`, eff: {}, text: "새 기계가 들어왔다. 추출 소리부터 다르다." },
     { t: "그대로 쓴다 (렌탈비 그대로, 고장 ↑ 맛 ↓)", eff: {}, text: "기사님이 고개를 저었다. \"부품이 이제 안 나와요.\"" },
   ] : [
-    { t: `새 기계를 산다 (${won(c)})`, eff: {}, text: "새 기계가 들어왔다. 추출 소리부터 다르다." },
+    { t: `새 기계를 산다 (${won(c)})`, cost: c, eff: {}, text: "새 기계가 들어왔다. 추출 소리부터 다르다." },
     { t: "그대로 쓴다 (돈은 안 들지만 고장 ↑ 맛 ↓)", eff: {}, text: "기사님이 고개를 저었다. \"부품이 이제 안 나와요.\"" },
-    { t: `렌탈로 바꾼다 (설치 ${won(swapCost(s, st, "rent"))}, 월 ${won(Math.round(A.rental2 * pi))})`, eff: {}, text: "목돈 대신 매달 내기로 했다. 수리는 이제 렌탈 회사 몫이다." },
+    { t: `렌탈로 바꾼다 (설치 ${won(swapCost(s, st, "rent"))}, 월 ${won(Math.round(A.rental2 * pi))})`, cost: swapCost(s, st, "rent"), eff: {}, text: "목돈 대신 매달 내기로 했다. 수리는 이제 렌탈 회사 몫이다." },
   ];
   return { kind: "event", tag: "무인카페", title: again ? "기계가 더 낡았다" : "기계를 바꿀 때", onChoose: "uc_swap", f30: { id: st.id }, best: [],
     text: `${st.name} 커피 머신이 ${y}년 됐다. 추출이 느려지고 스팀 소리가 거칠다. 점검 기사가 말했다. "이제 바꾸실 때예요." 안 바꾸면 고장은 해마다 늘고, 커피 맛은 해마다 ${Math.round(A.qDown * 100)}%씩 떨어진다.`, choices: ch };

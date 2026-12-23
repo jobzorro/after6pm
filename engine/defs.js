@@ -221,7 +221,7 @@ export const ACTIONS = {
   cs_c2up: { n: "전략 고객 상담", sn: "전략 상담", track: "일", ap: 1, hp: 4, mental: -1, desc: "맡은 전략 고객을 결과가 날 때까지 달마다 챙긴다" },
   cs_focus: { n: "집중 첨삭(반기에 한 번)", track: "일", ap: 1, hp: 5, mental: -1, pick: "quiz", desc: "문제 3개를 직접 푼다. 잘 풀수록 여섯 달 동안 합격률 +, 환불 −. 상·하반기에 한 번씩만" },
   pr_decor: { n: "파티룸 컨셉 소품", track: "일", ap: 1, hp: 4, pick: "decor", desc: "조명·소파·벽·놀거리·포토존·주방을 골라 컨셉 궁합을 맞춰요" },
-  cs_vod: { n: "VOD·전자책 제작", track: "일", ap: 2, hp: 6, desc: "완성되면 매달 저절로 팔린다" },
+  cs_vod: { n: "VOD 촬영", track: "일", ap: 2, hp: 6, desc: "부문마다 한 편씩. 완성되면 매달 저절로 팔린다" },
   // 장소에서 사람 만나기(공통)
   talk: { n: "말 걸기", track: "사람", ap: 1, hp: 2, desc: "" },
   date: { n: "데이트", track: "사람", ap: 1, hp: 4, mental: 4, cash: -10, desc: "" },
@@ -533,7 +533,7 @@ export const TRAITS = [
   { id: "lecturer", g: "조로의 길", n: "명강사", line: "강의 50회, 마이크만 잡으면 사람이 바뀐다", pro: "말빨 +10", con: "손재주 성장 −20%", m: { stat: { talk: 10 }, growMult: { hands: 0.8 } }, hint: ["발표", "특강", "목소리", "재등록"],
     hid: [H("cs", "특강·강의 효과 +40%", { lectureMult: 1.4 }), H("cs", "강의·특강 스태미너 소모 +3", { lectureHp: 3 }), H("co", "발표를 잘한다: 팀장 호감 +20%", { bossMult: 1.2 }), H("tutoring", "수업이 재밌다: 화상과외 학생 만족 +15%", { tuSat: 1.15 })] },
   { id: "author", g: "글", n: "책 쓰는 직장인", line: "저서 3권, 마감은 늘 새벽 3시", pro: "글쓰기 +8", con: "스태미너 자연 회복 −2", m: { stat: { write: 8 }, hpRec: -2 }, hint: ["마감", "전자책", "보고서", "완결"],
-    hid: [H("cs", "VOD·전자책 제작 2배 빠름", { vodMult: 2 }), H("cs", "마감 스트레스: 제작할 때 멘탈 −2", { vodMental: -2 }), H("co", "보고서로 성과 +5%", { perfMult: 1.05 }), H("webnovel", "완결 작가: 웹소설 결제 +10%", { wnPay: 1.1 }), H("airbnb", "마감 주간엔 답장이 늦다: 숙소 별점 −0.03", { abStar: -0.03 })] },
+    hid: [H("cs", "VOD 촬영 2배 빠름", { vodSpeed: 2 }) /* 12-23 vodMult 는 이제 글대로 수입 배수 */, H("cs", "마감 스트레스: 제작할 때 멘탈 −2", { vodMental: -2 }), H("co", "보고서로 성과 +5%", { perfMult: 1.05 }), H("webnovel", "완결 작가: 웹소설 결제 +10%", { wnPay: 1.1 }), H("airbnb", "마감 주간엔 답장이 늦다: 숙소 별점 −0.03", { abStar: -0.03 })] },
   { id: "cfo", g: "조로의 길", n: "재무통", line: "기획재무 출신, 손익계산서가 먼저 보인다", pro: "숫자 +10, 종합소득세 −20%", con: "감각 −3으로 시작", m: { stat: { num: 10, sense: -3 }, taxMult: 0.8 }, hint: ["고정비", "평가", "단가", "손익분기"],
     hid: [H("pr", "파티룸 고정비 −5%", { prCost: 0.95 }), H("co", "평가 등급이 위로 나올 확률 +", { gradeBonus: 0.2 }), H("cs", "숫자만 보다 신규 문의 −5%", { leadMult: 0.95 }), H("chicken", "원가표를 본다: 튀김 품질 +0.02", { chFry: 0.02 })] },
   { id: "aesthete", g: "감각", n: "감각파", line: "카페 인테리어를 보면 견적이 나온다", pro: "감각 +10", con: "숫자 성장 −20%", m: { stat: { sense: 10 }, growMult: { num: 0.8 } }, hint: ["견적", "별점", "엑셀", "피드"],
@@ -666,7 +666,7 @@ export const CS_LEVELS = [
   { lv: 2, n: "크멍 첨삭러", c: "후기 10개, 고객 20명" },
   { lv: 3, n: "면접 코치", c: "합격 5명, 블로그 글 30개" },
   { lv: 4, n: "1:1 종합 컨설턴트", c: "합격 30명, 월 매출 200만 3개월" },
-  { lv: 5, n: "이름 있는 컨설팅 브랜드", c: "합격 100명, 너튜브 1만 또는 책" },
+  { lv: 5, n: "이름 있는 컨설팅 브랜드", c: "합격 100명, 너튜브 1만 또는 수준 7 이상 VOD 네 편" },
 ];
 
 // ───────── 인생 ─────────
@@ -798,7 +798,7 @@ export const SIDEJOBS = {
   carwash: { n: "출장 세차", type: "노동", ic: "drop", fit: ["hands", "body", "talk"], cap: "장비 180만", hours: "주말 오전·평일 밤", inc: "부업 월 60~120만 · 거점과 사람을 늘리면 달라짐", line: "차를 닦는 게 아니라 거점을 따내는 일.", hint: "지하 주차장에서, 차를 아끼는 사람들에게서" },
   buying: { n: "해외 구매대행", type: "유통", ic: "box", fit: ["num", "write", "lang"], cap: "운전자금 100만", hours: "밤 11시 이후", inc: "부업 월 40~70만 · 방식이 바뀌면 달라짐", line: "상품값이 아니라 대신 해결해 주는 값으로 번다.", hint: "해외 직구 후기에서, 구하기 어려운 물건을 찾는 사람들에게서" },
   petsit: { n: "방문 펫시팅", type: "돌봄", ic: "heart", fit: ["sense", "write", "charm"], cap: "거의 0", hours: "약속한 날 저녁", inc: "부업 월 30~60만 · 회사로 키우면 달라짐", line: "노는 시간보다 약속을 지키는 시간.", hint: "고양이·강아지를 키우는 사람들, 동네 게시판에서" },
-  club: { n: "취미 모임", type: "네트워크", ic: "users", fit: ["charm", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁", inc: "회원 20명이면 월 60~120만", line: "회원이 많을수록 잘된다. 내가 빠지면 흩어진다.", hard: "큰돈 벌기는 어렵다고 한다.", hint: "모이는 취미를 오래 다니면" },
+  club: { n: "취미 모임", type: "네트워크", ic: "users", fit: ["charm", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁", inc: "회원 20명이면 월 0~30만" /* 12-23 실제 셈에 맞춤 */, line: "회원이 많을수록 잘된다. 내가 빠지면 흩어진다.", hard: "큰돈 벌기는 어렵다고 한다.", hint: "모이는 취미를 오래 다니면" },
   vibe: { n: "바이브코딩", type: "전문성", ic: "wrench", fit: ["num", "write", "sense"], cap: "구독료", hours: "주 6시간", inc: "월 100만 안팎", line: "AI에게 말로 시켜 만든다.", hint: "코딩 스터디, 보드게임·밴드 모임에서" },
   pioneer: { n: "취미 개척", type: "네트워크", ic: "spark", fit: ["sense", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁 + 연습", inc: "처음엔 거의 안 남는다 · 이름이 나면 클래스·키트·워크숍", line: "세상에 없던 취미를 만들고, 그 분야 1호 전문가가 된다.", hint: "보드게임·코딩·글쓰기·플라워 모임에서, '이거 하는 사람이 없네' 싶은 순간에" }, // 12-17 스위치 PIONEER_ON(끄면 engine/jobs/index.js 가 지운다)
 };
@@ -1336,7 +1336,7 @@ export const BY_FEE_ITEMS = { label: "구매대행 판매비용", items: [
 //   보너스로 얹어 주던 돈을 없앤 대신 값·손님 수 자체를 올린다. 배열이면 보드 단계별(1단계 · 2단계 …, 뒤로 갈수록 크다), 숫자면 늘 같은 배율. 봇 손잡이: SCK='{"airbnb":1.5}'
 //   tutoring 수업료 · insta 협찬·공구 단가 · vibe 외주 단가와 구독 매출 · tarot 상담 건당 값 · webnovel 화당 원고료 · petsit 방문·유치원 값 · pr 동네 시세 · airbnb 1박 값 · abOcc 예약률 · ucafe 하루 잔 수 · chicken 주문 수 · carwash 기본 세차 값 · buying 건당 수입 배율 · csStd/csPrem/csTop 종합 표준/프리미엄/최고가 문의
 export const SIDE_K = Object.assign({
-  tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1, 1, 1.1, 1.25, 1.4],
+  tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1.1, 1.1, 1.21, 1.38, 1.54] /* 12-23 대표 "10%인상 … 타겟은 35% 전후": 다섯 단계 모두 ×1.1 (예전 1·1·1.1·1.25·1.4). 손질을 다 합친 뒤 2회차 봇: 10% 36.6(1,200판) · 12% 39.0(600판) */,
   petsit: [1, 1.2, 1.35], pr: 1.12, airbnb: 1.65, abOcc: 0.86, ucafe: 1.15, chicken: 1.04, carwash: 1.02, buying: 1.015, csStd: 0.85, csPrem: 1.4, csTop: 1.6,
 }, (typeof process !== "undefined" && process.env?.SCK ? JSON.parse(process.env.SCK) : {}));
 if (PN4_ON && SIDE_K.pioneer == null) SIDE_K.pioneer = [1, 1, 1, 1, 1]; // 12-18 4묶음: 취미 개척은 단계별 매출을 등급 돈 줄기(PN_BAL.fee·클래스·키트·워크숍·자문)로 이미 맞췄다(12-17 수입 곡선 · 파이어 27%). 그래서 1 배열(sideK 를 부르지 않아 값도 안 바뀐다). SIDE_ADJ 는 넣지 않는다: 항목별 부대비용 표(SIDE_ITEMS.pioneer)가 있어 비율 공제를 쓰지 않는다 · SJ_SPACE·SJ_PLATFORM 에도 안 넣는다(가게·플랫폼 수수료가 없는 투잡)

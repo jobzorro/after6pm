@@ -6,6 +6,8 @@ import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
 import { s2Card } from "./goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(후배 양성)
+import * as VODU from "./cs_vod_ui.js"; // 12-23 VOD 컬렉션(보드 카드 + 꽉 차는 창)
+export const vodWin = VODU.vodWin;
 import * as MTU from "./cs_mentee_ui.js"; // 12-19 멘티 장부: 문의함 · 멘티 목록 칸, 채널 칸의 [보기] 단추(스위치 CS_MENTEE_ON 이 꺼져 있으면 모두 빈 글)
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -229,7 +231,7 @@ export function board2(S, h) {
       ${h.more("채널별 문의", bars)}${g >= 3 ? h.more("무료 특강", `<div class="acts" style="padding:0">${h.actRow("cs_seminar")}</div>`) : ""}${agOn ? h.more("마케팅 대행", h.agency || "") : ""}`);
   const adsCard = adCard(S, nw("ad"), at("ad")) + (g < 2 && agOn ? card("ads", "마케팅 대행", "", h.agency || "") : ""); // 11-30 광고는 따로 뺀 칸(요약 한 줄 + 설정)
   // 6) 판 키우기 · 7) 본업으로 가려면(4단계부터)
-  const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${cs.vod.income ? `<div class="a6cs-one good">VOD·전자책 자동 판매 월 ${won(CS.vodPay(S))}</div>` : ""}${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
+  const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
   const full = g >= 4 && C?.full ? card("full", "본업으로 가려면", "", C.full.replace("<b>본업으로 가려면</b>", "").replace("<br>", "")) : "";
   // 8) 접어 두는 것: 합격 장부 · 방법론 카드(3단계부터) / 운영 원칙(4단계 또는 사건이 온 뒤)
   const notes = I.notes.length ? I.notes.map((n) => `<div class="tiny" style="margin-top:4px">${esc(n.w)} <span class="muted">· ${esc(n.prod)} · ${n.rx ? `${esc(n.sym)} 적중` : "처방은 빗나갔지만 합격"}</span></div>`).join("") : `<div class="tiny muted">${N.pass ? "책상에서 처방한 합격부터 여기에 적혀요." : "아직 합격 기록이 없어요."}</div>`;
@@ -241,7 +243,7 @@ export function board2(S, h) {
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
   const jobT = CS.rpgView ? rpgCard(S, h, box) : ""; // 12-14 직무 RPG 직군 표(스위치를 켤 때만. 접힌 칸 하나)
   const mtC = MTU.cards(S, g); // 12-19 멘티 장부: 문의함(전략 고객 아래) · 멘티 목록
-  return `${h.head || ""}${C?.css || ""}${desk}${strat}${mtC.inbox}${mtC.list}${jobT}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
+  return `${h.head || ""}${C?.css || ""}${desk}${strat}${mtC.inbox}${mtC.list}${jobT}${offer}${grp}${prod}${gather}${adsCard}${VODU.vodCard(S, card)}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
 }
 // ───────── 12-14 직무 RPG 직군 표(스위치 CS_RPG_ON). 엔진은 engine/cs.js rpgView · 조작은 data-cspol="rpg:…" 와 cs_jstudy 행동 ─────────
 // 손님을 받아 본 직군과 본업 직군만 줄이 있다. 벽에 부딪힌 직군만 벽 칸을 연다. 미리 알리는 말은 쓰지 않는다.
