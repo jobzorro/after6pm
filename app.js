@@ -20,7 +20,7 @@ export function initApp({ onBack } = {}) {
   if (swAllowed()) {
     // 11-24 새 버전 알림: 저장해 둔 옛 파일로 먼저 열리기 때문에, 새 버전이 받아지면 위에 띠를 띄워 한 번 새로 고치게 한다
     const had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").then((reg) => { try { reg.update(); } catch (e) {} }).catch(() => {});
+    navigator.serviceWorker.register("sw.js").then((reg) => { try { reg.update().catch(() => {}); } catch (e) {} }).catch(() => {});
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!had || document.getElementById("a6upd")) return;
       const b = document.createElement("button"); b.id = "a6upd"; b.textContent = "새 버전이 나왔어요 · 눌러서 새로 고침";

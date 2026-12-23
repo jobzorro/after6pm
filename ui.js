@@ -170,8 +170,7 @@ function ghost(key, i, mode) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><!--${key}${i}${mode}--><g fill="#9a90b8" fill-opacity=".28"><circle cx="${hx}" cy="${hy}" r="${hr}"/><path d="M${hx - hr * 1.9} ${h}C${hx - hr * 1.9} ${sy + hr * 0.6} ${hx - hr} ${sy} ${hx} ${sy}S${hx + hr * 1.9} ${sy + hr * 0.6} ${hx + hr * 1.9} ${h}Z"/></g></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-// 처음 켤 때 흐린 사본(작은 그림)을 미리 받아 둔다 → 바로 흐린 그림, 곧 선명한 그림
-function warmThumbs() { let k = 0; for (const id of Object.keys(BODY)) if (!AGED_RE.test(id)) setTimeout(() => bodyThumb(id), 30 * k++); for (const id of ART) if (!BODY[id]) setTimeout(() => artThumb(id), 30 * k++); } // 12-15 나이 든 그림(_40·_50)은 미리 받지 않는다(그 나이가 되면 그때 받는다)
+// 12-24 흐린 사본(작은 그림)은 그 사람이 화면에 나올 때 받는다(bodyOr·artOr). 처음 켤 때 모두 받던 것(260장)은 뺐다: 첫 접속 요청이 너무 많았다
 const swapSrc = (el, src, done) => { el.setAttribute("src", src); el.classList.toggle("ld", !done); };
 function sheetCut(im, i, cw0) { const cw = Math.floor(im.width / 3), ch = Math.floor(im.height / 2), c = document.createElement("canvas"); c.width = cw; c.height = ch; c.getContext("2d").drawImage(im, (i % 3) * cw, Math.floor(i / 3) * ch, cw, ch, 0, 0, cw, ch); return c.toDataURL("image/webp", 0.8); }
 function artThumb(key) {
@@ -3631,7 +3630,6 @@ APP.initApp({ onBack: () => {
 document.addEventListener("a6-installable", () => { const b = document.querySelector("[data-install]"); if (b) b.hidden = false; });
 ST.init().then(async () => {
   META_C = await ST.getMeta();
-  setTimeout(warmThumbs, 300);
   if (/^#ob\d/.test(location.hash)) obTest(+(location.hash.match(/\d+/) || [0])[0]); // 12-03 온보딩 C 시험
   else if (location.hash.startsWith("#jobflow")) jobFlowTest((location.hash.match(/-([a-z]+)/) || [])[1], +(location.hash.match(/\d+/) || [12])[0]);
   else if (location.hash.startsWith("#flow")) flowTest(+(location.hash.match(/\d+/) || [24])[0]);
