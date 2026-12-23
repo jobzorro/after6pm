@@ -54,13 +54,14 @@ export const IN_CSS = `
 @media (prefers-reduced-motion:reduce){.mg-wow.on,.mg-viral{animation-duration:.01s}.mg-arrow{animation:none}}
 `;
 
-export function gIN2(host, ez, finish) {
+export function gIN2(host, ez, finish, skill = 0, opts = {}) {
+  const slow = opts.slow || 1; // 12-23 처음 두 번은 장관이 천천히 지나간다
   const N = 3, dbgT = typeof window !== "undefined" && window.__mgdbg && window.__mgdbg.trip, trips = dbgT ? [TRIPS.find((x) => x.id === dbgT), ...shuffle(TRIPS.filter((x) => x.id !== dbgT))].slice(0, N) : shuffle(TRIPS).slice(0, N);
   const F = frame(host, "insta", "이건 인생샷 각", "mg-trip", "", `<div class="mg-shots">${trips.map(() => "<span>-</span>").join("")}</div><button class="mg-shut" data-shut aria-label="셔터"></button>`);
   F.foot.style.alignItems = "center"; F.foot.style.justifyContent = "space-between";
   F.stage.insertAdjacentHTML("afterbegin", `<canvas class="mg-tcv"></canvas>`);
   F.stage.insertAdjacentHTML("beforeend", `<div class="mg-vf"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div><div class="mg-fbox"></div><div class="mg-meter"><em></em><span>분위기</span></div>
-    <div class="mg-story"><div class="mg-place"></div><br><div class="mg-think"></div></div><div class="mg-wow"></div><div class="mg-arrow"></div><div class="mg-drag">👆 화면을 끌어 카메라를 돌려요</div>
+    <div class="mg-story"><div class="mg-place"></div><br><div class="mg-think"></div></div><div class="mg-wow"></div><div class="mg-arrow"></div><div class="mg-drag">👆 보고 싶은 쪽을 눌러요</div>
     <div class="mg-hud"><b>●</b> 4K · ISO 800 · 1/1000</div><div class="mg-flash"></div><div class="mg-click">찰칵!</div>`);
   const $ = (s) => F.stage.querySelector(s);
   const cv = $(".mg-tcv"), g = cv.getContext("2d"), fbox = $(".mg-fbox"), meter = $(".mg-meter"), meterE = $(".mg-meter em"), story = $(".mg-story"), placeEl = $(".mg-place"), thinkEl = $(".mg-think"),
@@ -69,11 +70,17 @@ export function gIN2(host, ez, finish) {
   const shotV = [];
   F.bar.style.transform = "scaleX(1)";
 
-  // ── 카메라 돌리기(끌기) ──
-  let px = null;
-  cv.addEventListener("pointerdown", (e) => { px = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
-  cv.addEventListener("pointermove", (e) => { if (px == null) return; const dx = (e.clientX - px) * VW / (cv.clientWidth || 1); px = e.clientX; cam = clamp(cam - dx, 0, WW - VW); if (Math.abs(dx) > 0.5) { dragged = true; dragHint.classList.remove("on"); } });
-  const up = () => { px = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  // ── 카메라 돌리기 ── 12-23 누르면 누른 곳이 가운데로 온다(장관이 화면 밖일 때 가장자리를 누르면 크게 돈다). 8px 넘게 움직이면 예전처럼 끌기
+  let px = null, x0 = 0, y0 = 0, mvd = false, panTo = null;
+  const aim = (e) => {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * VW, off = x - VW / 2;
+    const ex = st && st.phase === "ev" ? evPos(st.p, 0)[0] : -1, seen = ex >= 0 && ex <= VW;
+    panTo = clamp(cam + (!seen && Math.abs(off) > VW * 0.25 ? Math.sign(off) * VW * 0.72 : off), 0, WW - VW);
+    dragged = true; dragHint.classList.remove("on"); SFX.tok();
+  };
+  cv.addEventListener("pointerdown", (e) => { px = e.clientX; x0 = e.clientX; y0 = e.clientY; mvd = false; try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+  cv.addEventListener("pointermove", (e) => { if (px == null) return; if (!mvd) { if (Math.hypot(e.clientX - x0, e.clientY - y0) <= 8) return; mvd = true; panTo = null; } const dx = (e.clientX - px) * VW / (cv.clientWidth || 1); px = e.clientX; cam = clamp(cam - dx, 0, WW - VW); if (Math.abs(dx) > 0.5) { dragged = true; dragHint.classList.remove("on"); } });
+  cv.addEventListener("pointerup", (e) => { if (px != null && !mvd) aim(e); px = null; }); cv.addEventListener("pointercancel", () => { px = null; });
 
   // ── 한 판 준비: 장소 그림 재료(별·산·건물·물결)를 미리 만든다 ──
   const setup = () => {
@@ -83,7 +90,7 @@ export function gIN2(host, ez, finish) {
     SS = clamp(W * Math.min(2, window.devicePixelRatio || 1) / VW, 1, 6); cv.width = Math.round(VW * SS); cv.height = Math.round(VH * SS);
     const dir = rnd() < 0.5 ? 1 : -1, ex = 110 + rnd() * (WW - 220);
     st = {
-      T, dir, ex, t0: performance.now(), phase: "calm", calm: 2.4, D: (4.4 + rnd() * 0.7) * ez, p: 0, shot: false, fired: {},
+      T, dir, ex, t0: performance.now(), phase: "calm", calm: 2.4, D: (4.4 + rnd() * 0.7) * ez * slow, p: 0, shot: false, fired: {},
       seed: rnd() * 100,
       stars: Array.from({ length: 70 }, () => [rnd() * (VW + (WW - VW) * 0.2), rnd() * HZ * 0.9, rnd()]),
       clouds: Array.from({ length: T.storm ? 9 : 5 }, () => [rnd() * (VW + (WW - VW) * 0.4), (T.storm ? 4 : 10) + rnd() * VH * 0.22, 14 + rnd() * 26]),
@@ -102,7 +109,7 @@ export function gIN2(host, ez, finish) {
     if (T.id === "meteor") st.frag = Array.from({ length: 16 }, () => [rnd() * 6.283, 18 + rnd() * 30]);
     // 처음엔 장관이 화면 밖(옆)에 있게
     cam = clamp(ex - VW / 2 + (rnd() < 0.5 ? -1 : 1) * (VW * (0.6 + rnd() * 0.25)), 0, WW - VW);
-    busy = false; F.sc.textContent = `${k + 1}/${N}장`;
+    panTo = null; busy = false; F.sc.textContent = `${k + 1}/${N}장`;
     placeEl.textContent = "📍 " + T.place; story.classList.remove("off"); thinkEl.textContent = "";
     wowEl.classList.remove("on"); arrow.className = "mg-arrow"; meterE.style.height = "0"; meter.classList.remove("hot");
     T.think.forEach((line, i) => setTimeout(() => { if (st && st.T === T && st.phase === "calm") { thinkEl.textContent = "💭 " + line; SFX.tok(); } }, 150 + i * 750));
@@ -297,7 +304,8 @@ export function gIN2(host, ez, finish) {
 
   const loop = () => {
     if (over) return;
-    const now = performance.now(), t = (now - st.t0) / 1000;
+    const now = performance.now(), t = (now - st.t0) / 1000, dt = Math.min(0.05, (now - (st.tl || now)) / 1000); st.tl = now;
+    if (panTo != null) { cam += (panTo - cam) * Math.min(1, dt * 13); if (Math.abs(panTo - cam) < 0.3) { cam = panTo; panTo = null; } }
     if (st.phase === "calm" && t >= st.calm) {
       st.phase = "ev"; st.te = now; story.classList.add("off");
       wowEl.textContent = st.T.wow; wowEl.classList.remove("on"); void wowEl.offsetWidth; wowEl.classList.add("on");
@@ -367,6 +375,6 @@ export function gIN2(host, ez, finish) {
     finish(s, `결정적 순간 평균 ${Math.round(s * 100)}점 · 좋아요 ${fmtLike(likesAll)}개`, "", trips.map((T, j) => [T.ev, shotV[j] || 0]));
   };
   F.foot.querySelector("[data-shut]").onclick = () => shoot(false);
-  if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.ins = { get st() { return st; }, setCam: (c) => (cam = c), shoot };
+  if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.ins = { get st() { return st; }, setCam: (c) => (cam = c), shoot, see: () => { const [ex] = evPos(st.p, 0); return { x: ex / VW, p: st.p, phase: st.phase, k, f: framing(), busy }; }, cv };
   setup(); raf = requestAnimationFrame(loop);
 }

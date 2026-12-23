@@ -673,9 +673,9 @@ export function value(s) { if (ABZ.on()) return ABZ.value(s); /* 12-17 순자산
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }
 export function todos(s) {
   const t = [], A = s.ab;
-  for (const u of A.units) { const n = needAp(s, u); if (!A.cohost && u.ap < n && !u.banned && u.regT == null /* 12-01: 등록 기다리는 숙소는 손님이 없어 청소할 일이 없다 */) t.push({ lv: u.ap < n * 0.6 ? 2 : 1, text: `${u.name} 청소·관리 ${Math.round(u.ap * 10) / 10}/${n}`, go: "airbnb" }); }
+  for (const u of A.units) { const n = needAp(s, u); if (!A.cohost && u.ap < n && !u.banned && u.regT == null /* 12-01: 등록 기다리는 숙소는 손님이 없어 청소할 일이 없다 */) t.push({ lv: u.ap < n * 0.6 ? 2 : 1, text: `${u.name} 청소·관리 ${Math.round(u.ap * 10) / 10}/${n}`, go: "airbnb", at: [`[data-fk="ab-${u.id}"] > :not(summary) [data-act="ab_clean"]`, `ab_clean:${u.id}`], pre: { abSel: u.id } }); }
   const L = A.law;
-  if (L?.phase === 1) t.push({ lv: 2, text: `법 시행까지 ${L.deadline - s.t}달 · 명의 ${legalSlots(s)}/${A.units.length}${L.path === "hold" ? " (버티기)" : ""}`, go: "airbnb" });
-  const owed = (A.names || []).filter((h) => h.debt > 0); if (owed.length) t.push({ lv: 2, text: `명의 용돈 밀림 ${owed.length}명 · ${won(owed.reduce((a, h) => a + h.debt, 0))}`, go: "airbnb" });
+  if (L?.phase === 1) t.push({ lv: 2, text: `법 시행까지 ${L.deadline - s.t}달 · 명의 ${legalSlots(s)}/${A.units.length}${L.path === "hold" ? " (버티기)" : ""}`, go: "airbnb", at: `[data-aim="ablaw"]` });
+  const owed = (A.names || []).filter((h) => h.debt > 0); if (owed.length) t.push({ lv: 2, text: `명의 용돈 밀림 ${owed.length}명 · ${won(owed.reduce((a, h) => a + h.debt, 0))}`, go: "airbnb", at: ["[data-abpay]", `[data-aim="ablaw"]`] });
   return t;
 }

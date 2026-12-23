@@ -394,11 +394,11 @@ export default {
   passive(s) { const C = s.petsit; if (!isPro(s) || !C.staff) return 0; const h = C.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * 0.6 : 0; },
   todos(s) {
     const C = s.petsit, t = [], left = C.homes.reduce((a, h) => a + (SPX.ON && h.dg ? 0 : Math.max(0, h.wk - h.done)), 0);
-    if (left) t.push({ lv: 2, text: `펫시팅: 이번 달 방문 약속 ${left}주 남음(안 가면 신뢰가 크게 깎여요)` });
-    if (C.inq >= 1 && C.homes.length < homeCap(s)) t.push({ lv: 1, text: "펫시팅: 새 문의가 왔어요. 사전 만남을 잡아요" });
-    else if (SPX.ON && C.homes.length < homeCap(s) && SPX.cards(s).some((c) => c.ref)) t.push({ lv: 1, text: "펫시팅: 소개로 문의가 왔어요" });
-    if (C.staff && C.care < careNeed(C, s)) t.push({ lv: 2, text: `펫시팅: 사람 챙기기 ${C.care}/${careNeed(C, s)}` });
-    if (gateOpen(C) && gateStep(C) >= 0 && C.regT == null) t.push({ lv: 0, text: `펫시팅: 본업화 관문 ${gateStep(C) + 1}/5 · ${GATES[gateStep(C)][1]}` });
+    if (left) t.push({ lv: 2, text: `펫시팅: 이번 달 방문 약속 ${left}주 남음(안 가면 신뢰가 크게 깎여요)`, at: ["ps_visit", "[data-psall]"] });
+    if (C.inq >= 1 && C.homes.length < homeCap(s)) t.push({ lv: 1, text: "펫시팅: 새 문의가 왔어요. 사전 만남을 잡아요", at: ["[data-psask]", "ps_meet"] });
+    else if (SPX.ON && C.homes.length < homeCap(s) && SPX.cards(s).some((c) => c.ref)) t.push({ lv: 1, text: "펫시팅: 소개로 문의가 왔어요", at: ["[data-psask]", "ps_meet"] });
+    if (C.staff && C.care < careNeed(C, s)) t.push({ lv: 2, text: `펫시팅: 사람 챙기기 ${C.care}/${careNeed(C, s)}`, at: "ps_care" });
+    if (gateOpen(C) && gateStep(C) >= 0 && C.regT == null) t.push({ lv: 0, text: `펫시팅: 본업화 관문 ${gateStep(C) + 1}/5 · ${GATES[gateStep(C)][1]}`, at: ["ps_gate", `[data-aim="gate"]`] });
     return t;
   },
   onStart(s) { const C = s.petsit; if (C && !C.homes.length && C.inq < 1) C.inq = 2; if (C) stageOf(s); }, // 시작하면 지인 소개로 첫 문의 둘 · 12-01 단계 기록을 시작할 때 잡아 둔다(스위치가 켜졌을 때만 남는다)

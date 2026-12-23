@@ -1,5 +1,5 @@
 // 미니게임 2탄(tutoring2) "쌤 이제 알겠어요": 퇴근 후 화상과외. 학생은 캐릭터 그림(표정 시트), 방·책상·시험지는 도트.
-// 학생이 모르는 문제를 보내면, 섞인 풀이 카드를 칠판(화면 공유)으로 끌어 올려 순서대로 붙인다.
+// 학생이 모르는 문제를 보내면, 섞인 풀이 카드를 눌러(또는 끌어 올려) 칠판(화면 공유)에 순서대로 붙인다. 함정은 휴지통을 누르고 카드를 누른다(또는 끌어 버린다).
 // 붙이면 분필로 써지고 학생 이해도가 오른다. 순서가 틀리면 학생 물음표가 커지고, 함정 카드(틀린 공식)를 붙이면 썼다가 지우개로 지운다. 함정은 휴지통으로 버리면 보너스.
 // 문제 4개(단계 3→4→4→5). 다 붙이면 학생이 "아~!" 하고 전구가 켜진다. 끝나면 학생이 시험지를 들어 보이고 빨간 동그라미가 그려지며 점수가 오른다.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
@@ -246,17 +246,17 @@ function stepPicsDot() {
     glyph(P, BULB, 26, 2, 2, { Y: "#ffe066" });
     P(24, 4, 1, 3, "#fff3a0"); P(39, 4, 1, 3, "#fff3a0"); P(32, 0, 1, 1, "#fff3a0");
   });
-  return [[`<img src="${a}" alt="">`, "카드를 칠판으로 끌기"], [`<img src="${b}" alt="">`, "순서 틀리면 물음표"], [`<img src="${c}" alt="">`, "다 붙이면 아~!"]];
+  return [[`<img src="${a}" alt="">`, "순서대로 카드 톡"], [`<img src="${b}" alt="">`, "순서 틀리면 물음표"], [`<img src="${c}" alt="">`, "다 붙이면 아~!"]];
 }
 
 export const GAME = {
   key: "tutoring2", base: "tutoring", jc: "#7fe0c0", n: "쌤 이제 알겠어요", desc: "학생이 보낸 문제! 풀이 카드를 순서대로 칠판에 붙여 이해시켜요",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학생이 모르는 문제를 보내면 아래 <b>풀이 카드</b>를 <b>칠판으로 끌어 올려요</b>.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학생이 문제를 보내면 <b>풀이 카드</b>를 <b>눌러</b> 칠판에 붙여요.",
     "<b>위에서부터 순서대로</b> 붙여야 해요. 순서가 틀리면 학생 머리 위 <b>물음표가 커져요</b>.",
-    "<b>틀린 공식(함정 카드)</b>이 섞여 있어요. 칠판 옆 <b>휴지통</b>에 버리면 보너스! 문제는 갈수록 길어져요.",
+    "<b>틀린 공식(함정 카드)</b>이 섞여 있어요. <b>휴지통</b>을 누르고 카드를 눌러 버리면 보너스! 문제는 갈수록 길어져요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "카드를 칠판으로 끌기"], ["", "순서 틀리면 물음표"], ["", "다 붙이면 아~!"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "순서대로 카드 톡"], ["", "순서 틀리면 물음표"], ["", "다 붙이면 아~!"]]; } },
   css: `
 .mg-tutoring2 .tg-st{background:#121319!important;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .mg-tutoring2 .tg-cv{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
@@ -312,9 +312,14 @@ export const GAME = {
 .mg-tutoring2 .tg-bd.wipe .tg-q,.mg-tutoring2 .tg-bd.wipe .tg-sls,.mg-tutoring2 .tg-bd.wipe .tg-ans{opacity:0;filter:blur(3px);transition:opacity .45s,filter .45s}
 .mg-tutoring2 .tg-th{position:absolute;left:8px;right:8px;z-index:3;font-size:11.5px;font-weight:900;color:#4a3020;pointer-events:none;white-space:nowrap}
 .mg-tutoring2 .tg-th small{font-weight:700;color:#7a5a40;margin-left:4px;font-size:11px}
-.mg-tutoring2 .tg-bin{position:absolute;z-index:5;width:48px;height:51px;background-size:100% 100%;pointer-events:none;transition:transform .15s}
+.mg-tutoring2 .tg-bin{position:absolute;z-index:5;width:48px;height:51px;background-size:100% 100%;cursor:pointer;touch-action:none;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.mg-tutoring2 .tg-bin::before{content:"";position:absolute;inset:-14px -8px -2px -6px}
 .mg-tutoring2 .tg-bin small{position:absolute;left:50%;top:-13px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#ffb0b8;white-space:nowrap;text-shadow:0 1px 0 #000}
 .mg-tutoring2 .tg-bin.open{transform:scale(1.18)}
+.mg-tutoring2 .tg-st.bining .tg-bin{filter:drop-shadow(0 0 6px #ff5a6a) drop-shadow(0 0 2px #fff)}
+.mg-tutoring2 .tg-st.bining .tg-card{box-shadow:0 3px 0 #0005,0 0 0 2.5px #ff5a6a,0 0 10px #ff5a6a99}
+.mg-tutoring2 .tg-card.tobin{pointer-events:none}
+.mg-tutoring2 .tg-st.bining .tg-th{color:#a01c28}
 .mg-tutoring2 .tg-bin.gulp{animation:tggulp .35s}
 .mg-tutoring2 .tg-card{position:absolute;z-index:8;box-sizing:border-box;background:#fffdf4;border-radius:6px;padding:3px 6px 3px 11px;box-shadow:0 3px 0 #0005,inset 0 -2px 0 #e8e0c8;touch-action:none;cursor:grab;display:flex;flex-direction:column;justify-content:center;color:#2a1e2e;overflow:hidden;transition:transform .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
 .mg-tutoring2 .tg-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--tc)}
@@ -341,9 +346,11 @@ export const GAME = {
 .mg-tutoring2 .tg-tc b.rd{color:#c0392b}.mg-tutoring2 .tg-tc b.gd{color:#a87000}.mg-tutoring2 .tg-tc b.tg-g{color:#1f8a6a}
 .mg-tutoring2 .tg-tb{margin-top:4px;display:flex;justify-content:center}
 .mg-tutoring2 .tg-skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a7a90!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-tutoring2 .tg-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:tggo .5s infinite alternate}
+.mg-tutoring2 .tg-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:tggo .5s infinite alternate}
 .mg-tutoring2 .tg-hand{position:absolute;left:0;top:0;z-index:33;width:39px;height:39px;margin:-4px 0 0 -14px;background-size:100% 100%;image-rendering:pixelated;pointer-events:none;display:none;filter:drop-shadow(0 2px 0 #0009)}
 .mg-tutoring2 .tg-hand.on{display:block;animation:tgdrag 1.6s infinite}
+.mg-tutoring2 .tg-hand.tap{display:block;left:var(--x0);top:var(--y0);animation:tgtap .75s infinite}
+@keyframes tgtap{0%,100%{transform:translate(5px,11px)}40%,60%{transform:translate(0,0) scale(.88)}}
 .mg-tutoring2 .tg-gh{position:absolute;left:0;top:0;z-index:32;pointer-events:none;display:none;box-sizing:border-box;background:#fffdf4;border-radius:6px;box-shadow:0 0 0 2px #ffd166;opacity:.55;color:#2a1e2e;font-weight:900;font-size:14px;padding-left:11px;align-items:center;white-space:nowrap;overflow:hidden}
 .mg-tutoring2 .tg-gh.on{display:flex;animation:tgghost 1.6s infinite}
 .mg-tutoring2 .tg-end{position:absolute;inset:0;z-index:28;display:none;background:#0c0e16}
@@ -374,13 +381,13 @@ export const GAME = {
 @media (prefers-reduced-motion:reduce){.mg-tutoring2 .tg-ban.on{animation-duration:.01s}.mg-tutoring2 .tg-go,.mg-tutoring2 .tg-sl.nx i{animation:none}}
 `,
   run(host, ez, finish, skill, opts = {}) {
-    const T = Math.round(40 * (1 + (clamp(ez, 1, 1.5) - 1) * 0.6)), dbg = typeof window !== "undefined" && window.__mgdbg;
+    const T = Math.round(40 * (1 + (clamp(ez, 1, 1.5) - 1) * 0.6)) * clamp(+opts.slow || 1, 1, 2), dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "tutoring2", "쌤 이제 알겠어요", "tg-st");
     F.stage.insertAdjacentHTML("beforeend", `<canvas class="tg-cv"></canvas><div class="tg-me"><div class="tg-av"></div></div><canvas class="tg-cv tg-fx"></canvas>
       <div class="tg-hud"><span class="tg-app"><i></i>과외온</span><span class="tg-cls">1:1 · 화면 공유 중</span><span class="tg-un">이해도<i><em></em></i><b>0%</b></span></div>
       <div class="tg-snm"></div><b class="tg-mnm">나 · 선생님</b><div class="tg-bub"></div><div class="tg-say"></div>
       <div class="tg-bd"><div class="tg-q"><em></em><b></b><small></small></div><div class="tg-sls"></div><div class="tg-ans"></div></div>
-      <div class="tg-th">풀이 카드<small>위에서부터 순서대로 칠판에 끌어 올려요</small></div><div class="tg-bin"><small>함정은 여기</small></div>
+      <div class="tg-th">풀이 카드<small>위에서부터 순서대로 눌러 붙여요</small></div><div class="tg-bin"><small>함정은 여기</small></div>
       <div class="tg-ban"></div>
       <div class="tg-tut off"><div class="tg-tc"><em>리허설</em><p></p><div class="tg-tb"></div></div></div><div class="tg-gh"></div><div class="tg-hand"></div>
       <div class="tg-end"><canvas></canvas><div class="tg-ept"></div><canvas class="tg-e2"></canvas><div class="tg-esc"></div></div><div class="tg-pw"><div class="tg-pt"></div></div>`);
@@ -395,10 +402,10 @@ export const GAME = {
     const ecv2 = endEl.querySelector(".tg-e2"), gE2 = ecv2.getContext("2d");
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1), KS = K * DPR;
     for (const c of [cv, cvF, ecv, ecv2]) { c.width = Math.round(LW * KS); c.height = Math.round(LH * KS); c.style.width = LW * K + "px"; c.style.height = LH * K + "px"; }
-    const hudH = 8, topY = hudH + 2, topH = clamp(Math.round(LH * 0.26), 42, 56);
+    const hudH = 8, topY = hudH + 2, topH = clamp(Math.round(LH * 0.26), 38, 56);
     const STU_R = { x: 2, y: topY, w: Math.round(LW * 0.6), h: topH };
     const ME_R = { x: STU_R.x + STU_R.w + 2, y: topY, w: LW - STU_R.w - 6, h: topH };
-    const trayH = clamp(Math.round(LH * 0.28), 46, 60), TR_Y = LH - trayH;
+    const trayH = Math.max(clamp(Math.round(LH * 0.28), 46, 60), Math.ceil(155 / K)), TR_Y = LH - trayH;
     const BD_R = { x: 2, y: topY + topH + 3, w: LW - 4, h: TR_Y - 3 - (topY + topH + 3) };
     const css = (el, r, pad = 0) => Object.assign(el.style, { left: r.x * K + pad + "px", top: r.y * K + pad + "px", width: r.w * K - pad * 2 + "px", height: r.h * K - pad * 2 + "px" });
     css(meBox, ME_R);
@@ -414,8 +421,10 @@ export const GAME = {
     Object.assign(binEl.style, { left: BIN.x + "px", top: BIN.y + "px" });
     const binImg = (() => { try { return [binSVG(false), binSVG(true)]; } catch (e) { return [binURL(false), binURL(true)]; } })(); binEl.style.backgroundImage = `url(${binImg[0]})`;
     // 카드 칸
-    const gapC = 6, cw = Math.floor((sw - 12 - gapC) / 2), areaTop = trayTop + 24, ch = clamp(Math.floor((sh - 5 - areaTop - gapC * 2) / 3), 30, 44);
-    const homeOf = (i) => ({ x: 6 + (i % 2) * (cw + gapC), y: areaTop + Math.floor(i / 2) * (ch + gapC) });
+    // 세로가 짧은 화면은 이름표 자리까지 카드가 써서 누르는 칸을 키운다
+    const gapC = 6, cw = Math.floor((sw - 12 - gapC) / 2), tight = sh - 5 - (trayTop + 24) - gapC * 2 < 44 * 3, gapR = tight ? 4 : gapC, areaTop = trayTop + (tight ? 9 : 24), ch = clamp(Math.floor((sh - 5 - areaTop - gapR * 2) / 3), 30, 46);
+    if (tight) thEl.style.display = "none";
+    const homeOf = (i) => ({ x: 6 + (i % 2) * (cw + gapC), y: areaTop + Math.floor(i / 2) * (ch + gapR) });
     Object.assign(ghost.style, { width: cw + "px", height: ch + "px" });
 
     // ── 학생 한 명 ──
@@ -506,7 +515,7 @@ export const GAME = {
     // ── 상태 ──  tut: 0 리허설 전 / 1 첫 카드 / 2 함정 버리기 / 3 마지막 카드 / 4 안내 / -1 본게임
     let tut = 0, tutT = 0;
     let over = false, done = false, raf = 0, last = 0, clk = 0, el = 0, tm = null, lastAct = 0;
-    let probs = [], pi = 0, cur = null, placed = 0, cards = [], slots = [], trans = false, wiping = false, drag = null;
+    let probs = [], pi = 0, cur = null, placed = 0, cards = [], slots = [], trans = false, wiping = false, drag = null, binM = false;
     let good = 0, bad = 0, trapHit = 0, binned = 0, binBad = 0, solvedN = 0, stepsDone = 0, probMiss = 0, allDone = false, leftT = 0, und = 0, undShow = -1;
     const writes = [], erasers = [], dust = [], conf = [];
     let endOn = false, endT = 0, endInfo = null;
@@ -539,13 +548,13 @@ export const GAME = {
       if (!cur) return; und = clamp((placed / cur.steps.length) * 100 - S.q * 9, 0, 100); if (trans && placed >= cur.steps.length) und = 100;
       const v = Math.round(und); if (v !== undShow) { undShow = v; unBar.style.setProperty("--u", v + "%"); unTx.textContent = v + "%"; unEl.classList.toggle("full", v >= 100); }
     };
-    const load = (p) => { LOG.push("load " + p.q);
+    const load = (p) => { setBin(false); LOG.push("load " + p.q);
       cur = p; placed = 0; probMiss = 0; trans = false; wiping = false; S.q = 0; S.bulb = 0; S.aha = 0;
       bdEl.classList.remove("wipe"); ansEl.className = "tg-ans"; ansEl.textContent = ""; ansEl.style.clipPath = ""; writes.length = 0;
       const [sn, sc] = SUBJ[p.sub]; qEm.textContent = sn; bdEl.style.setProperty("--sc", sc); qS.textContent = p.qs;
       writeIn(qB, p.q, "", 0.5);
       slsEl.innerHTML = ""; const n = p.steps.length, avail = bdBox.h - 34;
-      const slh = clamp(Math.floor((avail - (n - 1) * 3) / Math.max(n, tut >= 0 ? 4 : n)), 20, 32);
+      const slh = clamp(Math.floor((avail - (n - 1) * 3) / Math.max(n, tut >= 0 ? 4 : n)), 17, 32);
       slots = p.steps.map((_, i) => { const d = document.createElement("div"); d.className = "tg-sl"; d.style.height = slh + "px"; d.innerHTML = `<i>${i + 1}</i><span></span>`; slsEl.appendChild(d); return { el: d, sp: d.querySelector("span") }; });
       markNext();
       // 카드: 단계 + 함정, 섞어서 나눠 주기
@@ -573,7 +582,17 @@ export const GAME = {
       if (cy < trayTop + 2) return "board";
       return null;
     };
-    const hot = (z) => { bdEl.classList.toggle("hot", z === "board"); const o = z === "bin"; if (binEl.classList.contains("open") !== o) { binEl.classList.toggle("open", o); binEl.style.backgroundImage = `url(${binImg[o ? 1 : 0]})`; } };
+    const hot = (z) => { bdEl.classList.toggle("hot", z === "board"); const o = z === "bin" || binM; if (binEl.classList.contains("open") !== o) { binEl.classList.toggle("open", o); binEl.style.backgroundImage = `url(${binImg[o ? 1 : 0]})`; } };
+    // 휴지통 누르기: 버릴 카드를 고르는 상태(한 장 버리거나 다시 누르면 끝)
+    const thSm = thEl.querySelector("small"), thTx = thSm.textContent, binLb = binEl.querySelector("small"), binTx = binLb.textContent;
+    const setBin = (on) => {
+      if (binM === on) return; binM = on; st.classList.toggle("bining", on); hot(null);
+      thSm.textContent = on ? "버릴 카드를 눌러요" : thTx; binLb.textContent = on ? "카드 톡!" : binTx;
+    };
+    binEl.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); if (over || drag || tut === 0 || tut === 1 || tut === 4 || trans || wiping) return;
+      setBin(!binM); lastAct = el; SFX.tok(); vib(8); if (binM && (tut >= 0 || binned < 1)) F.msg("버릴 함정 카드를 눌러요");
+    });
     function bindCard(c) {
       const e0 = c.el;
       e0.addEventListener("pointerdown", (e) => {
@@ -585,13 +604,14 @@ export const GAME = {
       });
       e0.addEventListener("pointermove", (e) => {
         if (!drag || drag.c !== c || e.pointerId !== drag.id) return; const s = stageRect();
-        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) drag.mv = true;
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 12) drag.mv = true;
         setPos(c, clamp(e.clientX - s.left - drag.ox, -cw * 0.3, sw - cw * 0.7), clamp(e.clientY - s.top - drag.oy, 0, sh - ch)); hot(zoneOf(c));
       });
       const up = (e) => {
         if (!drag || drag.c !== c || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; hot(null);
-        if (!d.mv) { goHome(c); F.msg("카드를 잡은 채로 칠판까지 끌어 올려요!"); return; }
-        drop(c, zoneOf(c));
+        // 누르기: 바로 칠판에(휴지통을 눌러 둔 상태면 휴지통에)
+        if (!d.mv) { if (!e || e.type !== "pointerup") { goHome(c); return; } const z = binM ? "bin" : "board"; setBin(false); drop(c, z); return; }
+        setBin(false); drop(c, zoneOf(c));
       };
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((k) => e0.addEventListener(k, up));
     }
@@ -602,7 +622,7 @@ export const GAME = {
       if (tut === 2) return [cards.find((c) => c.trap && !c.gone), "bin"];
       return [cards.find((c) => !c.gone && !c.trap && c.idx === placed), "board"];
     };
-    const TUTMSG = { 1: "첫 단계 카드(x = 5 − 2)를 칠판으로!", 2: "함정 카드(x = 5 + 2)를 휴지통으로!", 3: "남은 카드(x = 3)를 칠판으로!" };
+    const TUTMSG = { 1: "첫 단계 카드(x = 5 − 2)를 톡!", 2: "휴지통을 누르고 x = 5 + 2 카드를 톡!", 3: "남은 카드(x = 3)를 톡!" };
     const drop = (c, zone) => {
       if (over || c.gone) return;
       if (!zone) { goHome(c); return; }
@@ -641,7 +661,7 @@ export const GAME = {
       setTimeout(() => {
         if (done) return; s.el.classList.add("x"); S.q = Math.min(3, S.q + 2); S.qPop = 0.5; S.shake = 0.5;
         F.miss([r.x + r.w * 0.5, r.y + r.h / 2]); huh(); bub(pick(TRAP_SAY), "huh", 1.6); ME.shock = 1; say("앗, 틀린 공식이었다!", "bad", 1.1);
-        F.msg("함정 카드! 틀린 공식은 휴지통으로 버려요"); updUnd();
+        F.msg("함정 카드! 휴지통을 누르고 카드를 누르면 버려요"); updUnd();
       }, 620);
       setTimeout(() => { if (done) return; s.el.classList.add("er"); erasers.push({ x0: r.x / K, x1: (r.x + r.w) / K, y: (r.y + r.h / 2) / K, t: 0, dur: 0.38 }); eraseS(); }, 1000);
       setTimeout(() => { if (done) return; s.sp.textContent = ""; s.sp.className = ""; s.sp.style.clipPath = ""; s.el.classList.remove("x", "er"); wiping = false; markNext(); }, 1420);
@@ -768,30 +788,25 @@ export const GAME = {
       }
     };
 
-    // ── 손가락 안내: 카드 → 칠판 칸(또는 휴지통) ──
+    // ── 손가락 안내: 누를 카드(버릴 때는 휴지통 → 카드) ──
     hand.style.backgroundImage = `url(${fingerURL()})`;
     let handKey = "";
     const handOff = () => { if (handKey) { handKey = ""; hand.className = "tg-hand"; ghost.className = "tg-gh"; } };
     const handShow = () => {
       const [c, z] = expect(); if (!c || !z || c.gone) return handOff();
-      let tx, ty;
-      if (z === "bin") { tx = BIN.x + BIN.w / 2; ty = BIN.y + BIN.h / 2; }
-      else { const s = slots[placed]; if (!s) return handOff(); const r = relRect(s.el); tx = r.x + 60; ty = r.y + r.h / 2; }
-      const fx = c.home.x + cw * 0.5, fy = c.home.y + ch * 0.55, key = [Math.round(fx), Math.round(fy), Math.round(tx), Math.round(ty)].join(",");
+      if (z === "board" && binM) return handOff();
+      const bin = z === "bin" && !binM, fx = bin ? BIN.x + BIN.w / 2 : c.home.x + cw * 0.72, fy = bin ? BIN.y + BIN.h * 0.5 : c.home.y + ch * 0.55, key = [Math.round(fx), Math.round(fy)].join(",");
       if (key === handKey) return; handKey = key;
-      hand.style.setProperty("--x0", fx + "px"); hand.style.setProperty("--y0", fy + "px"); hand.style.setProperty("--x1", tx + "px"); hand.style.setProperty("--y1", ty + "px");
-      ghost.textContent = c.t;
-      ghost.style.setProperty("--g0", c.home.x + "px"); ghost.style.setProperty("--h0", c.home.y + "px"); ghost.style.setProperty("--g1", tx - cw * 0.5 + "px"); ghost.style.setProperty("--h1", ty - ch * 0.55 + "px");
-      hand.className = "tg-hand"; ghost.className = "tg-gh"; void hand.offsetWidth; hand.className = "tg-hand on"; ghost.className = "tg-gh on";
+      hand.style.setProperty("--x0", fx + "px"); hand.style.setProperty("--y0", fy + "px"); hand.className = "tg-hand tap";
     };
 
     // ── 리허설 ──
     const SKIP = `<button class="tg-skip" data-skip>건너뛰기</button>`;
-    const placeTut = (tall) => { const h = tall ? 118 : 92; Object.assign(tutEl.style, { left: bdBox.x + 4 + "px", width: bdBox.w - (tall ? 8 : 60) + "px", top: bdBox.y + bdBox.h - h + "px", height: h + "px" }); };
+    const placeTut = (tall) => { const h = tall ? 124 : 92; Object.assign(tutEl.style, { left: bdBox.x + 4 + "px", width: bdBox.w - (tall ? 8 : 60) + "px", top: bdBox.y + bdBox.h - h + "px", height: h + "px" }); };
     const tutNext = (n) => {
       tut = n; tutT = 0; handOff(); tutEl.classList.remove("off", "pop"); void tutEl.offsetWidth; tutEl.classList.add("pop"); placeTut(n === 4);
-      if (n === 1) { load(TUT_P); tutP.innerHTML = `학생이 문제를 보냈어요! 아래 카드 중 <b class="tg-g">첫 단계</b>를<br><b>칠판으로 끌어 올려</b> 붙여요.`; tutB.innerHTML = SKIP; say("리허설 먼저 해 볼게요!", "", 1.6); }
-      else if (n === 2) { tutP.innerHTML = `<b class="rd">x = 5 + 2</b> 는 틀린 공식(함정)!<br>칠판 옆 <b>휴지통</b>으로 끌어 버려요.`; tutB.innerHTML = SKIP; }
+      if (n === 1) { load(TUT_P); tutP.innerHTML = `학생이 문제를 보냈어요! 아래 카드 중<br><b class="tg-g">첫 단계</b>를 <b>톡</b> 눌러 칠판에 붙여요.`; tutB.innerHTML = SKIP; say("리허설 먼저 해 볼게요!", "", 1.6); }
+      else if (n === 2) { tutP.innerHTML = `<b class="rd">x = 5 + 2</b> 는 틀린 공식(함정)!<br><b>휴지통</b>을 누르고, 그 카드를 눌러 버려요.`; tutB.innerHTML = SKIP; }
       else if (n === 3) { tutP.innerHTML = `마지막 단계를 붙이면<br>학생이 <b class="gd">아~!</b> 하고 이해해요.`; tutB.innerHTML = SKIP; }
       else if (n === 4) {
         say("좋아요, 수업 시작!", "", 1.6); ME.smile = 1.2;
@@ -807,6 +822,7 @@ export const GAME = {
     const startGame = () => {
       if (tut < 0) return; tut = -1; handOff(); tutEl.classList.add("off");
       if (drag) { drag = null; hot(null); }
+      setBin(false);
       writes.length = 0; erasers.length = 0;
       good = 0; bad = 0; trapHit = 0; binned = 0; binBad = 0; solvedN = 0; stepsDone = 0; allDone = false; el = 0; lastAct = 0;
       probs = mkSet(); pi = 0; load(probs[0]);
@@ -850,7 +866,7 @@ export const GAME = {
 
     // ── 끝: 수업 끝 → 학생이 시험지를 들어 보이고, 빨간 동그라미 → 점수 오름 ──
     const end = () => {
-      if (over) return; over = true; handOff(); if (tm && !allDone) tm.stop();
+      if (over) return; over = true; handOff(); setBin(false); if (tm && !allDone) tm.stop();
       if (drag) { const c = drag.c; drag = null; hot(null); goHome(c); }
       const total = probs.reduce((a, p) => a + p.steps.length, 0) || 1;
       const prog = clamp(stepsDone / total, 0, 1);

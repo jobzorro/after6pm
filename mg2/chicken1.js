@@ -1,6 +1,6 @@
 // 프랜차이즈 치킨 1탄: 치킨은 겉바속촉 (논리 좌표 160x200~250, 기기 해상도 벡터 캔버스 + 캐릭터 그림·거리 배경 그림)
-// 주문표가 들어오면 반죽한 닭을 끌어 튀김 바구니에 넣는다. 연노랑 → 황금 → 갈색 → 탄 색.
-// 황금색일 때 바구니를 위로 쓱 끌어 올리면 '탁탁' 기름을 턴다. 주문대로 소스 통을 톡 → 볼을 문질러 버무리고,
+// 주문표가 들어오면 반죽한 닭을 눌러(또는 끌어) 튀김 바구니에 넣는다. 연노랑 → 황금 → 갈색 → 탄 색.
+// 황금색일 때 바구니를 누르면(또는 위로 쓱 끌면) '탁탁' 기름을 턴다. 주문대로 소스 통을 톡 → 볼을 문질러 버무리고,
 // 박스에 치킨무를 톡 넣으면 라이더가 가져간다. 가끔 불이 세져서 기름이 튄다(손잡이 톡).
 // 끝나면 배달퉁 리뷰 알림이 쏟아진다.
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
@@ -118,7 +118,7 @@ function stepPics() {
     <defs><linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2d27e"/><stop offset=".45" stop-color="#eaa83e"/><stop offset=".7" stop-color="#874616"/><stop offset="1" stop-color="#2e1d12"/></linearGradient></defs>
     <rect x="5" y="28" width="70" height="8" rx="4" fill="url(#bar)" stroke="#1a120c" stroke-width="1"/><rect x="21" y="26" width="14" height="12" rx="3" fill="none" stroke="#fff6b0" stroke-width="1.4"/>
     <path d="M28 62V45" stroke="#ffe066" stroke-width="2.4" stroke-linecap="round"/><path d="M23 49l5-5.4 5 5.4" fill="none" stroke="#ffe066" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="54" y="56" font-size="11" font-weight="900" text-anchor="middle" fill="#ffd23f" font-family="sans-serif">쓱!</text></svg>`);
+    <text x="54" y="56" font-size="11" font-weight="900" text-anchor="middle" fill="#ffd23f" font-family="sans-serif">톡!</text></svg>`);
   const star = (x, y, c) => `<path transform="translate(${x} ${y}) scale(.62)" d="M8 0l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L8 12.4 3 15.2l1.2-5.6L0 5.8l5.6-.6z" fill="${c}" stroke="#a86a00" stroke-width=".6"/>`;
   const c = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 68">${bg}
     <defs><linearGradient id="bx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecc080"/><stop offset="1" stop-color="#b88448"/></linearGradient><linearGradient id="cu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8eef0"/><stop offset=".4" stop-color="#fff"/><stop offset="1" stop-color="#c8d4d6"/></linearGradient></defs>
@@ -128,18 +128,18 @@ function stepPics() {
     <rect x="54.6" y="46" width="3.4" height="3" rx=".6" fill="#fffbe4" stroke="#e4dcae" stroke-width=".4"/><rect x="59.6" y="45.6" width="3.4" height="3" rx=".6" fill="#fffbe4" stroke="#e4dcae" stroke-width=".4"/><rect x="57" y="50" width="3.4" height="3" rx=".6" fill="#fffbe4" stroke="#e4dcae" stroke-width=".4"/>
     ${[0, 1, 2, 3, 4].map((k) => star(6 + k * 14.4, 4, "#ffd23f")).join("")}</svg>`);
   const im = (u) => `<img src="${u}" alt="">`;
-  return [[im(a), "닭을 끌어 넣기"], [im(b), "황금색에 쓱"], [im(c), "소스·무 → ★5"]];
+  return [[im(a), "닭 톡! 튀기기"], [im(b), "황금색에 톡"], [im(c), "소스·무 → ★5"]];
 }
 
 export const GAME = {
   key: "chicken1", base: "chicken", jc: "#ffb03b", n: "치킨은 겉바속촉", desc: "황금색일 때 건져야 리뷰가 ★5",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 주문표가 들어오면 <b>반죽한 닭</b>을 끌어 <b>튀김 바구니</b>에 넣어요.",
-    "튀김 색이 연노랑 → <b>황금</b> → 갈색 → 탄 색으로 변해요. <b>황금색일 때</b> 바구니를 <b>위로 쓱</b> 끌어 올려요. 타면 버리고 다시 튀겨야 해요.",
-    "주문표대로 <b>소스 통을 톡</b> → 볼을 <b>문질러</b> 버무리고, 박스에 <b>치킨무를 톡</b>! 무를 빠뜨리면 별점이 깎여요. 불이 세지면 <b>불 손잡이를 톡</b>.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 봐요. 주문표가 들어오면 <b>반죽한 닭을 톡</b>! 튀김 바구니로 들어가요.",
+    "튀김 색이 연노랑 → <b>황금</b> → 갈색 → 탄 색으로 변해요. <b>황금색일 때 바구니를 톡</b> 눌러 건져요. 타면 버리고 다시 튀겨요.",
+    "주문표대로 <b>소스 통을 톡</b> → <b>볼을 톡톡톡</b> 버무리고, 박스에 <b>치킨무를 톡</b>! 무를 빠뜨리면 별점이 깎여요. 불이 세지면 <b>불 손잡이를 톡</b>.",
   ],
   steps: () => {
-    try { return stepPics(); } catch (e) { return [["", "닭을 끌어 넣기"], ["", "황금색에 쓱"], ["", "소스·무 → ★5"]]; }
+    try { return stepPics(); } catch (e) { return [["", "닭 톡! 튀기기"], ["", "황금색에 톡"], ["", "소스·무 → ★5"]]; }
   },
   css: `
 .mg-c1st{background:#17110c!important;display:flex;align-items:center;justify-content:center}
@@ -180,7 +180,7 @@ export const GAME = {
 .mg-c1w .c1tc p{margin:0}.mg-c1w .c1tc b{color:#c0601a}.mg-c1w .c1tc b.rd{color:#c0392b}
 .mg-c1w .c1tb{margin-top:6px;display:flex;justify-content:center}
 .mg-c1w .c1skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-c1w .c1go2{background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c1pulse .5s infinite alternate}
+.mg-c1w .c1go2{min-height:48px!important;background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c1pulse .5s infinite alternate}
 @keyframes c1pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 @keyframes c1pulse{to{transform:scale(1.06)}}
 .mg-c1w .c1dim{position:absolute;inset:0;background:#0000;transition:background .5s;pointer-events:none;z-index:7}
@@ -208,6 +208,7 @@ export const GAME = {
 };
 
 function runGame(host, ez, finish, opts = {}) {
+  const slow = opts.slow || 1; // 12-23 처음 두 번은 시계가 천천히 간다(el 이 1/slow 로 흐른다)
   const F = frame(host, "chicken1", "치킨은 겉바속촉", "mg-c1st");
   F.stage.insertAdjacentHTML("beforeend", `<div class="mg-c1w"><canvas></canvas><div class="mg-bubs"></div><div class="c1lb"></div><div class="c1go"><span></span><i></i></div><div class="c1tut"><div class="c1tc"><em>리허설</em><p></p><div class="c1tb"></div></div></div><div class="c1dim"></div></div>`);
   const wrap = F.stage.querySelector(".mg-c1w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), lbEl = wrap.querySelector(".c1lb"), goEl = wrap.querySelector(".c1go"), goT = goEl.querySelector("span"), goI = goEl.querySelector("i"), tutEl = wrap.querySelector(".c1tut"), tutP = tutEl.querySelector("p"), tutB = tutEl.querySelector(".c1tb"), dim = wrap.querySelector(".c1dim"), bubs = wrap.querySelector(".mg-bubs");
@@ -403,7 +404,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const pour = (s) => {
     if (!bowl.o || bowl.arr < 1) { F.msg("볼이 비었어요. 튀긴 닭이 오면 버무려요"); SFX.tok(); return; }
-    if (bowl.sauce) { F.msg("이제 볼을 문질러 버무려요!"); SFX.tok(); return; }
+    if (bowl.sauce) { F.msg("이제 볼을 톡톡 눌러 버무려요!"); SFX.tok(); return; }
     if (s !== bowl.o.s) { if (tut < 0) { bowl.o.wrong = 1; wrongs++; } F.miss(stageXY(72, CY + 14)); F.msg(`주문표는 ${jo(SAU[bowl.o.s].n, "이에요", "예요")}!`); return; }
     bowl.sauce = true; bowl.pour = 0.6; S.pour(s); vib(10);
     if (tut === 3) tutNext(3.5);
@@ -441,16 +442,16 @@ function runGame(host, ez, finish, opts = {}) {
     if (o.m === "dr") { goI.style.setProperty("--dx", o.dx * K + "px"); goI.style.setProperty("--dy", o.dy * K + "px"); }
     goEl.className = "c1go on " + (o.m === "lf" ? "up lf" : up ? "up" : "dn") + (o.m === "sw" ? " sw" : o.m === "dr" ? " dr" : "");
   };
-  const dragHint = (i) => ({ x: 22, y: CY + 18, t: "닭을 <b>끌어</b> 바구니로", m: "dr", dx: BX[i] + BW / 2 - 22, dy: OT + 14 - (CY + 18) });
+  const dragHint = (i) => ({ x: 22, y: CY + 18, t: "닭을 <b>톡!</b>" });
   const taskNow = () => {
     if (flare) return { x: 23, y: knobY() - 2, t: "불 손잡이 <b>톡!</b>" };
     const gi = bk.findIndex((b) => b.st === "oil" && b.d >= 0.6 && b.d < 1);
-    if (gi >= 0) return { x: BX[gi] + BW / 2, y: LIP + 4, t: bk[gi].d < 0.8 ? "황금! <b>위로 쓱</b>" : "<b>얼른</b> 건져요!", m: "lf" };
+    if (gi >= 0) return { x: BX[gi] + BW / 2, y: LIP + 4, t: bk[gi].d < 0.8 ? "황금! 바구니 <b>톡!</b>" : "<b>얼른</b> 톡!" };
     const bi = bk.findIndex((b) => b.st === "oil" && b.d >= 1);
-    if (bi >= 0) return { x: BX[bi] + BW / 2, y: LIP + 4, t: "탔어요! 건져서 <b>버리기</b>", m: "lf" };
+    if (bi >= 0) return { x: BX[bi] + BW / 2, y: LIP + 4, t: "탔어요! <b>톡</b> 해서 버리기" };
     if (box.o && box.arr >= 1 && !box.mu) return { x: 2 + 3 * 39 + 19, y: PR + 6, t: "치킨무 <b>톡!</b>" };
     if (bowl.o && bowl.arr >= 1 && !bowl.sauce) { const i = POTS.indexOf(bowl.o.s); return { x: 2 + i * 39 + 19, y: PR + 6, t: `${SAU[bowl.o.s].n} <b>톡!</b>` }; }
-    if (bowl.o && bowl.arr >= 1 && bowl.sauce && bowl.coat < 1 && !box.o) return { x: 72, y: CY + 18, t: "<b>문질러</b> 버무리기", m: "sw" };
+    if (bowl.o && bowl.arr >= 1 && bowl.sauce && bowl.coat < 1 && !box.o) return { x: 72, y: CY + 18, t: "볼을 <b>톡톡톡!</b>" };
     if (tut >= 0 || el < 9) { const e = bk.findIndex((b) => b.st === "empty"); if (e >= 0 && waiting().length) return dragHint(e); }
     return null;
   };
@@ -460,10 +461,10 @@ function runGame(host, ez, finish, opts = {}) {
   const SKIP = `<button class="c1skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "low", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop"); tutEl.style.top = (n === 5 ? 30 : n === 1 ? LIP + 19 : n === 2 ? CY + 2 : FY + 2) * K + "px";
-    if (n === 1) { tutP.innerHTML = `주문표가 들어왔어요! (위 레일)<br>아래 <b>반죽한 닭</b>을 <b>끌어서</b> 튀김 바구니에 넣어요.`; tutB.innerHTML = SKIP; }
-    else if (n === 2) { tutP.innerHTML = `지글지글~ 색이 <b>연노랑 → 황금 → 갈색 → 탄 색</b>으로 변해요.<br><b>황금색</b>이 되면 바구니를 <b>위로 쓱</b> 끌어 올려요!`; tutB.innerHTML = SKIP; }
+    if (n === 1) { tutP.innerHTML = `주문표가 들어왔어요! (위 레일)<br>아래 <b>반죽한 닭을 톡</b> 눌러 튀겨요.`; tutB.innerHTML = SKIP; }
+    else if (n === 2) { tutP.innerHTML = `지글지글~ 색이 <b>연노랑 → 황금 → 갈색 → 탄 색</b>으로 변해요.<br><b>황금색</b>이 되면 <b>바구니를 톡</b> 눌러 건져요!`; tutB.innerHTML = SKIP; }
     else if (n === 3) { tutP.innerHTML = `주문표가 <b class="rd">${SAU[bowl.o ? bowl.o.s : "y"].n}</b>예요.<br>아래 <b>${SAU[bowl.o ? bowl.o.s : "y"].n} 통을 톡</b> 해서 소스를 부어요.`; tutB.innerHTML = SKIP; }
-    else if (n === 3.5) { tutP.innerHTML = `이제 <b>볼을 문질러</b> 골고루 버무려요!`; tutB.innerHTML = SKIP; }
+    else if (n === 3.5) { tutP.innerHTML = `이제 <b>볼을 톡톡톡</b> 눌러 버무려요!`; tutB.innerHTML = SKIP; }
     else if (n === 4) { tutP.innerHTML = `박스에 담겼어요. <b>치킨무를 톡!</b><br>무를 빠뜨리면 <b class="rd">별점이 깎여요</b>.`; tutB.innerHTML = SKIP; }
     else if (n === 5) {
       tutP.innerHTML = `좋아요! 영업 중엔 주문이 몰려요.<br>바구니 <b>3개</b>를 같이 굴리고,<br><b class="rd">불이 세지면</b> 기름이 튀어요 → <b>불 손잡이 톡</b>!<br>할 일은 <b>손가락</b>이 짚어 줘요.`;
@@ -479,7 +480,7 @@ function runGame(host, ez, finish, opts = {}) {
   const startGame = () => {
     if (tut < 0) return; tut = -1; tutEl.classList.add("off"); guide(null); drag = null;
     resetAll(); firstS = shuffle(["f", "y", "g"]); t0 = 0; el = 0; SFX.go?.();
-    timer(T, F.bar, end); updSc();
+    timer(T * slow, F.bar, end); updSc();
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
@@ -492,15 +493,15 @@ function runGame(host, ez, finish, opts = {}) {
     if (flare && Math.abs(x - 23) < 12 && Math.abs(y - knobY()) < 12) return fixFlare();
     if (y >= PR - 1) { const i = clamp(Math.floor((x - 2) / 39), 0, 3); if (i === 3) { if (allow("mu")) addMu(); } else if (allow("pot")) pour(POTS[i]); return; }
     if (x < 42 && y >= CY + 4) { if (!allow("raw")) return; drag = { k: "raw", x, y, x0: x, y0: y }; SFX.tok(); return; }
-    const bi = bkAt(x, y); if (bi >= 0) { if (!allow("bk")) return; drag = { k: "bk", i: bi, y0: y, done: false }; return; }
-    if (x >= 44 && x < 100 && y >= CY + 4 && y < PR) { if (!allow("rub")) return; drag = { k: "rub" }; rubAt = [x, y]; rub(4, x, y); return; }
+    const bi = bkAt(x, y); if (bi >= 0) { if (!allow("bk") && !(allow("raw") && bk[bi].st === "empty")) return; drag = { k: "bk", i: bi, y0: y, done: false }; return; }
+    if (x >= 44 && x < 100 && y >= CY + 4 && y < PR) { if (!allow("rub")) return; drag = { k: "rub", tap: true, x0: x, y0: y }; rubAt = [x, y]; rub(4, x, y); return; }
     if (x >= 102 && y >= CY + 4 && y < PR) { if (box.o && !box.mu) { F.msg("오른쪽 아래 치킨무 통을 톡!"); SFX.tok(); } return; }
   };
   const move = (x, y, px, py) => {
     if (!drag || over) return;
     if (drag.k === "raw") { drag.x = x; drag.y = y; }
     else if (drag.k === "bk" && !drag.done) { if (drag.y0 - y > 7) { drag.done = true; liftB(drag.i); } }
-    else if (drag.k === "rub") { if (x >= 40 && x < 104 && y >= CY && y < PR + 2) { rubAt = [x, y]; rub(Math.hypot(x - px, y - py), x, y); } else rubAt = null; }
+    else if (drag.k === "rub") { if (drag.tap && Math.hypot(x - drag.x0, y - drag.y0) > 4) drag.tap = false; if (x >= 40 && x < 104 && y >= CY && y < PR + 2) { rubAt = [x, y]; rub(Math.hypot(x - px, y - py), x, y); } else rubAt = null; }
   };
   const upE = (x, y) => {
     if (!drag) return; const d = drag; drag = null; rubAt = null;
@@ -509,7 +510,12 @@ function runGame(host, ez, finish, opts = {}) {
       if (bi >= 0) drop(bi);
       else if (Math.hypot(x - d.x0, y - d.y0) < 5) { const e = bk.findIndex((b) => b.st === "empty"); if (e >= 0 && waiting().length) drop(e); else drop(0); }
       else { F.msg("튀김 바구니 위에서 놓아요"); SFX.tok(); }
-    } else if (d.k === "bk" && !d.done && bk[d.i].st === "oil") F.msg("바구니를 위로 쓱 끌어 올려요!");
+    } else if (d.k === "bk" && !d.done) {
+      // 12-23 누르기: 빈 바구니를 누르면 닭을 넣고, 튀기는 바구니를 누르면 건진다(막 넣은 닭을 연달아 눌러 건지는 실수는 막는다)
+      const b = bk[d.i];
+      if (b.st === "empty") { if (allow("raw") && waiting().length) drop(d.i); }
+      else if (b.st === "oil") { if (b.d < 0.6 && b.age < 1) F.msg("황금색이 되면 눌러요!"); else liftB(d.i); }
+    } else if (d.k === "rub" && d.tap) { rub(26, d.x0, d.y0); }
   };
   let lastP = null;
   cv.addEventListener("pointerdown", (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} const [x, y] = toL(e); lastP = [x, y]; down(x, y); });
@@ -531,7 +537,7 @@ function runGame(host, ez, finish, opts = {}) {
   const lbUpd = () => {
     const needSauce = bowl.o && bowl.arr >= 1 && !bowl.sauce, needMu = box.o && box.arr >= 1 && !box.mu;
     setLb(lbs[0], "반죽 닭", waiting().length && bk.some((b) => b.st === "empty") && tut !== 0 ? "on" : "");
-    setLb(lbs[1], bowl.o && bowl.sauce && bowl.coat < 1 ? "문질러요!" : "버무림 볼", bowl.o && bowl.sauce && bowl.coat < 1 ? "on" : "");
+    setLb(lbs[1], bowl.o && bowl.sauce && bowl.coat < 1 ? "톡톡톡!" : "버무림 볼", bowl.o && bowl.sauce && bowl.coat < 1 ? "on" : "");
     setLb(lbs[2], needMu ? "무 넣기!" : "포장", needMu ? "on" : "");
     POTS.forEach((s, i) => setLb(lbs[3 + i], s === "m" ? "치킨무" : SAU[s].n, (needSauce && bowl.o.s === s) || (s === "m" && needMu) ? "on" : ""));
     setLb(lbs[8], flare ? "불 톡!" : "불", flare ? "ge on" : "ge");
@@ -745,7 +751,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (b.st === "oil") {
         b.age += dt;
         let r = 0.19 * (flare ? 1.7 : 1);
-        if (b.d >= 0.6 && b.d < 0.8) r /= 1.35 * ez;
+        if (b.d >= 0.6 && b.d < 0.8) r /= 1.35 * ez * slow;
         if (tut >= 0) r *= 1.15;
         b.d += r * dt;
         if (tut >= 0 && b.d > 0.74) b.d = 0.74;
@@ -783,7 +789,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (box.o && box.arr >= 1) {
       box.t += dt; if (box.mu) { box.muArr += dt * 4; if (box.muArr >= 1) box.lid = Math.min(1, box.lid + dt * 5); }
       if (rider.st === "none") { rider.st = "in"; rider.x = 176; S.bike(); }
-      const ready = (box.mu && box.lid >= 1) || (!box.mu && box.t > 3.4 * ez && tut < 0);
+      const ready = (box.mu && box.lid >= 1) || (!box.mu && box.t > 3.4 * ez * slow && tut < 0);
       if (ready && rider.st === "wait") {
         const o = box.o; if (!box.mu) F.msg("라이더가 무 없이 가져갔어요!");
         rider.st = "out"; rider.carry = 1; S.bike();
@@ -810,7 +816,7 @@ function runGame(host, ez, finish, opts = {}) {
   const gameStep = (dt) => {
     // 주문
     while (nextI < SCHED.length && el >= SCHED[nextI] * Math.pow(ez, 0.15)) { if (waiting().length >= 4) break; newOrder(); nextI++; }
-    for (const o of orders) if (o.st === "wait") { o.pat -= dt; if (o.pat <= 0) finishOrder(o, true); }
+    for (const o of orders) if (o.st === "wait") { o.pat -= dt / slow; if (o.pat <= 0) finishOrder(o, true); }
     // 불 셈 사건
     if (flareAt.length && el >= flareAt[0] && !flare) { flareAt.shift(); flare = { t0: el, t1: 0 }; flares.push(flare); S.flare(); vib([40, 30, 40]); F.msg("불이 너무 세요! 기름이 튀어요 → 불 손잡이 톡"); }
   };
@@ -824,11 +830,11 @@ function runGame(host, ez, finish, opts = {}) {
       tutT += dt;
       if (tut === 0 && (opts.retry || tutT > 0.4)) { if (opts.retry) startGame(); else { newOrder("y"); tutNext(1); } }
       if (tut >= 1) step(dt);
-      guide(tut === 1 ? dragHint(0) : tut === 2 ? (bk[0].st === "oil" && bk[0].d >= 0.6 ? { x: BX[0] + BW / 2, y: LIP + 4, t: "황금! <b>위로 쓱</b>", m: "lf" } : null) : tut === 3 || tut === 3.5 || tut === 4 ? taskNow() : null);
-      if (tut === 2 && bk[0].d >= 0.6 && !tutWait && tutT > 0.5 && !tutEl.dataset.g) { tutEl.dataset.g = 1; tutP.innerHTML = `<b>황금색</b>이 됐어요! 지금 바구니를 <b>위로 쓱</b>!`; }
+      guide(tut === 1 ? dragHint(0) : tut === 2 ? (bk[0].st === "oil" && bk[0].d >= 0.6 ? { x: BX[0] + BW / 2, y: LIP + 4, t: "황금! 바구니 <b>톡!</b>" } : null) : tut === 3 || tut === 3.5 || tut === 4 ? taskNow() : null);
+      if (tut === 2 && bk[0].d >= 0.6 && !tutWait && tutT > 0.5 && !tutEl.dataset.g) { tutEl.dataset.g = 1; tutP.innerHTML = `<b>황금색</b>이 됐어요! 지금 <b>바구니를 톡</b>!`; }
     } else if (!over) {
       if (!t0) t0 = now;
-      el = (now - t0) / 1000;
+      el = (now - t0) / 1000 / slow;
       gameStep(dt); step(dt);
       guide(taskNow());
     }
@@ -886,6 +892,7 @@ function runGame(host, ez, finish, opts = {}) {
   if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.chicken1 = {
     st: () => ({ tut, el, over, orders: orders.map((o) => o.s + ":" + o.st).join(","), bk: bk.map((b) => b.st + ":" + b.d.toFixed(2)).join(","), bowl: !!bowl.o, box: !!box.o, served: served.map((o) => o.stars).join(""), flare: !!flare, burns, mistakes }),
     tut: () => tut, start: startGame,
+    pos: () => ({ W, H, cv, raw: [22, CY + 18], bk: BX.map((x) => [x + BW / 2, OT + 14]), bowl: [72, CY + 18], pot: Object.fromEntries(POTS.map((s, i) => [s, [2 + i * 39 + 19, PR + 14]])), knob: [23, knobY()], bs: bk.map((b) => [b.st, b.d]), w: waiting().length, sauce: bowl.o ? bowl.o.s : null, arr: bowl.arr, poured: bowl.sauce, box: !!box.o && box.arr >= 1 && !box.mu, flare: !!flare, el }),
     tutDo: () => {
       if (tut === 1) drop(0);
       else if (tut === 2) { if (bk[0].st === "oil" && bk[0].d >= 0.6) liftB(0); }

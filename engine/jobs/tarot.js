@@ -784,12 +784,12 @@ export default {
   slot: (s) => !!s.tarot?.agent,
   todos(s) {
     const T = s.tarot, t = [];
-    if (T.lv === 1 && T.notes < 20) t.push({ lv: 0, text: `타로 연습 노트 ${T.notes}/20` });
-    if (!T.agent && T.lv >= 2 && T.queue > 0) t.push({ lv: T.queue >= 10 ? 2 : 1, text: `타로 문의 대기 ${T.queue}건(이번 달 안 읽으면 ${T.lv >= 3 ? "대부분 " : ""}떠나요)` });
-    if (T.hv && s.mental < 45) t.push({ lv: 1, text: `매일 오는 손님 ${T.hv.m}달째: 선을 그을 때?` });
-    if (pkOn(s)) t.push({ lv: 0, text: "신년 운세 패키지 판매 중(한 번에 더 많이 읽어요)" });
-    if (s.mental < 30 && T.lv >= 3) t.push({ lv: 2, text: `멘탈 ${Math.round(s.mental)}: 리딩을 줄이고 쉬어요(감정 소진)` });
-    if (T.kitProg > 0) t.push({ lv: 0, text: `리딩 키트 작업 ${T.kitProg}%` });
+    if (T.lv === 1 && T.notes < 20) t.push({ lv: 0, text: `타로 연습 노트 ${T.notes}/20`, at: "tr_practice" });
+    if (!T.agent && T.lv >= 2 && T.queue > 0) t.push({ lv: T.queue >= 10 ? 2 : 1, text: `타로 문의 대기 ${T.queue}건(이번 달 안 읽으면 ${T.lv >= 3 ? "대부분 " : ""}떠나요)`, at: "tr_read" });
+    if (T.hv && s.mental < 45) t.push({ lv: 1, text: `매일 오는 손님 ${T.hv.m}달째: 선을 그을 때?`, at: "[data-trcut]" });
+    if (pkOn(s)) t.push({ lv: 0, text: "신년 운세 패키지 판매 중(한 번에 더 많이 읽어요)", at: "tr_read" });
+    if (s.mental < 30 && T.lv >= 3) t.push({ lv: 2, text: `멘탈 ${Math.round(s.mental)}: 리딩을 줄이고 쉬어요(감정 소진)`, at: "tr_read" });
+    if (T.kitProg > 0) t.push({ lv: 0, text: `리딩 키트 작업 ${T.kitProg}%`, at: "tr_kit" });
     return t;
   },
   eff(s, e, out) {

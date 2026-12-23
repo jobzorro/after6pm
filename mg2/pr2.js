@@ -1,6 +1,6 @@
 // 미니게임 2탄(pr2): 파티룸 "파티는 빈틈없이"(주말 예약 달력)
 // 논리 좌표 160x250 을 기기 해상도 벡터 캔버스로 그린다(뒤는 파티룸 배경 그림, 손님·예약자는 캐릭터 그림). 위: 예약 알림 카드 3칸, 아래: 금·토·일 × 2시간 6칸 달력.
-// 카드를 끌어 빈 칸에 끼운다. 예약 사이엔 청소 1칸(빗자루)이 꼭 필요. 위로 밀면 거절. 한 요일이 꽉 차면 만실!
+// 카드를 누르고 빈 칸을 누르면(또는 끌면) 들어간다. 예약 사이엔 청소 1칸(빗자루)이 꼭 필요. 위로 밀면 거절. 한 요일이 꽉 차면 만실!
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const W = 160, H = 250, CX = 22, CW = 22, NC = 6, RY = [84, 138, 192], RH = 52, TY = 16, CDW = 50, CDH = 54;
@@ -124,7 +124,7 @@ function steps() {
     q.save(); q.shadowColor = "#ff4fd8"; q.shadowBlur = 5; q.fillStyle = "#ffffff"; q.font = "900 12px sans-serif"; q.textAlign = "center"; q.fillText("만실!", 40, 16); q.restore();
     for (const [x, y, col] of [[10, 8, "#ff8ac8"], [70, 6, "#7fd1ff"], [64, 15, "#5fe0a0"]]) { q.fillStyle = col; star5(q, x, y, 2.4, 0.35); q.fill(); }
   });
-  return [[a, "알림을 끌어 넣기"], [b, "사이엔 청소 1칸"], [c, "꽉 차면 만실!"]];
+  return [[a, "알림 톡, 빈 칸 톡"], [b, "사이엔 청소 1칸"], [c, "꽉 차면 만실!"]];
 }
 const HANDP = "M5 0c1.6 0 2.4 1 2.4 2.4v7l1-.2c1.4-.2 2.4.6 2.6 1.6l.2.2c1.4-.4 2.6.4 2.8 1.6 1.4-.2 2.4.8 2.4 2v4.6c0 3.6-2.6 6.4-6.2 6.4H8.8c-2.2 0-3.6-1-4.8-2.8L.6 17.6c-.8-1.2-.4-2.6.8-3.2 1-.4 2-.2 2.8.6V2.4C2.6 1 3.4 0 5 0z";
 // 사람 유형별 캐릭터 그림(손님·예약자)
@@ -138,8 +138,8 @@ const PPL = {
 export const GAME = {
   key: "pr2", base: "pr", n: "파티는 빈틈없이", desc: "금·토·일 파티룸 주말 달력에 예약을 꽉꽉 끼워 넣어요.",
   how: [
-    "위에 뜬 예약 알림을 <b>끌어서</b> 달력 빈 칸에 끼워요. 한 칸은 2시간이에요.",
-    "예약 사이엔 <b>청소 1칸</b>이 꼭 필요해요. 붙이면 빨갛게 안 돼요. <b>위로 밀면 거절</b>.",
+    "위에 뜬 <b>예약 알림을 누르고</b>, 반짝이는 <b>빈 칸을 눌러요</b>. 한 칸은 2시간!",
+    "예약 사이엔 <b>청소 1칸</b>이 꼭 필요해요. 안 받을 예약은 고른 뒤 <b>거절</b> 버튼.",
     "<b>금색 단체 예약</b>은 큰돈! 한 요일을 꽉 채우면 <b>만실</b> 보너스.",
   ],
   steps,
@@ -160,6 +160,8 @@ export const GAME = {
 .mg-pr2 .mg-pr2rej{position:absolute;left:0;right:0;top:0;height:6%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1em;color:#ffd0e0;background:linear-gradient(#2a0818f0,#ff3d6e55);opacity:0;transition:opacity .15s}
 .mg-pr2 .mg-pr2rej.on{opacity:.8}
 .mg-pr2 .mg-pr2rej.hot{opacity:1;color:#fff;background:linear-gradient(#ff3d6e,#ff3d6e88)}
+.mg-pr2 .mg-pr2no{position:absolute;top:0;height:max(44px,8.6%);width:31.25%;z-index:3;display:none;align-items:center;justify-content:center;pointer-events:auto;touch-action:manipulation;border-radius:10px;font-weight:900;font-size:max(13px,1.25em);line-height:1.15;text-align:center;color:#fff;background:linear-gradient(#ff5f84,#d02a55);border:1.5px solid #ffd0dc;box-shadow:0 3px 0 #0008}
+.mg-pr2 .mg-pr2no.on{display:flex}
 .mg-pr2 .mg-pr2full{position:absolute;left:13.75%;width:82.5%;height:20.8%;display:flex;align-items:center;justify-content:center;font-size:3.4em;font-weight:900;color:#fff;letter-spacing:.06em;text-shadow:0 0 3px #fff,0 0 8px #ff4fd8,0 0 16px #ff4fd8,0 0 28px #c77dff;animation:mgpr2full 1.7s ease-out forwards}
 @keyframes mgpr2full{0%{transform:scale(2.4);opacity:0}14%{transform:scale(.9);opacity:1}24%{transform:scale(1.06)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-25%)}}
 .mg-pr2 .mg-pr2tag{position:absolute;left:.3%;width:12.5%;font-size:max(11px,.8em);font-weight:900;text-align:center;color:#fff;text-shadow:0 0 4px #ff4fd8,0 0 8px #ff4fd8;animation:mgpr2tag 1s steps(2) infinite}
@@ -170,11 +172,11 @@ export const GAME = {
 .mg-pr2 .mg-pr2tot b{display:block;font-size:3em;color:#ffe08a;text-shadow:0 0 10px #ffb300;letter-spacing:-.02em;white-space:nowrap}
 .mg-pr2 .mg-pr2tot em{display:block;font-style:normal;color:#ff9fdc;font-weight:800;font-size:1.05em;min-height:1.2em}
 `,
-  run(host, ez, finish) {
-    const T = 30;
+  run(host, ez, finish, skill = 0, opts = {}) {
+    const T = 30, slow = opts.slow || 1; // 12-23 slow: 처음 두 번은 시계가 천천히 간다(일정·점수 기준은 30초 그대로)
     const F = frame(host, "pr2", "파티는 빈틈없이", "mg-pr2st", "", "");
-    F.stage.insertAdjacentHTML("beforeend", `<div class="mg-pr2w"><canvas width="${W}" height="${H}"></canvas><div class="mg-pr2l"><div class="mg-pr2rej">↑ 놓으면 거절</div><div class="mg-pr2tot"><small>이번 주 매출</small><b>0원</b><em></em></div></div></div>`);
-    const wrap = F.stage.querySelector(".mg-pr2w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), lay = wrap.querySelector(".mg-pr2l"), rejEl = lay.querySelector(".mg-pr2rej"), totEl = lay.querySelector(".mg-pr2tot");
+    F.stage.insertAdjacentHTML("beforeend", `<div class="mg-pr2w"><canvas width="${W}" height="${H}"></canvas><div class="mg-pr2l"><div class="mg-pr2rej">↑ 놓으면 거절</div><button class="mg-pr2no">거절</button><div class="mg-pr2tot"><small>이번 주 매출</small><b>0원</b><em></em></div></div></div>`);
+    const wrap = F.stage.querySelector(".mg-pr2w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), lay = wrap.querySelector(".mg-pr2l"), rejEl = lay.querySelector(".mg-pr2rej"), totEl = lay.querySelector(".mg-pr2tot"), noBtn = lay.querySelector(".mg-pr2no");
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
     let KS = 2 * DPR, BGC = null, BGK = 0, BGI = false;
     const setRes = (K) => { const ks = K * DPR; if (ks === KS && cv.width === Math.round(W * ks)) return; KS = ks; cv.width = Math.round(W * KS); cv.height = Math.round(H * KS); g.setTransform(KS, 0, 0, KS, 0, 0); };
@@ -218,8 +220,9 @@ export const GAME = {
     const full = [-1, -1, -1];
     const reqs = [], slots = [null, null, null], books = [], leaving = [];
     const pts = [], fws = [];
-    let tt = 0, tm = null, started = false, over = false, done = false, raf = 0, drag = null, earned = 0, bonus = 0, cleanMiss = 0, placedN = 0, rejN = 0, expN = 0, endT = -1, rush = false, lastHint = 0, ghost = null;
-    const prog = () => (tm ? clamp(1 - tm.left() / T, 0, 1) : 0);
+    let tt = 0, tm = null, started = false, over = false, done = false, raf = 0, drag = null, earned = 0, bonus = 0, cleanMiss = 0, placedN = 0, rejN = 0, expN = 0, endT = -1, rush = false, lastHint = 0, ghost = null, press = null, sel = null;
+    const tleft = () => tm.left() / slow;
+    const prog = () => (tm ? clamp(1 - tleft() / T, 0, 1) : 0);
     const upd = () => { F.sc.textContent = `${earned + bonus}만 · 만실 ${full.filter((v) => v >= 0).length}`; };
 
     // 예약 요청 만들기
@@ -238,7 +241,7 @@ export const GAME = {
     let pi = 0;
     const mkReq = (q) => {
       const { ev, L, gold, day, amt } = q;
-      const life = (9.5 - 3.5 * prog()) * ez;
+      const life = (9.5 - 3.5 * prog()) * ez * slow;
       const r = { ev, L, gold, day, amt, life, t0: tt, st: "in", slot: -1, x: 0, y: 0, ret: null, people: [] };
       r.nm = (gold ? "단체 " : "") + ev.s; r.ck = pick(PPL[ev.ty] || PPL.plain); artOf(r.ck);
       r.el = document.createElement("div"); r.el.className = "mg-pr2c" + (gold ? " gold" : "");
@@ -255,13 +258,14 @@ export const GAME = {
       return true;
     };
     const cardPos = (r) => {
-      let x = SX(r.slot), y = TY;
+      let x = SX(r.slot), y = TY + (sel === r ? 8 : 0);
       const a = (tt - r.t0) / 0.38; if (a < 1) { const c1 = 1.7, e = 1 + (c1 + 1) * Math.pow(a - 1, 3) + c1 * Math.pow(a - 1, 2); y = TY - (1 - e) * 70; }
       if (r.ret) { const p = clamp((tt - r.ret.t0) / 0.22, 0, 1), e = 1 - Math.pow(1 - p, 3); x = r.ret.fx + (x - r.ret.fx) * e; y = r.ret.fy + (y - r.ret.fy) * e; if (p >= 1) r.ret = null; }
       return [x, y];
     };
     const unslot = (r) => { if (r.slot >= 0 && slots[r.slot] === r) slots[r.slot] = null };
     const leave = (r, how, silent) => {
+      if (sel === r) setSel(null);
       unslot(r); r.st = how; r.lt = tt; const [x, y] = r.st === "rej" && r.dx != null ? [r.dx, r.dy] : cardPos(r); r.lx = x; r.ly = y; leaving.push(r); r.el.classList.add("off");
       if (silent) return;
       const sp = stageXY(x + 25, y + 20);
@@ -313,6 +317,18 @@ export const GAME = {
       else if (why === "day") { F.miss(sp); F.msg(`손님이 ${DAYS[r.day]}요일만 된대요!`); }
       else if (why === "busy") { SFX.fail(); vib(20); F.float(sp, "✕", "bad"); F.msg("이미 예약된 시간이에요"); }
     };
+    // 12-23 누르기만으로: 알림을 누르면 고르고(내려오며 빛난다), 빈 칸을 누르면 들어간다. 고른 알림 위에는 거절 버튼이 뜬다
+    const setSel = (r) => { sel = r; noBtn.classList.toggle("on", !!r); if (r) { noBtn.style.left = pct(SX(r.slot), W); r.el.style.zIndex = 2; } };
+    // 누른 칸을 품는 자리 찾기: 누른 칸에서 시작 → 안 되면 앞으로 한 칸씩
+    const spotFor = (r, d, c) => { for (let s = c; s > c - r.L; s--) if (!check(r, d, s)) return s; return -1; };
+    const tapCell = (lx, ly) => {
+      const r = sel, d = RY.findIndex((y) => ly >= y - 1 && ly < y + RH + 1), c = Math.floor((lx - CX) / CW); if (d < 0) return;
+      const cc = clamp(c, 0, NC - 1), s = spotFor(r, d, cc), [fx, fy] = cardPos(r);
+      if (s >= 0) { setSel(null); place(r, d, s, fx, fy); return; }
+      const s0 = clamp(cc, 0, NC - r.L), why = check(r, d, s0); // 안 되는 이유는 끌어 놓을 때와 똑같이 알린다
+      if (why) fail(r, d, s0, why);
+    };
+    noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); const r = sel; if (!r || over || r.st !== "in") return; const [x, y] = cardPos(r); r.dx = x; r.dy = y; leave(r, "rej"); });
     // 끌어서 놓기
     const dragRect = () => { const w = drag.r.L * CW - 2, h = RH - 4; return [drag.x - w / 2, drag.y - 26 - h / 2, w, h]; };
     const target = () => {
@@ -324,18 +340,23 @@ export const GAME = {
     };
     const tryDrop = (r, d, s, fx, fy) => { const why = check(r, d, s); if (!why) { place(r, d, s, fx, fy); return true; } fail(r, d, s, why); return false; };
     cv.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); if (!started || over || drag) return;
+      e.preventDefault(); if (!started || over || drag || press) return;
       const [lx, ly] = toL(e);
       for (const r of slots) {
         if (!r || r.st !== "in") continue; const [x, y] = cardPos(r);
         if (lx >= x - 2 && lx <= x + CDW + 2 && ly >= y - 2 && ly <= y + CDH + 2) {
-          r.st = "drag"; r.ret = null; drag = { r, id: e.pointerId, x: lx, y: ly + 26 - 0, sy: ly, t0: tt, hist: [[performance.now(), ly]] };
-          drag.y = ly; r.el.classList.add("dr"); try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-          SFX.tok(); vib(8); rejEl.classList.add("on"); return;
+          press = { r, id: e.pointerId, cx: e.clientX, cy: e.clientY, ly, hist: [[performance.now(), ly]] }; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+          SFX.tok(); vib(8); return;
         }
       }
+      if (sel) tapCell(lx, ly); else if (ly > RY[0] && performance.now() - lastHint > 1200) { lastHint = performance.now(); F.msg("먼저 위 예약 알림을 눌러요"); }
     });
     cv.addEventListener("pointermove", (e) => {
+      // 8px 넘게 움직이면 끌기
+      if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > 8) {
+        const { r, id, ly: sy, hist } = press; press = null; setSel(null);
+        if (!over && r.st === "in") { r.st = "drag"; r.ret = null; drag = { r, id, x: 0, y: sy, sy, t0: tt, hist }; r.el.classList.add("dr"); rejEl.classList.add("on"); }
+      }
       if (!drag || e.pointerId !== drag.id) return; const [lx, ly] = toL(e);
       drag.x = clamp(lx, 0, W); drag.y = clamp(ly, -10, H + 10); drag.hist.push([performance.now(), ly]); if (drag.hist.length > 6) drag.hist.shift();
       rejEl.classList.toggle("hot", drag.y < 16);
@@ -345,6 +366,14 @@ export const GAME = {
       ghost = t ? { ...t, key } : null;
     });
     const release = (e) => {
+      if (press && e && e.pointerId === press.id) {
+        const r = press.r; press = null;
+        if (e.type === "pointerup" && !over && r.st === "in") {
+          if (sel === r) setSel(null);
+          else { setSel(r); tone(1200, 0.04, "triangle", 0.07); noBtn.innerHTML = [0, 1, 2].some((d) => TIMES.some((_, s) => !check(r, d, s))) ? "거절" : "자리 없어요<br>거절"; }
+        }
+        return;
+      }
       if (!drag || (e && e.pointerId !== drag.id)) return; const dg = drag, r = dg.r; drag = null; ghost = null;
       rejEl.classList.remove("on", "hot"); r.el.classList.remove("dr");
       if (over) return;
@@ -469,6 +498,10 @@ export const GAME = {
       if (ghost && ghost.why === "clean") for (let c = ghost.s; c < ghost.s + drag.r.L; c++) if (grid[ghost.d][c] === 2) warnSet.add(ghost.d * 10 + c);
       for (let d = 0; d < 3; d++) for (let c = 0; c < NC; c++) if (grid[d][c] === 2) drawBroom(d, c, warnSet.has(d * 10 + c) && Math.floor(tt * 8) % 2 === 0);
       for (const b of books) drawBook(b);
+      // 고른 예약이 들어갈 수 있는 칸
+      if (sel && sel.st === "in" && !over) for (let d = 0; d < 3; d++) for (let c = 0; c < NC; c++) if (grid[d][c] === 0 && spotFor(sel, d, c) >= 0) {
+        rr(g, CX + c * CW + 0.6, RY[d] + 1.6, CW - 2.2, RH - 3.2, 3); g.fillStyle = `rgba(160,255,210,${0.16 + 0.1 * Math.sin(tt * 6)})`; g.fill(); g.setLineDash([2, 1.4]); g.lineDashOffset = -tt * 8; g.strokeStyle = "#c8ffe8"; g.lineWidth = 0.9; g.stroke(); g.setLineDash([]);
+      }
       // 놓을 자리 미리 보기
       if (drag && ghost) {
         const { d, s, why } = ghost, x = CX + s * CW, y = RY[d] + 2, w = drag.r.L * CW - 2, h = RH - 4;
@@ -477,7 +510,7 @@ export const GAME = {
         else { g.fillStyle = "rgba(255,50,90,.35)"; g.fill(); g.strokeStyle = "#ff6f8f"; g.lineWidth = 0.8; g.stroke(); const cx = x + w / 2, cy = y + h / 2; g.strokeStyle = "#ffffff"; g.lineWidth = 1.8; g.lineCap = "round"; g.beginPath(); g.moveTo(cx - 5, cy - 5); g.lineTo(cx + 5, cy + 5); g.moveTo(cx + 5, cy - 5); g.lineTo(cx - 5, cy + 5); g.stroke(); }
       }
       // 알림 카드
-      for (const r of slots) if (r && r.st === "in") { const [x, y] = cardPos(r); drawCard(r, x, y); }
+      for (const r of slots) if (r && r.st === "in") { const [x, y] = cardPos(r); if (sel === r) { g.save(); g.shadowColor = "#fff3a0"; g.shadowBlur = (6 + 3 * Math.sin(tt * 7)) * KS; rr(g, x - 1.2, y - 1.2, CDW + 2.4, CDH + 2.4, 5); g.fillStyle = "#ffe066"; g.fill(); g.restore(); } drawCard(r, x, y); }
       for (let i = leaving.length - 1; i >= 0; i--) {
         const r = leaving[i], p = (tt - r.lt) / 0.4; if (p >= 1) { leaving.splice(i, 1); r.el.remove(); continue; }
         if (r.st === "rej") drawCard(r, r.lx, r.ly - p * p * 90, 1 - p * 0.5);
@@ -510,7 +543,7 @@ export const GAME = {
       const nt = (now - t0) / 1000, dt = clamp(nt - tt, 0, 0.05); tt = nt;
       if (started && !over) {
         // 요청 도착
-        if (pi < plan.length && T - tm.left() >= plan[pi].at && arrive(plan[pi])) pi++;
+        if (pi < plan.length && T - tleft() >= plan[pi].at && arrive(plan[pi])) pi++;
         if (!rush && prog() > 0.5) { rush = true; F.msg("주말 문의 폭주! 알림이 빨라져요"); tone(880, 0.06, "square", 0.07); tone(1100, 0.06, "square", 0.07, 0, 0.08); }
         for (const r of slots) if (r && r.st === "in" && tt - r.t0 > r.life) leave(r, "exp");
       }
@@ -530,7 +563,7 @@ export const GAME = {
       return Math.max(1, ...dp);
     };
     const end = () => {
-      if (over) return; over = true; tm?.stop();
+      if (over) return; over = true; tm?.stop(); press = null; setSel(null);
       if (drag) { const r = drag.r; drag = null; ghost = null; r.st = "in"; }
       rejEl.classList.remove("on", "hot");
       for (const r of slots) if (r) leave(r, "exp", true);
@@ -555,10 +588,10 @@ export const GAME = {
         finish(s, `이번 주 매출 <b>${tot}만원</b> · 예약 ${placedN}건 · 만실 ${nFull}일${cleanMiss ? ` · 청소 칸 실수 ${cleanMiss}번` : ""}`, "", [["매출", er], ["만실", fr], ["청소 지킴", cl]]);
       }, 2900 + Math.min(order.length, 12) * 60);
     };
-    if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.pr2 = { slots, grid, books, reqs, plan, check, drop: (r, d, s) => r && r.st === "in" && !over && tryDrop(r, d, s, CX + s * CW, RY[d]), reject: (r) => { if (r && r.st === "in" && !over) { const [x, y] = cardPos(r); r.dx = x; r.dy = y; leave(r, "rej"); } }, state: () => ({ earned, bonus, full: full.slice(), cleanMiss, placedN, over, opt: optimum() }), setDrag: (r, x, y) => { if (r) { r.st = "drag"; drag = { r, id: -1, x, y, sy: y, t0: tt, hist: [[0, y]] }; r.el.classList.add("dr"); rejEl.classList.add("on"); const t = target(); ghost = t ? { ...t, key: "" } : null; } } };
+    if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.pr2 = { slots, grid, books, reqs, plan, check, drop: (r, d, s) => r && r.st === "in" && !over && tryDrop(r, d, s, CX + s * CW, RY[d]), reject: (r) => { if (r && r.st === "in" && !over) { const [x, y] = cardPos(r); r.dx = x; r.dy = y; leave(r, "rej"); } }, sel: () => sel, cv, W, H, card: (r) => cardPos(r), cell: (d, c) => [CX + c * CW + CW / 2, RY[d] + RH / 2], ready: () => started && !over, state: () => ({ earned, bonus, full: full.slice(), cleanMiss, placedN, over, opt: optimum() }), setDrag: (r, x, y) => { if (r) { r.st = "drag"; drag = { r, id: -1, x, y, sy: y, t0: tt, hist: [[0, y]] }; r.el.classList.add("dr"); rejEl.classList.add("on"); const t = target(); ghost = t ? { ...t, key: "" } : null; } } };
     upd(); F.bar.style.transform = "scaleX(1)";
     raf = requestAnimationFrame(loop);
-    F.msg("주말 예약 오픈! 알림이 와요");
-    setTimeout(() => { if (!cv.isConnected) return; started = true; tm = timer(T, F.bar, end); }, 600);
+    F.msg("알림을 누르고, 빈 칸을 눌러요!");
+    setTimeout(() => { if (!cv.isConnected) return; started = true; tm = timer(T * slow, F.bar, end); }, 600);
   },
 };

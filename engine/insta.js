@@ -1259,17 +1259,17 @@ export function setSub(s, on) {
 }
 export function todos(s) {
   const I = ens(s), t = [];
-  if (!I.cc) t.push({ lv: 1, text: "인별 컨셉 정하기(앱 열기)", go: "insta" });
+  if (!I.cc) t.push({ lv: 1, text: "인별 컨셉 정하기(앱 열기)", go: "insta", at: `[data-igopen="feed"]` });
   else {
     const n = upsThisMonth(s), need = needOf(s);
-    if (banned(s)) { t.push({ lv: 0, text: `인별 계정 정지 중(${I.ban.left}달)`, go: "insta" }); return t; }
-    if (IG_RPG_ON && I.rpg && !RPG.gateDone(I.rpg)) t.push({ lv: 1, text: `인별 첫 게시물 준비: 촬영 ${I.rpg.n || 0}/${RPG.IG_RPG.gate}`, go: "insta" }); // 12-14 분야 RPG
-    else if (n < need) t.push({ lv: n === 0 && I.f > 300 ? 2 : 1, text: `인별 약속 ${n}/${need}(${PLANS[I.plan].n})`, go: "insta" });
-    if (I.inbox && I.inbox.t === s.t && !I.inbox.done) t.push({ lv: 1, text: `인별 댓글함 ${I.inbox.total}개`, go: "insta" });
-    if ((I.dm || []).some((d) => !d.done)) t.push({ lv: 0, text: `인별 DM ${(I.dm || []).filter((d) => !d.done).length}개`, go: "insta" });
-    if (I.offers?.length) t.push({ lv: 0, text: `인별 협찬함 ${I.offers.length}건`, go: "insta" });
-    if (holding(s)) t.push({ lv: holdM(s) >= 12 ? 1 : 0, text: `인별 대세 이사: 버티는 중(노출 −${Math.round((1 - pfReach(s)) * 100)}%)`, go: "insta" });
-    if (s.t >= IG_CH.ai.t0 && I.real < 40) t.push({ lv: 0, text: `인별 '진짜 사람' 신뢰도 ${Math.round(I.real)}(${rpgOn(s) ? "촬영" : "현장 촬영"}·팬 모임)`, go: "insta" });
+    if (banned(s)) { t.push({ lv: 0, text: `인별 계정 정지 중(${I.ban.left}달)`, go: "insta", at: `[data-igopen="feed"]` }); return t; }
+    if (IG_RPG_ON && I.rpg && !RPG.gateDone(I.rpg)) t.push({ lv: 1, text: `인별 첫 게시물 준비: 촬영 ${I.rpg.n || 0}/${RPG.IG_RPG.gate}`, go: "insta", at: `[data-igopen="feed"]` }); // 12-14 분야 RPG
+    else if (n < need) t.push({ lv: n === 0 && I.f > 300 ? 2 : 1, text: `인별 약속 ${n}/${need}(${PLANS[I.plan].n})`, go: "insta", at: `[data-igopen="feed"]` });
+    if (I.inbox && I.inbox.t === s.t && !I.inbox.done) t.push({ lv: 1, text: `인별 댓글함 ${I.inbox.total}개`, go: "insta", at: [`[data-igopen="inbox"]`, `[data-igopen="feed"]`] });
+    if ((I.dm || []).some((d) => !d.done)) t.push({ lv: 0, text: `인별 DM ${(I.dm || []).filter((d) => !d.done).length}개`, go: "insta", at: [`[data-igopen="dm"]`, `[data-igopen="feed"]`] });
+    if (I.offers?.length) t.push({ lv: 0, text: `인별 협찬함 ${I.offers.length}건`, go: "insta", at: [`[data-igopen="deal"]`, `[data-igopen="feed"]`] });
+    if (holding(s)) t.push({ lv: holdM(s) >= 12 ? 1 : 0, text: `인별 대세 이사: 버티는 중(노출 −${Math.round((1 - pfReach(s)) * 100)}%)`, go: "insta", at: [`[data-igopen="move"]`, `[data-igopen="feed"]`] });
+    if (s.t >= IG_CH.ai.t0 && I.real < 40) t.push({ lv: 0, text: `인별 '진짜 사람' 신뢰도 ${Math.round(I.real)}(${rpgOn(s) ? "촬영" : "현장 촬영"}·팬 모임)`, go: "insta", at: `[data-igopen="feed"]` });
   }
   return t;
 }

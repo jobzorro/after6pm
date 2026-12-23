@@ -58,17 +58,17 @@ function stepPics() {
   const b = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><radialGradient id="b" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#4a2a7a"/><stop offset="1" stop-color="#160a2a"/></radialGradient></defs><rect width="80" height="80" rx="12" fill="url(#b)"/>${bub(4, false, "star", 1)}${bub(46, true, "brief", 3)}<path d="M40 8v64" stroke="#ffffff22"/></svg>`);
   const c = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><radialGradient id="b" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#5a3a7a"/><stop offset="1" stop-color="#1a0c2a"/></radialGradient><linearGradient id="m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5fe0"/><stop offset="1" stop-color="#d8b8ff"/></linearGradient></defs><rect width="80" height="80" rx="12" fill="url(#b)"/>
     <g transform="translate(14 4) scale(2.1)">${CUP_SVG.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g><rect x="8" y="63" width="64" height="8" rx="4" fill="#0008"/><rect x="9" y="64" width="44" height="6" rx="3" fill="url(#m)"/><path d="M60 58l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z" fill="#ffe9a0"/></svg>`);
-  return [[a, "끌어서 앉히기"], [`<img src="${b}" alt="">`, "밝음 1장 · 어둠 3장"], [`<img src="${c}" alt="">`, "멘탈은 차 한 잔"]];
+  return [[a, "손님 톡, 의자 톡"], [`<img src="${b}" alt="">`, "밝음 1장 · 어둠 3장"], [`<img src="${c}" alt="">`, "멘탈은 차 한 잔"]];
 }
 
 export const GAME = {
   key: "tarot3", base: "tarot", jc: "#b48cff", n: "멘탈빨 야시장", desc: "연말 야시장, 줄은 길고 멘탈은 한정판이에요",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 연말 야시장, 줄 선 손님을 <b>끌어서 빈 의자</b>에 앉혀요.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 봐요. 줄 선 <b>손님을 누르고 빈 의자</b>를 누르면 앉아요.",
     "<b>밝은 말풍선</b>은 가벼운 고민 → <b>빠른 1장</b>, <b>어두운 말풍선</b>은 무거운 고민 → <b>3장 스프레드</b>. 손 잡은 커플은 <b>나란히 두 자리</b>에!",
-    "상담할수록 <b>멘탈</b>이 닳아요. 바닥나기 전에 <b>따뜻한 차</b> 한 잔. 술 취한 손님은 <b>왼쪽으로 쭉 밀어</b> 정중히 돌려보내요.",
+    "상담할수록 <b>멘탈</b>이 닳아요. 바닥나기 전에 <b>따뜻한 차</b> 한 잔. 술 취한 손님은 누르고 <b>돌려보내기</b>를 눌러요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "끌어서 앉히기"], ["", "밝음 1장 · 어둠 3장"], ["", "멘탈은 차 한 잔"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "손님 톡, 의자 톡"], ["", "밝음 1장 · 어둠 3장"], ["", "멘탈은 차 한 잔"]]; } },
   css: `.mg-tarot3 .mg-steps i{width:76px;height:76px;display:flex;align-items:center;justify-content:center}
 .mg-tarot3 .mg-steps img{width:76px;height:76px;border-radius:12px;box-shadow:0 3px 10px #0006}
 .mg-tarot3 .tq-sp1{position:relative;display:block;width:76px;height:76px;border-radius:12px;overflow:hidden;background:url("img/bg/studyst.webp") 50% 60%/cover;box-shadow:0 3px 10px #0006}
@@ -82,8 +82,8 @@ export const GAME = {
 .mg-tarot3 .tq-me.on{opacity:1}
 .mg-tarot3 .tq-me.tired{filter:saturate(.45) brightness(.78)}
 .mg-tarot3 .tq-pops{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;pointer-events:none}
-.mg-tarot3 .tq-pop{position:absolute;transform:translateX(-50%);display:flex;gap:3px;pointer-events:auto;animation:tqpop .3s cubic-bezier(.3,1.6,.5,1) both}
-.mg-tarot3 .tq-pop button{width:42px;height:48px;padding:0!important;margin:0;border-radius:11px!important;background:linear-gradient(#fffefa,#f2ead8)!important;border:1.5px solid #d8b25a!important;color:#2a1e2e!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;box-shadow:0 4px 10px #000a!important}
+.mg-tarot3 .tq-pop{position:absolute;transform:translateX(-50%);display:flex;gap:2px;pointer-events:auto;animation:tqpop .3s cubic-bezier(.3,1.6,.5,1) both}
+.mg-tarot3 .tq-pop button{width:44px;height:48px;padding:0!important;margin:0;border-radius:11px!important;background:linear-gradient(#fffefa,#f2ead8)!important;border:1.5px solid #d8b25a!important;color:#2a1e2e!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1;box-shadow:0 4px 10px #000a!important}
 .mg-tarot3 .tq-pop button[data-k="3"]{background:linear-gradient(#4a2c72,#2a1648)!important;color:#fff!important;border-color:#b48cff!important}
 .mg-tarot3 .tq-pop button img{height:17px}
 .mg-tarot3 .tq-pop button b{font-size:12.5px;font-weight:900}
@@ -110,18 +110,21 @@ export const GAME = {
 .mg-tarot3 .tq-men.low i{animation:tqblink .45s infinite alternate}
 .mg-tarot3 .tq-men b{font-size:12px;color:#fff;width:24px;text-align:right;flex:0 0 auto}
 .mg-tarot3 .tq-men.pang img{animation:tqpang .4s}
-.mg-tarot3 .tq-tea{position:relative;display:flex!important;align-items:center;gap:3px;background:linear-gradient(#ffd89a,#e0904a)!important;color:#3a1a08!important;border-radius:11px!important;padding:3px 10px 3px 6px!important;font-weight:900;font-size:12.5px;box-shadow:0 3px 0 #8a4a1a!important;overflow:hidden;flex:0 0 auto;border:0!important}
+.mg-tarot3 .tq-tea i.hit{position:absolute;left:-4px;right:-4px;top:-8px;bottom:-7px}
+.mg-tarot3 .tq-tea{position:relative;display:flex!important;align-items:center;gap:3px;background:linear-gradient(#ffd89a,#e0904a)!important;color:#3a1a08!important;border-radius:11px!important;padding:3px 10px 3px 6px!important;font-weight:900;font-size:12.5px;box-shadow:0 3px 0 #8a4a1a!important;overflow:visible;flex:0 0 auto;border:0!important}
 .mg-tarot3 .tq-tea img{width:28px;height:28px}
-.mg-tarot3 .tq-tea::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:conic-gradient(#1a0a20bb calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none}
+.mg-tarot3 .tq-tea::after{content:"";border-radius:11px;position:absolute;left:0;top:0;right:0;bottom:0;background:conic-gradient(#1a0a20bb calc(var(--cd,0) * 360deg),transparent 0);pointer-events:none}
 .mg-tarot3 .tq-tea.rdy{animation:tqpulse .45s infinite alternate}
 .mg-tarot3 .tq-tea:active{transform:scale(.95)}
 .mg-tarot3 .tq-out{position:absolute;left:0;z-index:4;width:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:900;color:#ffd0d8;line-height:1.25;background:linear-gradient(90deg,#c0283cbb,#c0283c00);opacity:0;transition:opacity .15s;pointer-events:none;word-break:keep-all}
 .mg-tarot3 .tq-out.on{opacity:.75}.mg-tarot3 .tq-out.hot{opacity:1;color:#fff}
+.mg-tarot3 .tq-no{position:absolute;z-index:8;display:none;width:92px;height:46px;transform:translateX(-50%);align-items:center;justify-content:center;background:linear-gradient(#ff6a80,#c0283c)!important;color:#fff!important;border:2px solid #ffd0d8!important;border-radius:12px!important;padding:0!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #6a1020,0 0 14px #ff6a8088!important;touch-action:manipulation;white-space:nowrap}
+.mg-tarot3 .tq-no.on{display:flex}
 .mg-tarot3 .tq-tb{position:absolute;z-index:9}
 .mg-tarot3 .tq-tb.sk{right:4px;top:4px}
 .mg-tarot3 .tq-tb.go{left:50%;transform:translateX(-50%)}
 .mg-tarot3 .tq-skip{background:#0006!important;border:0!important;color:#c8b8e8!important;font-size:11.5px;text-decoration:underline;padding:2px 8px!important;border-radius:8px!important}
-.mg-tarot3 .tq-go{background:linear-gradient(#c9a0ff,#8a5fe0)!important;color:#fff!important;border-radius:12px!important;padding:10px 30px!important;font-weight:900;font-size:15px;box-shadow:0 3px 0 #4a2a90,0 0 18px #b48cff88!important;animation:tqpulse .5s infinite alternate;border:0!important}
+.mg-tarot3 .tq-go{min-height:48px!important;background:linear-gradient(#c9a0ff,#8a5fe0)!important;color:#fff!important;border-radius:12px!important;padding:10px 30px!important;font-weight:900;font-size:15px;box-shadow:0 3px 0 #4a2a90,0 0 18px #b48cff88!important;animation:tqpulse .5s infinite alternate;border:0!important}
 .mg-tarot3 .tq-hand{position:absolute;z-index:10;width:40px;height:40px;margin:-6px 0 0 -14px;background-size:100% 100%;pointer-events:none;display:none;filter:drop-shadow(0 3px 3px #0009)}
 .mg-tarot3 .tq-hand.on{display:block}
 .mg-tarot3 .tq-hand.tap{animation:tqtap .8s infinite}
@@ -154,12 +157,12 @@ export const GAME = {
     const F = frame(host, "tarot3", "멘탈빨 야시장", "tq-st");
     const st = F.stage;
     st.insertAdjacentHTML("beforeend", `<canvas class="tq-cv tq-bk"></canvas><div class="tq-me"></div><canvas class="tq-cv tq-fr"></canvas>
-      <div class="tq-pops"></div><div class="tq-out">←<br>돌려<br>보내기</div>
-      <div class="tq-hud"><div class="tq-task"></div><div class="tq-row"><div class="tq-men"><img alt=""><span>멘탈</span><i><em></em></i><b>100</b></div><button class="tq-tea"><img alt=""><span>차 한 잔</span></button></div></div>
+      <div class="tq-pops"></div><div class="tq-out">←<br>돌려<br>보내기</div><button class="tq-no" data-no>돌려보내기</button>
+      <div class="tq-hud"><div class="tq-task"></div><div class="tq-row"><div class="tq-men"><img alt=""><span>멘탈</span><i><em></em></i><b>100</b></div><button class="tq-tea"><img alt=""><span>차 한 잔</span><i class="hit"></i></button></div></div>
       <div class="tq-tb"></div><div class="tq-hand"></div>`);
     const $ = (s) => st.querySelector(s);
     const cvB = $(".tq-bk"), gB = cvB.getContext("2d"), cvF = $(".tq-fr"), gF = cvF.getContext("2d");
-    const meEl = $(".tq-me"), popsEl = $(".tq-pops"), outEl = $(".tq-out"), hud = $(".tq-hud"), taskEl = $(".tq-task"), menEl = $(".tq-men"), menBar = $(".tq-men em"), menNum = $(".tq-men b"), teaBtn = $(".tq-tea"), tbEl = $(".tq-tb"), hand = $(".tq-hand");
+    const meEl = $(".tq-me"), popsEl = $(".tq-pops"), outEl = $(".tq-out"), noBtn = $(".tq-no"), hud = $(".tq-hud"), taskEl = $(".tq-task"), menEl = $(".tq-men"), menBar = $(".tq-men em"), menNum = $(".tq-men b"), teaBtn = $(".tq-tea"), tbEl = $(".tq-tb"), hand = $(".tq-hand");
     // 크기: 논리 폭 112칸 안팎을 정수배로
     const sw = st.clientWidth || 336, sh = st.clientHeight || 600;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
@@ -313,7 +316,8 @@ export const GAME = {
     let snow = false, snowAcc = 0, evI = 0, nextSp = 0, uid = 0, offK = 0, shoot = null;
     const queue = [], seats = [null, null, null], leavers = [], coins = [], sparks = [], hearts = [], puffs = [], flakes = [], groups = {};
     const R = {}; // 리허설 손님 A·B·C
-    let drag = null;
+    const slow = opts.slow || 1; // 12-23 처음 두 번은 시간이 천천히 간다(손님이 더 기다려 준다)
+    let drag = null, press = null, sel = null; // sel: 눌러서 고른 손님
     const rh = () => tut >= 0;
 
     // ── 말·안내 ──
@@ -347,7 +351,7 @@ export const GAME = {
       const ppl = kind === "couple" ? [mkP(ty()), mkP(ty())] : kind === "drunk" ? [mkP("worker", { drunk: true, scarf: null })] : [mkP(ty(), kind === "group" ? { party: o.hat } : {})];
       const used = new Set(queue.flatMap((q) => q.ppl.map((pp) => pp.key)).concat(seats.filter(Boolean).flatMap((q) => q.ppl.map((pp) => pp.key))));
       ppl.forEach((pp) => { if (used.has(pp.key)) pp.key = pick(POOL.filter((k) => !used.has(k))) || pp.key; used.add(pp.key); pim(pp.key); });
-      const pm = (kind === "couple" ? 14 : kind === "group" ? 11 : 12.5) * ez;
+      const pm = (kind === "couple" ? 14 : kind === "group" ? 11 : 12.5) * ez * slow;
       const u = { id: ++uid, kind, n, ppl, heavy, ico, pat: pm, patMax: pm, state: "walk", x: -10 - (n - 1) * QS - (o.off || 0), tx: QX0, t: rnd() * 3, gid: o.gid || 0, seats: [], phase: "", spread: 0, prog: 0, dur: 0, cost: 0, low: false, right: false, flips: 0, pop: null, popT: 0, hic: 1 + rnd(), qT: 0 };
       queue.push(u); return u;
     };
@@ -366,7 +370,7 @@ export const GAME = {
     const seatUnit = (u, i) => {
       const ss = freeFor(u, i);
       if (!ss) { SFX.tok(); F.msg(u.n === 2 ? "커플은 나란히 빈 두 자리가 필요해요" : "빈 의자에 앉혀요"); return false; }
-      if (rh() && u.kind === "drunk") { SFX.fail(); F.msg("술 취한 손님은 왼쪽으로 밀어 돌려보내요"); return false; }
+      if (rh() && u.kind === "drunk") { SFX.fail(); F.msg("술 취한 손님은 돌려보내기를 눌러요"); return false; }
       fromQueue(u); u.state = "seat"; u.seats = ss; ss.forEach((k) => (seats[k] = u)); u.phase = "sit"; u.t = 0;
       SFX.pop(); tone(880, 0.06, "triangle", 0.06, 0, 0.05); vib(10); idleT = 0;
       sparkle(seatX(u), SEATY + 20, 6, "#ffe9a0");
@@ -449,7 +453,7 @@ export const GAME = {
         F.burst([18 * K, (qF - 30) * K], "#7fe0a8", 12); F.float([18 * K, (qF - 30) * K], "정중히 배웅"); SFX.ding(2); vib(12); say(22, qF - 38, "딸꾹… 집에 갈게요~", "dr"); setMe("smile", 0.9);
         SFX.whoosh(); for (const q of queue) q.pat = Math.min(q.patMax, q.pat + 2);
       } else { lost += u.n; pushedBad++; F.miss([18 * K, (qF - 30) * K]); say(22, qF - 38, "네…? 저 상담받으러 왔는데…", "bad"); setMe("sad", 0.9); if (u.gid && groups[u.gid]) groups[u.gid].lost++; }
-      if (tut === 5 && u === R.C) tut = 51;
+      if ((tut === 5 || tut === 41) && u === R.C) tut = 51;
       return true;
     };
     const drinkTea = () => {
@@ -471,7 +475,7 @@ export const GAME = {
     const doEvent = (k) => {
       if (k === "snow") { snow = true; F.msg("눈이 와요! 손님들이 빨리 지쳐요"); [659, 784, 988, 1318].forEach((f, j) => tone(f, 0.3, "sine", 0.05, 0, j * 0.12)); return true; }
       if (k === "couple") { if (MAXQ - occ() < 2) return false; mkUnit("couple"); if (!saw.couple) { saw.couple = 1; F.msg("커플 손님! 나란히 빈 두 자리에"); } return true; }
-      if (k === "drunk") { if (MAXQ - occ() < 1 || queue.some((u) => u.kind === "drunk")) return false; mkUnit("drunk"); if (!saw.drunk) { saw.drunk = 1; F.msg("술 취한 손님! 왼쪽으로 밀어 돌려보내요"); } tone(220, 0.2, "sawtooth", 0.05, 60); return true; }
+      if (k === "drunk") { if (MAXQ - occ() < 1 || queue.some((u) => u.kind === "drunk")) return false; mkUnit("drunk"); if (!saw.drunk) { saw.drunk = 1; F.msg("술 취한 손님! 누르고 돌려보내요"); } tone(220, 0.2, "sawtooth", 0.05, 60); return true; }
       if (k === "group") {
         if (MAXQ - occ() < 3) return false;
         const gid = 100 + evI; groups[gid] = { served: 0, seated: 0, lost: 0 }; const hat = pick(["#ff5f8a", "#5fb8ff", "#7fe0a8", "#ffd84a"]);
@@ -494,7 +498,7 @@ export const GAME = {
     const clearAll = () => {
       queue.length = 0; leavers.length = 0; coins.length = 0; hearts.length = 0; puffs.length = 0; sparks.length = 0;
       for (let i = 0; i < 3; i++) { const u = seats[i]; if (u) closePop(u); seats[i] = null; }
-      popsEl.innerHTML = ""; drag = null; outEl.className = "tq-out";
+      popsEl.innerHTML = ""; drag = null; press = null; setSel(null); outEl.className = "tq-out";
     };
     const startGame = () => {
       if (started) return; started = true; tut = -1;
@@ -502,10 +506,10 @@ export const GAME = {
       mental = 100; teaCD = 0; money = 0; served = 0; lost = 0; passed = 0; readings = 0; matchOk = 0; lowTime = 0; zeroTime = 0; coupleOk = 0; drunkOut = 0; drunkSeat = 0; pushedBad = 0; jarN = 0; el = 0; evI = 0; snow = false; snowAcc = 0; idleT = 0; firstPop = true;
       handAt(null); scUpd(); menUpd(); SFX.go(); setMe("smile", 0.8);
       mkUnit("one", { heavy: false }); mkUnit("one", { heavy: true, off: 22 }); nextSp = 2.2;
-      tm = timer(T, F.bar, onTimeUp);
+      tm = timer(T * slow, F.bar, onTimeUp);
     };
     const onTimeUp = () => {
-      if (timeUp) return; timeUp = true; handAt(null); drag = null; outEl.className = "tq-out";
+      if (timeUp) return; timeUp = true; handAt(null); drag = null; press = null; setSel(null); outEl.className = "tq-out";
       F.msg("축제 끝! 마지막 손님까지 마무리");
       for (const u of queue.slice()) { waitEnd += u.kind === "drunk" ? 0 : u.n; fromQueue(u); u.ppl.forEach((p, j) => leavers.push({ p, x: u.x - j * QS, feet: qF, dir: -1, sp: 30, t: rnd(), mood: "bye", kind: u.kind })); }
       say(cx, qF - 38, "내년에 또 올게요~");
@@ -560,7 +564,11 @@ export const GAME = {
       g.restore();
     };
 
-    // ── 입력(끌기) ──
+    // ── 입력 ── 12-23 누르기: 손님을 누르면 고르고(의자가 빛난다) 의자를 누르면 앉는다. 술 취한 손님을 고르면 돌려보내기 버튼이 뜬다. 8px 넘게 움직이면 예전처럼 끌기
+    const inQ = (u) => u && (u.state === "queue" || u.state === "walk") && queue.includes(u);
+    const setSel = (u) => { sel = u || null; noBtn.classList.toggle("on", !!u && u.kind === "drunk"); };
+    const selUpd = () => { if (!sel) return; if (!inQ(sel)) { setSel(null); return; } if (sel.kind === "drunk") { noBtn.style.left = clamp(sel.x * K, 50, LW * K - 50) + "px"; noBtn.style.top = Math.min((qF - 16) * K - 23, hud.offsetTop - 50) + "px"; } };
+    noBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); const u = sel; if (inQ(u) && u.kind === "drunk" && !timeUp && !closing) { setSel(null); pushUnit(u); } });
     const toL = (e) => { const r = cvF.getBoundingClientRect(); return [(e.clientX - r.left) / K, (e.clientY - r.top) / K]; };
     const hoverSeat = (x, y) => { if (y < TT - 14 || y > STY + 10) return -1; let b = -1, bd = 16; SX.forEach((sx, i) => { const d = Math.abs(x - sx); if (d < bd) { bd = d; b = i; } }); return b; };
     const pickAt = (x, y) => {
@@ -569,12 +577,18 @@ export const GAME = {
     };
     cvF.addEventListener("pointerdown", (e) => {
       e.preventDefault(); if (closing || timeUp || done) return; const [x, y] = toL(e); idleT = 0;
-      const u = pickAt(x, y); if (!u) return;
+      if (drag || press) return;
+      const hs = sel ? hoverSeat(x, y) : -1;
+      if (hs >= 0 && y <= Math.max(FL + 4, qF - 44) && !seats[hs] && inQ(sel)) { const s = sel; if (seatUnit(s, hs)) setSel(null); return; }
+      const u = pickAt(x, y); if (!u) { if (sel) F.msg(sel.kind === "drunk" ? "돌려보내기를 눌러요" : sel.n === 2 ? "커플은 나란히 빈 두 자리가 필요해요" : "빛나는 빈 의자를 눌러요"); else if (y <= STY && hoverSeat(x, y) >= 0 && !seats[hoverSeat(x, y)]) F.msg("줄 선 손님을 먼저 눌러요"); return; }
       try { cvF.setPointerCapture(e.pointerId); } catch (er) {}
-      drag = { u, x, y, id: e.pointerId, t: 0 }; u.state = "drag"; SFX.tok(); vib(8);
+      press = { u, id: e.pointerId, cx: e.clientX, cy: e.clientY }; SFX.tok(); vib(8);
     });
-    cvF.addEventListener("pointermove", (e) => { if (!drag || drag.id !== e.pointerId) return; const [x, y] = toL(e); drag.x = x; drag.y = y; });
+    cvF.addEventListener("pointermove", (e) => {
+      if (press && press.id === e.pointerId && Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > 8) { const u = press.u; press = null; setSel(null); if (inQ(u) && !timeUp && !closing) { drag = { u, x: 0, y: 0, id: e.pointerId, t: 0 }; u.state = "drag"; } }
+      if (!drag || drag.id !== e.pointerId) return; const [x, y] = toL(e); drag.x = x; drag.y = y; });
     const up = (e) => {
+      if (press && press.id === e.pointerId) { const u = press.u; press = null; if (e.type === "pointerup" && inQ(u) && !timeUp && !closing) { if (sel === u && u.kind !== "drunk") setSel(null); else { setSel(u); selUpd(); tone(880, 0.05, "triangle", 0.07); } } return; }
       if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; outEl.className = "tq-out";
       const u = d.u; if (u.state !== "drag") return; u.state = "queue";
       const hs = hoverSeat(d.x, d.y);
@@ -691,7 +705,7 @@ export const GAME = {
       // 의자·앉은 손님(뒷모습)
       for (let i = 0; i < 3; i++) {
         const u = seats[i], sx = SX[i];
-        const hl = drag && freeFor(drag.u, i) && !(rh() && drag.u.kind === "drunk"), hov = drag && hoverSeat(drag.x, drag.y) === i;
+        const du = drag ? drag.u : sel, hl = du && freeFor(du, i) && !(du.kind === "drunk" && (rh() || !drag)), hov = drag && hoverSeat(drag.x, drag.y) === i;
         if (hl) { g.globalAlpha = hov ? 0.9 : 0.35 + 0.25 * Math.sin(tt * 8); glowAt(g, sx, FL + 7, 12, hov ? "127,224,168" : "255,233,160", 0.8); g.globalAlpha = 1; }
         // 의자(둥근 방석 + 다리)
         g.strokeStyle = "#5a3a22"; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(sx - 4.4, FL + 4.4); g.lineTo(sx - 5.4, FL + 13.4); g.moveTo(sx + 4.4, FL + 4.4); g.lineTo(sx + 5.4, FL + 13.4); g.moveTo(sx, FL + 4.6); g.lineTo(sx, FL + 13); g.stroke();
@@ -739,6 +753,7 @@ export const GAME = {
         if (u.state === "drag") continue;
         const walking = Math.abs(u.tx - u.x) > 0.5, anx = !rh() && u.kind !== "drunk" && u.pat / u.patMax < 0.3;
         let top = qF - PH;
+        if (sel === u) { g.globalAlpha = 0.7 + 0.3 * Math.sin(tt * 7); glowAt(g, u.x - (u.n - 1) * QS / 2, qF - 1, 13 + (u.n - 1) * 6, "255,224,102", 1); glowAt(g, u.x - (u.n - 1) * QS / 2, qF - 30, 17 + (u.n - 1) * 7, "255,224,102", 1); g.strokeStyle = "#ffe066"; g.lineWidth = 0.9; g.beginPath(); g.ellipse(u.x - (u.n - 1) * QS / 2, qF, 7.5 + (u.n - 1) * QS / 2, 2.6, 0, 0, 6.3); g.stroke(); g.globalAlpha = 1; }
         for (let j = u.n - 1; j >= 0; j--) {
           const px = u.x - j * QS + (u.kind === "drunk" ? Math.sin(u.t * 2.5) * 1.5 : 0);
           const ex = u.kind === "drunk" ? "blush" : anx ? "angry" : u.pat / u.patMax < 0.55 && !rh() ? "sad" : walking ? "smile" : "neutral";
@@ -778,22 +793,22 @@ export const GAME = {
     // ── 리허설 진행 ──
     const tutStep = () => {
       if (tut === 0 && !R.A) R.A = mkUnit("one", { heavy: false, ico: "star" });
-      if (tut === 0 && R.A.state === "queue") tut = 1;
+      if (tut === 0 && R.A.state !== "walk") tut = 1; // 12-23 걸어오는 손님을 먼저 눌러 앉혀도 리허설이 멈추지 않게
       if (tut === 1 && R.A.state === "seat") tut = 2;
       if (tut === 2 && R.A.phase === "read" && !R.B) R.B = mkUnit("one", { heavy: true, ico: "brief" });
-      if (tut === 2 && R.B && R.B.state === "queue" && R.A.phase !== "choose") tut = 3;
+      if (tut === 2 && R.B && R.B.state !== "walk" && R.A.phase !== "choose") tut = 3;
       if (tut === 3 && R.B.phase === "read") { tut = 4; mental = 22; menUpd(true); setMe("sad", 1.2); say(cx, 52, "휴…", ""); tone(300, 0.3, "sine", 0.07, -120); }
       if (tut === 51 && !seats.some((u) => u) && !leavers.some((l) => l.kind === "drunk" && l.x > 0)) { tut = 6; setTB(`<button class="tq-go" data-go>축제 시작!</button>`, "go"); }
       if (tut === 41 && R.C && R.C.state === "queue") tut = 5;
       const tag = "<em>리허설</em>";
       const T = {
         0: `${tag}연말 야시장이 열렸어요! 손님이 줄을 서요…`,
-        1: `${tag}줄 선 손님을 <b>끌어서</b> 빈 의자에 앉혀요!`,
+        1: `${tag}줄 선 <b>손님을 누르고</b> 빈 <b>의자를 눌러요</b>!`,
         2: R.A && R.A.phase === "choose" ? `${tag}<b class="lt">밝은 말풍선</b>은 가벼운 고민 → <b>빠른 1장</b>을 톡!` : `${tag}카드를 펼치는 중…`,
-        3: R.B && R.B.state === "seat" ? `${tag}<b class="dk">어두운 말풍선</b>은 무거운 고민 → <b>3장 스프레드</b>!` : `${tag}<b class="dk">어두운 말풍선</b> 손님도 끌어서 앉혀요`,
+        3: R.B && R.B.state === "seat" ? `${tag}<b class="dk">어두운 말풍선</b>은 무거운 고민 → <b>3장 스프레드</b>!` : `${tag}<b class="dk">어두운 말풍선</b> 손님도 눌러서 앉혀요`,
         4: `${tag}상담할수록 <b>멘탈</b>이 닳아요. 바닥나면 상담이 멈춰요!<br><b>따뜻한 차</b>를 톡!`,
         41: `${tag}멘탈 충전 완료! 어, 저 손님은…?`,
-        5: `${tag}술 취한 손님은 <b class="rd">왼쪽으로 쭉 밀어서</b> 정중히 돌려보내요`,
+        5: `${tag}술 취한 손님은 누르고 <b class="rd">돌려보내기</b>를 눌러요`,
         51: `${tag}잘했어요! 상담을 마무리하는 중…`,
         6: `${tag}완벽해요! 손 잡은 <b>커플</b>은 나란히 두 자리에, <b>눈이 오면</b> 다들 금방 지쳐요`,
       };
@@ -806,30 +821,32 @@ export const GAME = {
       if (timeUp) h = "축제 끝! 마지막 상담을 마무리해요";
       else if (mental <= 0) h = `<b class="rd">멘탈 바닥!</b> 상담이 멈췄어요. <b>차 한 잔</b> 먼저!`;
       else if (mental < 28) h = `멘탈이 얼마 안 남았어요. <b>따뜻한 차</b>를 톡!`;
-      else if (dr) h = `술 취한 손님은 <b class="rd">왼쪽으로 밀어</b> 돌려보내요`;
+      else if (dr) h = `술 취한 손님은 누르고 <b class="rd">돌려보내기</b>`;
       else if (cp) h = `손 잡은 <b>커플</b>은 <b>나란히 빈 두 자리</b>에!`;
       else if (snow && el < 19) h = `눈이 와요! 손님들이 <b class="rd">빨리 지쳐요</b>`;
-      else h = `끌어서 앉히고 · <b class="lt">밝은 말풍선 1장</b> / <b class="dk">어두운 말풍선 3장</b>`;
+      else h = `손님 톡, 의자 톡 · <b class="lt">밝은 말풍선 1장</b> / <b class="dk">어두운 말풍선 3장</b>`;
       setTask(h);
     };
     const hint = () => {
       if (closing || timeUp || drag) { handAt(null); return; }
       const qp = (u) => [unitPos(u)[0] * K, (qF - 18) * K];
+      // 두 번 누르기 안내: 고르기 전에는 손님, 고른 뒤에는 의자(술 취한 손님은 버튼)
+      const two = (u) => { if (u.kind === "drunk") return sel === u ? handAt(noBtn, "tap") : handAt(qp(u), "tap"); if (sel !== u) return handAt(qp(u), "tap"); const i = [0, 1, 2].find((k) => freeFor(u, k)); return i == null ? handAt(null) : handAt([SX[i] * K, (FL + 2) * K], "tap"); };
       if (rh()) {
-        if (tut === 1 && R.A.state === "queue") return handAt(qp(R.A), "drag", [SX[1] * K, (FL + 2) * K]);
+        if (tut === 1 && R.A.state === "queue") return two(R.A);
         if (tut === 2 && R.A.pop) return handAt(R.A.pop.querySelector('[data-k="1"]'), "tap");
-        if (tut === 3) { if (R.B.state === "queue") { const i = seats.findIndex((s) => !s); return handAt(qp(R.B), "drag", [SX[Math.max(0, i)] * K, (FL + 2) * K]); } if (R.B.pop) return handAt(R.B.pop.querySelector('[data-k="3"]'), "tap"); }
+        if (tut === 3) { if (R.B.state === "queue") return two(R.B); if (R.B.pop) return handAt(R.B.pop.querySelector('[data-k="3"]'), "tap"); }
         if (tut === 4) return handAt(teaBtn, "tap");
-        if (tut === 5 && R.C.state === "queue") return handAt(qp(R.C), "drag", [2 * K, (qF - 18) * K]);
+        if (tut === 5 && R.C.state === "queue") return two(R.C);
         return handAt(null);
       }
       if (mental < 28 && teaCD <= 0) return handAt(teaBtn, "tap");
       const dr = queue.find((u) => u.kind === "drunk" && u.state === "queue");
-      if (dr && dr.qT > 1.2 && (drunkOut === 0 || idleT > 2)) return handAt(qp(dr), "drag", [2 * K, (qF - 18) * K]);
+      if (dr && dr.qT > 1.2 && (drunkOut === 0 || idleT > 2)) return two(dr);
       const pu = [...new Set(seats)].find((u) => u && u.pop && u.popT > (firstPop ? 1.2 : 3));
       if (pu) return handAt(pu.pop.querySelector(`[data-k="${pu.heavy ? 3 : 1}"]`), "tap");
       if (idleT > (el < 8 ? 1.2 : 3)) {
-        for (const u of queue) { if (u.kind === "drunk" || u.state !== "queue") continue; for (let i = 0; i < 3; i++) if (freeFor(u, i)) return handAt(qp(u), "drag", [SX[i] * K, (FL + 2) * K]); }
+        for (const u of queue) { if (u.kind === "drunk" || u.state !== "queue") continue; for (let i = 0; i < 3; i++) if (freeFor(u, i)) return two(sel && sel.kind !== "drunk" && [0, 1, 2].some((k) => freeFor(sel, k)) ? sel : u); }
       }
       handAt(null);
     };
@@ -841,7 +858,7 @@ export const GAME = {
       const dt = Math.min(0.05, (now - last) / 1000); last = now; const tt = (now - now0) / 1000;
       if (!started && !opts.retry) tutStep();
       if (!started && opts.retry && tt > 0.3) startGame();
-      if (started && !timeUp) { el += dt; spawnMain(dt); }
+      if (started && !timeUp) { el += dt / slow; spawnMain(dt / slow); }
       idleT += dt;
       // 줄 자리 정리
       let s = 0; for (const u of queue) { u.tx = slotX(s + u.n - 1) + (u.n - 1) * QS; s += u.n; }
@@ -875,9 +892,10 @@ export const GAME = {
       // 멘탈·차
       if (teaCD > 0) teaCD = Math.max(0, teaCD - dt);
       if (sipT > 0) sipT = Math.max(0, sipT - dt * 1.2);
-      if (started && !timeUp) { if (mental <= 0) zeroTime += dt; else if (mental < 25) lowTime += dt; }
+      if (started && !timeUp) { if (mental <= 0) zeroTime += dt / slow; else if (mental < 25) lowTime += dt / slow; }
       menUpd();
       if (meT > 0) { meT -= dt; if (meT <= 0) setMe(mental < 25 && !closing ? "sad" : "neutral"); } else if (!closing) setMe(mental < 25 ? "sad" : "neutral");
+      selUpd();
       // 끌기 중 돌려보내기 칸
       if (drag) { const hot = drag.x < 14 && drag.y > STY; const cn = "tq-out on" + (hot ? " hot" : ""); if (outEl.className !== cn) outEl.className = cn; }
       // 떠나는 사람·효과
@@ -898,6 +916,7 @@ export const GAME = {
     if (dbg) {
       const seated = () => [...new Set(seats)].filter(Boolean);
       dbg.tarot3 = {
+        pos: () => ({ cv: cvF, K, LH, qF, sel: sel && sel.id, no: noBtn.classList.contains("on"), seat: SX.map((x) => [x, FL + 2]), q: queue.map((u) => ({ id: u.id, kind: u.kind, n: u.n, x: u.x, y: qF - 20, st: u.state, pat: u.pat, free: [0, 1, 2].filter((i) => freeFor(u, i)) })), pops: [...new Set(seats)].filter((u) => u && u.phase === "choose" && u.pop).map((u) => u.pop.querySelector(`[data-k="${u.heavy ? 3 : 1}"]`)), tea: teaCD <= 0 ? teaBtn : null, mental, timeUp }),
         st: () => ({ tut, started, el: +el.toFixed(1), q: queue.map((u) => u.kind[0] + (u.heavy ? "H" : "L") + Math.round(u.pat)), seats: seats.map((u) => (u ? u.phase : "-")), mental: Math.round(mental), money, served, lost, passed, readings, matchOk, drunkOut, drunkSeat, coupleOk, zeroTime: +zeroTime.toFixed(1), timeUp, closing, done, art, left: tm ? +tm.left().toFixed(1) : null }),
         tut: () => (tut < 0 ? -1 : tut),
         tutDo: () => {

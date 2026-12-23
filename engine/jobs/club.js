@@ -9,6 +9,7 @@ import * as SJ from "../sj.js";
 import * as CG from "./club_guest.js"; // 12-16 손님 장면(모임 전용 라이벌·스승 글을 파티룸 줄기 사이에)
 import * as CPN from "./club_pn.js";
 import * as CLT from "./club_late.js"; /* 12-23 모임 첫날 · 오래된 모임의 장면 */ // 12-22 모임을 굴리다 취미 개척을 발견하는 장면(함수 안에서만 쓴다)
+import * as CMR from "./club_more.js"; // 12-23 묶음 4: 2기 · 첫해 할 일 셋
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -65,13 +66,13 @@ export const undFx = (s) => ({ on: UND.jobs().includes("club"), v: UND.score(s, 
 const roomTop = (K) => K.top || K.cap;
 const roomPpl = (rm) => D.PR_SIZE.ppl(rm.size || 20); // 12-16 대표 "평수에 따라 정원이 차이나게. 30평 40~50명, 17평 20명"
 export const capTop = (s) => { const K = KINDS[s.club?.kind], rm = myRoom(s); return !!(K && K.venue && rm && roomPpl(rm) >= roomTop(K)); }; // 방이 더 커도 정원이 안 늘어나는 모임인가(알림 글)
-export function capOf(s) { const C = s.club, K = KINDS[C.kind]; if (!K) return 0; const rm = myRoom(s), base = !K.venue ? K.cap : rm ? Math.min(roomPpl(rm), roomTop(K)) : K.cap; /* 12-16 내 파티룸: 방에 들어가는 만큼(평수). 종목의 top 을 넘지 않는다 */ const v = UND.at(s, "club", UND.TH.숙련) ? Math.round(base * CL_UND.cap) : base; return K.venue && rm ? Math.min(v, roomPpl(rm)) : v; /* 자리를 잘 짜도 방보다 많이는 못 들어간다 */ }
+export function capOf(s) { const C = s.club, K = KINDS[C.kind]; if (!K) return 0; const rm = myRoom(s), base = !K.venue ? K.cap : rm ? Math.min(roomPpl(rm), roomTop(K)) : K.cap; /* 12-16 내 파티룸: 방에 들어가는 만큼(평수). 종목의 top 을 넘지 않는다 */ const v = UND.at(s, "club", UND.TH.숙련) ? Math.round(base * CL_UND.cap) : base; const v1 = K.venue && rm ? Math.min(v, roomPpl(rm)) : v; return CMR.capMul(s) > 1 ? Math.round(v1 * CMR.capMul(s)) : v1; /* 12-23 2기는 앞 시간에 같은 자리를 쓴다 */ /* 자리를 잘 짜도 방보다 많이는 못 들어간다 */ }
 // 탈퇴 조짐(숙련부터 화면에 보인다): 이번 달을 지금대로 마치면 나갈 것 같은 회원 수와 까닭. 아래 month() 의 만족도 · 이탈 식을 그대로 따른다(식을 고치면 여기도 같이). 값을 바꾸지 않는다
 export function outlook(s) {
   const C = s.club, B = CL_BAL, K = KINDS[C.kind]; if (!K) return null;
   const hosted = Math.min(B.weeks, C.run + (C.sub ? 2 : 0)), q = hosted / B.weeks, cap = capOf(s), nextCal = s.cal, off = !!(K.sea && !K.sea.includes(nextCal));
   const sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100), thin = C.members < B.thin;
-  const rate = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (off ? 1.5 : 1) * mod(s, "clLeave", 1);
+  const rate = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (off ? 1.5 : 1) * mod(s, "clLeave", 1) * CMR.flow(s, cap).leave;
   const why = [];
   if (hosted < B.weeks) why.push(`진행 ${hosted}/${B.weeks}번`);
   if (sat < 55) why.push(`만족도 ${Math.round(sat)}(55 아래)`);
@@ -98,7 +99,7 @@ export function hbHome(s) { return HBPR_OFF || !s.pr?.rooms?.some((rm) => rm.sta
 
 // 12-01 모임을 접거나 멈출 때 한 모임에만 붙던 설정(부운영진 몫·선결제·회비 단계·연속 기록)을 지운다. 그래야 새로 연 모임이 옛 모임 것을 물려받지 않는다.
 // mine = 내가 접었다 → 최고 회원 수도 지워 '빈 방의 모임장'(멈춘 모임 엔딩)이 안 뜨게 한다. 회원이 다 나가 멈춘 것은 기록을 남긴다
-function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; /* 12-16 분기 모임 차례는 새 모임에서 처음부터(사람 사건 본 것 기록 evS 는 남긴다) */ if (mine) C.peak = 0; }
+function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; for (const k of CMR.RESET) delete C[k]; /* 12-23 */ /* 12-16 분기 모임 차례는 새 모임에서 처음부터(사람 사건 본 것 기록 evS 는 남긴다) */ if (mine) C.peak = 0; }
 // ───────── 12-01 보드 단계화(CB_STAGE_ON, 대표 "오케이") ─────────
 // 단계는 이미 있는 진행 지표(C.lv: 회원 8명 · 20명(+ 연 지 6달) · 20명 넘는 달 12달. 12-05~12-15 에는 24달)로 판정한다: 0 모임 전 → 1 소모임(모임을 만듦) → 2 정기 모임(8명) → 3 유료 커뮤니티(20명) → 4 동네 브랜드(20명+ 12달)
 // 한번 오른 단계는 내려가지 않는다(C.stg.sg. 회원이 빠지거나 모임을 접었다 다시 열어도). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸
@@ -223,7 +224,7 @@ export const CL_MG = { perYear: 4, sat: 3, up: 0.15, down: 0.05, best: 0.85, low
 export function bigMeet(s, sc, i) { // 이 선택이 큰 모임인가(미니게임 창을 띄울 자리). 아니면 null
   const C = s?.club; if (!D.CLUB_MG_ON || !C?.kind || !sc) return null;
   if (C.mg && C.mg.y === Math.floor(s.t / 12) && C.mg.n >= CL_MG.perYear) return null;
-  const g = sc.s2g, hit = sc.onChoose === "cl_qt" ? i === 0 : sc.onChoose === "s2g" && g?.k === "club" ? (g.ph === "fin" ? !s.s2g?.club?.low : g.ph === "af" ? g.id === "again" && i <= 1 : g.ph === "yr" ? /^y_(move|bday)$/.test(g.id) && i === 0 : false) : false;
+  const g = sc.s2g, hit = CMR.isJoint(sc, i) /* 12-23 옆 모임과 공동 행사 */ || (sc.onChoose === "cl_qt" ? i === 0 : sc.onChoose === "s2g" && g?.k === "club" ? (g.ph === "fin" ? !s.s2g?.club?.low : g.ph === "af" ? g.id === "again" && i <= 1 : g.ph === "yr" ? /^y_(move|bday)$/.test(g.id) && i === 0 : false) : false);
   return hit ? { t: String(sc.title || "").replace(/^(이번 분기 모임|올해의 모임) · /, ""), kind: C.kind, n: KINDS[C.kind].n } : null;
 }
 export function mgEffect(s) {
@@ -272,7 +273,7 @@ export default {
     }
     if (id === "cl_host") { C.run++; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, "만족도 +"], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }
     if (id === "cl_promo") { C.promo += boost; return { lines: ["다음 달 새 회원 +"], msg: "모임 소개 글에 사진 세 장을 붙였다." }; }
-    if (id === "cl_after") { const c = Math.round(B.afterCost * P); s.cash -= c; addMoney(s, "exp", "모임 비용", c); C.after++; C.sat = clamp(C.sat + B.after * boost, 0, 100); return { lines: [`돈 −${won(c)}`, "만족도 +"], msg: "2차까지 갔다. 다음 모임 참석 투표가 벌써 찼다." }; }
+    if (id === "cl_after") { const c = Math.round(B.afterCost * P * (C.spon?.k === "pub" && s.t - C.spon.t < 3 ? 0.5 : 1) /* 12-23 찬조한 호프집 */); s.cash -= c; addMoney(s, "exp", "모임 비용", c); C.after++; C.sat = clamp(C.sat + B.after * boost, 0, 100); return { lines: [`돈 −${won(c)}`, "만족도 +"], msg: "2차까지 갔다. 다음 모임 참석 투표가 벌써 찼다." }; }
     if (id === "cl_fee") { C.fi = arg === "down" ? Math.max(0, (C.fi ?? 1) - 1) : arg === "up" ? Math.min(B.fees.length - 1, (C.fi ?? 1) + 1) : ((C.fi ?? 1) + 1) % B.fees.length; return { lines: [`월 회비 ${won(feeOf(s))}`], msg: C.fi >= 2 ? "공지를 올리고 한참 단톡방을 못 봤다." : "회비를 다시 정했다." }; }
     if (id === "cl_sub") { C.sub = !C.sub; return { lines: [C.sub ? `부운영진: 모임 절반을 대신 진행(월 ${won(Math.round(B.subPay * P))})` : "부운영진 해제"], msg: C.sub ? "제일 성실한 회원에게 열쇠를 맡겼다." : "다시 내가 다 한다." }; }
     if (id === "cl_partner") {
@@ -301,6 +302,7 @@ export default {
     cl_gst: (s, r, i, okv, sc) => CG.choose(s, r, i, okv, sc), // 12-16 손님 장면
     cl_day: (s, r, i) => CLT.dayChoose(s, i), // 12-23 모임 첫날
     cl_lt: (s, r, i, okv, sc) => CLT.choose(s, i, sc), // 12-23 오래된 모임
+    cl_g2: (...a) => CMR.CHOOSE.cl_g2(...a), cl_g2l: (...a) => CMR.CHOOSE.cl_g2l(...a), cl_g2e: (...a) => CMR.CHOOSE.cl_g2e(...a), cl_y1: (...a) => CMR.CHOOSE.cl_y1(...a), // 12-23 묶음 4: 2기 · 첫해
     cl_pn: (s, r, i, okv, sc) => CPN.choose(s, r, i, okv, sc), // 12-22 취미 개척으로
   },
   slot: (s) => !!(s.club?.kind && SJ.isActive(s, "club") && myRoom(s)), // 내 파티룸에서 열면 투잡 칸을 안 쓴다
@@ -308,15 +310,16 @@ export default {
   month(s, r, notes, scenes) {
     const C = s.club, B = CL_BAL, P = pi(s), K = KINDS[C.kind];
     if (!K) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); return 0; }
+    const FL = CMR.flow(s, capOf(s)); /* 12-23 2기 반장 */
     const hosted = Math.min(B.weeks, C.run + (C.sub ? 2 : 0)), q = hosted / B.weeks, cap = capOf(s), fee = feeOf(s), season = K.sea && !K.sea.includes(s.cal) ? 0.4 : 1;
     // 만족도: 진행을 채우면 오르고 빠지면 내려간다. 비싼 회비는 깎는다
-    C.sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100);
+    C.sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0) + FL.sat, 0, 100);
     // 새 회원: 모집 + 입소문(썰렁하면 입소문이 안 난다)
     const thin = C.members < B.thin, wom = thin ? 0 : C.members * B.wom * slw("wom") * (C.sat / 70);
-    let join = ((CL_SLOW.on ? CL_SLOW.base : 0.5) + C.promo * B.promo * slw("promo") * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * (1 + 0.15 * r.normal());
-    const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1) * mod(s, "clLeave", 1);
+    let join = ((CL_SLOW.on ? CL_SLOW.base : 0.5) + C.promo * B.promo * slw("promo") * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * FL.join * (1 + 0.15 * r.normal());
+    const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1) * mod(s, "clLeave", 1) * FL.leave;
     const leave = C.members * leaveR;
-    const next = Math.round(C.members + Math.max(0, join) - leave);
+    const next = Math.round(C.members + Math.max(0, join) - leave) + FL.add;
     C.wait = next > cap ? Math.min(30, (C.wait || 0) + (next - cap)) : Math.max(0, (C.wait || 0) - 1);
     const peak0 = C.peak || 0; // 12-05 정원 알림: 정원이 처음 찬 달인지 보려고 갱신 전 최고 인원을 잡아 둔다
     C.members = clamp(next, 0, cap); C.peak = Math.max(C.peak, C.members);
@@ -324,18 +327,20 @@ export default {
     const paid = C.members * (C.leak > 0 ? 0.85 : 1); if (C.leak > 0) C.leak--;
     const rev = Math.round(paid * fee), v = venueOf(s);
     const rent = v === "rent" ? Math.round(B.rentPer * hosted * P) : 0;
-    const cost = Math.round(rent + C.members * K.per * P + (C.sub ? B.subPay * P : 0) + (C.share ? rev * 0.15 : 0));
+    const cost = Math.round(rent + C.members * K.per * P + (C.sub ? B.subPay * P : 0) + CMR.g2Pay(s) + (C.share ? rev * 0.15 : 0));
     s.cash += rev - cost; addMoney(s, "inc", "모임 회비", rev); addMoney(s, "exp", "모임 비용", cost);
     const profit = rev - cost; C.cum += profit; C.months++; C.fullRun = C.members >= fullOf(s) ? C.fullRun + 1 : 0;
-    C.last = { members: C.members, joined: Math.round(Math.max(0, join)), left: Math.round(leave), rev, cost, profit, hosted, rent, sat: Math.round(C.sat), cap };
+    CMR.tick(s, cap); CMR.note(s, notes); // 12-23
+    C.last = { members: C.members, joined: Math.round(Math.max(0, join)) + FL.add, left: Math.round(leave), rev, cost, profit, hosted, rent, sat: Math.round(C.sat), cap };
     C.lv = C.fullRun >= CL_STG.stgRun ? 3 : C.members >= fullOf(s) && C.months >= CL_STG.stgM3 ? 2 : C.members >= B.thin ? 1 : 0; // 12-05 C4: 3단계는 연 지 6달부터 · 4단계는 12달 이어서(12-16. 그 전 24달) // 12-05 정원이 20명보다 작은 종목은 정원이 차면 3단계(전에는 영영 못 올랐다)
     stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
     if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
-    if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.") /* 12-16 종목 정원의 1.5배에 닿은 모임은 방을 키워도 안 늘어난다 */ : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`); // 12-05 회비 버튼이 아직 없는 단계(1~2단계)에서는 회비 얘기를 뺀다(화면 조건과 같다)
+    if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${CMR.on() && !C.g2 && !C.g2q?.no && capTop(s) ? "한 반을 더 만들면 받을 수 있어요." : capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.") /* 12-16 종목 정원의 1.5배에 닿은 모임은 방을 키워도 안 늘어난다 */ : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`); // 12-05 회비 버튼이 아직 없는 단계(1~2단계)에서는 회비 얘기를 뺀다(화면 조건과 같다)
     const alone = C.members === 0 && CPN.due(s); /* 12-23 QA: 다른 사건과 겹친 달에는 멈추지 않고 다음 달에 낸다 */ /* 12-22 마지막 회원이 나간 달: 모임을 멈추기 전에 '새판' 장면 */
     if (C.members === 0 && C.months >= 4 && !alone) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s)); // 12-22 "직접 만들어 볼 생각 없어요?"(그달엔 분기 모임·사람 사건을 내지 않는다)
+    else if (D.CLUBMORE_ON && !scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CMR.scene(s))) ; // 12-23 묶음 4: 2기 · 첫해(분기 모임보다 먼저)
     else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); } // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
     if (C.kind && !scenes.some((x) => x.kind === "event")) { const ls = CLT.scene(s); if (ls) scenes.push(ls); } // 12-23 모임만 하는 판의 40대
@@ -345,7 +350,7 @@ export default {
     return profit;
   },
   late: (s, notes, scenes) => CG.month(s, notes, scenes), // 12-16 손님 장면: 그달 장면이 다 정해진 뒤(core.js)
-  todos(s) { const C = s.club, B = CL_BAL, t = []; if (!C.kind) t.push({ lv: 1, text: "취미 모임: 종목을 골라 모임 만들기" }); else if (C.run < B.weeks - (C.sub ? 2 : 0)) t.push({ lv: C.run === 0 ? 2 : 1, text: `취미 모임: 이번 달 진행 ${C.run}/${B.weeks}` }); return t; },
+  todos(s) { const C = s.club, B = CL_BAL, t = []; if (!C.kind) t.push({ lv: 1, text: "취미 모임: 종목을 골라 모임 만들기", at: "cl_open" }); else if (C.run < B.weeks - (C.sub ? 2 : 0)) t.push({ lv: C.run === 0 ? 2 : 1, text: `취미 모임: 이번 달 진행 ${C.run}/${B.weeks}`, at: "cl_host" }); return t; },
   stopWhy: () => null,
   onStop(s) { const C = s.club; if (C) clReset(C, true); },
   migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; },

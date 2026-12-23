@@ -1540,14 +1540,14 @@ export default {
   passive(s) { const W = s.webnovel; if (!W || !s.sj?.active?.includes(K)) return 0; return Math.round(W.works.reduce((a, x) => a + (x.tail || 0), 0) * SYN.pi(s) + (W.ipPay.left > 0 ? W.ipPay.amt : 0)); },
   todos(s) {
     const W = s.webnovel, t = [];
-    if (!W.work && !W.plan && rpgOn(s) && (W.rpg.made < RP.need || !W.rpg.note.length)) { t.push({ lv: 1, text: W.rpg.made < RP.need ? `웹소설: 취재하고 컨셉 만들기 · ${W.rpg.made}/${RP.need}` : "웹소설: 취재로 새 컨셉 만들기" }); return t; } // 12-14 RPG 습작기
-    if (!W.work) { const C2 = W.plan ? null : s2Cand(s); t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지` } : C2 ? { lv: 1, text: `웹소설: '${baseTitle(C2.x.n)}' ${C2.p}부 또는 새 작품 기획` } : { lv: 1, text: rpgOn(s) ? "웹소설: 컨셉 노트에서 새 작품 기획" : "웹소설: 새 작품 기획(장르·소재·주인공·독자층)" }); return t; } // C2: 12-01 시리즈(스위치가 꺼져 있으면 null)
-    if (W.rwAsk && !W.work.rw && W.work.sc !== undefined) t.push({ lv: 1, text: "웹소설: 고쳐 쓸 소재 카드 고르기" });
-    if (W.sched === 0) t.push({ lv: 1, text: `웹소설 휴재 중 · 비축분 ${W.bank}/10화 모이면 다시 연재` });
-    const nd = needNow(s); if (nd > 0 && W.bank < nd) t.push({ lv: W.bank < nd / 2 ? 2 : 1, text: `웹소설 이번 달 ${nd}화 연재 · 비축분 ${W.bank}화 (원고 쓰기)` });
-    if (W.work.retain < 0.82) t.push({ lv: 1, text: `웹소설 연독률 ${Math.round(W.work.retain * 100)}%: 플롯 다듬기` });
-    if (W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && !isShort(W.work)) t.push({ lv: 0, text: "노블리 공모전 시즌: 참가하면 두 달 노출 ×1.5" });
-    if (rpgOn(s)) { const I = wallInfo(s, wallsNow(s)[0]); if (I && !I.ready) t.push({ lv: 0, text: `웹소설 ${gN(I.g)} '${I.name}' · 재료 ${I.got}/3` }); } // 12-14 묶음 2
+    if (!W.work && !W.plan && rpgOn(s) && (W.rpg.made < RP.need || !W.rpg.note.length)) { t.push({ lv: 1, text: W.rpg.made < RP.need ? `웹소설: 취재하고 컨셉 만들기 · ${W.rpg.made}/${RP.need}` : "웹소설: 취재로 새 컨셉 만들기", at: ["[data-wnmk]", "[data-wnscout]"] }); return t; } // 12-14 RPG 습작기
+    if (!W.work) { const C2 = W.plan ? null : s2Cand(s); t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지`, at: "[data-wnstart]" } : C2 ? { lv: 1, text: `웹소설: '${baseTitle(C2.x.n)}' ${C2.p}부 또는 새 작품 기획`, at: "wn_new:s2" } : { lv: 1, text: rpgOn(s) ? "웹소설: 컨셉 노트에서 새 작품 기획" : "웹소설: 새 작품 기획(장르·소재·주인공·독자층)", at: "wn_new:plan" }); return t; } // C2: 12-01 시리즈(스위치가 꺼져 있으면 null)
+    if (W.rwAsk && !W.work.rw && W.work.sc !== undefined) t.push({ lv: 1, text: "웹소설: 고쳐 쓸 소재 카드 고르기", at: "[data-wnrw]" });
+    if (W.sched === 0) t.push({ lv: 1, text: `웹소설 휴재 중 · 비축분 ${W.bank}/10화 모이면 다시 연재`, at: "wn_write" });
+    const nd = needNow(s); if (nd > 0 && W.bank < nd) t.push({ lv: W.bank < nd / 2 ? 2 : 1, text: `웹소설 이번 달 ${nd}화 연재 · 비축분 ${W.bank}화 (원고 쓰기)`, at: "wn_write" });
+    if (W.work.retain < 0.82) t.push({ lv: 1, text: `웹소설 연독률 ${Math.round(W.work.retain * 100)}%: 플롯 다듬기`, at: "wn_plot" });
+    if (W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && !isShort(W.work)) t.push({ lv: 0, text: "노블리 공모전 시즌: 참가하면 두 달 노출 ×1.5", at: "wn_contest" });
+    if (rpgOn(s)) { const I = wallInfo(s, wallsNow(s)[0]); if (I && !I.ready) t.push({ lv: 0, text: `웹소설 ${gN(I.g)} '${I.name}' · 재료 ${I.got}/3`, at: `[data-aim="wall"]` }); } // 12-14 묶음 2
     return t;
   },
   eff(s, eff, out) {

@@ -243,6 +243,7 @@ export function start(s, job) {
   const N = need(s, job); const warn = N && !N.ok ? ` · ${N.n} ${N.cur}/${N.need}: ${ENTRY[job]?.flat ? "회원이 조금 천천히 모여요" : "초반이 더 힘들 거예요"}` : "";
   return { ok: true, hid, msg: `${j.n} 시작! 전체 메뉴에 ${j.n} 칸이 열렸어요${warn}${hid.length ? ` · 숨은 특성 ${hid.length}개 공개` : ""}` };
 }
+export const resting = (s, job) => job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length; // 12-23 매장이 0곳인 치킨집: 하는 투잡에 있어도 시장·손님·라이벌 사건은 안 온다
 export function stop(s, job, quiet) { // quiet: 12-22 다른 사람에게 물려주는 때(club_pn.js)는 '접었다'를 적지 않는다
   if (!isActive(s, job)) return { ok: false, msg: "하고 있지 않아요" };
   if (job === "pr" && s.pr.rooms.length) return { ok: false, msg: "지점을 모두 양도해야 접을 수 있어요" };
@@ -253,6 +254,7 @@ export function stop(s, job, quiet) { // quiet: 12-22 다른 사람에게 물려
   const dum0 = s.sj.dum && (job === s.sj.dum.host || job === s.sj.dum.k) ? s.sj.dum : null; // 12-15 덤 칸: 본 투잡이나 딸린 투잡을 접으면 지운다
   s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; if (dum0) { delete s.sj.dum; if (job === dum0.host && isActive(s, dum0.k)) log(s, `${jo(D.SIDEJOBS[dum0.k].n, "은", "는")} 그대로 이어 간다.`, "work"); } // 12-12 전업으로 하던 투잡을 접으면 전업 표시도 지운다(다른 투잡을 접을 때는 그대로)
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
+  if (s.ord) delete s.ord[job]; if (s.hab?.p) delete s.hab.p[job]; // 12-23 QA: 특별 주문 · 늘 하던 대로는 다시 열 때 처음부터
   if (s.sj.swc) delete s.sj.swc[job]; // 12-16 QA: 갈아타며 받은 부대비용 감면은 그 투잡을 하는 동안만(접으면 사라진다)
   const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
   if (!quiet) log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
@@ -271,7 +273,7 @@ export function can(s, id, arg) {
   if (id === "sj_visit") { if (!arg || !PLACES[arg] || !mainPlay(arg)) return "장소를 고르세요"; if (isFound(s, arg)) return "이미 잘 알아요(이해도 100%)"; if (s.sj.visT?.[arg] === s.t) return "이번 달에는 이미 가 봤어요"; }
   if (id === "sj_report" || id === "sj_interview") { if (!arg || !D.SIDEJOBS[arg]) return "투잡을 고르세요"; if (id === "sj_interview" && (s.sj.int[arg] || 0) < 30 && !isFound(s, arg)) return "관심 30 이상이어야 물어볼 사람을 찾는다"; if (id === "sj_interview" && s.sj.know[arg]) return "이미 들었다"; if (id === "sj_report" && isFound(s, arg)) return "이미 발견한 투잡"; }
   if ((id === "sj_youtube" || id === "sj_seminar") && !unfound(s).length) return "더 찾을 투잡이 없다";
-  if (id === "sj_prep" || id === "sj_senior") { const E = ENTRY[arg]; if (!E) return "투잡을 고르세요"; if (!isFound(s, arg) && (s.sj.int[arg] || 0) < 30) return "관심 30 이상이어야 해요"; if (id === "sj_prep") { if (isActive(s, arg)) return "이미 시작했어요(준비는 시작 전에)"; if (rp(s, arg).prep >= 3) return "준비는 다 했어요(3/3)"; if (s.cash < E.prep.cost) return "준비비가 모자라요"; } else { const p = rp(s, arg); if (p.sen >= 3) return "선배에게 들을 건 다 들었어요(3/3)"; if (p.sen >= 1 && !isActive(s, arg)) return "다음 만남은 시작한 뒤에(첫 달 막혔을 때)"; if (p.sen >= 2 && (ENTRY[arg].flat ? (s[arg]?.months || 0) < 2 /* 12-23 QA: 취미 모임은 rp.t0 를 적지 않아 영영 막혔다 */ : p.t0 === undefined || s.t - p.t0 < 2)) return "세 번째 만남은 영업 두 달 뒤에(다음 단계 앞)"; if (p.senT === s.t) return "이번 달은 이미 만났어요"; } }
+  if (id === "sj_prep" || id === "sj_senior") { const E = ENTRY[arg]; if (!E) return "투잡을 고르세요"; if (!isFound(s, arg) && (s.sj.int[arg] || 0) < 30) return "관심 30 이상이어야 해요"; if (id === "sj_prep") { if (isActive(s, arg)) return "이미 시작했어요(준비는 시작 전에)"; if (rp(s, arg).prep >= 3) return "준비는 다 했어요(3/3)"; if (s.cash < E.prep.cost) return "준비비가 모자라요"; } else { const p = rp(s, arg); if (p.sen >= 3) return "선배에게 들을 건 다 들었어요(3/3)"; if (p.sen >= 1 && !isActive(s, arg)) return "이 투잡을 시작하고 나면 한 번 더 만날 수 있어요"; if (p.sen >= 2 && (ENTRY[arg].flat ? (s[arg]?.months || 0) < 2 /* 12-23 QA: 취미 모임은 rp.t0 를 적지 않아 영영 막혔다 */ : p.t0 === undefined || s.t - p.t0 < 2)) return "세 번째 만남은 영업 두 달 뒤에(다음 단계 앞)"; if (p.senT === s.t) return "이번 달은 이미 만났어요"; } }
   if (id === "hb_go") { if (!s.hb.joined.includes(arg)) return "가입한 취미가 아니에요"; if (s.hb.lastT[arg] === s.t) return "이번 달 모임은 다녀왔다"; }
   return null;
 }
@@ -422,18 +424,22 @@ export function month(s, r, notes) {
   // 멘토링 봉사 고인물: 컨설팅 소개 손님
   if (s.hb.joined.includes("mentor") && hbLv(s, "mentor") >= 2 && isActive(s, "cs") && s.cs.open) s.cs.refer += 0.3;
 }
+// 코치 한마디가 권하는 행동(할 일에서 그 단추로 데려간다). 12-23
+export function tipAct(job, tip) { const T = ENTRY[job]?.tips || [], x = T.find((y) => y.t === tip) || T.find((y) => D.ACTIONS[y.a]?.n && String(tip).includes(D.ACTIONS[y.a].n)); return x?.a || null; }
+// 선배를 지금 만날 수 있는 때인가(다음 만남이 아직이면 단추와 할 일에서 뺀다. 테스터: "시작하기 전에는 할 수 없다고 나와서 ???")
+export function senReady(s, k) { const p = s.sj.rp?.[k], n = p?.sen || 0; if (!ENTRY[k] || n >= 3) return false; if (n === 0) return true; if (!isActive(s, k)) return false; return n === 1 || (ENTRY[k].flat ? (s[k]?.months || 0) >= 2 : p.t0 !== undefined && s.t - p.t0 >= 2); }
 export function todos(s) {
   const t = [];
   if (!s.sj.open) return t;
   const ready = Object.keys(s.sj.found).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k));
   if (ready.length && !s.sj.active.length) t.push( // 12-13 대표 "투잡 시작함과 동시에 홈에서 안 보이게": 둘째 투잡은 투잡 보드에서 본다
-  pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj" } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
-  if (!s.sj.active.length && !ready.length && s.t >= 2) t.push({ lv: 0, text: s.ob && s.t >= OB.visit ? "투잡 탐색: 너튜브·리포트, 지도의 투잡 장소에서 찾아보기" : "투잡 탐색: 너튜브·리포트·취미에서 찾아보기", go: "sj" });
-  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${D.HOBBIES[id].fee ? `(회비 ${D.HOBBIES[id].fee}만)` : ""}`, go: "hobby" });
+  pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj", at: `[data-sjcell="${ready[0]}"]` } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
+  if (!s.sj.active.length && !ready.length && s.t >= 2) t.push({ lv: 0, text: s.ob && s.t >= OB.visit ? "투잡 탐색: 너튜브·리포트, 지도의 투잡 장소에서 찾아보기" : "투잡 탐색: 너튜브·리포트·취미에서 찾아보기", go: "sj", at: "sj_youtube" });
+  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${D.HOBBIES[id].fee ? `(회비 ${D.HOBBIES[id].fee}만)` : ""}`, go: "hobby", at: "hb_go:" + id });
   if (!s.hb.joined.length && s.t >= (s.ob ? 2 : 1)) t.push({ lv: 0, text: "취미가 없다. 인연도 투잡도 취미에서 온다", go: "hobby" });
   if (!s.sj.coachOff) {
-    for (const job of s.sj.active) { const p = s.sj.rp?.[job]; if (p?.tip && p.done === undefined) t.push({ lv: 1, text: `코치 · ${D.SIDEJOBS[job].n}: ${p.tip}`, go: job }); }
-    const gap = ready.find((k) => ENTRY[k] && (!need(s, k).ok || rp(s, k).prep < 3)); if (gap && s.sj.active.length < slots(s)) { const N = need(s, gap); t.push({ lv: 0, text: `${D.SIDEJOBS[gap].n} 시작 전: ${N.n} ${N.cur}/${N.need} · 준비 ${rp(s, gap).prep}/3 · 선배 찾아가기`, go: "sj" }); }
+    for (const job of s.sj.active) { const p = s.sj.rp?.[job]; if (p?.tip && p.done === undefined) { const a = tipAct(job, p.tip); t.push({ lv: 1, text: `코치 · ${D.SIDEJOBS[job].n}: ${p.tip}`, go: job, ...(a ? { at: a } : {}) }); } }
+    const gap = ready.find((k) => ENTRY[k] && (!need(s, k).ok || rp(s, k).prep < 3)); if (gap && s.sj.active.length < slots(s)) { const N = need(s, gap); t.push({ lv: 0, text: `${D.SIDEJOBS[gap].n} 시작 전: ${N.n} ${N.cur}/${N.need} · 준비 ${rp(s, gap).prep}/3${senReady(s, gap) ? " · 선배 찾아가기" : ""}`, go: "sj", at: `[data-sjcell="${gap}"]` }); }
   }
   return t;
 }

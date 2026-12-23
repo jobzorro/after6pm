@@ -1,6 +1,7 @@
 // 취미 모임 보드(달력형): 이번 달 모임 달력 → 회원 띠(8명·20명 눈금) → 회비·대관료·남는 돈. 규약: engine/jobs/README.md
 // 12-01 보드 단계화(스위치 CB_STAGE_ON, 기본 켬): 1 소모임 = 달력·진행·모집·뒤풀이만 → 2 정기 모임(8명) 회원 띠·모임 장부 → 3 유료 커뮤니티(20명 + 연 지 6달) 회비 단계·부운영진 → 4 동네 브랜드(20명+ 12달. 12-05~12-15 에는 24달) 모임 연혁. 꺼져 있으면 예전 보드 그대로
 import * as CL from "../engine/jobs/club.js";
+import * as CMR from "../engine/jobs/club_more.js"; // 12-23 묶음 4: 첫해 할 일 · 2기
 import * as CPN from "../engine/jobs/club_pn.js"; // 12-22 취미 개척을 발견하는 장면(시험 주소)
 import { s2Card } from "../goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(연합 행사 열기)
 
@@ -12,6 +13,7 @@ function css() {
   if (typeof document === "undefined" || document.getElementById("a6cl-stg-css")) return;
   const st = document.createElement("style"); st.id = "a6cl-stg-css";
   st.textContent = `.a6cl-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;vertical-align:middle}
+.a6cl-iv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.a6cl-iv button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;padding:7px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;text-align:left}.a6cl-iv button b{font-size:14px}.a6cl-iv button span{font-size:12px;color:var(--muted)}.a6cl-iv button:disabled{opacity:.45}
 .a6cl-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6cl-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.a6cl-items b.ok{color:var(--green)}
 .a6cl-bars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px}.a6cl-bars i{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--green)}.a6cl-bars i.neg{background:var(--red)}`;
@@ -61,7 +63,7 @@ export default {
     // 11-28 업의 이해도 효과(숙련 300): 탈퇴 조짐 · 정원 확대. 스위치가 꺼져 있으면 U.on 이 false 라 예전 그대로
     const U = CL.undFx(S), O = U.open ? CL.outlook(S) : null;
     const omen = O ? `<div class="tiny" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--panel2)">${UTAG} <b class="${O.lv === 2 ? "bad" : O.lv === 1 ? "gold" : "good"}">탈퇴 조짐: 이대로면 다음 달 약 ${O.n}명</b><span class="muted"> · ${O.why.length ? esc(O.why.join(" · ")) : "평소 수준이에요"}</span></div>` : "";
-    const calCard = (sub) => `<div class="card"><h3>${esc(K.n)} <small>${sub}</small></h3>
+    const calCard = (sub) => `<div class="card"><h3>${esc(C.nm || K.n)} <small>${C.nm ? `${esc(K.n)} · ` : ""}${sub}</small></h3>
       <div class="row" style="gap:10px;align-items:flex-start">${cal}<div class="grow"><div class="tiny muted">이번 달 진행</div><div style="font-size:22px;font-weight:900">${Math.min(B.weeks, C.run + (C.sub ? 2 : 0)) /* 12-05 엔진과 같은 셈(부운영진 몫을 더해도 4를 넘지 않는다) */}<span class="small muted">/${B.weeks}</span></div><div class="tiny muted" style="margin-top:6px">만족도</div><div style="font-size:18px;font-weight:900;color:${satCol}">${Math.round(C.sat)}</div>${C.sub ? '<div class="tiny blue" style="margin-top:4px">부운영진이 절반 진행</div>' : ""}</div></div>
       <div class="tiny muted" style="margin-top:8px">${C.run < need ? `이번 달 ${need - C.run}번 더 진행해야 해요. 빠지면 만족도가 내려가요.` : "이번 달 모임은 다 진행했어요."}</div>`;
     const feeRow = `<div class="row" style="margin-top:8px;gap:6px"><span class="small grow">회비 단계 <b>×${B.fees[C.fi ?? 1]}</b></span><button class="btn sm" data-act="cl_fee" data-arg="down">내리기</button><button class="btn sm" data-act="cl_fee" data-arg="up">올리기</button></div>`;
@@ -85,6 +87,7 @@ export default {
     return { title: "모임을 접을까요?", desc: "회원들에게 마지막 공지를 올리고 모임을 닫아요.", lose: `회원 ${C.members}명 · 모임 등급 · 정기 구독과 운영 설정`, note: "다시 열면 회원 0명부터 시작해요.", irreversible: true, danger: true, yes: "접는다" };
   },
   bind(c) {
+    if (typeof document !== "undefined") document.querySelectorAll("[data-clinv]").forEach((b) => (b.onclick = () => { const r = CMR.invite(c.S, b.dataset.clinv); c.toast(r.ok ? r.lines : [], r.msg); if (r.ok) { c.save(); c.render(); } })); // 12-23
     if (!CL.STG_ON || typeof document === "undefined") return;
     document.querySelectorAll("[data-clnew]").forEach((el) => el.addEventListener("pointerdown", () => { CL.stageSeen(c.S, el.dataset.clnew); el.querySelector(".a6cl-new")?.remove(); c.save(); }, { once: true })); // '새로' 표시: 그 칸을 누르면 사라진다
     if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -clul: 해금 장면
@@ -107,8 +110,12 @@ function staged(c, P) {
   const h = (C.hist || []).slice(-12), hm = Math.max(1, ...h.map((x) => Math.abs(x)));
   const hist = g >= 4 ? `<div class="card"${at("hist")}><h3>모임 연혁${nw("hist")}</h3><div class="kv"><div><div class="k">운영</div><div class="v">${C.months}달</div></div><div><div class="k">최고 회원</div><div class="v">${C.peak}명</div></div><div><div class="k">지금까지 남긴 돈</div><div class="v ${C.cum < 0 ? "bad" : "good"}">${won(Math.round(C.cum))}</div></div></div>
       <div class="a6cl-bars">${h.map((x) => `<i class="${x < 0 ? "neg" : ""}" style="height:${Math.max(4, Math.round(Math.abs(x) / hm * 100))}%"></i>`).join("")}</div><div class="tiny muted" style="margin-top:4px">최근 ${h.length}달 남은 돈</div></div>` : "";
+  // 12-23 첫해 할 일: 지금 할 수 있는 것과 해낸 것만 보인다(아직 안 열린 것은 말하지 않는다)
+  const Y = C.y1 || {}, ivs = CMR.ivOpen(S) ? CMR.ivList(S) : [], dn = [[(Y.in || 0) >= CMR.Y1.need, "아는 사람 셋"], [Y.sp, "동네 가게 찬조"], [Y.jt, "공동 행사"]].filter((x) => x[0]);
+  const first = !CMR.on() || C.months > 13 ? "" : CMR.ivOpen(S) || dn.length ? `<div class="card a6cl-y1"><h3>모임 첫해</h3>${dn.length ? `<div class="chips">${dn.map((x) => `<span class="chip">✓ ${x[1]}</span>`).join("")}</div>` : ""}${CMR.ivOpen(S) ? `<div class="small" style="margin-top:4px"><b>"모임 한번 나와요"</b> · 온 사람 ${Y.in || 0}/${CMR.Y1.need}명</div><div class="tiny muted">그 취미를 좋아하는 사람이 잘 와요. 한 달에 두 명까지, 행동력은 안 들어요.</div>${ivs.length ? `<div class="a6cl-iv">${ivs.map(({ id, i }) => `<button data-clinv="${id}" ${i.left > 0 ? "" : "disabled"}><b>${esc(c.E.CHAR[id].name)}</b><span>${i.like ? "좋아할 듯" : i.p >= 0.5 ? "친해서 올 듯" : "글쎄"}</span></button>`).join("")}</div>` : `<div class="tiny muted" style="margin-top:4px">부를 만큼 친한 사람이 없어요. 지도에서 먼저 말을 걸어 봐요.</div>`}` : ""}</div>` : "";
+  const g2c = C.g2 ? `<div class="card"><div class="row"><b>2기</b><span class="grow"></span><span class="tiny muted">반장 수고비 매달 ${won(CMR.g2Pay(S))}</span></div><div class="tiny muted">${esc(CMR.LEAD[C.g2.l].n)} · ${esc(CMR.LEAD[C.g2.l].d)}</div></div>` : "";
   const nextS = NX ? `<div class="card"><h3>다음 단계: ${esc(NX.name)} <small>지금 ${Math.max(1, g)}단계</small></h3>${meter(N.pct, 100, "var(--gold)")}<div class="a6cl-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div></div>` : "";
-  return `${boardHead("club")}${main}${band}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS || s2Card(S, "club", esc)}
+  return `${boardHead("club")}${main}${first}${band}${g2c}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS || s2Card(S, "club", esc)}
     <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn sm danger" data-act="cl_close">모임 접기</button></div>`;
 }
 // 파티룸이 있으면: 모임방장 만나기(다른 모임 유치)

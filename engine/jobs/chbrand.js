@@ -46,7 +46,8 @@ export function pickScene(s) {
   const pi = SYN.pi(s), ks = Object.keys(BRANDS);
   const row = (k) => { const B = BRANDS[k]; return `· ${B.n}(${B.tag}): ${B.line} 지금 주문 ${pct(demOf(s, k) - 1)}, 재료비 ${Math.round(B.mat * 100)}%, 공시 창업비 ${won(Math.round(5000 * B.cost * pi))}${B.ad ? `, 광고 분담금 ${(B.ad * 100).toFixed(1)}%` : ""}.`; };
   return { kind: "event", tag: "브랜드 선택", title: "어느 간판을 달 것인가", onChoose: "chb_ev", chb: "pick",
-    text: `창업 박람회. 부스마다 "월 순이익 천만 원"이라고 적혀 있다. 브랜드를 정하면 십 년을 같이 간다. 본사가 버는 방식이 다 다르다.\n${ks.map(row).join("\n")}\n${s.chicken?.pickA ? `내가 고른 자리는 ${AREAS[s.chicken.pickA.ai].n}. ${fitLines(s, s.chicken.pickA.ai)}` : ""}\n(브랜드 인기는 해마다 달라져요. 지금 1등이 십 년 뒤에도 1등일지는 아무도 몰라요. 나중에 다른 본사가 간판을 바꾸자고 제안하기도 해요)`,
+    tbl: (() => { const pa = s.chicken?.pickA, v = pa ? fresh(s, pa.ai) : null; return { head: ["간판", "주문", "재료비", "창업비", ...(v ? ["우리 동네"] : [])], rows: ks.map((k) => ({ c: [BRANDS[k].n, pct(demOf(s, k) - 1), `${Math.round(BRANDS[k].mat * 100)}%`, won(Math.round(5000 * BRANDS[k].cost * pi)), ...(v ? [fitT(fitBy(v.mix, k))] : [])] })), more: `${ks.map(row).join("\n")}${pa ? `\n\n${AREAS[pa.ai].n}\n${fitLines(s, pa.ai)}` : ""}\n\n브랜드 인기는 해마다 달라져요. 지금 1등이 십 년 뒤에도 1등일지는 아무도 몰라요.` }; })(),
+    text: `창업 박람회. 부스마다 "월 순이익 천만 원"이라고 적혀 있다. 브랜드를 정하면 십 년을 같이 간다. 본사가 버는 방식이 다 다르다.${s.chicken?.pickA ? `\n내가 고른 자리는 ${AREAS[s.chicken.pickA.ai].n}.` : ""}`,
     choices: ks.map((k) => ({ t: `${BRANDS[k].n} · ${BRANDS[k].tag}`, eff: {}, text: `${BRANDS[k].n} 부스에 앉았다. 좋은 점: ${BRANDS[k].pro}. 걸리는 점: ${BRANDS[k].con}.`, chbK: k, fitV: s.chicken?.pickA ? fitRaw(s, s.chicken.pickA.ai, k) * demOf(s, k) : 1 })) };
 }
 
@@ -147,11 +148,23 @@ function fitLines(s, ai) {
   const fx = (m, k) => m.reduce((x, p, i) => x + p * AFF[k][i], 0);
   return `(손님 구성: ${mixT(v.mix)}. ${AREA_BAL.fcst}년 뒤 전망: ${mixT(v.next)}, 상권 크기 ${fitT(v.pop)})\n(브랜드 궁합 지금→${AREA_BAL.fcst}년 뒤: ${Object.keys(BRANDS).map((k) => `${BRANDS[k].n} ${fitT(fx(v.mix, k))}→${fitT(fx(v.next, k))}`).join(", ")})`;
 }
+// 12-23 테스터 피드백 2 "동네 고르기 글이 너무 길다": 손님 구성·궁합 숫자는 표 한 장으로(화면 ui.js tblHtml). 긴 숫자 글은 '자세히'에 접어 둔다
+const topSeg = (m) => { const o = m.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); return `${SEGS[o[0][1]]} ${Math.round(o[0][0] * 100)}%`; };
+const fitBy = (m, k) => m.reduce((x, p, i) => x + p * AFF[k][i], 0);
+const bestK = (m) => Object.keys(BRANDS).sort((a, b) => fitBy(m, b) - fitBy(m, a))[0];
+const rentT = (ai) => { const v = Math.round((AREAS[ai].rent - 1) * 100); return v ? `${v > 0 ? "+" : "−"}${Math.abs(v)}%` : "보통"; };
+// 추천: 분석한 동네는 (지금 궁합 × 5년 뒤 상권 크기 − 월세 몫), 분석을 안 했으면 월세가 싼 곳
+function areaRec(s, cs) {
+  const sv = cs.every((c) => fresh(s, c.ai)); if (!sv) { const c = [...cs].sort((a, b) => AREAS[a.ai].rent - AREAS[b.ai].rent)[0]; return { ai: c.ai, why: `${AREAS[c.ai].n}: 셋 중에 월세가 제일 싸다` }; }
+  const val = (c) => { const v = fresh(s, c.ai); return fitBy(v.mix, bestK(v.mix)) * v.pop - 0.12 * AREAS[c.ai].rent; }, c = [...cs].sort((a, b) => val(b) - val(a))[0], v = fresh(s, c.ai);
+  return { ai: c.ai, why: `${AREAS[c.ai].n}: ${topSeg(v.mix)}, ${jo(BRANDS[bestK(v.mix)].n, "이", "가")} 잘 맞는다. ${AREA_BAL.fcst}년 뒤 상권 크기 ${fitT(v.pop)}` };
+}
 // 창업 전: 자리 고르기
 export function areaScene(s, r) {
-  const cs = scout(s, r);
-  return { kind: "event", tag: "부동산 발품", title: "어느 동네에 낼 것인가", onChoose: "chb_ev", chb: "area",
-    text: `부동산 세 곳을 돌았다. 자리마다 사는 사람이 다르고, 사는 사람이 다르면 팔리는 치킨이 다르다.\n${cs.map((c) => `· ${AREAS[c.ai].n}: ${AREAS[c.ai].line}. 임차료 ×${AREAS[c.ai].rent}\n  ${fitLines(s, c.ai)}`).join("\n")}\n(동네 손님 구성은 해마다 조금씩 바뀌어요. 고른 뒤에는 가맹 계약 갱신 때만 브랜드를 바꿀 수 있어요)`,
+  const cs = scout(s, r), rec = areaRec(s, cs), ri = Math.max(0, cs.findIndex((c) => c.ai === rec.ai));
+  return { kind: "event", tag: "부동산 발품", best: [ri], tbl: { head: ["동네", "월세", "많은 손님", "잘 맞는 치킨"], rows: cs.map((c, i) => { const v = fresh(s, c.ai); return { rec: i === ri, c: [AREAS[c.ai].n, rentT(c.ai), v ? topSeg(v.mix) : "분석 전", v ? BRANDS[bestK(v.mix)].n : "분석 전"] }; }), why: rec.why,
+    more: cs.map((c) => `${AREAS[c.ai].n}: ${AREAS[c.ai].line}.\n${fitLines(s, c.ai)}`).join("\n\n") }, title: "어느 동네에 낼 것인가", onChoose: "chb_ev", chb: "area",
+    text: `부동산 세 곳을 돌았다. 자리마다 사는 사람이 다르고, 사는 사람이 다르면 팔리는 치킨이 다르다.`,
     choices: cs.map((c) => ({ t: AREAS[c.ai].n, eff: {}, text: `${AREAS[c.ai].n}의 빈 점포 앞에 섰다. 유리창에 '임대' 종이가 붙어 있다.`, chbA: c.ai, fitV: 1 })) };
 }
 // 갱신 석 달 전 경고
@@ -171,7 +184,8 @@ export function renewScene(s, r) {
   if (UND.at(s, "chicken", UND.TH.장인)) { const f2 = Math.round(fee * CHB_UND.fee / 10) * 10; ch.push({ t: `몇 해 치 장부를 펴 놓고 재계약 조건을 다시 쓴다 (재계약비 ${won(f2)} · 업의 이해도 덕분)`, eff: { cash: -f2 }, text: "발주 내역과 폐기 기록을 달마다 묶어 내밀었다. 슈퍼바이저가 한참 넘겨 보더니 본사에 전화를 걸었다. 재계약비가 절반이 됐고 물류 단가도 조금 내려갔다.", chbA: "und" }); }
   ch.push({ t: "다른 브랜드 제안서를 들고 본사와 협상한다 (말빨 판정)", check: { stat: "talk", dc: CHB_BAL.dc }, ok: { text: "\"다른 데서 제안이 왔다고요?\" 본사가 물류 단가를 내렸다. 재계약했다.", eff: { cash: -fee } }, ng: { text: "\"조건은 똑같습니다, 사장님.\" 얻은 것 없이 재계약했다.", eff: { cash: -fee, mental: -3 } }, chbA: "nego", fitV: avgFit(cur(s)) * 1.01 });
   return { kind: "event", tag: "가맹 계약", title: "가맹 계약 갱신", onChoose: "chb_ev", chb: "renew",
-    text: `${jo(name(s), "과", "와")} 맺은 계약이 이번 달에 끝난다. ${BRANDS[others[0]].n}과 ${BRANDS[others[1]].n}에서 제안서가 와 있다. 다음 계약은 ${Math.round(B.term[0] / 12)}~${Math.round(B.term[1] / 12)}년이다.\n${[...new Set(C.stores.map(areaOf))].map((a) => `· ${AREAS[a].n}: ${fitLines(s, a)}`).join("\n")}\n(계약이 끝나서 위약금은 없어요. 바꾸면 공사하는 달 주문 −${Math.round(CHB_BAL.lost * 100)}%, 단골 일부가 떠나요. 안 맞는 브랜드도 입소문을 쌓으면 차이의 절반 남짓은 메워져요)`,
+    tbl: { head: ["간판", "주문", ...(sv ? ["우리 동네", `${B.fcst}년 뒤`] : [])], rows: [cur(s), ...others].map((k) => ({ c: [BRANDS[k].n + (k === cur(s) ? " (지금)" : ""), pct(demOf(s, k) - 1), ...(sv ? [fitT(fitBy(sv.mix, k)), fitT(fitBy(sv.next, k))] : [])] })), more: `${[...new Set(C.stores.map(areaOf))].map((a) => `${AREAS[a].n}\n${fitLines(s, a)}`).join("\n\n")}\n\n안 맞는 브랜드도 입소문을 쌓으면 차이의 절반 남짓은 메워져요.` },
+    text: `${jo(name(s), "과", "와")} 맺은 계약이 이번 달에 끝난다. ${BRANDS[others[0]].n}과 ${BRANDS[others[1]].n}에서 제안서가 와 있다. 다음 계약은 ${Math.round(B.term[0] / 12)}~${Math.round(B.term[1] / 12)}년이다.\n(계약이 끝나서 위약금은 없어요. 바꾸면 공사하는 달 주문 −${Math.round(CHB_BAL.lost * 100)}%, 단골 일부가 떠나요)`,
     choices: ch, chbSv: !!sv };
 }
 // 달마다: 계약 갱신 경고와 갱신

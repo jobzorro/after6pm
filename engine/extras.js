@@ -7,6 +7,7 @@ import * as GEN from "../gen/data.js";
 const XD = GEN.EXTRAS;
 import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, won, syncSta, calAt, addMoney } from "./core.js";
+import * as CT from "./coteam.js"; // 12-23 "팀장" = 지금 회사 팀장
 import { obxJob, obxOf } from "./obx.js"; // 12-12 갈림길 이야기 14개
 import * as CS from "./cs.js";
 import * as RD from "./round.js";
@@ -32,6 +33,7 @@ const RULES = [ // 앞에 있을수록 먼저(끝나는 자리가 같으면 앞 
 const SCREENS = (X.screens || []).map((c) => ({ name: c.name, ic: c.ic, re: c.keys.map(rx) }));
 const ME_RE = /(내가|나는|나도)[^.!?…]{0,12}$/;
 
+const bossFace = (s, sc) => { if (sc?.who && CHAR[sc.who]?.rank === "boss") return sc.who; try { return CT.bossOf(s) || "c101"; } catch (e) { return "c101"; } };
 function lastHit(res, text) { let best = -1; for (const re of res) { re.lastIndex = 0; let m; while ((m = re.exec(text))) { best = Math.max(best, m.index + m[0].length); if (!m[0].length) re.lastIndex++; } } return best; }
 function findPerson(text, s, sc, bitsOk) {
   let best = null;
@@ -67,6 +69,8 @@ export function dialog(s, sc, text, prev = null) {
     if (tag) { const b = BITS.find((x) => x.name === tag); spk = tag === "나" ? { id: "me", kind: "me" } : EXTRA[tag] ? { id: tag, kind: "extra" } : CHAR[tag] ? { id: tag, kind: "char" } : b ? { id: b.id, kind: "bit" } : null; }
     if (!spk && ME_RE.test(before.trimEnd())) spk = { id: "me", kind: "me" };
     const P = !spk && (findPerson(before, s, sc, !hasWho) || findPerson(firstClause(after), s, sc, !hasWho));
+    if (P && P.id === "c101") P.id = bossFace(s, sc); /* 12-23 테스터 피드백 8: 이직한 회사 팀장의 말에 첫 회사 진석호 얼굴이 붙던 것 */
+    if (!spk && sc?.kind === "meet" && hasWho) spk = { id: sc.who, kind: "char" }; // 12-23 첫 만남에서 들리는 말은 그 사람 것(다른 사람 말이면 글에 꼬리표를 단다)
     const S = findScreen(before) || findScreen(firstClause(after));
     if (!spk && P) spk = { id: P.id, kind: P.kind, via: S?.name };
     if (!spk && sc?.title) { for (const R of RULES) if (R.title?.length && lastHit(R.title, sc.title) >= 0) { spk = { id: R.id, kind: R.kind, via: S?.name }; break; } }

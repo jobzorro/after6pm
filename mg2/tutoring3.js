@@ -1,6 +1,6 @@
 // 미니게임 3탄(tutoring3) "쌤 통화 잠깐만요": 퇴근길 지하철에서 과외 학부모와 통화한다.
-// 학부모 말풍선이 오면 답 카드 2~3장 중 알맞은 카드를 위로 끌어 올려 보낸다(솔직한 진단·구체적 계획이 정답, 무리한 약속·학생 탓·핑계는 함정).
-// 중간 변수: 터널(신호 끊기기 전에 빨리), 옆자리 소음(말풍선 톡 → 다시 듣기), 회사 단톡방 알림(옆으로 밀어 치우기).
+// 학부모 말풍선이 오면 답 카드 2~3장 중 알맞은 카드를 눌러(또는 위로 끌어 올려) 보낸다(솔직한 진단·구체적 계획이 정답, 무리한 약속·학생 탓·핑계는 함정).
+// 중간 변수: 터널(신호 끊기기 전에 빨리), 옆자리 소음(말풍선 톡 → 다시 듣기), 회사 단톡방 알림(눌러서 또는 옆으로 밀어 치우기).
 // 끝나면 열차가 집앞역에 서고, 학부모 기분에 따라 재등록·입금 알림 또는 "그만하겠습니다" 메시지가 온다. 30초.
 // 일러스트판: 통화 얼굴·맞은편 승객은 캐릭터 그림(표정 시트), 지하철·창밖·폰 테두리·동전은 기기 해상도 벡터. 그림 실패 때만 도트.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
@@ -64,17 +64,17 @@ function stepPics() {
   const b = `<span class="t3-sp2"><span></span><img src="${svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">${card(8, 58, 64, "#fff0f2", "#e0a0a8", "#ff5a6a")}<path d="M50 6l20 20M70 6L50 26" stroke="#ff3b4f" stroke-width="5" stroke-linecap="round"/></svg>`)}" alt=""></span>`;
   const c = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">${bgs}${card(8, 56, 64)}<g transform="translate(6 16)"><rect width="68" height="26" rx="8" fill="#fffdf4" stroke="#e6dcb0"/><image href="${svgU(TALK_SVG)}" x="5" y="4" width="18" height="18"/><rect x="28" y="7" width="32" height="2.4" rx="1.2" fill="#8a7a40"/><rect x="28" y="13" width="24" height="2.4" rx="1.2" fill="#c8bc90"/></g>
     <path d="M14 10h52" stroke="#e0a800" stroke-width="2.4" stroke-linecap="round"/><path d="M18 6.4L14 10l4 3.6M62 6.4L66 10l-4 3.6" fill="none" stroke="#e0a800" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${hand(36, 26)}</svg>`);
-  return [[`<img src="${a}" alt="">`, "답 카드 위로 쓱"], [b, "함정 카드 조심"], [`<img src="${c}" alt="">`, "단톡 알림 옆으로 밀기"]];
+  return [[`<img src="${a}" alt="">`, "알맞은 답 카드 톡"], [b, "함정 카드 조심"], [`<img src="${c}" alt="">`, "단톡 알림은 톡"]];
 }
 
 export const GAME = {
   key: "tutoring3", base: "tutoring", jc: "#7fe0c0", n: "쌤 통화 잠깐만요", desc: "퇴근길 지하철, 과외 학부모 전화! 말 한마디에 재등록이 갈려요",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학부모 말이 오면 알맞은 <b>답 카드를 위로 쓱</b> 끌어 올려 보내요.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학부모 말이 오면 알맞은 <b>답 카드를 톡</b> 눌러 보내요.",
     "<b>솔직한 진단·구체적 계획</b>은 기분이 오르고, <b>무리한 약속·학생 탓</b>은 함정! 늦게 답해도 기분이 내려가요.",
-    "<b>터널</b>에선 신호가 끊기기 전에 빨리, <b>소음</b> 땐 말풍선을 톡 눌러 다시 듣고, <b>단톡방 알림</b>은 옆으로 밀어 치워요.",
+    "<b>터널</b>에선 신호가 끊기기 전에 빨리, <b>소음</b> 땐 말풍선을 톡 눌러 다시 듣고, <b>단톡방 알림</b>은 톡 눌러 치워요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "답 카드 위로 쓱"], ["", "함정 카드 조심"], ["", "단톡 알림 옆으로 밀기"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "알맞은 답 카드 톡"], ["", "함정 카드 조심"], ["", "단톡 알림은 톡"]]; } },
   css: `
 .mg-tutoring3 .t3-st{background:#0f1016!important;touch-action:none;user-select:none;-webkit-user-select:none}
 .mg-tutoring3 .t3-cv{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
@@ -138,8 +138,9 @@ export const GAME = {
 .mg-tutoring3 .t3-cards{position:relative;flex:0 0 auto;padding:4px 9px 12px;background:#e6e9f2;border-top:1px solid #d6dae6}
 .mg-tutoring3 .t3-cl{display:block;font-size:11px;font-weight:800;color:#8a90a8;margin:0 0 4px 2px;height:12px}
 .mg-tutoring3 .t3-cw{display:flex;flex-direction:column;gap:6px;min-height:var(--cwh,150px)}
-.mg-tutoring3 .t3-card{position:relative;background:#fff;border-radius:10px;padding:9px 11px 9px 25px;min-height:34px;display:flex;align-items:center;font-size:12.8px;line-height:1.36;font-weight:800;color:#23263a;word-break:keep-all;box-shadow:0 2px 0 #c4c8d6,0 0 0 1px #d6dae6;touch-action:none;cursor:grab;transition:transform .28s cubic-bezier(.3,1.5,.5,1),opacity .2s,box-shadow .15s;will-change:transform}
-.mg-tutoring3 .t3-card::before{content:"";position:absolute;left:9px;top:50%;width:7px;height:11px;margin-top:-6px;background:linear-gradient(#b0b6c8 0 2px,transparent 2px 4.5px,#b0b6c8 4.5px 6.5px,transparent 6.5px 9px,#b0b6c8 9px)}
+.mg-tutoring3 .t3-card{position:relative;background:#fff;border-radius:10px;padding:8px 10px 8px 31px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;font-size:12.8px;line-height:1.36;font-weight:800;color:#23263a;word-break:keep-all;box-shadow:0 2px 0 #c4c8d6,0 0 0 1px #d6dae6;touch-action:none;cursor:grab;transition:transform .28s cubic-bezier(.3,1.5,.5,1),opacity .2s,box-shadow .15s;will-change:transform}
+.mg-tutoring3 .t3-card::before{content:"↑";position:absolute;left:8px;top:50%;width:17px;height:17px;margin-top:-8.5px;border-radius:50%;background:#2fa07a;color:#fff;font-size:12px;line-height:17px;font-weight:900;text-align:center}
+.mg-tutoring3 .t3-card:active{box-shadow:0 1px 0 #c4c8d6,0 0 0 2px #7fe0c0}
 .mg-tutoring3 .t3-card.in{animation:t3cin .3s cubic-bezier(.3,1.5,.5,1) backwards}
 .mg-tutoring3 .t3-card.drag{transition:none;z-index:5;box-shadow:0 12px 18px #0003,0 0 0 2px #7fe0c0;cursor:grabbing}
 .mg-tutoring3 .t3-card.wig{animation:t3wig .4s}
@@ -159,6 +160,7 @@ export const GAME = {
 .mg-tutoring3 .t3-nt div{flex:1;min-width:0}
 .mg-tutoring3 .t3-nt small{display:block;font-size:11px;color:#8a7a40;font-weight:800}
 .mg-tutoring3 .t3-nt b{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-tutoring3 .t3-nt u{flex:0 0 auto;text-decoration:none;background:#5a74e0;color:#fff;font-size:12px;font-weight:900;border-radius:9px;padding:9px 10px;box-shadow:0 2px 0 #3a4fb0}
 .mg-tutoring3 .t3-nt em{position:absolute;right:-5px;top:-6px;font-style:normal;background:#ff4a5a;color:#fff;font-size:11px;font-weight:900;border-radius:9px;padding:0 6px;line-height:16px;display:none}
 .mg-tutoring3 .t3-nt em.on{display:block}
 .mg-tutoring3 .t3-sig{position:absolute;left:0;right:0;top:0;padding:3px 9px;background:#ffe8ec;z-index:3;display:none;align-items:center;gap:6px;font-size:11px;font-weight:900;color:#e0304a}
@@ -191,7 +193,7 @@ export const GAME = {
 .mg-tutoring3 .t3-tc b.gn{color:#1f9a7a}.mg-tutoring3 .t3-tc b.bl{color:#1a7ab0}.mg-tutoring3 .t3-tc b.gd{color:#a87000}.mg-tutoring3 .t3-tc b.rd{color:#c0392b}
 .mg-tutoring3 .t3-tb{margin-top:5px;display:flex;justify-content:center}
 .mg-tutoring3 .t3-skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a7a90!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-tutoring3 .t3-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:t3gp .5s infinite alternate}
+.mg-tutoring3 .t3-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:t3gp .5s infinite alternate}
 .mg-tutoring3 .t3-hand{position:absolute;z-index:23;width:40px;height:40px;margin:-4px 0 0 -14px;background-size:100% 100%;pointer-events:none;display:none;filter:drop-shadow(0 3px 3px #0009)}
 .mg-tutoring3 .t3-hand.on{display:block}
 .mg-tutoring3 .t3-hand.tap{animation:t3tap .8s infinite}
@@ -218,7 +220,7 @@ export const GAME = {
 @media (prefers-reduced-motion:reduce){.mg-tutoring3 .t3-ban.on{animation-duration:.01s}.mg-tutoring3 .t3-go,.mg-tutoring3 .t3-haze.on,.mg-tutoring3 .t3-led span{animation:none}}
 `,
   run(host, ez, finish, skill, opts = {}) {
-    const T = 30, dbg = typeof window !== "undefined" && window.__mgdbg;
+    const slow = clamp(+opts.slow || 1, 1, 2), T = 30, dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "tutoring3", "쌤 통화 잠깐만요", "t3-st");
     F.stage.insertAdjacentHTML("beforeend", `<canvas class="t3-cv"></canvas><div class="t3-mew"><div class="t3-av"></div></div>
       <div class="t3-led"><span>이번 역은 야근역입니다 · 다음 역은 투잡역 · 내리실 문은 왼쪽입니다</span></div><div class="t3-nb"></div>
@@ -226,10 +228,10 @@ export const GAME = {
         <div class="t3-sb"><b class="t3-app">과외온</b><span class="t3-bars"><i></i><i></i><i></i><i></i></span><span class="t3-lt">리허설</span></div>
         <div class="t3-hd"><div class="t3-face"></div><div class="t3-who"><b></b><small>통화 중 0:00</small><div class="t3-md"><span>기분</span><i><em></em><u></u></i><b>45</b></div></div></div>
         <div class="t3-chat"></div>
-        <div class="t3-cards"><small class="t3-cl">답장 카드 · 위로 쓱 올려 보내요</small><div class="t3-cw"></div>
+        <div class="t3-cards"><small class="t3-cl">답장 카드 · 톡 누르면 보내요</small><div class="t3-cw"></div>
           <div class="t3-sig"><b>신호 끊기기 전에!</b><i><em></em></i></div>
           <div class="t3-haze"><b>옆자리가 시끄러워 잘 안 들려요</b><small>말풍선을 톡 → 다시 듣기</small></div>
-          <div class="t3-noti"><div class="t3-nt"><img alt=""><div><small>우리 팀 단톡방 · 지금</small><b></b></div><em></em></div></div>
+          <div class="t3-noti"><div class="t3-nt"><img alt=""><div><small>우리 팀 단톡방 · 지금</small><b></b></div><u>치우기</u><em></em></div></div>
         </div>
         <div class="t3-fin"></div>
       </div>
@@ -251,7 +253,7 @@ export const GAME = {
     for (const c of [cv, cvF]) { c.width = Math.round(LW * KS); c.height = Math.round(LH * KS); c.style.width = LW * K + "px"; c.style.height = LH * K + "px"; }
     for (const q of [g0, gF]) { q.setTransform(KS, 0, 0, KS, 0, 0); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = "high"; }
     const glow = (q, x, y, r, rgb, a) => { const gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); q.fillStyle = gr; q.fillRect(x - r, y - r, r * 2, r * 2); };
-    const SC_H = Math.round(LH * 0.32), PX = 3, PY = SC_H, PW = LW - 6, SX = PX + 3, SY = PY + 6, SW = PW - 6;
+    const low = sh < 500, SC_H = Math.round(LH * (low ? 0.24 : 0.32)), PX = 3, PY = SC_H, PW = LW - 6, SX = PX + 3, SY = PY + 6, SW = PW - 6;
     Object.assign(ph.style, { left: SX * K + "px", top: SY * K + "px", width: SW * K + "px", height: sh - SY * K + 2 + "px" });
     const WY = 9, WH = 23, WINS = [{ x: 2, y: WY, w: 44, h: WH }, { x: 50, y: WY, w: LW - 52, h: WH }];
     mew.style.height = PY * K + "px";
@@ -259,9 +261,9 @@ export const GAME = {
     if (comboEl) Object.assign(comboEl.style, { bottom: "auto", top: (PY - 16) * K + "px", right: "14px" });
     nbEl.style.left = 38 * K + "px"; nbEl.style.top = 26 * K + "px";
     ban.style.top = Math.round(PY * K * 0.52) + "px";
-    Object.assign(tutEl.style, { top: 20 + "px" });
+    Object.assign(tutEl.style, { top: (low ? 4 : 20) + "px" });
     // 카드 칸 높이(3장 기준): 폰 화면 높이에 맞춰
-    cw.style.setProperty("--cwh", "168px");
+    cw.style.setProperty("--cwh", low ? "150px" : "168px");
 
     // ── 사람들 ──
     const nm = pick(NAMES), nick = jong(nm) ? nm + "이" : nm, PA = parentSpec(), title = `${nm} ${PA.mom ? "어머님" : "아버님"}`;
@@ -479,9 +481,9 @@ export const GAME = {
       addBub("me sm", "죄송해요, 다시 한 번만요!"); ME.talk = 0.5;
       const b = cur.bub, q = fmt(cur.sc.q);
       setTimeout(() => { if (done || !b.isConnected) return; b.className = "t3-b pa"; b.querySelector("span").textContent = q; chat.appendChild(b); while (chat.children.length > 5) chat.firstElementChild.remove(); popIn(); faceTalk = 0.8; }, 260);
-      if (tut === 3) { tutP.innerHTML = `잘 들려요! 이제 알맞은 카드를<br><b class="gn">위로 쓱</b> 끌어 올려 보내요.`; }
+      if (tut === 3) { tutP.innerHTML = `잘 들려요! 이제 알맞은 카드를<br><b class="gn">톡</b> 눌러 보내요.`; }
     };
-    chat.addEventListener("pointerdown", (e) => { if (cur && cur.garbled && e.target.closest(".t3-b.pa")) { e.preventDefault(); reAsk(); } });
+    chat.addEventListener("pointerdown", (e) => { if (cur && cur.garbled) { e.preventDefault(); reAsk(); } });
     haze.addEventListener("pointerdown", (e) => { e.preventDefault(); reAsk(); });
     // 터널·소음
     const tunnelIn = () => { scn.b = "tunnel"; scn.edge = LW; rumble(); vib(30); scn.jolt = 0.6; scn.flick = 0.5; sig(1); sigLow = true; ME.shock = 0.7; banner("터널 진입!<small>신호 끊기기 전에 빨리 답해요</small>", "rd"); };
@@ -498,45 +500,48 @@ export const GAME = {
       notiEl.classList.add("on"); ntB.textContent = notis[0]; ntE.textContent = "+" + (notis.length - 1); ntE.classList.toggle("on", notis.length > 1);
       ntEl.style.transform = ""; ntEl.style.opacity = ""; if (fresh) { ntEl.classList.remove("in"); void ntEl.offsetWidth; ntEl.classList.add("in"); }
     };
+    let notiOff = -9e9;
     const dismissNoti = (dir) => {
       if (!notis.length) return;
       ntEl.classList.remove("drag"); ntEl.style.transform = `translateX(${dir * 140}%) rotate(${dir * 8}deg)`; ntEl.style.opacity = "0"; SFX.sweep(); vib(8);
-      notis.shift(); notiT = 0;
+      notis.shift(); notiT = 0; notiOff = performance.now();
       setTimeout(() => { if (done) return; ntEl.style.transition = "none"; showNoti(true); void ntEl.offsetWidth; ntEl.style.transition = ""; if (!notis.length && tut === 2) tutNext(3); }, 190);
     };
-    ntEl.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!notis.length) return; nd = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0 }; ntEl.classList.add("drag"); try { ntEl.setPointerCapture(e.pointerId); } catch (er) {} });
-    ntEl.addEventListener("pointermove", (e) => { if (!nd) return; nd.dx = e.clientX - nd.x; ntEl.style.transform = `translateX(${nd.dx}px) rotate(${clamp(nd.dx * 0.05, -6, 6)}deg)`; ntEl.style.opacity = String(clamp(1 - Math.abs(nd.dx) / 220, 0.3, 1)); });
-    const ntUp = () => {
+    ntEl.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!notis.length) return; nd = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, mv: false }; ntEl.classList.add("drag"); try { ntEl.setPointerCapture(e.pointerId); } catch (er) {} });
+    ntEl.addEventListener("pointermove", (e) => { if (!nd) return; nd.dx = e.clientX - nd.x; if (Math.hypot(nd.dx, e.clientY - nd.y) > 14) nd.mv = true; ntEl.style.transform = `translateX(${nd.dx}px) rotate(${clamp(nd.dx * 0.05, -6, 6)}deg)`; ntEl.style.opacity = String(clamp(1 - Math.abs(nd.dx) / 220, 0.3, 1)); });
+    const ntUp = (e) => {
       if (!nd) return; const d = nd; nd = null; ntEl.classList.remove("drag");
       if (Math.abs(d.dx) > 48) dismissNoti(Math.sign(d.dx));
-      else { ntEl.style.transform = ""; ntEl.style.opacity = ""; if (Math.abs(d.dx) < 8) { F.msg("알림은 옆으로 쓱 밀어서 치워요"); SFX.tok(); } }
+      else { ntEl.style.transform = ""; ntEl.style.opacity = ""; // 누르기: 톡 하면 치운다
+        if (!d.mv && e.type === "pointerup") dismissNoti(1); }
     };
     ntEl.addEventListener("pointerup", ntUp); ntEl.addEventListener("pointercancel", ntUp);
-    notiEl.addEventListener("pointerdown", (e) => { if (e.target === notiEl) { e.preventDefault(); F.msg("알림을 먼저 옆으로 밀어 치워요"); } });
+    notiEl.addEventListener("pointerdown", (e) => { if (e.target === notiEl) { e.preventDefault(); F.msg("알림을 먼저 톡 눌러 치워요"); } });
 
-    // 카드 끌기: 위로 끌어 올리면 보내기
+    // 카드: 톡 누르거나 위로 끌어 올리면 보내기
     let drag = null;
     const TH = 46;
     function bindCard(c) {
       c.addEventListener("pointerdown", (e) => {
         e.preventDefault(); if (!cur || cur.ph !== "ask" || drag) return;
-        drag = { c, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, vy: 0, ly: e.clientY, lt: performance.now() };
+        drag = { c, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, vy: 0, ly: e.clientY, lt: performance.now(), mv: false, early: cur.t < 0.2 || performance.now() - notiOff < 300 };
         c.classList.remove("in", "wig", "no"); c.classList.add("drag"); tone(520, 0.03, "square", 0.03);
         try { c.setPointerCapture(e.pointerId); } catch (er) {}
       });
       c.addEventListener("pointermove", (e) => {
         if (!drag || drag.c !== c) return; const now = performance.now();
-        drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+        drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; if (Math.hypot(drag.dx, drag.dy) > 14) drag.mv = true;
         const dtm = Math.max(1, now - drag.lt); drag.vy = drag.vy * 0.5 + ((e.clientY - drag.ly) / dtm) * 0.5; drag.ly = e.clientY; drag.lt = now;
         c.style.transform = `translate(${Math.round(drag.dx * 0.5)}px, ${Math.round(Math.min(drag.dy, 12))}px) rotate(${clamp(drag.dx * 0.06, -6, 6).toFixed(1)}deg) scale(1.04)`;
         chat.classList.toggle("zone", drag.dy < -TH);
       });
       const up = () => {
         if (!drag || drag.c !== c) return; const d = drag; drag = null; chat.classList.remove("zone");
-        const dur = performance.now() - d.t;
+        // 누르기: 거의 안 움직이고 떼면 보낸다. 카드가 막 나타난 순간·알림을 막 치운 순간에 겹친 손가락은 치지 않는다
+        if (!d.mv && !d.early) { sendCard(c); if (!c.classList.contains("go")) { c.classList.remove("drag"); c.style.transform = ""; } return; }
         if (d.dy < -TH || (d.vy < -0.7 && d.dy < -22)) { sendCard(c); if (!c.classList.contains("go")) c.classList.remove("drag"); return; }
         c.classList.remove("drag"); c.style.transform = "";
-        if (Math.abs(d.dy) < 8 && Math.abs(d.dx) < 8 && dur < 400) { c.classList.add("wig"); F.msg("카드를 위로 쓱 끌어 올려 보내요"); SFX.tok(); hintT = 1.4; hintC = c; }
+        if (!d.mv) { c.classList.add("wig"); SFX.tok(); hintT = 1; hintC = c; }
       };
       c.addEventListener("pointerup", up); c.addEventListener("pointercancel", () => { if (drag && drag.c === c) { drag = null; c.classList.remove("drag"); c.style.transform = ""; chat.classList.remove("zone"); } });
     }
@@ -547,7 +552,7 @@ export const GAME = {
       if (cur && cur.tunnel) tunnelOut();
       if (cur && cur.final) { cur = null; doEnd(); return; }
       cur = null;
-      const left = tm ? tm.left() : T;
+      const left = tm ? tm.left() / slow : T;
       if (timeUp || left <= 9.6 || !pool.length) { finalStarted = true; startRound(FINAL, { final: true }); if (timeUp) cur.W = 4.5 * ez; return; }
       const sc = pool.shift(), fl = {};
       if (tunK < TUN_AT.length && el >= TUN_AT[tunK]) { fl.tunnel = true; tunK++; }
@@ -565,11 +570,11 @@ export const GAME = {
     const tutNext = (n) => {
       tut = n; tutT = 0; handAt(null); tutEl.classList.remove("off", "pop"); void tutEl.offsetWidth; tutEl.classList.add("pop");
       if (n === 1) {
-        tutP.innerHTML = `<b>${title}</b> 전화예요! 말에 맞는 답 카드를<br><b class="gn">위로 쓱 끌어 올려</b> 보내요. <b class="rd">무리한 약속·학생 탓</b>은 함정!`; tutB.innerHTML = SKIP;
+        tutP.innerHTML = `<b>${title}</b> 전화예요! 말에 맞는 답 카드를<br><b class="gn">톡</b> 눌러 보내요. <b class="rd">무리한 약속·학생 탓</b>은 함정!`; tutB.innerHTML = SKIP;
         addBub("sys", `${title}과 통화 중 · 리허설`); setTimeout(() => { if (tut === 1) startRound(SC[0], { tut: true }); }, 450);
       } else if (n === 2) {
         cur = null; cw.innerHTML = "";
-        tutP.innerHTML = `회사 <b class="bl">단톡방 알림</b>이 카드를 가렸어요!<br>알림을 <b class="bl">옆으로 쓱 밀어서</b> 치워요.`; tutB.innerHTML = SKIP;
+        tutP.innerHTML = `회사 <b class="bl">단톡방 알림</b>이 카드를 가렸어요!<br>알림을 <b class="bl">톡</b> 눌러 치워요.`; tutB.innerHTML = SKIP;
         setTimeout(() => { if (tut === 2) pushNoti(TEAM[0]); }, 350);
       } else if (n === 3) {
         tutP.innerHTML = `옆자리가 시끄러워 안 들려요!<br>학부모 <b class="gd">말풍선을 톡</b> 눌러 다시 들어요.`; tutB.innerHTML = SKIP;
@@ -590,7 +595,7 @@ export const GAME = {
       addBub("sys", `${title}과 통화 중`);
       updMood();
       cur = { ph: "gap", t: -0.6, rd: 0 };
-      tm = timer(T, F.bar, onTime);
+      tm = timer(T * slow, F.bar, onTime);
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
@@ -690,7 +695,7 @@ export const GAME = {
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; clk += dt;
+      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; clk += dt; // 처음 두 번은 통화 시계가 천천히 흐른다
       // 열차 움직임
       scn.sc1 += dt * 6 * scn.spd; scn.sc2 += dt * 70 * scn.spd * (scn.a === "tunnel" ? 1.6 : 1);
       if (scn.b) { scn.edge -= dt * LW / 0.45; if (scn.edge <= 0) { scn.a = scn.b; scn.b = null; } }
@@ -723,21 +728,21 @@ export const GAME = {
         tutT += dt;
         if (tut === 0 && (opts.retry || tutT > 0.5)) { if (opts.retry) { tut = 4; startGame(); } else tutNext(1); }
         const best = cw.querySelector('.t3-card[data-k="b"]:not(.go):not(.fade)');
-        if ((tut === 1 || tut === 3) && cur && cur.ph === "ask" && !drag) { if (cur.garbled) handAt(cur.bub, "tap", 0.6, 0.6); else if (best) handAt(best, "up", 0.55, 0.4); else handAt(null); }
-        else if (tut === 2 && notis.length && !nd) handAt(ntEl, "side", 0.35, 0.55);
+        if ((tut === 1 || tut === 3) && cur && cur.ph === "ask" && !drag) { if (cur.garbled) handAt(cur.bub, "tap", 0.6, 0.6); else if (best) handAt(best, "tap", 0.7, 0.5); else handAt(null); }
+        else if (tut === 2 && notis.length && !nd) handAt(ntEl, "tap", 0.86, 0.6);
         else handAt(null);
       } else if (!over) {
-        el += dt; callT += dt; notiT += dt;
+        el += dt; callT += dt * slow; notiT += dt;
         if (tm) { const l = Math.ceil(tm.left()); ltEl.textContent = `남은 통화 0:${String(l).padStart(2, "0")}`; ltEl.classList.toggle("warn", l <= 8); }
         whoS.textContent = `통화 중 ${Math.floor(callT / 60)}:${String(Math.floor(callT % 60)).padStart(2, "0")}`;
         // 단톡방 알림
         if (ntK < NT_AT.length && el >= NT_AT[ntK] && !(cur && cur.final)) { pushNoti(TEAM[1 + (ntK % 4)]); if (ntK === 2) setTimeout(() => { if (!over && !done) pushNoti(TEAM[4]); }, 450); ntK++; }
         // 손가락: 알림·소음·첫 판·눌러만 볼 때
         const firstCard = cw.querySelector(".t3-card:not(.go):not(.fade)");
-        if (notis.length && (notiT > 1.1 || el < 9) && !nd) handAt(ntEl, "side", 0.35, 0.55);
+        if (notis.length && (notiT > 1.1 || el < 9) && !nd) handAt(ntEl, "tap", 0.86, 0.6);
         else if (cur && cur.ph === "ask" && cur.garbled && !notis.length && cur.t > 0.7) handAt(cur.bub, "tap", 0.6, 0.6);
-        else if (hintT > 0 && hintC && hintC.isConnected && !drag) handAt(hintC, "up", 0.55, 0.4);
-        else if (cur && cur.ph === "ask" && roundNo === 1 && !notis.length && !drag && firstCard && cur.t > 0.4) handAt(firstCard, "up", 0.55, 0.4);
+        else if (hintT > 0 && hintC && hintC.isConnected && !drag) handAt(hintC, "tap", 0.7, 0.5);
+        else if (cur && cur.ph === "ask" && roundNo === 1 && !notis.length && !drag && firstCard && cur.t > 0.4) handAt(firstCard, "tap", 0.7, 0.5);
         else handAt(null);
       } else handAt(null);
       // 끝 장면

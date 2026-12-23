@@ -19,7 +19,7 @@ const ACT_T = { workout: 1, pt: 1, run_crew: 1, co_lunch: 1, office_chat: 1, cou
   visit_parents: 3, sj_youtube: 3, sj_report: 3, sj_visit: 4, univ_walk: 4, sj_interview: 5, sj_seminar: 5, sj_senior: 5, dating_app: 5, cowork: 5, sj_prep: 6, house_tour: 6, house_search: 6, co_project: 9, co_resume: 12 };
 export function actOk(S, id) { if (!obOn(S)) return true; if (/^sj_/.test(id) && !pageOk(S, "sj")) return false; return T(S) >= (ACT_T[id] ?? 0); }
 // 지도 핀(핀 이름 = map_data.js pins 의 키, 동네 장소는 loc)
-const PIN_T = { home: 0, office: 0, gym: 1, library: 1, cafe: 2, pub: 2, hobby: 2, hotplace: 2, parents: 3, sjst: 4, univ: 4, officest: 5, online: 5, realty: 6, newtown: 12 };
+const PIN_T = { home: 0, office: 0, gym: 0, library: 0, cafe: 0, pub: 0 /* 12-23 대표 "첫 달에 할 거 없으니까 지도도 둘러보게": 우리 동네는 첫 달부터(전에는 1 · 1 · 2 · 2) */, hobby: 2, hotplace: 2, parents: 3, sjst: 4, univ: 4, officest: 5, online: 5, realty: 6, newtown: 12 };
 export function pinOk(S, k) { if (!obOn(S)) return true; if (k === "sjst") return !!S.sj?.open && T(S) >= PIN_T.sjst; return T(S) >= (PIN_T[k] ?? 0); }
 // 느낌표가 보이는 곳인가(숨긴 장소의 느낌표는 세지도 않는다). q = { rg, loc }
 export function bangOk(S, q) { if (!obOn(S) || !q) return true; const rg = q.rg; if (rg === "company") return true; if (rg === "town") return pinOk(S, q.loc); return pinOk(S, rg === "hot" ? "hotplace" : rg); }
@@ -74,7 +74,7 @@ const coMates = (S, E) => Object.keys(S.rel || {}).filter((id) => { const c = E.
 const firstSide = (S) => { const t0 = S.flags?.questDone; return (S.hist || []).some((h) => (t0 == null || h.t >= t0) && (h.side || 0) > 0); };
 // 각 퀘스트: from·to(이 달 안에 못 하면 지나간다, to 없으면 끝낼 때까지), goals = [이름, 지금, 목표, 갈 화면]
 const QUESTS = [
-  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"]], done: "이번 달 말, 첫 월급이 들어와요" },
+  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"], ["지도 둘러보기", Math.min(LOOK_N, lookN(S)), LOOK_N, "map"]], done: "이번 달 말, 첫 월급이 들어와요" },
   { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map:town:gym"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
   { n: 3, title: "수습 통과", from: 2, to: 2, goals: (S) => [["팀장 호감 55", Math.round(S.co?.boss || 0), 55, "co"], ["취미 모임 나가기", cnt(S, "hb"), 1, "hobby"]] },
   { n: 4, title: "먼저 자료를 찾자 1", from: 3, to: 3, goals: (S) => [["투잡 너튜브 보기", cnt(S, "yt"), 3, "sj"]] },
@@ -158,6 +158,52 @@ export function tour(c) {
   window.addEventListener("resize", paint); paint();
 }
 
+// 12-23 불빛 길잡이(대표 "첫 달에 지도에 불 뜨면서 지도에도 가보세요" · "둘째 달엔 회사로 가서 동료에게" · "이런 식으로 해야 할 것 초반에" · "지도도 둘러보게"):
+//   1회차 첫 여덟 달, 달마다 할 일을 하나씩. 아래 탭 → 지도 핀 → 누를 단추 순서로 불빛이 따라가고, 말풍선은 자리마다 한 번(CUE_MS). 다 하면 다음 할 일로 넘어간다.
+//   저장: S.obCue{말풍선 띄운 자리} · S.obq.look{첫 달에 둘러본 곳}
+export const CUE_MS = 9000, LOOK_N = 3;
+const COS = new Set(["desk", "pantry", "meeting", "coroof", "lobby", "cafeteria", "cocafe", "exec", "dealing", "viplounge", "civil", "cogym", "opendesk", "lounge", "phonebooth"]);
+export const lookN = (S) => Object.keys(S?.obq?.look || {}).length;
+export function look(S, ui) { // 첫 달: 지도에서 연 곳(회사 포함)을 센다. 행동력은 안 든다
+  if (!firstMonth(S)) return; const k = ui.page === "co" ? "co" : ui.page === "map" && ui.region ? ui.spot || ui.region : null; if (!k) return;
+  const Q = q0(S); Q.look = Q.look && typeof Q.look === "object" ? Q.look : {}; if (Q.look[k] == null) Q.look[k] = 1;
+}
+export const LOOK_TX = { home: "퇴근하고 돌아오는 곳. 여기서 푹 쉬면 스태미너가 차요.", gym: "퇴근한 직장인들이 러닝머신 위에서 하루를 털어 내는 곳. 관장님 목청이 동네에서 제일 커요.", cafe: "노트북 펴 놓고 자기 일 하는 사람이 많아요. 콘센트 옆자리는 저녁 7시면 다 차요.", library: "밤 10시에도 빈자리가 없어요. 다들 회사 끝나고 뭘 그렇게 준비하나 몰라요.", pub: "퇴근한 사람들이 속 얘기를 꺼내는 곳. 옆 테이블 얘기가 더 재밌을 때도 있어요." };
+const nav = (k, say) => ({ page: null, sel: `.nav [data-go="${k}"]`, say, nav: k });
+const inCo = (S, f) => Object.entries(S.spot || {}).filter(([k]) => COS.has(k)).flatMap(([k, L]) => (L || []).filter(f).map((id) => ({ k, id })));
+const coPath = (S, f, say) => { const P = inCo(S, f); return [...(P.length ? [{ page: "co", sel: P.map((x) => `.pfig[data-char="${x.id}"]`).join(","), say }, { page: "co", sel: P.map((x) => `[data-cospot="${x.k}"]`).join(",") }] : [])]; };
+const CUES = [
+  { t: 0, id: "look", free: 1, done: (S) => lookN(S) >= LOOK_N, path: (S) => [{ page: "map", sel: ".a6mp-pin[data-spot],.a6mp-pin[data-go=co]", not: (el) => (S.obq?.look || {})[el.dataset.spot || el.dataset.go], say: "궁금한 곳을 눌러 둘러보세요" }, nav("map", "지도에도 가보세요")] },
+  { t: 0, id: "sasu", done: (S, E) => cnt(S, "sasu") > 0 || !inCo(S, (id) => id === E.sasuOf(S)).length, path: (S, E) => [...coPath(S, (id) => id === E.sasuOf(S), "사수예요. 눌러서 말 걸어보세요"), nav("co", "회사에서 사수에게 말 걸어보세요")] },
+  { t: 1, id: "mate", done: (S, E) => coMates(S, E) >= 2 || !inCo(S, (id) => !S.rel?.[id]).length, path: (S) => [...coPath(S, (id) => !S.rel?.[id], "눌러서 말 걸어보세요"), { page: "map", sel: ".a6mp-pin[data-go=co]", say: "회사는 여기예요" }, nav("map", "회사로 가서 동료에게 말 걸어보세요!")] },
+  { t: 1, id: "gym", done: (S) => cnt(S, "gym") >= 2, path: () => [{ page: "map", sel: '[data-act="workout"]' }, { page: "map", sel: '.a6mp-pin[data-spot="gym"]', say: "헬스장은 여기예요" }, nav("map", "헬스장에서 운동도 해보세요")] },
+  { t: 2, id: "hobby", done: (S) => cnt(S, "hb") > 0, path: () => [{ page: "map", sel: ".a6mp-pin[data-go=hobby]", say: "하나 골라 가입해 보세요" }, nav("map", "호수 공원에서 취미 모임을 찾아보세요")] },
+  { t: 3, id: "yt", done: (S) => cnt(S, "yt") >= 3, path: () => [{ page: "sj", sel: '[data-act="sj_youtube"]' }, nav("sj", "투잡 너튜브를 보러 가보세요")] },
+  { t: 4, id: "street", done: (S) => Object.keys(S.sj?.vis || {}).length >= 3, path: () => [{ page: "map", sel: ".a6mp-pin[data-region=sjst]", say: "투잡 골목은 여기예요" }, nav("map", "투잡 하는 사람들을 직접 보러 가보세요")] },
+  { t: 5, id: "dig", done: (S) => SJ.foundCount(S) >= 1, path: () => [nav("sj", "마음에 드는 투잡 하나를 더 파고들어 보세요")] },
+  { t: 6, id: "prep", done: (S) => cnt(S, "prep") > 0 || !SJ.foundCount(S), path: () => [nav("sj", "골라 둔 투잡을 준비해 보세요")] },
+  { t: 7, id: "start", done: (S) => (S.sj?.active || []).length > 0 || !SJ.foundCount(S), path: () => [nav("sj", "이제 투잡을 시작해 보세요!")] },
+];
+const live = { k: "", until: 0, seed: null };
+export function cueNow(S, E) { // 지금 켤 불빛(없으면 null). free = 행동력이 없어도 켠다
+  if (!obOn(S) || (S.ng?.n || 1) > 1 || S.over || S.ended || S.co?.quit || S.co?.fired || (T(S) === 0 && !S.obTour)) return null;
+  return CUES.find((c) => { try { return c.t === T(S) && (c.free || S.ap > 0) && !c.done(S, E); } catch (e) { return false; } }) || null;
+}
+export function cuePaint(S, E, ui, root, busy, save) { // 화면을 그린 뒤 부른다. busy = 창·장면이 떠 있어 말풍선은 아직
+  const c = cueNow(S, E); if (!c || document.querySelector(".ob-tour")) return;
+  const P = c.path(S, E); let hit = null;
+  for (const p of P) { if (p.page && p.page !== ui.page) continue; const L = [...root.querySelectorAll(p.sel)].filter((el) => !p.not || !p.not(el)); if (L.length) { hit = { p, L }; break; } }
+  if (hit?.p.nav === "map" && ui.page === "map") { if (ui.region) { const b = root.querySelector('.page [data-region=""]'); if (b) b.classList.add("ob-cue"); } return; } // 다른 동네를 보고 있으면 '‹ 지도' 단추에
+  if (!hit || hit.p.nav === ui.page) return;
+  hit.L.forEach((el) => el.classList.add("ob-cue")); if (!hit.p.say || busy) return;
+  const k = `${c.id}:${P.indexOf(hit.p) - P.length}`; S.obCue = S.obCue && typeof S.obCue === "object" ? S.obCue : {};
+  if (!S.obCue[k]) { S.obCue[k] = 1; live.k = k; live.until = Date.now() + CUE_MS; live.seed = S.seed; save(); setTimeout(() => { if (Date.now() >= live.until - 50) document.querySelectorAll(".ob-cueb").forEach((x) => x.remove()); }, CUE_MS); }
+  if (live.k !== k || live.seed !== S.seed || Date.now() >= live.until) return;
+  const b = document.createElement("span"); b.className = "ob-cueb"; b.setAttribute("role", "status"); b.textContent = hit.p.say; const el = hit.L[Math.floor((hit.L.length - 1) / 2)]; el.appendChild(b); el.classList.add("ob-cuet");
+  const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, dx = r.left < 8 ? 8 - r.left : r.right > vw - 8 ? vw - 8 - r.right : 0; if (dx) { b.style.marginLeft = `${Math.round(dx)}px`; b.style.setProperty("--ax", `${-Math.round(dx)}px`); }
+  requestAnimationFrame(() => { const v = el.closest(".os-mapv"); if (v && b.getBoundingClientRect().top < v.getBoundingClientRect().top + 4) b.classList.add("dn"); }); // 지도 위쪽 핀(회사)은 말풍선을 아래로
+}
+
 // 12-17 튜토리얼 A(T1): 판이 끝나는 규칙 두 가지를 1회차 첫 달에 한 장으로. 설정 '안내 다시 보기'에서도 연다
 export function rulesCard(c) {
   document.querySelector(".ob-tour")?.remove();
@@ -167,7 +213,7 @@ export function rulesCard(c) {
     <li><b>💳 카드값 연체 3달</b><span>현금이 모자라 카드값이 밀리면 연체가 쌓여요. 3달이면 개인회생. 비상금을 조금은 남겨 두세요.</span></li></ul>
     <p>회사에서 잘려도 인생은 계속돼요. 다만 투잡을 하면 회사가 눈치챌 수 있으니, 회사 일은 꼭 채우세요.</p>
     <div class="ob-tour-r"><button class="btn sm gold" data-obrules>알겠어요</button></div></div>`;
-  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); };
+  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); if (cueNow(c.S, c.E)) c.render(); }; // 첫 달: 규칙 장을 닫으면 불빛 길잡이가 켜진다
 }
 
 // ── 지도의 투잡 골목(5개월 차부터): 투잡마다 장소 하나, 가 보면 이해도 + ──

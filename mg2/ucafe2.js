@@ -168,7 +168,7 @@ export const GAME = {
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님은 알아서 주문하고 음료를 받아 가요. 나는 <b>사장님(원격)</b>이에요. 한 잔 만들 때마다 <b>얼음·컵·원두·우유·빨대</b>가 줄어요.",
     "<b>내가 할 일 ①</b> 아래 재고 칸을 <b>톡</b>하면 창고 상자 하나로 가득 채워요. 가져오는 데 <b>1초</b> 걸리니 비기 전에 미리! 상자는 한정이라 덜 빈 칸을 채우면 아까워요. 하나라도 비면 손님이 화내고 그냥 가요.",
-    "<b>내가 할 일 ②</b> 사고가 나면 바로! 노란 손가락이 할 일을 짚어 줘요. <b>얼음 기계 고장</b>은 기계를 연타, <b>쏟은 음료</b>는 문질러 닦기, <b>에어컨 꺼짐</b>은 에어컨을 톡. 늦으면 미끄러지고, 더워서 손님이 못 기다려요.",
+    "<b>내가 할 일 ②</b> 사고가 나면 바로! 노란 손가락이 할 일을 짚어 줘요. <b>얼음 기계 고장</b>은 기계를 연타, <b>쏟은 음료</b>는 톡톡 닦기, <b>에어컨 꺼짐</b>은 에어컨을 톡. 늦으면 미끄러지고, 더워서 손님이 못 기다려요.",
   ],
   steps: () => { try { return stepPics(); } catch (e) { return [["", "손님이 몰려와요"], ["", "톡하면 채움"], ["", "사고는 바로"]]; } },
   css: `
@@ -224,7 +224,7 @@ export const GAME = {
 @keyframes u2tapu{0%,100%{transform:translateY(9px)}45%,60%{transform:translateY(0) scale(.9)}}
 @keyframes u2sw{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
 .mg-u2w .u2tut{position:absolute;left:8px;right:8px;top:18%;z-index:10;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s}
-.mg-u2w .u2tut.low{top:auto;bottom:30%}
+.mg-u2w .u2tut.low{top:8px}
 .mg-u2w .u2tut.off{opacity:0;visibility:hidden}
 .mg-u2w .u2tc{pointer-events:auto;background:#fffdf6;color:#2a2018;border-radius:14px;padding:9px 12px 8px;box-shadow:0 4px 0 #0006,0 0 0 2px #2f7a5a;max-width:290px;font-size:13px;line-height:1.45;text-align:center;font-weight:600;word-break:keep-all}
 .mg-u2w .u2tut.pop .u2tc{animation:u2pop .35s cubic-bezier(.3,1.8,.5,1)}
@@ -232,7 +232,7 @@ export const GAME = {
 .mg-u2w .u2tc p{margin:0}.mg-u2w .u2tc b{color:#1f6a4a;background:none;padding:0}.mg-u2w .u2tc b.rd{color:#c0392b}.mg-u2w .u2tc b.bl{color:#1f6aa8}
 .mg-u2w .u2tb{margin-top:6px;display:flex;justify-content:center}
 .mg-u2w .u2skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-u2w .u2go2{background:linear-gradient(#3fa07a,#23704f)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #164a34!important;animation:u2pulse .5s infinite alternate}
+.mg-u2w .u2go2{background:linear-gradient(#3fa07a,#23704f)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #164a34!important;animation:u2pulse .5s infinite alternate}
 @keyframes u2pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 @keyframes u2pulse{to{transform:scale(1.06)}}
 `,
@@ -246,7 +246,7 @@ function fingerURL(down) {
   FINGER.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = ch === "X" ? "#2a1e2e" : x <= 4 && y < 6 ? "#fff" : "#ffe6d6"; g.fillRect(x, down ? 12 - y : y, 1, 1); }));
   return c.toDataURL();
 }
-// 대걸레 도트(문질러 닦을 때 손가락 자리)
+// 대걸레 도트(톡톡·문질러 닦을 때 손가락 자리)
 function mopC() {
   return mkC(12, 22, (P) => { P(9, 0, 2, 13, "#c9a050"); P(10, 0, 1, 13, "#e8c878"); P(3, 13, 9, 2, "#5a6a7a"); for (let x = 2; x < 13; x++) P(x, 15, 1, 4 + ((x * 5) % 3), x % 2 ? "#e8e8f0" : "#c8ccd8"); });
 }
@@ -301,6 +301,7 @@ function runGame(host, ez, finish, opts = {}) {
   let over = false, raf = 0, last = 0, t0 = 0, el = 0, nextAt = 0.6, door = 0, cicT = 0.8, delivered = false, hint2 = false;
   const ppl = [], kq = [], mq = [], owners = [], sparks = [], incs = [];
   const slotFx = ITEMS.map(() => ({ flash: 0, shake: 0 }));
+  const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 가게 시계가 천천히 흐른다
   let boxDrop = 0, mopAt = null, down = false, lastL = null, scrubSnd = 0;
   // 사고 순서: 세 가지를 한 번씩 섞고, 마지막에 하나 더
   const incQ = shuffle(["ice", "spill", "ac"]); incQ.push(pick(["ice", "spill", "ac"].filter((x) => x !== incQ[2])));
@@ -422,7 +423,7 @@ function runGame(host, ez, finish, opts = {}) {
       const blobs = []; for (let k = 0; k < 7; k++) blobs.push([rnd() * 10 - 5, rnd() * 4 - 2, 2 + rnd() * 3]);
       const cubes = []; for (let k = 0; k < 4; k++) cubes.push([rint(14) - 7, rint(6) - 3]);
       puddle = { x, y, r: 9, age: 0, clean: 0, blobs, cubes, inc: rec, cupRot: rnd() < 0.5 };
-      S.splash(); vib(30); F.msg("음료가 쏟아졌어요! 문질러 닦아요");
+      S.splash(); vib(30); F.msg("음료가 쏟아졌어요! 톡톡 눌러 닦아요");
     }
   };
   const doneInc = (rec, pos, text) => { rec.t1 = el; F.hit(pos, text, "#7fe0ff"); };
@@ -486,7 +487,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const taskNow = () => {
     if (iceBroken) return { x: 92, y: 34, t: "기계 <b>연타!</b>" };
-    if (puddle) return { x: puddle.x, y: puddle.y - 4, t: "<b>문질러</b> 닦기!", sw: 1 };
+    if (puddle) return { x: puddle.x, y: puddle.y - 4, t: "바닥 <b>톡톡!</b>" };
     if (!acOn) return { x: 133, y: 13, t: "에어컨 <b>톡!</b>" };
     let best = -1, bv = 9;
     ITEMS.forEach((it, i) => { const s = stock[it.id], r = s / it.max; if (s <= 2 && !slotFx[i].pend && boxes > 0 && r < bv) { bv = r; best = i; } });
@@ -504,7 +505,7 @@ function runGame(host, ez, finish, opts = {}) {
       tutP.innerHTML = `손님이 음료를 살 때마다 <b>아래 재고</b>가 줄어요.<br>거의 빈 <b class="rd">얼음</b> 칸을 <b>톡</b> 해서 채워요!`; tutB.innerHTML = SKIP;
     } else if (n === 2) {
       startInc("spill"); if (puddle) { puddle.x = 84; puddle.y = 112; } tutEl.classList.add("low");
-      tutP.innerHTML = `앗, 음료가 쏟아졌어요!<br>손님이 미끄러지기 전에 <b>바닥을 문질러</b> 닦아요!`; tutB.innerHTML = SKIP;
+      tutP.innerHTML = `앗, 음료가 쏟아졌어요!<br>손님이 미끄러지기 전에 <b>바닥을 톡톡</b> 눌러 닦아요!`; tutB.innerHTML = SKIP;
     } else if (n === 3) {
       tutP.innerHTML = `좋아요! 영업 중엔 이것도 있어요.<br><b class="rd">얼음 기계 고장</b>은 기계를 <b>연타</b>,<br><b class="bl">에어컨이 꺼지면</b> 에어컨을 <b>톡</b>!<br>할 일이 생기면 <b>손가락</b>이 알려 줘요.`;
       tutB.innerHTML = `<button class="u2go2" data-go>영업 시작!</button>`;
@@ -515,29 +516,39 @@ function runGame(host, ez, finish, opts = {}) {
     Object.assign(stock, { ice: 4, cup: 6, bean: 7, milk: 5, straw: 5 }); boxes = 9; refills = 0; wasted = 0; puddle = null; incs.length = 0; mopAt = null;
     slotFx.forEach((f) => { f.pend = 0; f.flash = 0; f.shake = 0; });
     t0 = 0; SFX.go?.(); S.chime();
-    timer(T, F.bar, end);
+    timer(T * slow, F.bar, end);
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
   // ── 입력 ──
-  const toL = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  let mopTap = null; // 쏟은 곳을 누른 자리(움직이지 않고 떼면 한 번 닦은 것으로 친다)
+  const TAPS = 4, toL = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const tapL = (x, y) => {
     if (over) return;
     if (tut === 1) { if (y >= PY && x < 28) { refill(0); setTimeout(() => { if (tut === 1) { F.msg("좋아요! 가져오는 데 1초 걸리니 비기 전에 미리!"); tutNext(2); } }, 1500); } else { F.msg("깜빡이는 얼음 칸을 톡!"); SFX.tok(); } return; }
     if (tut === 0 || tut === 3) return;
-    if (tut === 2 && !(puddle && inPud(x, y, 6))) { F.msg("쏟은 곳을 문질러요!"); return; }
+    if (tut === 2 && !(puddle && inPud(x, y, 8))) { F.msg("쏟은 곳을 톡톡 눌러요!"); return; }
     if (y >= PY) { y -= PY - 150; if (x < 132) { const i = Math.floor((x - 2) / 26); if (i >= 0 && i < 5) refill(i); } else { F.msg("창고 상자 남은 수예요. 왼쪽 재고 칸을 톡!"); SFX.tok(); } return; }
     if (!acOn && x >= 104 && x <= 159 && y <= 24) return fixAC();
     if (iceBroken && x >= 80 && x <= 105 && y >= 8 && y <= 46) return hitIce();
-    if (puddle && inPud(x, y, 6)) { mopAt = [x, y]; scrub(5, x, y); return; }
+    if (puddle && inPud(x, y, 8)) { mopAt = [x, y]; mopTap = [x, y]; scrub(5, x, y); return; }
   };
   cv.addEventListener("pointerdown", (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} const [x, y] = toL(e); down = true; lastL = [x, y]; tapL(x, y); });
   cv.addEventListener("pointermove", (e) => {
     if (!down || over) return; const [x, y] = toL(e);
     if (puddle && inPud(x, y, 8)) { mopAt = [x, y]; if (lastL) scrub(Math.hypot(x - lastL[0], y - lastL[1]), x, y); } else mopAt = null;
+    if (mopTap && Math.hypot(x - mopTap[0], y - mopTap[1]) > 7) mopTap = null;
     lastL = [x, y];
   });
-  const up = () => { down = false; mopAt = null; lastL = null; };
+  const up = (e) => {
+    const m = mopTap; mopTap = null; down = false; lastL = null;
+    if (m && !over && e.type === "pointerup") {
+      // 톡 한 번: 네 번이면 다 닦인다(끌어서 닦는 양은 그대로)
+      if (puddle) { mopAt = m; for (let k = 0; k < 4; k++) sparks.push({ x: m[0] + rnd() * 10 - 5, y: m[1] + rnd() * 3, vx: rnd() * 30 - 15, vy: -14 - rnd() * 16, t: 0.35, c: "#e8f8ff" }); scrub((75 / Math.sqrt(ez)) / TAPS - 5 + 0.1, m[0], m[1]); }
+      setTimeout(() => { if (!down) mopAt = null; }, 170); return;
+    }
+    mopAt = null;
+  };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 
   // ── 그리기 ──
@@ -739,14 +750,14 @@ function runGame(host, ez, finish, opts = {}) {
   const loop = (now) => {
     if (!cv.isConnected) return;
     if (!last) last = now;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now;
     if (tut >= 0) {
       tutT += dt; if (tut === 0 && (opts.retry || tutT > 0.4)) { if (opts.retry) startGame(); else tutNext(1); }
       if (puddle) puddle.age = 0;
-      guide(tut === 1 ? { x: 14, y: PY + 6, t: "얼음 칸 <b>톡!</b>" } : tut === 2 && puddle ? { x: puddle.x, y: puddle.y - 4, t: "<b>문질러</b> 닦기!", sw: 1 } : null);
+      guide(tut === 1 ? { x: 14, y: PY + 6, t: "얼음 칸 <b>톡!</b>" } : tut === 2 && puddle ? { x: puddle.x, y: puddle.y - 4, t: "바닥 <b>톡톡!</b>" } : null);
     } else if (!over) {
       if (!t0) t0 = now;
-      el = (now - t0) / 1000;
+      el = (now - t0) / 1000 / slow;
       guide(taskNow());
       // 손님: 처음 한산 → 점점 붐빔
       if (el >= nextAt && el < T - 1.2) { spawn(); const prog = Math.min(1, el / T); nextAt = el + (1.75 - 1.1 * prog) * (0.8 + rnd() * 0.4) * Math.pow(ez, 0.4); }

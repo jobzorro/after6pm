@@ -195,7 +195,7 @@ export function board2(S, h) {
   css(); css2();
   const cs = S.cs, N = CS.deskNext(S), g = N.g, I = CS.deskInfo(S), P = CS.deskPrices(S), sl = I.slots, C = D.CS2_ON && CS.c2Top ? CS.c2Top(S, esc, won, 1) : null;
   const nw = (k) => (N.nw[k] ? ` <span class="a6cs-new">새로</span>` : ""), at = (k) => (N.nw[k] ? ` data-a6new="${k}"${N.fx ? ' data-a6fxw="1"' : ""}` : "");
-  const card = (k, title, small, body) => `<div class="card a6desk a6cs"${at(k)}><h3><span>${title}</span>${nw(k)}${small ? `<small>${small}</small>` : ""}</h3>${body}</div>`;
+  const card = (k, title, small, body) => `<div class="card a6desk a6cs" data-aim="${k}"${at(k)}><h3><span>${title}</span>${nw(k)}${small ? `<small>${small}</small>` : ""}</h3>${body}</div>`;
   const box = (k, key, sum, body, open) => (body ? `<details class="more a6cs-box" data-a6keep="${key}"${at(k)}${KEEP[key] || open ? " open" : ""}><summary>${sum}${nw(k)} ▾</summary><div class="more-b">${body}</div></details>` : "");
   const r1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
   // 1) 오늘 저녁 책상

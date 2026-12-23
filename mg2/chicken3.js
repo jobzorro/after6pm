@@ -1,7 +1,7 @@
 // 프랜차이즈 치킨 3탄: 치킨은 사람 장사 (바탕 근무표는 도트 캔버스 160x280~330, 카드·블록·얼굴은 고해상도 벡터 캔버스 + 캐릭터 그림)
 // 일요일 밤, 다음 주 근무표를 짠다. 위는 요일(화~일, 월 휴무) x 시간대(저녁 17~21 / 밤 21~01) 격자, 칸마다 자리 2개.
 // 금·토 저녁, 토 밤, 축구 경기 날(수 밤)은 '피크' — 두 명, 그중 튀김 1 + 배달 1 이 꼭 있어야 한다.
-// 아래 알바 카드(도트 얼굴)를 끌어 칸에 놓고, 놓기 전에 옆으로 쓱 밀거나 블록 끝을 끌어 여러 날로 늘린다. 블록 톡 = 그 칸 빼기.
+// 아래 알바 카드(도트 얼굴)를 누르고 칸을 누르면 들어간다(여러 칸 이어 누르기). 끌어 놓아도 되고, 놓기 전에 옆으로 쓱 밀거나 블록 끝을 끌어 여러 날로 늘린다. 블록 톡 = 그 칸 빼기.
 // 인건비 막대가 예산(75만)을 넘으면 안 되고, 한 사람이 주 15시간을 넘기면 주휴수당이 붙어 비용이 확 뛴다.
 // 중간에 한 명이 "다음 주부터 못 나와요" 문자 → 그 사람 칸이 비고, 새 지원자 카드가 온다. 빈 자리는 사장(나)이 직접 들어간다(체력 감소).
 // 끝나면 다음 주가 빨리 감기로 지나가며 칸마다 가게가 돌아가는 모습, 빈 칸엔 사장이 튀김기 앞에서 땀 흘린다.
@@ -111,7 +111,7 @@ function stepPics() {
     <rect x="6" y="9" width="68" height="12" rx="6" fill="#2a1d14"/><rect x="8" y="11" width="64" height="8" rx="4" fill="#4a3a2e"/><rect x="8" y="11" width="58" height="8" rx="4" fill="url(#gb)"/><path d="M59 6v18" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
     <rect x="8" y="42" width="64" height="20" rx="5" fill="#fffaf1" stroke="#2a1d14" stroke-width=".7"/><rect x="12" y="50" width="48" height="7" rx="3.5" fill="#e0402a"/><path d="M45 47v13" stroke="#fff" stroke-width="1.4"/><text x="66" y="57" font-size="10" font-weight="900" text-anchor="middle" fill="#c0392b" font-family="sans-serif">!</text>
     <text x="40" y="35" font-size="9" font-weight="900" text-anchor="middle" fill="#ffe9a8" font-family="sans-serif">15h</text></svg>`);
-  return [[`<img src="${a}" alt="">`, "카드를 칸에 끌기"], [`<img src="${b}" alt="">`, "피크는 튀김+배달"], [`<img src="${c}" alt="">`, "예산·15시간 주의"]];
+  return [[`<img src="${a}" alt="">`, "카드 톡, 칸 톡"], [`<img src="${b}" alt="">`, "피크는 튀김+배달"], [`<img src="${c}" alt="">`, "예산·15시간 주의"]];
 }
 const BALL = (P, x, y) => { P(x + 2, y, 3, 1, "#ffffff"); P(x + 1, y + 1, 5, 5, "#ffffff"); P(x, y + 2, 7, 3, "#ffffff"); P(x + 2, y + 6, 3, 1, "#ffffff"); P(x + 3, y + 2, 2, 2, "#1a1a22"); P(x + 1, y + 4, 1, 1, "#1a1a22"); P(x + 5, y + 4, 1, 1, "#1a1a22"); P(x + 3, y + 6, 1, 1, "#9aa0a8"); };
 // 도트 손가락(1탄과 같은 모양)
@@ -125,11 +125,11 @@ function fingerURL(down) {
 export const GAME = {
   key: "chicken3", base: "chicken", jc: "#ffb03b", n: "치킨은 사람 장사", desc: "일요일 밤, 다음 주 근무표 짜기",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 아래 <b>알바 카드</b>를 끌어 위 근무표 칸에 놓아요. 놓기 전에 <b>옆으로 쓱</b> 밀거나 <b>블록 끝을 끌면</b> 여러 날이 한 번에 채워져요.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 봐요. 아래 <b>알바 카드를 누르고</b> 위 <b>초록 칸을 눌러요</b>. 다른 날도 이어서 누르면 돼요. 넣은 블록을 누르면 빠져요.",
     "빨간 <b>피크</b>(금·토, 축구 경기 날)는 <b>두 명</b>, 그중 <b>튀김</b>과 <b>배달</b>이 꼭 있어야 해요. 카드의 가능 시간·숙련·성격(지각 잦음, 시험 기간)을 보고 골라요.",
     "<b>인건비 막대</b>가 예산을 넘으면 안 돼요. 한 사람이 <b>주 15시간</b>을 넘기면 주휴수당이 붙어 확 뛰어요. 빈 칸은 <b>사장님이 직접</b> 들어가요(체력↓). 중간에 '못 나와요' 문자가 올 수도…",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "카드를 칸에 끌기"], ["", "피크는 튀김+배달"], ["", "예산·15시간 주의"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "카드 톡, 칸 톡"], ["", "피크는 튀김+배달"], ["", "예산·15시간 주의"]]; } },
   css: `
 .mg-chicken3 .mg-stage.mg-c3st{background:#1c140e!important;display:flex;align-items:center;justify-content:center}
 .mg-chicken3 .c3w{position:relative;flex:0 0 auto}
@@ -193,7 +193,7 @@ export const GAME = {
 .mg-chicken3 .c3tc p{margin:0}.mg-chicken3 .c3tc b{color:#c0601a}.mg-chicken3 .c3tc b.rd{color:#c0392b}
 .mg-chicken3 .c3tb{margin-top:6px;display:flex;justify-content:center}
 .mg-chicken3 .c3skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-chicken3 .c3go2{background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c3pulse .5s infinite alternate}
+.mg-chicken3 .c3go2{min-height:48px!important;background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c3pulse .5s infinite alternate}
 @keyframes c3pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 @keyframes c3pulse{to{transform:scale(1.05)}}
 .mg-chicken3 .c3nt{position:absolute;left:10px;right:10px;top:8px;z-index:12;display:flex;gap:8px;align-items:center;background:#fffdf6;border-radius:14px;padding:8px 10px;box-shadow:0 4px 0 #0007,0 0 0 2px #e0402a;animation:c3ntin .4s cubic-bezier(.3,1.5,.5,1),c3buzz .09s 5 .4s;pointer-events:none}
@@ -214,6 +214,7 @@ export const GAME = {
 };
 
 function runGame(host, ez, finish, opts = {}) {
+  const slow = opts.slow || 1; // 12-23 처음 두 번은 시계가 천천히 간다(el 이 1/slow 로 흐른다)
   const F = frame(host, "chicken3", "치킨은 사람 장사", "mg-c3st");
   F.stage.insertAdjacentHTML("beforeend", `<div class="c3w"><canvas></canvas><div class="c3me"></div><canvas class="c3fr"></canvas><canvas class="c3hi"></canvas><div class="mg-bubs"></div><div class="c3lb"></div><div class="c3av"></div><button class="c3ok" data-ok>근무표 확정</button><div class="c3go"><span></span><i></i></div><div class="c3tut off"><div class="c3tc"><em>리허설</em><p></p><div class="c3tb"></div></div></div><div class="c3dim"></div></div>`);
   const wrap = F.stage.querySelector(".c3w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), cvF = wrap.querySelector(".c3fr"), gF = cvF.getContext("2d");
@@ -462,7 +463,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (evDone || over) return; evDone = true;
     const live = roster.filter((p) => !p.dead);
     let best = null, bh = -1; for (const p of shuffle(live)) { const h = hours(p) + (p.id === "E" ? 0.5 : 0); if (h > bh) { bh = h; best = p; } }
-    quitter = best; if (drag && drag.p === quitter) drag = null;
+    quitter = best; if (drag && drag.p === quitter) drag = null; if (sel === quitter) sel = null;
     S.buzz(); vib([60, 40, 60, 40, 60]);
     ntEl = document.createElement("div"); ntEl.className = "c3nt";
     ntEl.innerHTML = `<img src="${faceURL(quitter, 2)}" alt=""><p><b>문자 · ${quitter.n}</b>${quitter.bye}</p>`;
@@ -489,9 +490,9 @@ function runGame(host, ez, finish, opts = {}) {
   const tutPos = (y) => { tutEl.style.top = y * K + "px"; tutEl.style.bottom = "auto"; };
   const tutNext = (n) => {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
-    if (n === 1) { tutPos(rowTop(1) + 2); tutP.innerHTML = `아래 <b>알바 카드</b>를 끌어서<br>빨간 <b class="rd">금요일 저녁</b> 칸에 놓아요.`; tutB.innerHTML = SKIP; }
-    else if (n === 2) { tutPos(CY0 + 8); tutP.innerHTML = `좋아요! 블록 <b>끝을 잡고 옆으로</b> 끌면 여러 날이 한 번에!<br><b>토요일</b>까지 늘려 봐요.`; tutB.innerHTML = SKIP; }
-    else if (n === 3) { const c = cellOf(0, 3); tutPos(rowTop(1) + 2); tutP.innerHTML = `피크는 <b>두 명</b>, 그중 <b>튀김</b>과 <b>배달</b>이 꼭 있어야 해요.<br>${c.miss.length ? `<b class="rd">${c.miss.map((s) => SKN[s]).join("·")}</b> 되는 카드를` : "카드 하나를"} 금 저녁에 더 놓아요.`; tutB.innerHTML = SKIP; }
+    if (n === 1) { tutPos(rowTop(1) + 2); tutP.innerHTML = `아래 <b>알바 카드를 누르고</b><br>빨간 <b class="rd">금요일 저녁</b> 칸을 눌러요.`; tutB.innerHTML = SKIP; }
+    else if (n === 2) { tutPos(CY0 + 8); tutP.innerHTML = `좋아요! 같은 사람을 여러 날 넣어 봐요.<br>옆 <b>토요일 저녁</b> 칸도 눌러요.`; tutB.innerHTML = SKIP; }
+    else if (n === 3) { const c = cellOf(0, 3); tutPos(rowTop(1) + 2); tutP.innerHTML = `피크는 <b>두 명</b>, 그중 <b>튀김</b>과 <b>배달</b>이 꼭 있어야 해요.<br>${c.miss.length ? `<b class="rd">${c.miss.map((s) => SKN[s]).join("·")}</b> 되는 카드를` : "카드 하나를"} 눌러 금 저녁에 더 넣어요.`; tutB.innerHTML = SKIP; }
     else if (n === 4) {
       tutPos(CY0 + 2);
       tutP.innerHTML = `완벽해요! 이제 진짜 근무표예요.<br>위 <b>인건비 막대</b>가 예산을 넘으면 안 되고,<br>한 사람이 <b class="rd">주 15시간</b>을 넘기면 <b>주휴수당</b>이 붙어요.<br>빈 칸은 <b>사장님이 직접</b> 들어가요(체력↓).<br>중간에 <b class="rd">'못 나와요'</b> 문자가 올 수도 있어요!`;
@@ -510,9 +511,9 @@ function runGame(host, ez, finish, opts = {}) {
     slots = [...roster, null]; evDone = false; quitter = null; ST = evalAll(); updSc();
   };
   const startGame = () => {
-    if (tut < 0) return; tut = -1; tutEl.classList.add("off"); guide(null); drag = null;
+    if (tut < 0) return; tut = -1; tutEl.classList.add("off"); guide(null); drag = null; sel = null;
     resetAll(); t0 = 0; el = 0; lastAct = 0; hintUntil = 7; SFX.go?.();
-    okBtn.classList.add("on"); tmr = timer(T * ez, F.bar, end); updSc();
+    okBtn.classList.add("on"); tmr = timer(T * ez * slow, F.bar, end); updSc();
   };
   let tmr = null;
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
@@ -560,10 +561,13 @@ function runGame(host, ez, finish, opts = {}) {
     }
     return best;
   };
+  // 두 번 누르기 안내: 카드를 고르기 전에는 카드, 고른 뒤에는 칸을 짚는다
+  const twoTap = (p, r, d, t1, t2) => { const [x, y] = sel === p ? cellXY(r, d) : cardMid(p); return { x, y, t: sel === p ? t2 : t1, p }; };
   const taskNow = () => {
     if (drag) return null;
+    if (sel) { const n = needs().find((nn) => cellOK(sel, nn.c.r, nn.c.d) && (!nn.s || has(sel, nn.s))); if (n) return twoTap(sel, n.c.r, n.c.d, "", "이 칸을 <b>톡!</b>"); }
     const ns = needs(); if (!ns.length) return evDone ? { x: W / 2, y: H - 25, t: "다 채웠어요! <b>확정</b>" } : null;
-    for (const n of ns) { const p = candFor(n, false); if (!p) continue; const [x, y] = cardMid(p), [tx, ty] = cellXY(n.c.r, n.c.d); return { x, y, t: n.s ? `<b>${SKN[n.s]}</b> 되는 사람을 끌어요` : n.c.peak ? "피크에 <b>한 명 더</b>" : "빈 칸에 <b>끌어</b> 놓기", m: "dr", dx: tx - x, dy: ty - y, p, n }; }
+    for (const n of ns) { const p = candFor(n, false); if (!p) continue; return { ...twoTap(p, n.c.r, n.c.d, n.s ? `<b>${SKN[n.s]}</b> 되는 사람을 톡!` : n.c.peak ? "피크에 <b>한 명 더</b> 톡!" : "이 사람을 <b>톡!</b>", "이 칸을 <b>톡!</b>"), n }; }
     return null;
   };
 
@@ -575,6 +579,17 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
   const cardAt = (x, y) => { for (let s = 0; s < 6; s++) { const sx = CX[s % 3], sy = cardY(Math.floor(s / 3)); if (x >= sx && x < sx + CWD && y >= sy && y < sy + CH) return s; } return -1; };
+  // 12-23 누르기: 카드를 누르면 고르고(빛 테두리 + 갈 수 있는 칸이 초록), 칸을 누르면 들어간다. 고른 채로 다른 날도 이어서 누를 수 있다
+  let sel = null;
+  const placeMsg = (p, r, days) => { if (p.pen && days.some((dd) => PEAK[r + "," + dd])) F.msg(p.id === "E" ? "지각 잦은 친구를 피크에… 괜찮을까요?" : "첫 알바라 피크엔 손이 좀 느려요"); };
+  const tapCell = (gc) => {
+    const p = sel; if (!p || p.dead) { sel = null; return; }
+    if (cellOK(p, gc.r, gc.d)) { const near = [gc.d - 1, gc.d + 1].map((d) => (d < 0 || d > 5 ? -1 : [0, 1].findIndex((l) => at(gc.r, d, l) === p))).find((l) => l >= 0); place(p, gc.r, [gc.d], near ?? -1); placeMsg(p, gc.r, [gc.d]); return; }
+    const own = [0, 1].find((l) => at(gc.r, gc.d, l) === p);
+    if (own != null) { unplace(p, gc.r, [gc.d], own); return; }
+    if (!avail(p, gc.r, gc.d)) { F.msg(`${p.n}은 그 시간에 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(gc.r, gc.d, "#e0402a"); return; }
+    F.msg("두 자리가 다 찼어요. 카드를 다시 눌러 풀고, 뺄 블록을 눌러요"); SFX.tok();
+  };
   const canTouch = () => !over && !ff && tut !== 0 && tut !== 4;
   const down = (x, y) => {
     if (!canTouch()) return;
@@ -587,14 +602,16 @@ function runGame(host, ez, finish, opts = {}) {
     }
     const gc = gridAt(x, y);
     if (gc) {
+      if (!at(gc.r, gc.d, gc.l) && !sel && at(gc.r, gc.d, 1 - gc.l)) gc.l = 1 - gc.l; // 한 명만 있는 칸은 어디를 눌러도 그 블록
       const p = at(gc.r, gc.d, gc.l);
       if (p) { const rr = runOf(gc.r, gc.d, gc.l), anchor = rr[0] === rr[1] ? gc.d : gc.d >= (rr[0] + rr[1]) / 2 ? rr[0] : rr[1]; drag = { k: "blk", p, r: gc.r, l: gc.l, run: rr, anchor, d0: gc.d, x, y, x0: x, y0: y, range: rr[0] === rr[1] ? [gc.d] : null, moved: false, rm: false }; SFX.tok(); return; }
-      F.msg("아래 카드를 끌어서 놓아요"); SFX.tok();
+      if (sel) { tapCell(gc); return; }
+      F.msg("먼저 아래 알바 카드를 눌러요"); SFX.tok();
     }
   };
   const move = (x, y) => {
     if (!drag || !canTouch()) return;
-    drag.x = x; drag.y = y; if (Math.hypot(x - drag.x0, y - drag.y0) > 3) drag.moved = true;
+    drag.x = x; drag.y = y; if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) > 4) { drag.moved = true; if (drag.k === "card") sel = null; }
     const gc = gridAt(x, y, 1), p = drag.p;
     if (drag.k === "card") {
       let nr = drag.range;
@@ -611,10 +628,11 @@ function runGame(host, ez, finish, opts = {}) {
   const upE = () => {
     if (!drag) return; const d = drag; drag = null; if (!canTouch()) return;
     const p = d.p; if (p.dead) return;
+    if (d.k === "card" && !d.moved) { sel = sel === p ? null : p; if (sel) { tone(880, 0.05, "triangle", 0.07); F.msg(`${p.n}: 초록 칸을 눌러요`); } return; }
+    if (d.k === "blk" && !d.moved && sel) { tapCell({ r: d.r, d: d.d0 }); return; }
     if (d.k === "card") {
-      if (d.range && d.anchor) { const n = place(p, d.anchor.r, d.range); if (!n) F.msg("그 칸은 자리가 꽉 찼어요"); else if (n >= 1 && p.pen && d.range.some((dd) => PEAK[d.anchor.r + "," + dd])) { F.msg(p.id === "E" ? "지각 잦은 친구를 피크에… 괜찮을까요?" : "첫 알바라 피크엔 손이 좀 느려요"); } }
+      if (d.range && d.anchor) { const n = place(p, d.anchor.r, d.range); if (!n) F.msg("그 칸은 자리가 꽉 찼어요"); else placeMsg(p, d.anchor.r, d.range); }
       else if (d.bad) { F.msg(`${p.n}은 그 시간에 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(d.bad.r, d.bad.d, "#e0402a"); }
-      else if (!d.moved) { F.msg("카드를 위 근무표 칸까지 끌어요"); }
       else F.msg("근무표 칸 위에서 놓아요");
     } else if (d.k === "blk") {
       if (d.rm) { unplace(p, d.r, [0, 1, 2, 3, 4, 5].filter((x) => x >= d.run[0] && x <= d.run[1]), d.l); F.msg(`${p.n} 블록을 뺐어요`); }
@@ -662,11 +680,11 @@ function runGame(host, ez, finish, opts = {}) {
     // 깜빡 칸
     for (const f of flashes) { g.globalAlpha = c01(f.t * 2) * 0.6; P(GX + f.d * CW, rowTop(f.r), CW, 2 * LH, f.col); g.globalAlpha = 1; }
     // 끌고 있는 사람의 가능/불가 표시
-    const dp = drag && drag.p;
+    const cardOn = drag && drag.k === "card" && drag.moved, dp = (drag && (drag.k === "blk" || cardOn) && (drag.moved || !sel) ? drag.p : null) || sel;
     if (dp) for (let r = 0; r < 2; r++) for (let d = 0; d < 6; d++) {
       const x = GX + d * CW, y = rowTop(r);
       if (!avail(dp, r, d)) { g.fillStyle = "rgba(60,44,30,.38)"; g.fillRect(x, y, CW, 2 * LH); for (let k = 0; k < CW + 2 * LH; k += 5) for (let t = 0; t < 2 * LH; t++) { const xx = k - t; if (xx >= 0 && xx < CW) P(x + xx, y + t, 1, 1, "rgba(40,28,18,.35)"); } }
-      else if (drag.k === "card" && cellOK(dp, r, d)) { g.fillStyle = `rgba(95,192,112,${0.16 + 0.08 * Math.sin(tm * 8)})`; g.fillRect(x, y, CW, 2 * LH); }
+      else if ((cardOn || dp === sel) && cellOK(dp, r, d)) { g.fillStyle = `rgba(95,192,112,${0.16 + 0.08 * Math.sin(tm * 8)})`; g.fillRect(x, y, CW, 2 * LH); }
     }
     // 빈자리 유령 아이콘
     for (const c of ST.cells) {
@@ -721,8 +739,10 @@ function runGame(host, ez, finish, opts = {}) {
     q.fillStyle = "#2a1d1470"; for (let k = 1; k < 7; k++) q.fillRect(sx + sw * k / 7 - 0.3, sy + 0.5, 0.6, 4);
     // 카드
     for (let s = 0; s < 6; s++) drawCard(s, tm);
+    // 고른 카드: 빛 테두리
+    if (sel && slots.includes(sel)) { const s = slots.indexOf(sel), x = CX[s % 3], y = cardY(Math.floor(s / 3)); q.save(); q.shadowColor = "#ffe066"; q.shadowBlur = 5 + 3 * Math.sin(tm * 7); q.strokeStyle = "#ffd23f"; q.lineWidth = 2; rr(q, x - 0.5, y - 0.5, CWD + 1, CH + 1, 4.5); q.stroke(); q.stroke(); q.restore(); }
     // 끌고 있는 카드 얼굴
-    if (drag && drag.k === "card") {
+    if (cardOn) {
       const x = drag.x, y = drag.y;
       q.save(); q.fillStyle = "rgba(0,0,0,.3)"; q.beginPath(); q.ellipse(x, y + 5, 10, 2.2, 0, 0, 7); q.fill();
       q.shadowColor = "rgba(0,0,0,.5)"; q.shadowBlur = 5; q.shadowOffsetY = 2; rr(q, x - 12.5, y - 27.5, 25, 25, 4.5); q.fillStyle = "#fffaf1"; q.fill(); q.restore();
@@ -954,7 +974,7 @@ function runGame(host, ez, finish, opts = {}) {
     return { score, pk: e.pk, cost: e.cost, boss: e.boss, line: `피크 <b>${e.pk}/4</b> 지킴 · 인건비 <b>${won(e.cost)}</b>/${won(BUDGET)} · 사장 출동 ${e.boss}자리`, parts: [["피크 인원·숙련", peak], ["평소 칸 채우기", norm], ["예산 지키기", bud], ["사장 체력", stam]] };
   };
   const end = () => {
-    if (over) return; over = true; drag = null; guide(null); tutEl.classList.add("off");
+    if (over) return; over = true; drag = null; sel = null; guide(null); tutEl.classList.add("off");
     if (tmr) tmr.stop();
     if (ntEl) ntEl.remove();
     if (!evDone) evDone = true;
@@ -978,13 +998,13 @@ function runGame(host, ez, finish, opts = {}) {
       tutT += dt;
       if (tut === 0 && (opts.retry || tutT > 0.4)) { if (opts.retry) startGame(); else tutNext(1); }
       let gd = null;
-      if (tut === 1) { const [x, y] = cardMid(roster[0]), [tx, ty] = cellXY(0, 3); gd = { x, y, t: "끌어서 <b>금 저녁</b>에", m: "dr", dx: tx - x, dy: ty - y, p: roster[0] }; }
-      else if (tut === 2) { const l = [0, 1].find((ll) => at(0, 3, ll)); if (l != null) { const x = GX + 3 * CW + CW - 4, y = rowTop(0) + l * LH + 6; gd = { x, y, t: "끝을 잡고 <b>옆으로</b>", m: "dr", dx: CW, dy: 0 }; } }
-      else if (tut === 3) { const n = needs().find((nn) => nn.c.r === 0 && nn.c.d === 3); if (n) { const p = candFor(n, false); if (p) { const [x, y] = cardMid(p), [tx, ty] = cellXY(0, 3); gd = { x, y, t: n.s ? `<b>${SKN[n.s]}</b> 카드를 금 저녁에` : "한 명 더", m: "dr", dx: tx - x, dy: ty - y, p }; } } }
+      if (tut === 1) gd = twoTap(sel && cellOK(sel, 0, 3) ? sel : roster[0], 0, 3, "이 카드를 <b>톡!</b>", "금 저녁 칸을 <b>톡!</b>");
+      else if (tut === 2) { const l = [0, 1].find((ll) => at(0, 3, ll)); const p = l != null ? at(0, 3, l) : roster[0]; gd = twoTap(p, 0, l != null ? 4 : 3, "이 카드를 <b>톡!</b>", l != null ? "토 저녁 칸을 <b>톡!</b>" : "금 저녁 칸을 <b>톡!</b>"); }
+      else if (tut === 3) { const n = needs().find((nn) => nn.c.r === 0 && nn.c.d === 3); if (n) { const p = candFor(n, false); if (p) gd = twoTap(p, 0, 3, n.s ? `<b>${SKN[n.s]}</b> 카드를 <b>톡!</b>` : "한 명 더 <b>톡!</b>", "금 저녁 칸을 <b>톡!</b>"); } }
       guideNow = gd; guide(drag ? null : gd);
     } else if (!over) {
       if (!t0) t0 = now;
-      el = (now - t0) / 1000; idleT += dt;
+      el = (now - t0) / 1000 / slow; idleT += dt;
       if (!evDone && el >= EVT) quitEvent();
       const tk = taskNow(), show = tk && (el < hintUntil || idleT > 4 || !tk.p);
       guideNow = show ? tk : null; guide(show ? tk : null);
@@ -998,6 +1018,7 @@ function runGame(host, ez, finish, opts = {}) {
   if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.chicken3 = {
     st: () => ({ tut, el: +el.toFixed(1), over, ff: ff ? ff.i : null, evDone, quit: quitter && quitter.id, pk: ST.pk, boss: ST.boss, cost: ST.cost, asg: [...asg].map(([k, v]) => k + v.id).join(" "), hrs: people().map((p) => p.id + hours(p)).join(",") }),
     tut: () => tut, start: startGame,
+    pos: () => { const k = tut === 1 || tut === 2 || tut === 3 ? guideNow : taskNow(); return { W, H, cv, tk: k ? [k.x, k.y] : null, sel: sel && sel.id, ev: evDone && slots[5] === newbie, el, asg: asg.size, cell: (r, d) => cellXY(r, d), card: (i) => cardMid(roster[i]), ok: okBtn }; },
     tutDo: () => {
       if (tut === 1) place(roster[0], 0, [3]);
       else if (tut === 2) { const l = [0, 1].find((ll) => at(0, 3, ll)); place(at(0, 3, l), 0, [4], l); }

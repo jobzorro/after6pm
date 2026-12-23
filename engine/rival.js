@@ -132,7 +132,7 @@ export const ST_N = { on: "경쟁 중", ally: "협업", gone: "떠남" };
 
 // ── 상태 ──
 function st(s) { if (!s.rv) s.rv = { since: {}, ema: {}, cap: {}, lastT: {}, evT: -99, seen: {}, mod: {}, hit: {}, list: [] }; return s.rv; }
-const isOn = (s, job) => !!s.sj?.active?.includes(job);
+const isOn = (s, job) => !!s.sj?.active?.includes(job) && !(job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length); // 12-23 매장 0곳이면 라이벌도 쉰다
 const here = (s, x) => x.st !== "gone" && isOn(s, x.job);
 export function rivalsOf(s, job) { return (s.rv?.list || []).filter((x) => x.job === job); }
 // 그 투잡의 이번 달 순 압박(음수 = 손해, 양수 = 반사이익)

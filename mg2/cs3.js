@@ -1,6 +1,6 @@
 // 미니게임 3탄(cs3) "공고 중매술": 퇴근 후 컨설턴트가 되어 멘티에게 맞는 채용공고를 골라 준다.
 // 위: 멘티 프로필 카드(고정, 멘티 얼굴은 캐릭터 그림·표정). 가운데: 공고 카드가 한 장씩 날아온다. 아래: 밤 책상(실제 방 그림 + 내 캐릭터 그림 + 벡터 책상·노트북·멘티 폰). 그림 실패 때만 도트.
-// 오른쪽으로 밀면 지원(→ 멘티 폰), 왼쪽은 패스(→ 휴지통), 위로는 찜(→ 찜 폴더). 마감 임박 공고는 도화선이 탄다.
+// 아래 버튼(패스·찜·지원)을 누르거나, 카드를 오른쪽으로 밀면 지원(→ 멘티 폰), 왼쪽은 패스(→ 휴지통), 위로는 찜(→ 찜 폴더). 마감 임박 공고는 도화선이 탄다.
 // 맞게 지원하면 멘티 폰에 '서류 합격' 알림, 엉뚱하게 지원하면 '탈락 메일'. 대기업은 비슷한 직무도 지원하면 보너스(회사가 직무보다 중요).
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uOutline } from "../mg.js";
@@ -63,7 +63,7 @@ function stepPics() {
   const b = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 68">${bg("#5a2a3a", "#121530")}${card(48, 34, 5, "#e0672f", `<rect x="-13" y="9" width="26" height="7" rx="2" fill="#ffd6dc"/><rect x="-11" y="11.4" width="17" height="1.6" fill="#e0313f"/><path d="M-9-10l18 18M9-10L-9 8" stroke="#e0313f" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>`)}<path d="M26 34H8m6-6-6 6 6 6" stroke="#ff8a96" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
   let rows = ""; for (let k = 0; k < 4; k++) { const y = 12 + k * 11, ok = k < 3; rows += `<rect x="25" y="${y}" width="30" height="9" rx="2.4" fill="${ok ? "#fff" : "#c9ccd8"}"/><rect x="27" y="${y + 1.8}" width="6.4" height="5.4" rx="1.2" fill="${ok ? "#5fe0a0" : "#8a90ad"}"/><rect x="35" y="${y + 2}" width="16" height="1.8" rx=".9" fill="#16301f"/><rect x="35" y="${y + 5}" width="11" height="1.4" rx=".7" fill="#8a90ad"/>`; }
   const c = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 68">${bg("#1f6a4a", "#121530")}<rect x="21" y="4" width="38" height="60" rx="6" fill="#16182a" stroke="#4a4f6a"/><rect x="23.5" y="9" width="33" height="51" rx="2" fill="#2a3060"/>${rows}<g fill="#ffd166"><path d="M9 14l1.2 3 3 1.2-3 1.2L9 22.4l-1.2-3-3-1.2 3-1.2z"/><path d="M69 40l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1z"/></g><circle cx="10" cy="48" r="2" fill="#ff8a96"/><circle cx="70" cy="18" r="2" fill="#5fe0a0"/></svg>`);
-  return [[`<img src="${a}" alt="">`, "맞으면 → 지원"], [`<img src="${b}" alt="">`, "수상하면 ← 패스"], [`<img src="${c}" alt="">`, "서류 합격 우르르"]];
+  return [[`<img src="${a}" alt="">`, "맞으면 지원"], [`<img src="${b}" alt="">`, "수상하면 패스"], [`<img src="${c}" alt="">`, "서류 합격 우르르"]];
 }
 // 회사 종류 아이콘 16x16(도트, 예비)
 function compIcon(t) {
@@ -182,9 +182,15 @@ const CSS = `
 .mg-cs3 .cs3pf .t3 b{background:#22252f;color:#fff;border-radius:4px;padding:0 5px;font-weight:800}
 .mg-cs3 .cs3pf.flash{animation:cs3pfl .5s}
 @keyframes cs3pfl{40%{box-shadow:0 0 0 2px #0b0d18,0 0 0 6px #ffd166}}
-.mg-cs3 .cs3lb{position:absolute;z-index:3;font-size:11px;font-weight:900;color:#c9cde6;text-align:center;line-height:1.25;pointer-events:none;opacity:.75;transition:opacity .2s,color .2s,transform .2s}
+.mg-cs3 .cs3lb{position:absolute;z-index:3;font-size:11px;font-weight:900;color:#c9cde6;text-align:center;line-height:1.25;cursor:pointer;opacity:.8;transition:opacity .2s,color .2s,transform .2s}
 .mg-cs3 .cs3lb b{display:block;font-size:17px}
 .mg-cs3 .cs3lb.l b{color:#ff8a96}.mg-cs3 .cs3lb.r b{color:#5fe0a0}.mg-cs3 .cs3lb.u b{color:#ffd166;display:inline;font-size:14px}
+.mg-cs3 .cs3lb.l,.mg-cs3 .cs3lb.r{padding:12px 0;margin-top:-12px}
+.mg-cs3 .cs3lb.u{pointer-events:none}
+.mg-cs3 .mg-foot button.cs3nd{position:relative;animation:cs3nd .55s ease-in-out infinite alternate;box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffd23fcc!important}
+.mg-cs3 .mg-foot button.cs3nd::after{content:"여기 톡!";position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);white-space:nowrap;background:#fff;color:#d8402a;font-size:12px;font-weight:900;line-height:1.3;padding:3px 9px;border-radius:9px;box-shadow:0 2px 0 #0007,0 0 0 2px #ffd23f;pointer-events:none;z-index:9}
+.mg-cs3 .mg-foot button.cs3dm{opacity:.45}
+@keyframes cs3nd{to{transform:scale(1.05)}}
 .mg-cs3 .cs3lb.hot{opacity:1;transform:scale(1.18);color:#fff}
 .mg-cs3 .cs3lb.pulse{animation:cs3lbp .8s ease-in-out infinite;opacity:1}
 @keyframes cs3lbp{50%{transform:scale(1.15)}}
@@ -258,7 +264,7 @@ const CSS = `
 .mg-cs3 .cs3tc p{margin:0}.mg-cs3 .cs3tc b{color:#1f6a4a}.mg-cs3 .cs3tc b.rd{color:#c0392b}.mg-cs3 .cs3tc b.yl{color:#b07a00}.mg-cs3 .cs3tc b.bl{color:#1f6aa8}
 .mg-cs3 .cs3tb{margin-top:5px;display:flex;justify-content:center}
 .mg-cs3 .cs3skip{background:none!important;border:0!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important}
-.mg-cs3 .cs3go2{background:linear-gradient(#ff7a7a,#d84a4a)!important;color:#fff!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a2a2a!important;animation:cs3pulse .5s infinite alternate}
+.mg-cs3 .cs3go2{background:linear-gradient(#ff7a7a,#d84a4a)!important;color:#fff!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a2a2a!important;animation:cs3pulse .5s infinite alternate}
 @keyframes cs3pulse{to{transform:scale(1.06)}}
 .mg-cs3 .cs3end{position:absolute;inset:0;z-index:8;opacity:0;transition:opacity .4s;pointer-events:none}
 .mg-cs3 .cs3end.on{opacity:1}
@@ -286,16 +292,16 @@ export const GAME = {
   key: "cs3", base: "cs", n: "공고 중매술", desc: "멘티에게 맞는 공고만 쏙쏙, 서류 합격 알림을 쌓아요",
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 위에 <b>멘티 프로필</b>(희망 직무·경력·지역)이 있고, 채용공고가 한 장씩 날아와요.",
-    "맞는 공고는 <b>오른쪽으로 밀어 지원!</b> 직무·경력·근무지가 안 맞거나 <b>수상한 문구</b>(열정페이 같은)가 있으면 <b>왼쪽으로 패스</b>. <b>오픈 예정</b> 공고는 <b>위로 밀어 찜</b>.",
+    "맞는 공고는 <b>지원 버튼!</b> 직무·경력·근무지가 안 맞거나 <b>수상한 문구</b>(열정페이 같은)가 있으면 <b>패스</b>. <b>오픈 예정</b> 공고는 <b>찜</b>.",
     "<b>대기업</b>은 비슷한 직무여도 지원하면 보너스(회사가 직무보다 중요!). <b>D-1·D-DAY</b> 공고는 불타기 전에 빨리. 많이, 정확하게 지원할수록 멘티 폰에 <b>서류 합격</b>이 쌓여요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "맞으면 → 지원"], ["", "수상하면 ← 패스"], ["", "서류 합격 우르르"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "맞으면 지원"], ["", "수상하면 패스"], ["", "서류 합격 우르르"]]; } },
   css: CSS,
   run(host, ez, finish, skill, opts = {}) { runGame(host, ez, finish, opts); },
 };
 
 function runGame(host, ez, finish, opts = {}) {
-  const T = Math.round(30 * ez), TARGET = 6;
+  const slow = clamp(+opts.slow || 1, 1, 2), T = Math.round(30 * ez) * slow, TARGET = 6;
   const F = frame(host, "cs3", "공고 중매술", "", "", `<button class="mg-btn" data-d="L">← 패스</button><button class="mg-btn" data-d="U">↑ 찜</button><button class="mg-btn gold" data-d="R">지원 →</button>`);
   const M = { ...pick(MENTEES) };
   const season = pick([["상반기 공채 시즌", "3/2"], ["하반기 공채 시즌", "9/1"], ["상반기 공채 시즌", "3/16"], ["하반기 공채 시즌", "9/8"]]);
@@ -489,7 +495,7 @@ function runGame(host, ez, finish, opts = {}) {
     <div class="st r">지원!</div><div class="st l">패스</div><div class="st u">찜</div>`;
   const deal = (c) => {
     const e = document.createElement("div"); e.className = "cs3cd" + (c.urg ? " urg" : "") + (c.pre ? " pre" : ""); e.innerHTML = cardHTML(c);
-    c.el = e; c.out = false; c.ready = false; c.fuse = c.dd === "D-DAY" ? 3.4 * ez : 4.4 * ez; c.fuse0 = c.fuse; c.dx = 0; c.dy = 0;
+    c.el = e; c.out = false; c.ready = false; c.fuse = (c.dd === "D-DAY" ? 3.4 : 4.4) * ez * slow; c.fuse0 = c.fuse; c.dx = 0; c.dy = 0;
     placeCard(e); wrap.appendChild(e); cur = c; bindDrag(c);
     noise(0.12, 3200, 0.06); tone(700, 0.05, "triangle", 0.05, 300);
     if (e.animate && !RM()) e.animate([{ transform: "translate(170px,-90px) rotate(18deg)", opacity: 0 }, { transform: "translate(-6px,4px) rotate(-2deg)", opacity: 1, offset: 0.8 }, { transform: "none" }], { duration: 300, easing: "ease-out" });
@@ -518,6 +524,7 @@ function runGame(host, ez, finish, opts = {}) {
     });
     const up = () => {
       if (!on) return; on = false; e.classList.remove("drag"); if (c.out) return;
+      if (Math.hypot(c.dx, c.dy) < 14) return springBack(c); // 카드를 누르기만 했거나 손이 떨린 것은 밀기로 치지 않는다
       const fx = c.dx + vx * 120, fy = c.dy + vy * 120;
       let d = null;
       if (-fy > 70 && -fy > Math.abs(fx)) d = "U"; else if (fx > 70) d = "R"; else if (fx < -70) d = "L";
@@ -578,7 +585,7 @@ function runGame(host, ez, finish, opts = {}) {
         st.pass++; results.push({ ok: true, comp: c.comp, job: c.job });
         setTimeout(() => notif(true, c.comp), 700 + rnd() * 500);
       } else if (c.ans === "U") {
-        F.miss(P); setFace("sad", 1); F.msg("아직 접수 전이에요. 위로 밀어 찜!"); say("아직 오픈 전…", true);
+        F.miss(P); setFace("sad", 1); F.msg("아직 접수 전이에요. 이럴 땐 찜!"); say("아직 오픈 전…", true);
       } else {
         F.miss(P); setFace("sad", 1.1); F.msg(c.why); say(pick(["이건 탈락각…", "앗, 아까워…"]), true);
         st.rej++; results.push({ ok: false, comp: c.comp });
@@ -610,9 +617,12 @@ function runGame(host, ez, finish, opts = {}) {
 
   // ── 손가락 안내 ──
   let goKey = "";
+  const footB = {}; F.foot.querySelectorAll("[data-d]").forEach((b) => (footB[b.dataset.d] = b));
+  // 버튼 짚어 주기: 누를 버튼만 테두리가 빛난다
+  const nudge = (d) => { for (const k in footB) { footB[k].classList.toggle("cs3nd", d === k); footB[k].classList.toggle("cs3dm", !!d && d !== k); } };
   const guide = (o) => {
-    const k = o ? o.d + o.t : ""; if (k === goKey) return; goKey = k;
-    if (!o) { goEl.className = "cs3go"; return; }
+    const k = o ? o.d + o.t : ""; if (k === goKey) return; goKey = k; nudge(o && o.d !== "T" ? o.d : null);
+    if (!o || o.d !== "T") { goEl.className = "cs3go"; return; }
     goEl.style.left = cardBox.x + cardBox.w / 2 + "px"; goEl.style.top = cardBox.y + cardBox.h * (o.d === "U" ? 0.45 : o.d === "T" ? 0.72 : 0.3) + "px";
     goT.innerHTML = o.t; goEl.className = "cs3go on " + o.d.toLowerCase();
   };
@@ -620,9 +630,9 @@ function runGame(host, ez, finish, opts = {}) {
   // ── 리허설: 지원(→) → 패스(←) → 찜(↑) → 안내 ──
   const SKIP = `<button class="cs3skip" data-skip>건너뛰기</button>`;
   const TUT = [null,
-    { kind: "good", d: "R", top: true, t: () => `위 <b>멘티 프로필</b>과 공고를 비교해요.<br>희망 직무 <b>${M.job}</b>, 경력도 맞으면<br><b>오른쪽으로 밀어 지원!</b>`, f: "오른쪽으로 <b>쓱!</b>" },
-    { kind: "trap", d: "L", t: () => `직무가 맞아도 <b class="rd">수상한 문구</b>가 있으면<br><b class="rd">왼쪽으로 밀어 패스!</b><br>직무·경력·근무지가 안 맞아도 패스예요.`, f: "왼쪽으로 <b>쓱!</b>" },
-    { kind: "pre", d: "U", t: () => `<b class="bl">접수 시작 전</b>(오픈 예정) 공고는<br>아직 못 내요. <b class="yl">위로 밀어 찜!</b>`, f: "위로 <b>쓱!</b>" },
+    { kind: "good", d: "R", top: true, t: () => `위 <b>멘티 프로필</b>과 공고를 비교해요.<br>희망 직무 <b>${M.job}</b>, 경력도 맞으면<br>아래 <b>지원</b> 버튼을 톡!`, f: "" },
+    { kind: "trap", d: "L", t: () => `직무가 맞아도 <b class="rd">수상한 문구</b>가 있으면<br>아래 <b class="rd">패스</b> 버튼을 톡!<br>직무·경력·근무지가 안 맞아도 패스예요.`, f: "" },
+    { kind: "pre", d: "U", t: () => `<b class="bl">접수 시작 전</b>(오픈 예정) 공고는<br>아직 못 내요. <b class="yl">찜</b> 버튼을 톡!`, f: "" },
   ];
   const tutBlock = () => tut === 4;
   const placeTut = (mid) => { if (mid) Object.assign(tutEl.style, { top: cardBox.y + 16 + "px", left: "8px" }); else Object.assign(tutEl.style, { top: cardBox.y + cardBox.h + 6 + "px", left: Math.round(meBox.x + meBox.w * 0.62) + "px" }); };
@@ -642,7 +652,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const tutDecide = (c, d) => {
     const s = TUT[tut];
-    if (d !== s.d) { springBack(c); SFX.tok(); F.msg(s.d === "R" ? "멘티와 딱 맞는 공고예요. 오른쪽으로!" : s.d === "L" ? "수상한 문구가 있어요. 왼쪽으로!" : "오픈 예정 공고예요. 위로!"); return; }
+    if (d !== s.d) { springBack(c); SFX.tok(); F.msg(s.d === "R" ? "멘티와 딱 맞는 공고예요. 지원 버튼!" : s.d === "L" ? "수상한 문구가 있어요. 패스 버튼!" : "오픈 예정 공고예요. 찜 버튼!"); return; }
     flyOut(c, d, null); cur = null;
     if (d === "R") { SFX.snap(); F.hit(stagePt(), 1, "#5fe0a0"); setFace("smile", 1); say("이건 붙어요!"); setTimeout(() => notif(true, c.comp), 600); }
     else if (d === "L") { noise(0.18, 2600, 0.12); SFX.scratch(0.18); binN++; c.el.querySelector(".tg").classList.add("tr"); F.hit(stagePt(), 1, "#ff8a96"); setFace("angry", 0.9); say(c.trapSay); }
@@ -661,6 +671,8 @@ function runGame(host, ez, finish, opts = {}) {
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
   F.foot.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { if (tutBlock()) return; decide(b.dataset.d); }));
+  // 카드 옆 이름표도 눌러서 고를 수 있다
+  [[lbL, "L"], [lbR, "R"]].forEach(([e, d]) => (e.onclick = () => { if (!tutBlock()) decide(d); }));
 
   // ── 마지막 장면: 멘티 폰에 '서류 합격' 우르르 ──
   const end = () => {
@@ -773,7 +785,7 @@ function runGame(host, ez, finish, opts = {}) {
       const hintLb = firstHint > 0 || idleT > 4;
       lbL.classList.toggle("pulse", hintLb); lbR.classList.toggle("pulse", hintLb); lbU.classList.toggle("pulse", hintLb);
       if (c && c.urg && !c.out && c.fuse / c.fuse0 < 0.6) guide({ d: "T", t: "마감 임박! <b>빨리 결정</b>" });
-      else if (idleT > 4 && c && !c.out) guide({ d: "T", t: "카드를 <b>밀어서</b> 결정!" });
+      else if (idleT > 4 && c && !c.out) guide({ d: "T", t: "아래 버튼으로 <b>결정!</b>" });
       else guide(null);
     } else { lbL.classList.remove("pulse"); lbR.classList.remove("pulse"); lbU.classList.remove("pulse"); }
     drawFr(t);

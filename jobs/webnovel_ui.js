@@ -776,7 +776,7 @@ function rpgWall(c) {
   if (miss("e")) btn.push(actBtn(c, "wn_scout", X.ex, `${WN.PLACE[X.ex]?.n || ""} 취재`));
   if (miss("b")) { btn.push(actBtn(c, "wn_read", g, WN.WN_BTN.read)); if (WN.videoLeft(S) > 0) btn.push(`<button class="btn sm" data-wnvid="${g}">${WN.WN_BTN.video}</button>`); }
   const st = I.ready ? (I.wait ? "한 번 막혔어요. 모은 재료는 남아 있어요." : "재료가 찼어요. 고비를 넘을 준비가 됐어요.") : I.n === 0 ? "재료 두 칸이 차면 고비에 도전해요. 세 칸이면 더 쉬워요." : "완결 칸과 한 칸 더가 차면 고비에 도전해요. 세 칸이면 더 쉬워요.";
-  return `<div class="card"><div class="wn2-h"><b>${esc(WN.GENRES[g].n)} · ${esc(I.name)}</b><span class="tiny muted">재료 ${I.got}/3</span></div>
+  return `<div class="card" data-aim="wall"><div class="wn2-h"><b>${esc(WN.GENRES[g].n)} · ${esc(I.name)}</b><span class="tiny muted">재료 ${I.got}/3</span></div>
     <div class="tiny muted">경험치가 멈췄어요. ${esc(st)}</div>
     <div class="wn3-slots">${I.slots.map((x) => `<div class="wn3-slot ${x.ok ? "ok" : ""}"><b>${x.ok ? "✓" : "□"} ${esc(x.n)}</b><span>${esc(x.how)}</span></div>`).join("")}</div>
     ${btn.length && I.got < 3 ? `<div class="wn3-row" style="margin-top:8px">${btn.join("")}</div>` : ""}${L.length > 1 ? `<div class="tiny muted" style="margin-top:6px">고비 앞: ${L.slice(1).map((x) => esc(WN.GENRES[x].n)).join(" · ")}</div>` : ""}</div>`;

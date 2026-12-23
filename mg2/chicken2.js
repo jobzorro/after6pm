@@ -1,6 +1,6 @@
 // 프랜차이즈 치킨 2탄: 치킨은 식기 전에 (논리 좌표 160x200~250, 동네 지도를 위에서 본 기기 해상도 벡터 그림 + 라이더·손님 캐릭터 그림)
 // 금요일 밤 9시, 축구 하는 날. 주문 핀이 뜨고 치킨이 튀겨지면 가게 앞에 박스가 쌓인다.
-// 가게 앞 라이더를 끌어 주문 핀까지 길을 긋는다. 핀 여러 개를 차례로 지나가면 한 번에 묶어 배달(가방 최대 3개).
+// 주문 핀을 차례로 누르고 [출발!]을 누른다(가게 앞 라이더를 끌어 핀까지 그어도 된다). 핀 여러 개를 고르면 한 번에 묶어 배달(가방 최대 3개).
 // 핀마다 식는 시계가 있어 늦으면 별점이 깎이고 식은 치킨 리뷰가 달린다.
 // 사건: 라이더 이탈, 배달대행 호출(수수료), 오배송(옆집 회수 → 원래 집), 단체 주문 폭탄.
 // 끝나면 배달퉁 사장님 화면에 평점·매출이 집계되고, 지친 사장님이 셔터를 내린다.
@@ -106,17 +106,17 @@ function stepPics() {
     q.fillStyle = "#9fd0ff"; for (const [x, y] of [[36, 12], [39, 20]]) { q.beginPath(); q.moveTo(x, y - 2.4); q.quadraticCurveTo(x + 2, y + 0.8, x, y + 1.5); q.quadraticCurveTo(x - 2, y + 0.8, x, y - 2.4); q.fill(); }
     const st = (x, y, col) => { q.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 1.8 : 4.2, an = -Math.PI / 2 + k * Math.PI / 5; q.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } q.closePath(); q.fillStyle = col; q.fill(); };
     for (let k = 0; k < 3; k++) st(50 + k * 9.4, 16 + (k === 1 ? 0 : 1), k < 1 ? "#ffd23f" : "#5a6070"); q.fillStyle = "#ff8a8a"; q.font = "900 10px sans-serif"; q.textAlign = "center"; q.fillText("↓", 59, 34); });
-  return [[a, "라이더를 끌어 핀으로"], [b, "가까우면 묶어서"], [c, "식으면 별점 ↓"]];
+  return [[a, "핀 톡, 출발 톡"], [b, "가까우면 묶어서"], [c, "식으면 별점 ↓"]];
 }
 
 export const GAME = {
   key: "chicken2", base: "chicken", jc: "#ffb03b", n: "치킨은 식기 전에", desc: "축구 하는 밤, 식기 전에 라이더를 보내요",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 치킨이 튀겨지면 가게 앞에 박스가 쌓여요. <b>라이더를 끌어</b> 주문 핀까지 길을 그어요.",
-    "가까운 주문은 핀 <b>여러 개를 차례로 지나가게</b> 끌면 한 번에 묶어 보내요(가방 최대 3개). 핀 아래 막대는 <b>식는 시계</b>, 파랗게 식으면 별점이 깎여요.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 봐요. 치킨이 나오면 <b>김 나는 주문 핀을 누르고</b> <b>출발!</b>을 눌러요. 쉬는 라이더가 바로 달려가요.",
+    "가까운 주문은 <b>핀을 차례로 눌러</b> 한 번에 묶어 보내요(최대 3개). 핀 아래 막대는 <b>식는 시계</b>, 파랗게 식으면 별점이 깎여요.",
     "라이더가 그만두면 <b>배달대행</b>을 톡(수수료가 나가요). <b>오배송</b>은 ? 핀에서 회수 → ! 핀으로, <b>단체 주문</b>은 박스를 한 번에 실어요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "라이더를 끌어 핀으로"], ["", "가까우면 묶어서"], ["", "식으면 별점 ↓"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "핀 톡, 출발 톡"], ["", "가까우면 묶어서"], ["", "식으면 별점 ↓"]]; } },
   css: `
 .mg-c2st{background:#0e1018!important;display:flex;align-items:center;justify-content:center}
 .mg-c2w{position:relative;flex:0 0 auto}
@@ -132,6 +132,8 @@ export const GAME = {
 .mg-c2w .c2lb b.br{color:#ffcf5a;font-size:11px;letter-spacing:1px;text-shadow:0 1px 0 #6a3a0a,0 0 5px #ff9a3b}
 .mg-c2w .c2lb b.br.off{color:#6a5a40;text-shadow:none}
 .mg-c2w .c2ag{position:absolute;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(#4fc07a,#2f8a52)!important;color:#fff!important;border:0!important;border-radius:8px!important;box-shadow:0 2px 0 #1a5030,0 0 0 2px #0d2a18!important;font-weight:900;font-size:11.5px;line-height:1.1;padding:0!important;min-height:0!important;touch-action:manipulation}
+.mg-c2w .c2sd{position:absolute;z-index:7;display:none;align-items:center;justify-content:center;background:linear-gradient(#ffe066,#ffb020)!important;color:#3a1e00!important;border:0!important;border-radius:9px!important;box-shadow:0 2px 0 #8a5000,0 0 0 2px #2a1a00!important;font-weight:900;font-size:16px;padding:0!important;touch-action:manipulation;white-space:nowrap}
+.mg-c2w .c2sd.on{display:flex;animation:c2pulse .45s infinite alternate}
 .mg-c2w .c2ag small{font-size:11px;font-weight:700;color:#e0ffe8}
 .mg-c2w .c2ag.hot{animation:c2pulse .45s infinite alternate}
 .mg-c2w .c2ag.dis{filter:grayscale(.8) brightness(.7)}
@@ -157,10 +159,10 @@ export const GAME = {
 .mg-c2w .c2tc{pointer-events:auto;background:#fffdf6;color:#2a2018;border-radius:14px;padding:9px 12px 8px;box-shadow:0 4px 0 #0006,0 0 0 2px #ffb03b;max-width:292px;font-size:13px;line-height:1.45;text-align:center;font-weight:600;word-break:keep-all}
 .mg-c2w .c2tut.pop .c2tc{animation:c2pop .35s cubic-bezier(.3,1.8,.5,1)}
 .mg-c2w .c2tc em{font-style:normal;display:inline-block;background:#d8701a;color:#fff;font-size:11px;font-weight:900;padding:1px 8px;border-radius:6px;margin-bottom:4px}
-.mg-c2w .c2tc p{margin:0}.mg-c2w .c2tc b{color:#c0601a}.mg-c2w .c2tc b.rd{color:#c0392b}.mg-c2w .c2tc b.bl{color:#1f6aa8}.mg-c2w .c2tc b.gr{color:#2f8a52}
+.mg-c2w .c2tc p{margin:0}.mg-c2w .c2tc b{color:#c0601a}.mg-c2w .c2tc b.rd{color:#c0392b}.mg-c2w .c2tc b.bl{color:#1f6aa8}.mg-c2w .c2tc b.gn{color:#2f8a52}
 .mg-c2w .c2tb{margin-top:6px;display:flex;justify-content:center}
 .mg-c2w .c2skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-c2w .c2go2{background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c2pulse .5s infinite alternate}
+.mg-c2w .c2go2{min-height:48px!important;background:linear-gradient(#ffb03b,#d8701a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a4410!important;animation:c2pulse .5s infinite alternate}
 @keyframes c2pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 .mg-c2w .c2dim{position:absolute;inset:0;background:#0000;transition:background .5s;pointer-events:none;z-index:7}
 .mg-c2w .c2dim.on{background:#000b}
@@ -210,10 +212,11 @@ export const GAME = {
 };
 
 function runGame(host, ez, finish, opts = {}) {
+  const slow = opts.slow || 1; // 12-23 처음 두 번은 시계가 천천히 간다(el 이 1/slow 로 흐른다)
   const F = frame(host, "chicken2", "치킨은 식기 전에", "mg-c2st");
-  F.stage.insertAdjacentHTML("beforeend", `<div class="mg-c2w"><canvas></canvas><div class="mg-bubs"></div><div class="c2hud"><span class="ck">금 21:00</span><span>비</span><span class="fb">축구 0:0</span></div><div class="c2lb"><b class="br">황금닭</b></div><button class="c2ag" data-ag>배달대행 부르기<small>수수료 ${won(AGFEE)}원</small></button><div class="c2cnt"></div><div class="c2go"><span></span><i></i></div><div class="c2tut off"><div class="c2tc"><em>리허설</em><p></p><div class="c2tb"></div></div></div><div class="c2dim"></div></div>`);
+  F.stage.insertAdjacentHTML("beforeend", `<div class="mg-c2w"><canvas></canvas><div class="mg-bubs"></div><div class="c2hud"><span class="ck">금 21:00</span><span>비</span><span class="fb">축구 0:0</span></div><div class="c2lb"><b class="br">황금닭</b></div><button class="c2ag" data-ag>배달대행 부르기<small>수수료 ${won(AGFEE)}원</small></button><button class="c2sd" data-send>출발!</button><div class="c2cnt"></div><div class="c2go"><span></span><i></i></div><div class="c2tut off"><div class="c2tc"><em>리허설</em><p></p><div class="c2tb"></div></div></div><div class="c2dim"></div></div>`);
   const wrap = F.stage.querySelector(".mg-c2w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), bubs = wrap.querySelector(".mg-bubs");
-  const ckEl = wrap.querySelector(".c2hud .ck"), fbEl = wrap.querySelector(".c2hud .fb"), signEl = wrap.querySelector(".c2lb .br"), agBtn = wrap.querySelector(".c2ag"), cntEl = wrap.querySelector(".c2cnt");
+  const ckEl = wrap.querySelector(".c2hud .ck"), fbEl = wrap.querySelector(".c2hud .fb"), signEl = wrap.querySelector(".c2lb .br"), agBtn = wrap.querySelector(".c2ag"), cntEl = wrap.querySelector(".c2cnt"), sdBtn = wrap.querySelector(".c2sd");
   const goEl = wrap.querySelector(".c2go"), goT = goEl.querySelector("span"), goI = goEl.querySelector("i"), tutEl = wrap.querySelector(".c2tut"), tutP = tutEl.querySelector("p"), tutB = tutEl.querySelector(".c2tb"), dim = wrap.querySelector(".c2dim");
   let K = 2, H = 220, R = [30, 77, 123, 190], KS = 2;
   const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
@@ -398,7 +401,7 @@ function runGame(host, ez, finish, opts = {}) {
   const drops = []; for (let k = 0; k < 70; k++) drops.push([rnd() * W, rnd() * 260, 0.8 + rnd() * 0.5]);
   let over = false, last = 0, t0 = 0, el = 0, oid = 0, nextI = 0, sales = 0, agUses = 0, trips = 0, stopsN = 0;
   let quitDone = false, pendQuit = false, quitT = -9, wrongDone = false, wrongT = -9, groupT = -9, goalT = -9, goals = 0, sizT = 0;
-  let drag = null;
+  let drag = null, sel = null; // sel: 눌러서 고른 라이더와 핀 { r, rt }
   const SCHED = [0.3, 1.4, 2.8, 4.0, 5.3, 8.4, 9.8, 11.2, 12.6, 13.8, 15.2, 17.6, 19.0, 21.0, 22.2, 23.6];
   const GOALS = [6.6, 16.4], GROUP_AT = 19.6, QUIT_AT = 10.2, WRONG_AT = 12.8;
 
@@ -540,7 +543,7 @@ function runGame(host, ez, finish, opts = {}) {
   const inRoute = (rt, pn) => rt.some((s) => s.k === pn.k && (pn.k === "p" ? s.p === pn.p : s.o === pn.o));
   const addStop = (rt, pn, quiet = false) => {
     if (inRoute(rt, pn)) return false;
-    const say = (t) => { if (!quiet && drag && drag.said !== t) { drag.said = t; F.msg(t); SFX.tok(); } };
+    const say = (t) => { const dh = drag || sel; if (!quiet && dh && dh.said !== t) { dh.said = t; F.msg(t); SFX.tok(); } };
     const load = loadOf(rt);
     if (pn.k === "c") { say("아직 튀기는 중이에요! 박스가 나오면 보내요"); return false; }
     if (pn.k === "n" || pn.k === "p") { if (load + 1 > CAP) { say("가방이 꽉 찼어요 (최대 3개)"); return false; } rt.push(pn.k === "p" ? { k: "p", p: pn.p } : { k: "n", o: pn.o }); return true; }
@@ -563,18 +566,22 @@ function runGame(host, ez, finish, opts = {}) {
     goEl.className = "c2go on " + (up ? "up" : "dn") + (o.m === "dr" ? " dr" : "");
   };
   const idleR = () => riders.filter((r) => r.st === "idle");
-  const dragHint = (r, pn, t) => ({ x: r.x, y: r.y - 4, t, m: "dr", dx: pn.cx - r.x, dy: pn.ty - 5 - (r.y - 4) });
+  const pinHint = (pn, t) => ({ x: pn.cx, y: pn.ty - 5, t });
+  const sendHint = () => ({ x: 110, y: R[3] + 10, t: "<b>출발!</b> 톡" });
   const agHint = (t) => ({ x: 28, y: H - 22, t });
   const taskNow = () => {
     const id = idleR(); const L = pinList();
+    if (sel && sel.rt.length) {
+      const lo = sel.rt.some((s) => s.k === "p") && L.find((p) => p.k === "l" && !inRoute(sel.rt, p)); if (lo) return pinHint(lo, "<b>! 핀</b>도 톡");
+      return el < 7 || el - wrongT < 7 || el - groupT < 6 ? sendHint() : null;
+    }
     if (quitDone && el - quitT < 5 && !riders.some((r) => r.agency) && agUses === 0) return agHint("배달대행 <b>톡!</b>");
     if (!id.length) return null;
-    const r = id[0];
-    const pk = L.find((p) => p.k === "p"); if (pk && el - wrongT < 7) return dragHint(r, pk, "? 핀 <b>회수</b> → ! 핀으로");
-    const gp = L.find((p) => p.k === "g"); if (gp && el - groupT < 6) return dragHint(r, gp, "단체 주문! <b>박스 한 번에</b>");
+    const pk = L.find((p) => p.k === "p"); if (pk && el - wrongT < 7) return pinHint(pk, "<b>? 핀</b> 톡 → ! 핀 톡");
+    const gp = L.find((p) => p.k === "g"); if (gp && el - groupT < 6) return pinHint(gp, "단체 주문! <b>톡</b>");
     const rd = L.filter((p) => p.k === "n").sort((a, b) => a.o.readyT - b.o.readyT);
-    if (rd.length && el < 7) return dragHint(r, rd[0], "라이더를 <b>끌어</b> 핀까지");
-    const ur = rd.find((p) => warmOf(p.o) < 0.4); if (ur) return dragHint(r, ur, "식어요! <b>얼른</b>");
+    if (rd.length && el < 7) return pinHint(rd[0], "주문 핀을 <b>톡!</b>");
+    const ur = rd.find((p) => warmOf(p.o) < 0.4); if (ur) return pinHint(ur, "식어요! <b>얼른 톡</b>");
     return null;
   };
 
@@ -583,13 +590,13 @@ function runGame(host, ez, finish, opts = {}) {
   const SKIP = `<button class="c2skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "mid", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
-    if (n === 1) { tutP.innerHTML = `주문이 들어왔어요! 치킨이 튀겨지면 <b>가게 앞에 박스</b>가 쌓이고 핀에 <b>김</b>이 나요.<br>가게 앞 <b>라이더를 끌어서</b> 주문 핀까지 이어요.`; tutB.innerHTML = SKIP; }
+    if (n === 1) { tutP.innerHTML = `주문이 들어왔어요! 치킨이 튀겨지면 <b>가게 앞에 박스</b>가 쌓이고 핀에 <b>김</b>이 나요.<br><b>핀을 누르고</b> 아래 <b>출발!</b>을 눌러요.`; tutB.innerHTML = SKIP; }
     else if (n === 1.5) { tutP.innerHTML = `출발! 도착하면 손님이 <b>별점</b>을 줘요.`; tutB.innerHTML = SKIP; }
     else if (n === 2) {
       const a = DEST[6], b = DEST[7]; newOrder(a, 0.2); newOrder(b, 0.2);
-      tutP.innerHTML = `가까운 주문은 <b>한 번에 묶어서!</b><br>라이더에서 시작해 핀 <b>두 개를 차례로 지나가게</b> 끌어요. (가방 최대 3개)`; tutB.innerHTML = SKIP;
+      tutP.innerHTML = `가까운 주문은 <b>한 번에 묶어서!</b><br><b>핀 두 개를 차례로 누르고</b> <b>출발!</b>을 눌러요. (최대 3개)`; tutB.innerHTML = SKIP;
     }
-    else if (n === 3) { tutP.innerHTML = `핀 아래 막대는 <b>식는 시계</b>예요. <b class="bl">파랗게 식으면</b> <b class="rd">별점이 깎이고</b> 식은 치킨 리뷰가 달려요.<br>라이더가 모자라면 아래 <b class="gr">배달대행</b>을 톡! (진짜 영업에선 수수료가 나가요)`; tutB.innerHTML = SKIP; tutEl.classList.add("mid"); }
+    else if (n === 3) { tutP.innerHTML = `핀 아래 막대는 <b>식는 시계</b>예요. <b class="bl">파랗게 식으면</b> <b class="rd">별점이 깎이고</b> 식은 치킨 리뷰가 달려요.<br>라이더가 모자라면 아래 <b class="gn">배달대행</b>을 톡! (진짜 영업에선 수수료가 나가요)`; tutB.innerHTML = SKIP; tutEl.classList.add("mid"); }
     else if (n === 4) {
       tutEl.classList.add("mid");
       tutP.innerHTML = `금요일 밤 9시, 축구 하는 날이라 <b>주문이 쏟아져요!</b><br>중간에 <b class="rd">라이더 이탈 · 오배송 · 단체 주문</b>이 생겨요.<br>할 일은 <b>손가락</b>이 짚어 줘요.`;
@@ -604,24 +611,46 @@ function runGame(host, ez, finish, opts = {}) {
     fbEl.textContent = "축구 0:0";
   };
   const startGame = () => {
-    if (tut < 0) return; tut = -1; tutEl.classList.add("off"); guide(null); drag = null;
+    if (tut < 0) return; tut = -1; tutEl.classList.add("off"); guide(null); drag = null; sel = null;
     resetAll(); t0 = 0; el = 0; SFX.go?.();
-    timer(T, F.bar, end); updSc();
+    timer(T * slow, F.bar, end); updSc();
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
+  sdBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); send(); });
   agBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); callAgency(); });
 
-  // ── 입력: 라이더에서 시작해 핀들을 지나가게 끌기 ──
+  // ── 12-23 누르기: 핀을 차례로 누르면 번호가 붙고, [출발!]을 누르면 쉬는 라이더가 떠난다. 핀을 다시 누르면 빠진다 ──
+  // 고른 것이 아직 유효한지 매 프레임 다시 맞춘다(취소된 주문·그만둔 라이더)
+  const syncSel = () => {
+    if (!sel) return; if (over || !canDrag()) { sel = null; return; }
+    if (sel.r.st !== "idle") sel.r = idleR()[0]; if (!sel.r) { sel = null; return; }
+    const L = pinList(), rt = []; for (const s of sel.rt) { const pn = L.find((p) => s.k === p.k && (p.k === "p" ? s.p === p.p : s.o === p.o)); if (pn) addStop(rt, pn, true); } sel.rt = rt;
+  };
+  const pinAt = (x, y) => { let b = null, bd = 13; for (const p of pinList()) { const r = Math.hypot(p.cx - x, (p.ty - 5 - y) * 0.9), d = r + (p.k === "c" ? 4 : 0) + (sel && inRoute(sel.rt, p) ? 3 : 0); /* 겹친 핀은 아직 안 고른 것, 보낼 수 있는 것부터 */ if (d < bd) { bd = d; b = p; } } return b && { pn: b, d: bd }; };
+  const tapPin = (pn) => {
+    const fresh = !sel;
+    if (!sel) { const r = idleR().sort((a, b) => pathLen(a, { x: pn.cx, y: pn.ty + 7 }) - pathLen(b, { x: pn.cx, y: pn.ty + 7 }))[0]; if (!r) { F.msg("쉬는 라이더가 없어요. 배달대행을 불러요"); SFX.tok(); return; } sel = { r, rt: [] }; }
+    sel.said = ""; const i = sel.rt.findIndex((s) => inRoute([s], pn));
+    if (i >= 0) { sel.rt.splice(i, 1); SFX.tok(); syncSel(); return; }
+    if (addStop(sel.rt, pn)) { S.add(sel.rt.length); vib(6); } else if (fresh) sel = null;
+  };
+  const send = () => {
+    syncSel(); if (!sel || !sel.rt.length) return; const s = sel;
+    if (tut === 2 && s.rt.length < 2 && pinList().filter((p) => p.k === "n").length > 1) { F.msg("핀을 하나 더 눌러 묶어 봐요!"); SFX.tok(); return; }
+    sel = null; dispatch(s.r, s.rt);
+  };
+  // ── 입력: 라이더에서 시작해 핀들을 지나가게 끌기(예전 조작도 그대로) ──
   const toL = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const canDrag = () => !over && (tut < 0 || tut === 1 || tut === 2);
   const down = (x, y) => {
     if (!canDrag()) return;
     let best = null, bd = 1e9;
     for (const r of riders) { const d = Math.hypot(x - r.x, (y - (r.y - 5)) * 0.8); if (d < 13 && d < bd) { bd = d; best = r; } }
-    if (best && best.st !== "idle") { F.msg(best.st === "go" ? "배달 중이에요. 다른 라이더를 끌어요" : "아직 가게로 오는 중이에요"); SFX.tok(); return; }
+    const pa = pinAt(x, y); if (pa && (!best || best.st !== "idle" || pa.d < bd)) return tapPin(pa.pn);
+    if (best && best.st !== "idle") { F.msg(best.st === "go" ? "배달 중이에요. 다른 라이더를 골라요" : "아직 가게로 오는 중이에요"); SFX.tok(); return; }
     if (!best && SHOP && x > SHOP.x0 - 6 && x < SHOP.x1 && y > SHOP.fy - 4 && y < R[3] + 8) { best = idleR().sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (!best) { F.msg("쉬는 라이더가 없어요. 배달대행을 불러요"); SFX.tok(); return; } }
-    if (!best) { if (pinList().some((p) => Math.hypot(p.cx - x, p.ty - 5 - y) < 10)) { F.msg("가게 앞 라이더를 끌어서 핀까지 이어요"); SFX.tok(); } return; }
-    drag = { r: best, rt: [], x, y }; tone(520, 0.04, "square", 0.04); vib(5);
+    if (!best) return;
+    drag = { r: best, rt: [], x, y, x0: x, y0: y, far: false }; tone(520, 0.04, "square", 0.04); vib(5);
   };
   const scan = (x, y) => {
     if (!drag) return;
@@ -629,13 +658,20 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const move = (x, y) => {
     if (!drag) return;
+    if (!drag.far) { if (Math.hypot(x - drag.x0, y - drag.y0) <= 4) return; drag.far = true; sel = null; }
     const steps = Math.ceil(Math.hypot(x - drag.x, y - drag.y) / 3);
     for (let k = 1; k <= steps; k++) scan(drag.x + (x - drag.x) * k / steps, drag.y + (y - drag.y) * k / steps);
     drag.x = x; drag.y = y;
   };
   const upE = () => {
     if (!drag) return; const d = drag; drag = null;
-    if (over || !d.rt.length) { if (!over && Math.hypot(d.x - d.r.x, d.y - d.r.y) > 14) { F.msg("주문 핀 위를 지나가게 끌어요"); SFX.tok(); } return; }
+    if (!d.far) { // 라이더 누르기: 그 라이더를 고른다. 핀을 골라 둔 채 같은 라이더를 누르면 출발
+      if (over || d.r.st !== "idle") return;
+      if (sel && sel.r === d.r) { if (sel.rt.length) send(); else sel = null; return; }
+      if (sel) sel.r = d.r; else { sel = { r: d.r, rt: [] }; F.msg("보낼 주문 핀을 눌러요"); }
+      return;
+    }
+    if (over || !d.rt.length) { if (!over && Math.hypot(d.x - d.r.x, d.y - d.r.y) > 14) { F.msg("주문 핀을 눌러요"); SFX.tok(); } return; }
     if (tut === 2 && d.rt.length < 2) { const L = pinList().filter((p) => p.k === "n"); if (L.length) { F.msg("이번엔 핀 두 개를 한 번에 이어 봐요!"); SFX.tok(); return; } }
     if (d.r.st !== "idle") return;
     dispatch(d.r, d.rt);
@@ -650,7 +686,8 @@ function runGame(host, ez, finish, opts = {}) {
   const placeUI = () => {
     Object.assign(signEl.style, { left: (SHOP.x0 + 10) * K + "px", top: (SHOP.fy - 9) * K + "px", width: (SHOP.x1 - SHOP.x0 - 20) * K + "px", height: 8 * K + "px", lineHeight: 8 * K + "px" });
     const yb = R[3] + 7;
-    Object.assign(agBtn.style, { left: 3 * K + "px", top: yb * K + "px", width: 56 * K + "px", height: (H - yb - 2) * K + "px" });
+    Object.assign(agBtn.style, { left: 3 * K + "px", top: yb * K + "px", width: 56 * K + "px", height: Math.max(45, (H - yb - 1) * K) + "px" });
+    { const hh = Math.max(46, (H - yb - 1) * K); Object.assign(sdBtn.style, { left: 62 * K + "px", width: (W - 65) * K + "px", top: H * K - hh - 2 + "px", height: hh + "px" }); }
     Object.assign(cntEl.style, { right: 4 * K + "px", top: (yb + 1) * K + "px" });
   };
   placeUI();
@@ -660,6 +697,7 @@ function runGame(host, ez, finish, opts = {}) {
     const hot = (tut === 3) || (tut < 0 && quitDone && el - quitT < 5 && !riders.some((r) => r.agency));
     const cl = "c2ag" + (hot ? " hot" : "") + (riders.filter((r) => r.agency).length >= 2 || (tut >= 0 && tut !== 3) ? " dis" : "");
     if (agBtn.className !== cl) agBtn.className = cl;
+    const sn = sel ? sel.rt.length : 0, sc = "c2sd" + (sn ? " on" : ""); if (sdBtn.className !== sc) sdBtn.className = sc; if (sn && sdBtn._n !== sn) { sdBtn._n = sn; sdBtn.textContent = sn > 1 ? `${sn}곳 묶어 출발!` : "출발!"; }
     const nR = riders.filter((r) => !r.agency && r.st !== "quit").length, nA = riders.filter((r) => r.agency).length;
     const tx = `라이더 ${nR}명${nA ? ` + 대행 ${nA}` : ""}<br>대행 ${agUses}회`;
     if (cntEl.innerHTML !== tx) cntEl.innerHTML = tx;
@@ -673,8 +711,9 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const routePts = (r, rt, from) => { const pts = [{ x: r.x, y: r.y }]; let cur = { x: r.x, y: r.y }; for (let i = from; i < rt.length; i++) { const q = stopPt(rt[i]); for (const w of r.path && i === from && r.st === "go" ? r.path : route(cur, q)) pts.push(w); cur = q; } return pts; };
   const numBadge = (x, y, n, bg, fg, r0 = 3.6) => { g.beginPath(); g.arc(x, y, r0, 0, 6.3); g.fillStyle = bg; g.fill(); g.strokeStyle = "#1a1a22"; g.lineWidth = 0.6; g.stroke(); g.fillStyle = fg; g.font = `900 ${r0 * 1.45}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), x, y + 0.3); };
+  const curRt = () => (drag && drag.far ? drag.rt : sel ? sel.rt : []);
   const drawPins = (tm) => {
-    const sel = drag ? drag.rt : [];
+    const sel = curRt();
     const items = [];
     for (const o of orders) if (!["done", "cx"].includes(o.st)) items.push({ o, d: o.d });
     for (const p of picks) if (p.st !== "done") items.push({ p, d: p.d });
@@ -723,6 +762,7 @@ function runGame(host, ez, finish, opts = {}) {
     vScooter(g, x, y, r.dir, r.c, tm, r.mv);
     const e = r.st === "quit" ? 2 : r.st === "go" ? 1 : r.agency && r.st === "leave" ? 1 : 0;
     const fy = y - 9.5, idle = r.st === "idle" && tut !== 0;
+    if (sel && sel.r === r) { g.save(); g.shadowColor = "#ffe066"; g.shadowBlur = (5 + 2 * Math.sin(tm * 7)) * KS; g.strokeStyle = "#ffe066"; g.lineWidth = 1.4; g.beginPath(); g.arc(x, fy, 6.6, 0, 6.3); g.stroke(); g.restore(); }
     if (idle) { const a = 0.5 + 0.5 * Math.sin(tm * 5 + r.i); g.strokeStyle = `rgba(255,224,102,${a})`; g.lineWidth = 0.8; g.beginPath(); g.arc(x, fy, 5.6, 0, 6.3); g.stroke(); }
     faceDot(r.ck, e, x, fy, 4.2, r.agency ? "#3ec07a" : "#ffffff");
     if (r.st === "go" && r.load > 0) for (let k = 0; k < Math.min(3, r.load); k++) vBox(g, x + 5 + k * 0.4, fy - 4 + k * 2.6, 0.5);
@@ -756,13 +796,16 @@ function runGame(host, ez, finish, opts = {}) {
     drawPins(tm);
     drawStack(tm);
     // 끄는 길
-    if (drag) {
-      const r = drag.r, pts = [{ x: r.x, y: r.y }]; let cur = { x: r.x, y: r.y };
-      for (const s of drag.rt) { const q = stopPt(s); for (const w of route(cur, q)) pts.push(w); cur = q; }
+    const dr = drag && drag.far ? drag : sel && sel.rt.length ? sel : null;
+    if (dr) {
+      const r = dr.r, pts = [{ x: r.x, y: r.y }]; let cur = { x: r.x, y: r.y };
+      for (const s of dr.rt) { const q = stopPt(s); for (const w of route(cur, q)) pts.push(w); cur = q; }
       g.save(); g.shadowColor = "rgba(255,220,80,.8)"; g.shadowBlur = 3; dash(pts, "#ffe066", -tm * 30, 1.3); g.restore();
+      if (dr === drag) {
       dash([cur, { x: drag.x, y: drag.y }], "rgba(255,246,192,.8)", -tm * 30);
       g.strokeStyle = "#ffe066"; g.lineWidth = 0.8; g.beginPath(); g.arc(drag.x, drag.y, 2.2, 0, 6.3); g.stroke();
       const ld = loadOf(drag.rt); for (let k = 0; k < CAP; k++) { rr(g, drag.x + 4 + k * 3.2, drag.y + 3.4, 2.6, 2.6, 0.6); g.fillStyle = k < ld ? "#ffb03b" : "rgba(255,255,255,.35)"; g.fill(); }
+      }
     }
     riders.slice().sort((a, b) => a.y - b.y).forEach((r) => drawRider(r, tm));
     drawPops(tm);
@@ -808,17 +851,17 @@ function runGame(host, ez, finish, opts = {}) {
   const loop = (now) => {
     if (!cv.isConnected) return;
     if (!last) last = now;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; syncSel();
     if (tut >= 0) {
       tutT += dt;
       if (tut === 0 && (opts.retry || tutT > 0.4)) { if (opts.retry) startGame(); else { resetAll(); newOrder(DEST[9], 0.6); tutNext(1); } }
       if (tut >= 1) step(dt);
-      if (tut === 1 || tut === 2) { const id = idleR()[0], L = pinList().filter((p) => p.k === "n"); guide(id && L.length ? dragHint(id, L[0], tut === 2 ? "핀 <b>두 개</b>를 지나가게" : "라이더를 <b>끌어</b> 핀까지") : null); }
+      if (tut === 1 || tut === 2) { const id = idleR()[0], L = pinList().filter((p) => p.k === "n"); const nx = L.find((p) => !sel || !inRoute(sel.rt, p)), nS = sel ? sel.rt.length : 0; guide(!id || (!L.length && !nS) ? null : nS >= tut || (nS && !nx) ? sendHint() : nx ? pinHint(nx, tut === 2 ? (nS ? "이 핀도 <b>톡!</b>" : "핀 <b>두 개</b>를 톡톡") : "핀을 <b>톡!</b>") : null); }
       else if (tut === 3) guide(agHint("배달대행 <b>톡!</b>"));
       else guide(null);
     } else if (!over) {
       if (!t0) t0 = now;
-      el = (now - t0) / 1000;
+      el = (now - t0) / 1000 / slow;
       gameStep(dt); step(dt);
       guide(drag ? null : taskNow());
     }
@@ -836,7 +879,7 @@ function runGame(host, ez, finish, opts = {}) {
     return `<img src="${c.toDataURL()}" alt="">`;
   };
   const end = () => {
-    if (over) return; over = true; drag = null; guide(null);
+    if (over) return; over = true; drag = null; sel = null; sdBtn.className = "c2sd"; guide(null);
     // 이미 달리고 있는 배달은 곧 도착한다고 보고 지금 시각으로 별점
     const live = [];
     for (const r of riders) if (r.st === "go") for (let i = r.si; i < r.stops.length; i++) { const s = r.stops[i]; if ((s.k === "n" || s.k === "l") && !live.includes(s.o)) live.push(s.o); if (s.k === "g" && !live.includes(s.o)) { s.o.dlv += s.take; if (s.o.dlv >= s.o.need) live.push(s.o); } }
@@ -948,6 +991,7 @@ function runGame(host, ez, finish, opts = {}) {
   if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.chicken2 = {
     st: () => ({ tut, el: +el.toFixed(2), over, orders: orders.map((o) => o.kind + o.id + ":" + o.st).join(","), riders: riders.map((r) => (r.agency ? "A" : "R") + r.i + ":" + r.st).join(","), served: served.map((o) => o.stars).join(""), sales, agUses, trips, stopsN, quitDone, wrongDone, picks: picks.map((p) => p.st).join(",") }),
     tut: () => tut, start: startGame,
+    pos: () => ({ W, H, cv, el, idle: idleR().map((r) => [r.x, r.y - 5]), shop: [SHOP.x0 + 10, R[3]], pins: pinList().map((p) => ({ k: p.k, x: p.cx, y: p.ty - 5, age: p.o.readyT == null ? 0 : el - p.o.readyT, oid: p.o.id, pd: p.k === "l" && p.o.pick.st === "done" })), sel: sel ? sel.rt.length : -1, full: !!sel && loadOf(sel.rt) >= CAP, over, ag: riders.some((r) => r.agency), quit: quitDone, box: boxCount() }),
     tutDo: () => {
       if (tut === 1 || tut === 2) { const r = idleR()[0], L = pinList().filter((p) => p.k === "n"); if (r && L.length >= (tut === 2 ? 2 : 1)) { const rt = []; L.forEach((p) => addStop(rt, p, true)); dispatch(r, rt); } }
       else if (tut === 3) callAgency();

@@ -3,11 +3,11 @@
 // 한 판 20~40초, 한 손 터치. 실력(skill 0~200)은 시간 여유·속도에만 반영하고 점수는 손 실력으로 낸다.
 
 export const MG = {
-  pr: { n: "파티는 끝났다", desc: "다음 손님 오기 전에 파티룸을 되살려요", how: ["시작하면 <b>체크인 때 사진</b>이 3초 보여요. 소파·스피커·조명 같은 가구·기기 자리를 기억해요.", "손님이 놀고 가서 엉뚱한 곳에 간 가구·기기를 <b>끌어서</b> 원래 자리에 놓아요. 가까우면 딱 붙어요.", "컵·피자 상자·캔 같은 쓰레기는 톡톡 치우고, 반짝이는 <b>분실물</b>(지갑·휴대폰·열쇠 등)은 아래 <b>분실물</b> 버튼으로 바꾼 뒤 눌러 모아요. 버리면 감점.", "기억이 안 나면 <b>사진</b> 버튼을 누르고 있는 동안 체크인 때 자리가 잔상으로 겹쳐 보여요(3번)."] },
+  pr: { n: "파티는 끝났다", desc: "다음 손님 오기 전에 파티룸을 되살려요", how: ["시작하면 <b>체크인 때 사진</b>이 3초 보여요. 소파·스피커·조명 자리를 기억해요.", "엉뚱한 곳에 간 <b>가구를 누르고</b>, <b>원래 자리를 눌러요</b>. 끌어서 옮겨도 돼요.", "컵·피자 상자·캔 같은 쓰레기는 톡톡 치우고, 반짝이는 <b>분실물</b>(지갑·휴대폰·열쇠 등)은 아래 <b>분실물</b> 버튼으로 바꾼 뒤 눌러 모아요. 버리면 감점.", "기억이 안 나면 <b>사진</b> 버튼! 체크인 때 자리가 잠깐 겹쳐 보여요(3번)."] },
   cs: { n: "자소서 심폐소생술", desc: "자소서에서 고칠 문장을 찾아요", how: ["자소서 한 항목이 나와요. <b>고쳐야 할 문장</b>을 찾아 톡.", "고칠 문장: 결론 없는 서두, AI 티 나는 상투어, 숫자 없는 막연한 성과, 다른 이야기로 새는 문장.", "멀쩡한 문장을 누르면 감점이에요."] },
   airbnb: { n: "인간 번역기", desc: "외국인 손님 메시지에 바로 답해요", how: ["손님 메시지 5개가 차례로 와요.", "맞는 답장 3개 중 하나를 골라요. 작은 글씨가 한국어 뜻인데, 외국어 실력이 낮으면 ***로 가려져요.", "빨리 맞힐수록 별점이 올라요."] },
   ucafe: { n: "사장님은 잠복 중", desc: "밤 무인카페 CCTV, 수상한 손님을 잡아요", how: ["손님은 <b>문 → 키오스크(카드 결제) → 커피 머신 → 문</b>으로 다녀요. 앉았다 가는 손님도 있어요.", "수상한 손님을 나가기 전에 톡! <b>키오스크를 건너뛰고</b> 커피만 들고 두리번거리다 빨리 나가는 손님, 진열대에서 <b>컵을 잔뜩</b> 쌓아 가는 손님, <b>의자를 넘어뜨리는</b> 10대 무리.", "정상 손님을 누르면 단골이 화나서 감점. 처음엔 한산하다가 점점 붐벼요."] },
-  insta: { n: "이건 인생샷 각", desc: "여행 중 갑자기 나타난 장관을 찍어 떡상해요", how: ["여행지에서 '뭘 올리지…' 하는 순간, 갑자기 <b>고래·토네이도·유성·번개·오로라·불꽃</b> 중 하나가 나타나요.", "처음엔 화면 밖에 있어요. <b>화면을 끌어</b> 카메라를 돌려 가운데 초점 틀(초록)에 담아요.", "오른쪽 <b>분위기</b> 막대가 꼭대기에 닿을 때 셔터! 구도와 타이밍으로 좋아요가 정해져요."] },
+  insta: { n: "이건 인생샷 각", desc: "여행 중 갑자기 나타난 장관을 찍어 떡상해요", how: ["여행지에서 '뭘 올리지…' 하는 순간, 갑자기 <b>고래·토네이도·유성·번개·오로라·불꽃</b> 중 하나가 나타나요.", "처음엔 화면 밖에 있어요. <b>보고 싶은 쪽을 누르면</b> 카메라가 돌아가요. 가운데 틀이 초록이면 OK!", "오른쪽 <b>분위기</b> 막대가 꼭대기에 닿을 때 셔터! 구도와 타이밍으로 좋아요가 정해져요."] },
 };
 
 const CSS = `.mg-langnote{font-size:11.5px;color:#ffe9c4;background:#0007;border-radius:8px;padding:4px 8px;margin-bottom:6px}
@@ -128,7 +128,7 @@ const CSS2 = `
 .mg-prpola.away{transition:transform .45s ease-in,opacity .45s;transform:translate(60%,-160%) rotate(24deg) scale(.5);opacity:0}
 .mg-prcap{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;background:#fff;color:#333;font-size:12px;font-weight:800;padding:4px 10px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 8px #0008;display:none;pointer-events:none}
 .mg-prcap.on{display:block}
-.mg-pr .mg-foot .mg-btn{font-size:13.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px}
+.mg-pr .mg-foot .mg-btn{min-height:46px;font-size:13.5px;padding:7px 4px;display:flex;align-items:center;justify-content:center;gap:4px}
 .mg-pr .mg-foot .mg-btn img{width:24px;height:auto;flex:0 0 auto;filter:drop-shadow(0 1px 1px #0008)}
 .mg-pr .mg-foot .mg-btn span{color:var(--mgg)}
 .mg-pr .mg-foot .mg-btn:disabled{opacity:.4}
@@ -276,24 +276,24 @@ const MG2_LIST = {
   buying3: {"base":"buying","n":"언제 결제해요?","desc":"환율이 뛴 주, 아침 뉴스와 그래프를 보고 해외 매입 결제 네 건을 쌀 때 치러요","how":["이번 주 안에 해외 매입 <b>결제 네 건</b>을 치러요. 건마다 <b>마감 요일</b>이 있어요.","날마다 <b>아침 뉴스</b>가 환율이 오를지 내릴지 귀띔해요. 열에 여덟은 맞아요. 뛴 환율은 조금씩 <b>제자리로</b> 돌아오려 해요.","<b>지금 결제</b>를 누르면 마감이 가장 빠른 건이 지금 환율로 나가요. 마감까지 안 누르면 <b>급행 수수료</b>가 붙어요."]},
   carwash1: {"base":"carwash","n":"토요일 아침 세 대","desc":"지하 주차장에 세 대! 위에서 아래로, 휠은 맨 마지막에 닦아요","how":["처음엔 <b>리허설</b>로 한 번 해 보고 시작해요. <b>얼룩을 톡</b> 누르면 닦여요. 세 대예요. 한 대에 18~24초, 큰 차일수록 조금 더 줘요.","<b>위에서 아래로</b> 닦아요. 지붕 → 유리 → 옆면 → 아랫단 → 휠. 위가 남았는데 아래를 누르면 물이 흘러요.","<b>휠은 휠 타월</b>로, 나머지는 <b>도장 타월</b>로 닦아요. 도장 타월은 여섯 번 쓰면 <b>타월 갈기</b>. 더러운 타월은 흠집을 내요."],"jc":"#6fc3ff"},
   carwash2: {"base":"carwash","n":"입찰가 써 내기","desc":"발주처 쪽지를 읽고, 강점 석 장과 대당 값을 써 내요","how":["<b>발주처 쪽지</b>에서 무엇을 보는 곳인지 읽고, 내 강점 카드 5장 중 <b>맞는 3장</b>을 골라요.","경쟁 두 곳의 <b>지난번 값과 버릇</b>으로 이번 값을 어림해요. <b>가장 싼 곳보다 조금 낮게</b>, 내 원가보다는 넉넉히 높게 써요.","값을 덜 보는 곳은 강점이 다 맞으면 <b>300원쯤 높아도</b> 통해요. 너무 낮으면 남는 게 없고, 높으면 밀려요."]},
-  chicken1: {"base":"chicken","n":"치킨은 겉바속촉","desc":"황금색일 때 건져야 리뷰가 ★5","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 주문표가 들어오면 <b>반죽한 닭</b>을 끌어 <b>튀김 바구니</b>에 넣어요.","튀김 색이 연노랑 → <b>황금</b> → 갈색 → 탄 색으로 변해요. <b>황금색일 때</b> 바구니를 <b>위로 쓱</b> 끌어 올려요. 타면 버리고 다시 튀겨야 해요.","주문표대로 <b>소스 통을 톡</b> → 볼을 <b>문질러</b> 버무리고, 박스에 <b>치킨무를 톡</b>! 무를 빠뜨리면 별점이 깎여요. 불이 세지면 <b>불 손잡이를 톡</b>."],"jc":"#ffb03b"},
-  chicken2: {"base":"chicken","n":"치킨은 식기 전에","desc":"축구 하는 밤, 식기 전에 라이더를 보내요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 치킨이 튀겨지면 가게 앞에 박스가 쌓여요. <b>라이더를 끌어</b> 주문 핀까지 길을 그어요.","가까운 주문은 핀 <b>여러 개를 차례로 지나가게</b> 끌면 한 번에 묶어 보내요(가방 최대 3개). 핀 아래 막대는 <b>식는 시계</b>, 파랗게 식으면 별점이 깎여요.","라이더가 그만두면 <b>배달대행</b>을 톡(수수료가 나가요). <b>오배송</b>은 ? 핀에서 회수 → ! 핀으로, <b>단체 주문</b>은 박스를 한 번에 실어요."],"jc":"#ffb03b"},
-  chicken3: {"base":"chicken","n":"치킨은 사람 장사","desc":"일요일 밤, 다음 주 근무표 짜기","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 아래 <b>알바 카드</b>를 끌어 위 근무표 칸에 놓아요. 놓기 전에 <b>옆으로 쓱</b> 밀거나 <b>블록 끝을 끌면</b> 여러 날이 한 번에 채워져요.","빨간 <b>피크</b>(금·토, 축구 경기 날)는 <b>두 명</b>, 그중 <b>튀김</b>과 <b>배달</b>이 꼭 있어야 해요. 카드의 가능 시간·숙련·성격(지각 잦음, 시험 기간)을 보고 골라요.","<b>인건비 막대</b>가 예산을 넘으면 안 돼요. 한 사람이 <b>주 15시간</b>을 넘기면 주휴수당이 붙어 확 뛰어요. 빈 칸은 <b>사장님이 직접</b> 들어가요(체력↓). 중간에 '못 나와요' 문자가 올 수도…"],"jc":"#ffb03b"},
+  chicken1: {"base":"chicken","n":"치킨은 겉바속촉","desc":"황금색일 때 건져야 리뷰가 ★5","how":["처음엔 <b>리허설</b>로 한 번씩 해 봐요. 주문표가 들어오면 <b>반죽한 닭을 톡</b>! 튀김 바구니로 들어가요.","튀김 색이 연노랑 → <b>황금</b> → 갈색 → 탄 색으로 변해요. <b>황금색일 때 바구니를 톡</b> 눌러 건져요. 타면 버리고 다시 튀겨요.","주문표대로 <b>소스 통을 톡</b> → <b>볼을 톡톡톡</b> 버무리고, 박스에 <b>치킨무를 톡</b>! 무를 빠뜨리면 별점이 깎여요. 불이 세지면 <b>불 손잡이를 톡</b>."],"jc":"#ffb03b"},
+  chicken2: {"base":"chicken","n":"치킨은 식기 전에","desc":"축구 하는 밤, 식기 전에 라이더를 보내요","how":["처음엔 <b>리허설</b>로 한 번씩 해 봐요. 치킨이 나오면 <b>김 나는 주문 핀을 누르고</b> <b>출발!</b>을 눌러요. 쉬는 라이더가 바로 달려가요.","가까운 주문은 <b>핀을 차례로 눌러</b> 한 번에 묶어 보내요(최대 3개). 핀 아래 막대는 <b>식는 시계</b>, 파랗게 식으면 별점이 깎여요.","라이더가 그만두면 <b>배달대행</b>을 톡(수수료가 나가요). <b>오배송</b>은 ? 핀에서 회수 → ! 핀으로, <b>단체 주문</b>은 박스를 한 번에 실어요."],"jc":"#ffb03b"},
+  chicken3: {"base":"chicken","n":"치킨은 사람 장사","desc":"일요일 밤, 다음 주 근무표 짜기","how":["처음엔 <b>리허설</b>로 한 번씩 해 봐요. 아래 <b>알바 카드를 누르고</b> 위 <b>초록 칸을 눌러요</b>. 다른 날도 이어서 누르면 돼요. 넣은 블록을 누르면 빠져요.","빨간 <b>피크</b>(금·토, 축구 경기 날)는 <b>두 명</b>, 그중 <b>튀김</b>과 <b>배달</b>이 꼭 있어야 해요. 카드의 가능 시간·숙련·성격(지각 잦음, 시험 기간)을 보고 골라요.","<b>인건비 막대</b>가 예산을 넘으면 안 돼요. 한 사람이 <b>주 15시간</b>을 넘기면 주휴수당이 붙어 확 뛰어요. 빈 칸은 <b>사장님이 직접</b> 들어가요(체력↓). 중간에 '못 나와요' 문자가 올 수도…"],"jc":"#ffb03b"},
   chicken4: {"base":"chicken","n":"치킨은 전화 세 통","desc":"세 매장 전화를 받을 순서와 맡길 사람을 정해요","how":["세 매장에서 <b>전화가 한꺼번에</b> 울려요. 받을 전화를 하나 눌러요.","사정을 읽고 <b>내가 간다 · 점장에게 맡긴다 · 본사에 넘긴다</b> 중에 골라요. 본사 장비·물류는 본사, 매장 안 일은 점장, 사장을 찾으면 내가 가요.","기다리는 전화는 <b>화 막대</b>가 차올라요. 다 차면 끊겨요. <b>급한 전화부터</b> 받아요. 세 통을 끝내면 세 통이 더 와요."],"jc":"#ffb03b"},
   club1: {"base":"club","n":"자리 배정","desc":"모임 시작 전, 손님 아홉 명을 세 테이블에 앉혀요","how":["<b>말 많은 사람</b>(주황)은 테이블마다 <b>딱 한 명</b>. 둘이면 부딪치고, 없으면 조용해요.","<b>처음 온 사람</b>과 <b>단골</b>을 섞고, 왼쪽 위 <b>관심사 그림</b>이 같은 사람을 붙여요.","<b>💢 두 사람</b>은 어색한 사이예요. 다른 테이블로! 손님을 톡, 자리를 톡. 끌어도 돼요."],"jc":"#ffb86b"},
   club2: {"base":"club","n":"얼굴과 이름","desc":"새로 온 다섯 명의 이름과 좋아하는 것을 외워 불러 줘요","how":["새 회원 <b>다섯 명</b>이 한 명씩 인사해요. <b>얼굴 · 이름 · 좋아하는 것</b>을 외워 둬요.","뒤풀이에서 얼굴이 다시 나와요. <b>이름</b>을 넷 중에, 이어서 <b>좋아하는 것</b>을 셋 중에 골라요.","다른 회원 이름과 <b>단골 이름</b>이 섞여 있어요. 열 문제 중 <b>아홉 개</b>는 맞혀야 다들 활짝 웃어요."],"jc":"#ffb86b"},
   cs11: {"base":"cs","n":"후배 첨삭 검수술","desc":"후배가 단 첨삭 코멘트를 검수하고, 놓친 문장 하나를 짚어 줘요","how":["후배가 자소서에 단 <b>첨삭 코멘트 여섯 개</b>를 하나씩 봐요. 노란 줄이 그 코멘트가 가리키는 문장이에요.","제대로 짚었으면 <b>잘 짚음</b>, 엉뚱한 지적이면 <b>헛짚음</b> 도장을 쾅.","다 찍으면 후배가 <b>놓친 문장 하나</b>를 종이에서 찾아 톡. 멀쩡한 문장을 누르면 감점이에요. 자소서는 두 장."]},
   cs2: {"base":"cs","n":"면접관 독심술","desc":"멘티 모의면접, 면접관 마음을 읽고 답을 짜 줘요","how":["면접관이 질문해요. 먼저 <b>면접관이 정말 확인하려는 것</b>(질문 의도)을 3개 중에서 골라요.","답 카드 6장 중 3장을 <b>결론 → 근거 사례 → 회사 연결</b> 순서로 톡톡. 두괄식, 사실과 숫자, 회사에 줄 이익이 정답이에요.","함정 카드 조심! 장황한 서두, AI 티 나는 상투어, 숫자 없는 말, 회사와 무관한 말, 남 탓. 시간이 줄면 멘티가 땀을 흘려요. 면접관 <b>표정</b>도 잘 봐요."]},
-  cs3: {"base":"cs","n":"공고 중매술","desc":"멘티에게 맞는 공고만 쏙쏙, 서류 합격 알림을 쌓아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 위에 <b>멘티 프로필</b>(희망 직무·경력·지역)이 있고, 채용공고가 한 장씩 날아와요.","맞는 공고는 <b>오른쪽으로 밀어 지원!</b> 직무·경력·근무지가 안 맞거나 <b>수상한 문구</b>(열정페이 같은)가 있으면 <b>왼쪽으로 패스</b>. <b>오픈 예정</b> 공고는 <b>위로 밀어 찜</b>.","<b>대기업</b>은 비슷한 직무여도 지원하면 보너스(회사가 직무보다 중요!). <b>D-1·D-DAY</b> 공고는 불타기 전에 빨리. 많이, 정확하게 지원할수록 멘티 폰에 <b>서류 합격</b>이 쌓여요."]},
+  cs3: {"base":"cs","n":"공고 중매술","desc":"멘티에게 맞는 공고만 쏙쏙, 서류 합격 알림을 쌓아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 위에 <b>멘티 프로필</b>(희망 직무·경력·지역)이 있고, 채용공고가 한 장씩 날아와요.","맞는 공고는 <b>지원 버튼!</b> 직무·경력·근무지가 안 맞거나 <b>수상한 문구</b>(열정페이 같은)가 있으면 <b>패스</b>. <b>오픈 예정</b> 공고는 <b>찜</b>.","<b>대기업</b>은 비슷한 직무여도 지원하면 보너스(회사가 직무보다 중요!). <b>D-1·D-DAY</b> 공고는 불타기 전에 빨리. 많이, 정확하게 지원할수록 멘티 폰에 <b>서류 합격</b>이 쌓여요."]},
   cs4: {"base":"cs","n":"면접 버릇 교정술","desc":"모의면접 중 멘티의 나쁜 말버릇이 나오는 순간 호루라기!","how":["멘티가 면접 답을 <b>한 마디씩</b> 말해요. 말풍선 아래 줄이 다 줄기 전에 판단해요.","<b>나쁜 버릇</b>이 나오면 바로 <b>삑!</b> 군말(어… 그…), 남 탓, 숫자 없는 말, 외운 티, 딴소리, 말끝 흐리기.","멀쩡한 말에 불면 멘티가 주눅 들어 감점이에요. 빨리 잡을수록 점수가 높아요. 질문은 3개."]},
   cs5: {"base":"cs","n":"1분 답변 재단술","desc":"멘티의 면접 답을 딱 좋은 길이에서 끊어 줘요","how":["면접관이 질문하면 아래 버튼을 <b>꾹 누르고 있어요</b>. 누르는 동안 멘티가 <b>결론 → 근거 → 연결</b> 순서로 답해요.","시계가 <b>초록 구간</b>(딱 좋은 길이)에 들어오면 <b>손을 떼요</b>. 흐린 글씨가 다 진해져 <b>연결</b> 문장이 끝난 바로 그때가 제일 좋아요.","일찍 떼면 근거가 빠지고, 늦으면 <b>군더더기</b>가 붙어 면접관이 시계를 봐요. 뒤로 갈수록 시계가 가려져요. 질문은 5개."]},
-  cs6: {"base":"cs","n":"연봉 협상술","desc":"이직 의뢰인의 패를 읽고, 회사가 받아 줄 가장 높은 연봉을 불러요","how":["이직 의뢰인의 <b>현 연봉</b>과 <b>패 카드</b>가 나와요. 이직 인상은 기본 <b>+10%</b>예요.","<b>좋은 패</b>(다른 합격·급한 채용·드문 경력·숫자 성과)는 하나에 <b>+5%</b>, <b>나쁜 패</b>(직무 전환·공백·몰린 지원자)는 <b>−5%</b>. 상관없는 패는 0이에요.","슬라이더를 끌어 <b>회사가 받아 줄 상한</b>에 딱 맞춰 제안! 낮게 부르면 손해, 높게 부르면 협상이 깨져요. 의뢰인은 3명."]},
+  cs6: {"base":"cs","n":"연봉 협상술","desc":"이직 의뢰인의 패를 읽고, 회사가 받아 줄 가장 높은 연봉을 불러요","how":["이직 의뢰인의 <b>현 연봉</b>과 <b>패 카드</b>가 나와요. 이직 인상은 기본 <b>+10%</b>예요.","<b>좋은 패</b>(다른 합격·급한 채용·드문 경력·숫자 성과)는 하나에 <b>+5%</b>, <b>나쁜 패</b>(직무 전환·공백·몰린 지원자)는 <b>−5%</b>. 상관없는 패는 0이에요.","<b>＋ − 버튼</b>이나 막대를 눌러 <b>회사 상한</b>에 딱 맞춰 제안! 낮게 부르면 손해, 높게 부르면 협상이 깨져요. 총 3명."]},
   cs7: {"base":"cs","n":"성과 숫자 캐기","desc":"이직 의뢰인의 경력기술서에서 숫자 없는 문장을 찾아, 숫자가 나올 질문을 던져요","how":["이직 의뢰인의 <b>경력기술서</b>가 나와요. <b>숫자가 없는 문장</b>을 찾아 톡.","그 문장에 던질 <b>질문</b>을 셋 중에서 골라요. 맞으면 의뢰인이 숫자를 말해요.","이미 숫자가 있는 문장을 건드리면 감점. 문서는 두 장이에요."]},
   cs8: {"base":"cs","n":"환승 이직술","desc":"멘티의 달력을 보고 지원할 달과 사표 낼 달을 딱 맞춰 눌러요","how":["멘티의 <b>열두 달 달력</b>이 한 칸씩 지나가요. <b>📢 공고 많은 달</b> · <b>🔥 마감</b> · <b>💰 성과급</b>을 봐요.","공고 많은 달, 마감이 아닐 때 <b>지원 시작</b>! 두 달 뒤 <b>🎉 합격</b>, 석 달 뒤 <b>✍ 처우</b>가 정해져요.","사표는 <b>처우가 정해진 뒤</b>에. 성과급이 코앞이면 받고 나서! 합격 전에 내면 <b>선퇴사</b>예요. 멘티는 셋."]},
   cs9: {"base":"cs","n":"1:1:1 배치","desc":"멘티의 경험 카드를 문항·역량 칸에 한 장씩 맞춰 놓아요","how":["<b>문항 셋</b>과 그 직무가 바라는 <b>역량 셋</b>이 놓여 있어요. 아래는 멘티의 경험 카드예요.","역량 하나에 <b>경험 하나, 문항 하나</b>. 카드를 톡, 칸을 톡. 같은 경험은 한 번만.","<b>점수·자격 카드</b>는 함정이에요. 사건이 있는 경험만 정답!"]},
   deal1: {"base":"pr","n":"도장 찍기 전","desc":"상대의 말에 맞는 패를 한 장씩 내고, 참을성이 닳기 전에 도장을 찍어요","how":["상대가 <b>한마디</b> 할 때마다, 그 걱정을 풀어 줄 <b>패를 한 장</b> 내요.","통하면 <b>숫자가 한 칸</b> 내려가고 참을성이 한 칸 줄어요. 안 통하면 참을성만 <b>두 칸</b> 줄어요.","참을성이 다 닳기 전에 <b>여기서 도장</b>! 다 닳으면 판이 깨져 처음 숫자로 돌아가요."]},
-  insta2: {"base":"insta","n":"이건 라방 떡상 각","desc":"떨리는 첫 라이브, 채팅을 받아 치며 시청자를 모아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 채팅이 아래에서 올라오면 <b>좋은 질문·칭찬</b>은 톡 해서 답하면 시청자와 하트가 늘어요.","<b>악플·도배·광고</b>는 옆으로 <b>밀어서</b> 가려요. 악플에 답하거나, 가리지 않고 두면 분위기가 싸해져요.","<b>금색</b> 협찬 문의·후원은 큰 보너스! 중간에 <b>링크 주세요!</b>가 몰리면 원이 꽉 찼을 때 <b>공구 링크</b> 버튼을 눌러요. 그다음엔 떡상 구간이 와요."]},
-  insta3: {"base":"insta","n":"이건 칼박 숏폼 각","desc":"퇴근 후 찍은 영상을 음악 박자에 맞춰 잘라 떡상 릴스를 만들어요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 음악에 맞춰 <b>가위 표시</b>가 흘러와요. <b>빨간 선</b>에 닿는 순간 화면 아무 데나 톡 하면 컷이 바뀌어요.","<b>보라 화살표</b>는 전환 효과! 그 방향으로 <b>쓱 밀어요</b>. <b>노란 자막 막대</b>는 꾹 누르고 있다가 막대 끝에서 떼요.","박자에 딱 맞으면 <b>Perfect</b>, 어긋나면 화면이 튀어요. 다 끝나면 내가 만든 릴스가 재생되고 <b>조회수</b>가 정해져요!"]},
+  insta2: {"base":"insta","n":"이건 라방 떡상 각","desc":"떨리는 첫 라이브, 채팅을 받아 치며 시청자를 모아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 채팅이 아래에서 올라오면 <b>좋은 질문·칭찬</b>은 톡 해서 답하면 시청자와 하트가 늘어요.","<b>악플·도배·광고</b>는 옆의 <b>가리기</b>를 눌러요. 악플에 답하거나, 가리지 않고 두면 분위기가 싸해져요.","<b>금색</b> 협찬 문의·후원은 큰 보너스! 중간에 <b>링크 주세요!</b>가 몰리면 원이 꽉 찼을 때 <b>공구 링크</b> 버튼을 눌러요. 그다음엔 떡상 구간이 와요."]},
+  insta3: {"base":"insta","n":"이건 칼박 숏폼 각","desc":"퇴근 후 찍은 영상을 음악 박자에 맞춰 잘라 떡상 릴스를 만들어요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 음악에 맞춰 <b>가위 표시</b>가 흘러와요. <b>빨간 선</b>에 닿는 순간 화면 아무 데나 톡 하면 컷이 바뀌어요.","<b>보라 화살표</b>는 전환 효과! 같은 <b>화살표 버튼</b>을 톡. <b>노란 자막 막대</b>는 꾹 누르고 있다가 막대 끝에서 떼요.","박자에 딱 맞으면 <b>Perfect</b>, 어긋나면 화면이 튀어요. 다 끝나면 내가 만든 릴스가 재생되고 <b>조회수</b>가 정해져요!"]},
   insta4: {"base":"insta","n":"이건 구도 맛집 각","desc":"사진 석 장 중 구도가 살아 있는 한 장만 골라 피드를 채워요","how":["처음엔 <b>리허설</b>로 두 번 해 보고 시작해요. 같은 걸 찍은 사진 <b>석 장</b>이 떠요. 흠 없는 <b>한 장</b>만 톡!","잘 찍은 사진은 소재가 <b>3등분 선이 만나는 점</b>에 있고 <b>수평</b>이 반듯해요. 한가운데 박히거나 가장자리에서 잘리면 흠이에요.","<b>너무 어둡거나 하얗게 날아간</b> 사진, 구석에 <b>손가락</b>이 걸린 사진도 흠! 뒤로 갈수록 흠이 작아져요."],"jc":"#ff8fc8"},
   insta5: {"base":"insta","n":"이건 첫 줄 장인 각","desc":"첫 줄 셋 중 사람을 멈춰 세우는 한 줄을 골라요. 낚시는 금물!","how":["처음엔 <b>리허설</b>로 두 번 해 보고 시작해요. 오늘 올릴 글의 <b>소재</b>가 뜨고 <b>첫 줄 후보 셋</b>이 나와요.","<b>숫자나 장면</b>이 눈에 보이는 줄이 사람을 멈춰 세워요. 인사·날씨로 여는 <b>밋밋한 줄</b>은 그냥 넘겨요.","<b>낚시 줄</b>(\"모르면 손해\", \"충격\")은 잠깐 몰려도 믿음이 깎여요. <b>낚시 경고 세 칸</b>이면 남은 판 점수가 반!"],"jc":"#ff8fc8"},
   insta6: {"base":"insta","n":"이건 공구 물량 각","desc":"예고 글에 달린 반응을 보고 공구 물량을 어림해 정해요","how":["공구 예고 글의 <b>반응</b>이 올라가다 멈춰요. <b>쪽지 2건에 1개 · 댓글 5개에 1개 · 저장 20개에 1개</b>꼴로 주문이 들어와요.","<b>− ＋</b>로 준비할 물량을 <b>10개 단위</b>로 정하고 <b>공구 열기</b>! 모자라면 품절 항의가, 남으면 재고 상자가 쌓여요.","상품을 바꿔 <b>세 번</b> 해요. 뒤 판에는 <b>가격 얘기 댓글</b>이나 <b>지난 공구 후기</b> 같은 소식이 붙어요. 적힌 만큼 주문이 줄거나 늘어요."],"jc":"#ff8fc8"},
@@ -303,22 +303,23 @@ const MG2_LIST = {
   pioneer1: {"base":"pioneer","n":"첫 모임 모으기","desc":"모집 글에 답장이 쏟아졌어요! 모임에 맞는 사람을 골라 자리 여덟 개를 채워요","how":["처음엔 <b>리허설</b>로 한 번 해 보고 시작해요. 위 카드가 이번 모임 조건이에요. <b>⏰ 시간</b>과 <b>분위기</b>를 봐요.","문 앞 사람 카드에서 <b>시간이 맞고</b>, 분위기가 같거나 <b>🙆 뭐든 좋음</b>이면 <b>모시기</b>. 아니면 <b>다음에</b>.","말을 끝까지 읽어요. <b>홍보·영업 같은 딴 목적</b>이 숨어 있으면 조건이 맞아도 <b>다음에</b>! 오래 두면 돌아가요."],"jc":"#7be3a6"},
   pioneer2: {"base":"pioneer","n":"클래스 진행","desc":"돈 내고 배우러 온 여섯 명! 빠르기를 맞추고 질문을 받아 원데이 클래스를 끝까지 이끌어요","how":["처음엔 <b>리허설</b>로 한 번 해 보고 시작해요. 수강생마다 배우는 빠르기가 달라요. <b>🐢 천천히 · 🚶 보통 · 🐇 빨리</b>.","아래 <b>속도 버튼</b>으로 반 전체 빠르기를 골라요. 너무 빠르면 <b>😵 벅참</b>, 너무 느리면 <b>😴 지루함</b>이 떠요. 그 사람을 <b>톡</b> 하면 옆에서 챙겨요.","<b>❓ 질문</b>은 사라지기 전에 톡! 챙기는 동안은 진도가 잠깐 멈춰요. 시간 안에 <b>다섯 단계</b>를 끝내요."],"jc":"#ffb86b"},
   pioneer3: {"base":"pioneer","n":"원조 규칙서","desc":"회원들이 내민 규칙을 넣고 빼서, 재미·안심·새 얼굴 막대를 모두 초록 칸에 맞춰요","how":["모임 첫 <b>공식 규칙서</b>를 만들어요. 회원들이 규칙을 <b>한 장씩</b> 내밀어요.","규칙마다 <b>🎉 재미 · 🛟 안심 · 🙋 새 얼굴</b> 막대가 ▲·▼ 움직여요(▲▲ 는 두 칸). <b>넣는다</b> 또는 <b>뺀다</b>.","아홉 장이 끝났을 때 막대 셋이 모두 <b>초록 칸</b>이면 대성공! 다 넣으면 넘치고, 다 빼면 모자라요."]},
-  pr2: {"base":"pr","n":"파티는 빈틈없이","desc":"금·토·일 파티룸 주말 달력에 예약을 꽉꽉 끼워 넣어요.","how":["위에 뜬 예약 알림을 <b>끌어서</b> 달력 빈 칸에 끼워요. 한 칸은 2시간이에요.","예약 사이엔 <b>청소 1칸</b>이 꼭 필요해요. 붙이면 빨갛게 안 돼요. <b>위로 밀면 거절</b>.","<b>금색 단체 예약</b>은 큰돈! 한 요일을 꽉 채우면 <b>만실</b> 보너스."]},
+  pr2: {"base":"pr","n":"파티는 빈틈없이","desc":"금·토·일 파티룸 주말 달력에 예약을 꽉꽉 끼워 넣어요.","how":["위에 뜬 <b>예약 알림을 누르고</b>, 반짝이는 <b>빈 칸을 눌러요</b>. 한 칸은 2시간!","예약 사이엔 <b>청소 1칸</b>이 꼭 필요해요. 안 받을 예약은 고른 뒤 <b>거절</b> 버튼.","<b>금색 단체 예약</b>은 큰돈! 한 요일을 꽉 채우면 <b>만실</b> 보너스."]},
   pr3: {"base":"pr","n":"파티는 소곤소곤","desc":"밤 11시, 파티룸의 흥은 지키고 이웃은 재워요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 파티룸 3칸이 영업 중이고, <b>옆집·아래층</b> 이웃은 자고 있어요.","손님들이 자꾸 볼륨을 올려요. <b>시끄러운 방을 톡</b>하면 '조금만 낮춰 주세요' 문자가 가서 한 칸 내려가요. <b>열린 창문</b>은 톡해서 닫아요.","너무 낮추면 손님이 <b>노잼</b>이라 별점이 떨어져요. 스피커 칸이 <b>초록</b>이면 딱 좋아요. <b>생일 케이크 떼창</b>은 막지 말고 다른 방을 미리 낮춰요. 이웃이 <b>112</b>에 신고하면 경찰차가 오기 전에 전부 조용히!"]},
-  tarot1: {"base":"tarot","n":"카드빨보다 말빨","desc":"플리마켓 타로 부스, 카드보다 상담이 본업이에요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님이 고민을 말하면 가운데 <b>덱을 좌우로 문질러</b> 섞어요.","카드 3장이 펼쳐지면 손님이 고른 <b>반짝이는 카드</b>를 톡! 카드가 <b>거꾸로</b> 나오면 역방향 뜻이에요. 방향에 맞는 뜻을 골라요.","손님 <b>표정</b>을 보고 말투를 골라요. 글썽이며 꼼지락대면 <b>따뜻하게</b>, 팔짱 끼고 한숨 쉬면 <b>솔직하게</b>. 만족하면 팁과 단골 예약이 붙어요."],"jc":"#b48cff"},
+  tarot1: {"base":"tarot","n":"카드빨보다 말빨","desc":"플리마켓 타로 부스, 카드보다 상담이 본업이에요","how":["처음엔 <b>리허설</b>로 한 번씩 해 봐요. 손님이 고민을 말하면 가운데 <b>덱을 톡톡톡톡</b> 눌러 섞어요.","카드 3장이 펼쳐지면 손님이 고른 <b>반짝이는 카드</b>를 톡! 카드가 <b>거꾸로</b> 나오면 역방향 뜻이에요. 방향에 맞는 뜻을 골라요.","손님 <b>표정</b>을 보고 말투를 골라요. 글썽이며 꼼지락대면 <b>따뜻하게</b>, 팔짱 끼고 한숨 쉬면 <b>솔직하게</b>. 만족하면 팁과 단골 예약이 붙어요."],"jc":"#b48cff"},
   tarot2: {"base":"tarot","n":"눈치빨 상담실","desc":"카페 상담실 타로, 카드보다 상담이 본업이에요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님이 별일 아닌 척 이야기하는 동안 <b>몸짓에 단서</b>가 잠깐씩 스쳐요.","<b>반지 만지작·폰 알림·사원증 줄·문 쪽 시선·한숨·다리 떨기·통지서</b>가 보이면 톡! 커피 홀짝·머리 넘기기·창밖 보기는 <b>가짜</b>라 누르면 감점이에요.","마지막에 <b>진짜 고민</b> 카드 3장 중 하나를 골라요. 단서를 많이 모을수록 안 맞는 카드가 흐려져요. 손님 3명을 상담해요. 손님 <b>표정</b>도 힌트예요."],"jc":"#b48cff"},
-  tarot3: {"base":"tarot","n":"멘탈빨 야시장","desc":"연말 야시장, 줄은 길고 멘탈은 한정판이에요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 연말 야시장, 줄 선 손님을 <b>끌어서 빈 의자</b>에 앉혀요.","<b>밝은 말풍선</b>은 가벼운 고민 → <b>빠른 1장</b>, <b>어두운 말풍선</b>은 무거운 고민 → <b>3장 스프레드</b>. 손 잡은 커플은 <b>나란히 두 자리</b>에!","상담할수록 <b>멘탈</b>이 닳아요. 바닥나기 전에 <b>따뜻한 차</b> 한 잔. 술 취한 손님은 <b>왼쪽으로 쭉 밀어</b> 정중히 돌려보내요."],"jc":"#b48cff"},
+  tarot3: {"base":"tarot","n":"멘탈빨 야시장","desc":"연말 야시장, 줄은 길고 멘탈은 한정판이에요","how":["처음엔 <b>리허설</b>로 한 번씩 해 봐요. 줄 선 <b>손님을 누르고 빈 의자</b>를 누르면 앉아요.","<b>밝은 말풍선</b>은 가벼운 고민 → <b>빠른 1장</b>, <b>어두운 말풍선</b>은 무거운 고민 → <b>3장 스프레드</b>. 손 잡은 커플은 <b>나란히 두 자리</b>에!","상담할수록 <b>멘탈</b>이 닳아요. 바닥나기 전에 <b>따뜻한 차</b> 한 잔. 술 취한 손님은 누르고 <b>돌려보내기</b>를 눌러요."],"jc":"#b48cff"},
   tarot4: {"base":"tarot","n":"해명빨 댓글창","desc":"의심 댓글에 맞는 증거를 붙이고, 싸움 거는 댓글은 넘겨요","how":["의심 댓글이 <b>다섯 개</b> 차례로 떠요. 댓글이 묻는 것에 맞는 <b>증거 카드 한 장</b>을 눌러 붙여요.","증거는 넉 장이에요: <b>환불 기록 · 손님 후기 · 상담 원칙 글 · '모른다고 말한 날'</b>. 맞으면 지켜보던 사람의 좋아요가 올라가요.","비꼬거나 시비 거는 댓글에는 아무것도 붙이지 말고 <b>넘긴다</b>! 증거를 붙이면 캡처가 돌아요."],"jc":"#b48cff"},
-  tutoring1: {"base":"tutoring","n":"쌤 렉 걸렸어요","desc":"퇴근 후 화상과외! 딴짓하는 학생을 불러 수업에 집중시켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 화상 수업 화면에서 <b>딴짓하는 학생</b>을 찾아 화면을 눌러 이름을 불러요.","<b>졸면 톡톡</b>(빠르게 두 번), <b>폰 보면 쓱 밀기</b>(퀴즈 던지기), <b>카메라 끄면 꾹</b> 길게, <b>고양이·음소거는 톡</b> 한 번!","잘 듣는 학생을 부르면 서운해해요. 중간 <b>오늘의 퀴즈</b> 때 모두 집중해 있으면 보너스예요."],"jc":"#7fe0c0"},
-  tutoring2: {"base":"tutoring","n":"쌤 이제 알겠어요","desc":"학생이 보낸 문제! 풀이 카드를 순서대로 칠판에 붙여 이해시켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학생이 모르는 문제를 보내면 아래 <b>풀이 카드</b>를 <b>칠판으로 끌어 올려요</b>.","<b>위에서부터 순서대로</b> 붙여야 해요. 순서가 틀리면 학생 머리 위 <b>물음표가 커져요</b>.","<b>틀린 공식(함정 카드)</b>이 섞여 있어요. 칠판 옆 <b>휴지통</b>에 버리면 보너스! 문제는 갈수록 길어져요."],"jc":"#7fe0c0"},
-  tutoring3: {"base":"tutoring","n":"쌤 통화 잠깐만요","desc":"퇴근길 지하철, 과외 학부모 전화! 말 한마디에 재등록이 갈려요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학부모 말이 오면 알맞은 <b>답 카드를 위로 쓱</b> 끌어 올려 보내요.","<b>솔직한 진단·구체적 계획</b>은 기분이 오르고, <b>무리한 약속·학생 탓</b>은 함정! 늦게 답해도 기분이 내려가요.","<b>터널</b>에선 신호가 끊기기 전에 빨리, <b>소음</b> 땐 말풍선을 톡 눌러 다시 듣고, <b>단톡방 알림</b>은 옆으로 밀어 치워요."],"jc":"#7fe0c0"},
+  tax1: {"base":"tax","n":"영수증 고르기","desc":"서랍 속 영수증 열 장에서 투잡에 쓴 돈만 골라 세금을 줄여요","how":["1년 치 영수증이 <b>한 장씩</b> 나와요. 모두 열 장이에요.","투잡에 쓴 돈이면 <b>경비로 넣는다</b>, 내가 먹고 입고 논 돈이면 <b>내 지갑</b>을 눌러요.","한 장 맞힐 때마다 세금이 <b>1%</b>씩 줄어 최대 <b>10%</b>. 내 영수증을 <b>두 장</b> 경비로 넣으면 할인이 없어요!"]},
+  tutoring1: {"base":"tutoring","n":"쌤 렉 걸렸어요","desc":"퇴근 후 화상과외! 딴짓하는 학생을 불러 수업에 집중시켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 화상 수업 화면에서 <b>딴짓하는 학생</b>을 찾아 화면을 눌러 이름을 불러요.","<b>졸면 톡톡</b>(빠르게 두 번), <b>폰·카메라 끔은 뜨는 버튼</b> 톡, <b>고양이·음소거는 톡</b> 한 번!","잘 듣는 학생을 부르면 서운해해요. 중간 <b>오늘의 퀴즈</b> 때 모두 집중해 있으면 보너스예요."],"jc":"#7fe0c0"},
+  tutoring2: {"base":"tutoring","n":"쌤 이제 알겠어요","desc":"학생이 보낸 문제! 풀이 카드를 순서대로 칠판에 붙여 이해시켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학생이 문제를 보내면 <b>풀이 카드</b>를 <b>눌러</b> 칠판에 붙여요.","<b>위에서부터 순서대로</b> 붙여야 해요. 순서가 틀리면 학생 머리 위 <b>물음표가 커져요</b>.","<b>틀린 공식(함정 카드)</b>이 섞여 있어요. <b>휴지통</b>을 누르고 카드를 눌러 버리면 보너스! 문제는 갈수록 길어져요."],"jc":"#7fe0c0"},
+  tutoring3: {"base":"tutoring","n":"쌤 통화 잠깐만요","desc":"퇴근길 지하철, 과외 학부모 전화! 말 한마디에 재등록이 갈려요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 학부모 말이 오면 알맞은 <b>답 카드를 톡</b> 눌러 보내요.","<b>솔직한 진단·구체적 계획</b>은 기분이 오르고, <b>무리한 약속·학생 탓</b>은 함정! 늦게 답해도 기분이 내려가요.","<b>터널</b>에선 신호가 끊기기 전에 빨리, <b>소음</b> 땐 말풍선을 톡 눌러 다시 듣고, <b>단톡방 알림</b>은 톡 눌러 치워요."],"jc":"#7fe0c0"},
   tutoring4: {"base":"tutoring","n":"쌤 시간표 나왔어요","desc":"시험 전 보강을 저녁 타임에 끼워 넣어요","how":["<b>학생 카드</b>를 누르고, 초록색으로 뜨는 <b>빈 타임</b>을 눌러 보강을 끼워요. 채운 칸을 누르면 다시 빠져요.","학생마다 <b>되는 요일</b>이 다르고, 보강은 <b>시험 날보다 앞</b>이어야 해요. 두 번 받는 학생은 <b>이틀 연속</b>으로 잡지 않아요.","도중에 <b>야근</b>이 한 칸을 막아요. 시험이 가까운 학생부터 끼우고, 다 끼웠으면 <b>시간표 보내기</b>를 눌러요."],"jc":"#7fb2ff"},
   tutoring5: {"base":"tutoring","n":"쌤 그대로 갈게요","desc":"진급을 앞둔 학생 어머니의 말에서 속뜻을 읽고, 가장 큰 걱정에 맞는 제안을 해요","how":["진급을 앞둔 학생의 <b>어머니</b>가 한마디씩 해요. 가끔 <b>학생</b>도 끼어들어요.","말 그대로가 아니라 <b>속뜻</b>을 셋 중에서 골라요. 맞히면 메모에 그 <b>걱정 표시</b>가 붙어요. 머뭇거리면 그 말은 놓쳐요.","다섯 마디가 끝나면 <b>가장 큰 걱정</b>에 맞는 제안을 하나만 해요. 메모에 가장 많이 붙은 표시가 힌트예요."]},
-  ucafe2: {"base":"ucafe","n":"사장님은 원격 중","desc":"폭염 낮, 몰려드는 손님을 원격으로 버텨요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님은 알아서 주문하고 음료를 받아 가요. 나는 <b>사장님(원격)</b>이에요. 한 잔 만들 때마다 <b>얼음·컵·원두·우유·빨대</b>가 줄어요.","<b>내가 할 일 ①</b> 아래 재고 칸을 <b>톡</b>하면 창고 상자 하나로 가득 채워요. 가져오는 데 <b>1초</b> 걸리니 비기 전에 미리! 상자는 한정이라 덜 빈 칸을 채우면 아까워요. 하나라도 비면 손님이 화내고 그냥 가요.","<b>내가 할 일 ②</b> 사고가 나면 바로! 노란 손가락이 할 일을 짚어 줘요. <b>얼음 기계 고장</b>은 기계를 연타, <b>쏟은 음료</b>는 문질러 닦기, <b>에어컨 꺼짐</b>은 에어컨을 톡. 늦으면 미끄러지고, 더워서 손님이 못 기다려요."]},
-  ucafe3: {"base":"ucafe","n":"사장님은 연구 중","desc":"시음회 날! 층층이 예쁜 신메뉴를 정확히 쌓아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 주문 카드에 층층이 쌓인 음료 그림과 <b>순서</b>가 나와요.","아래 재료 버튼을 <b>꾹 누르고 있는 동안</b> 컵에 부어져요. 컵 옆 <b>노란 눈금선</b>에서 손을 떼요. 공중에 남은 줄기도 마저 떨어지니 <b>살짝 일찍</b>! 넘치거나 순서가 틀리면 층이 섞여요.","<b>얼음</b>은 집게가 컵 위에 올 때 톡, <b>토핑·시럽</b>은 컵 위를 손가락으로 쓱쓱. 잔이 커질수록 층이 많아지고, 다 만들면 손님이 마셔 보고 반응해요."]},
+  ucafe2: {"base":"ucafe","n":"사장님은 원격 중","desc":"폭염 낮, 몰려드는 손님을 원격으로 버텨요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님은 알아서 주문하고 음료를 받아 가요. 나는 <b>사장님(원격)</b>이에요. 한 잔 만들 때마다 <b>얼음·컵·원두·우유·빨대</b>가 줄어요.","<b>내가 할 일 ①</b> 아래 재고 칸을 <b>톡</b>하면 창고 상자 하나로 가득 채워요. 가져오는 데 <b>1초</b> 걸리니 비기 전에 미리! 상자는 한정이라 덜 빈 칸을 채우면 아까워요. 하나라도 비면 손님이 화내고 그냥 가요.","<b>내가 할 일 ②</b> 사고가 나면 바로! 노란 손가락이 할 일을 짚어 줘요. <b>얼음 기계 고장</b>은 기계를 연타, <b>쏟은 음료</b>는 톡톡 닦기, <b>에어컨 꺼짐</b>은 에어컨을 톡. 늦으면 미끄러지고, 더워서 손님이 못 기다려요."]},
+  ucafe3: {"base":"ucafe","n":"사장님은 연구 중","desc":"시음회 날! 층층이 예쁜 신메뉴를 정확히 쌓아요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 주문 카드에 층층이 쌓인 음료 그림과 <b>순서</b>가 나와요.","아래 재료 버튼을 <b>꾹 누르고 있는 동안</b> 컵에 부어져요. 컵 옆 <b>노란 눈금선</b>에서 손을 떼요. 공중에 남은 줄기도 마저 떨어지니 <b>살짝 일찍</b>! 넘치거나 순서가 틀리면 층이 섞여요.","<b>얼음</b>은 집게가 컵 위에 올 때 톡, <b>토핑·시럽</b>은 컵 위를 톡톡. 잔이 커질수록 층이 많아지고, 다 만들면 손님이 마셔 보고 반응해요."]},
   vibe1: {"base":"vibe","n":"이게 되네?","desc":"의뢰인 말을 칩으로 조립해 코딩 AI 코디에게 시켜요","how":["처음엔 <b>리허설</b>로 한 번 해 보고 시작해요. 의뢰인이 말풍선으로 원하는 걸 <b>두루뭉술하게</b> 말해요.","아래 <b>프롬프트 칩</b>(기능·색·화면·조건)을 끌어서(톡도 돼요) 위 <b>프롬프트 창</b>에 넣고 <b>실행</b>! 코디가 앱을 만들어 미리보기에 띄워요.","<b>대충 알아서</b> 같은 모호한 칩은 함정이에요. 결과가 다르면 <b>수정 요청</b>이 와요. 빨간 칩을 톡 해서 빼고 다시 실행. 의뢰 3건, 빨리 끝내면 보너스!"],"jc":"#7c9cff"},
   vibe2: {"base":"vibe","n":"이게 왜 안 돼?","desc":"오픈 직전 앱에 버그 신고가 쏟아져요. 벌레를 잡고 코디에게 맞는 수정을 시켜요","how":["처음엔 <b>리허설</b>로 한 번 해 보고 시작해요. 의뢰인 폰 화면에 <b>버그 벌레</b>가 기어다니며 앱을 깨뜨려요.","<b>벌레</b>(또는 깨진 곳)를 <b>톡!</b> 하면 코디가 고치는 법 3개를 알려 줘요. 화면을 보고 <b>맞는 방법</b>을 골라요.","<b>틀리면 다른 데가 새로 깨지고</b>, 오래 두면 벌레가 <b>알</b>을 까서 늘어나요. 다 잡으면 <b>출시!</b>"],"jc":"#7c9cff"},
-  vibe3: {"base":"vibe","n":"이게 왜 터져?","desc":"떡상한 내 앱! 밤새 서버가 안 터지게 지켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 내 앱이 커뮤니티에서 <b>떡상</b>! 사용자가 서버로 몰려와요.","<b>빨간 서버</b>(과부하)를 잡고 <b>한가한 서버</b>로 끌면 트래픽이 옮겨 가요. 꽉 찬 채로 버티면 <b>503</b>으로 터져요.","빨간 <b>해킹 점</b>은 톡! 막고, 사람이 넘치면 <b>캐시</b>·<b>서버 추가</b>(월 비용↑). 새벽 3시 졸음엔 <b>커피 톡</b>!"],"jc":"#7c9cff"},
+  vibe3: {"base":"vibe","n":"이게 왜 터져?","desc":"떡상한 내 앱! 밤새 서버가 안 터지게 지켜요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 내 앱이 커뮤니티에서 <b>떡상</b>! 사용자가 서버로 몰려와요.","<b>빨간 서버</b>를 누르고 <b>한가한 서버</b>를 누르면 트래픽이 옮겨 가요. 꽉 찬 채로 버티면 <b>503</b>으로 터져요.","빨간 <b>해킹 점</b>은 톡! 막고, 사람이 넘치면 <b>캐시</b>·<b>서버 추가</b>(월 비용↑). 새벽 3시 졸음엔 <b>커피 톡</b>!"],"jc":"#7c9cff"},
   vibe4: {"base":"vibe","n":"이게 얼마예요?","desc":"요구 여섯 줄의 품을 어림하고, 한 줄을 빼서 예산 안에 맞춰요","how":["의뢰인의 요구 <b>여섯 줄</b>이 나와요. 줄마다 품을 <b>작음 · 중간 · 큼</b>으로 골라요.","<b>겉만</b> 바꾸면 작음, <b>화면 하나</b>를 새로 만들면 중간, <b>돈 · 실시간 · 바깥 서비스</b>가 끼면 큼이에요. 말이 짧아도 큰 줄이 있어요.","다 넣으면 <b>예산</b>을 넘어요. 미뤄도 된다고 한 줄의 <b>✂</b> 를 눌러 빼고 <b>견적 내기</b>!"],"jc":"#7c9cff"},
   vibe5: {"base":"vibe","n":"이게 급해요?","desc":"유지보수 고객 메시지를 읽고 오늘 밤 고칠 일 · 이번 주 일 · 계약 밖 일을 나눠요","how":["유지보수 고객 메시지가 <b>한 통씩</b> 와요. 말투는 믿지 말고 <b>내용</b>을 봐요.","돈 · 개인정보 · 로그인 · 주문이 막히면 <b>🔥 오늘 밤</b>. 글자 · 색 · 사진은 <b>📅 이번 주</b>. 새 기능은 <b>✋ 계약 밖</b>.","<b>오늘 밤 칸은 다섯</b>뿐이에요. 작은 일을 넣으면 진짜 급한 일이 밀려요. 늦으면 그 메시지는 놓쳐요."]},
   webnovel1: {"base":"webnovel","n":"작가님 마감이요","desc":"밤 11시 55분, 자정 업로드까지 오늘 회차 5,000자를 채워요","how":["처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 퇴근하고 책상 앞, 자정까지 오늘 회차 <b>5,000자</b>를 채워요.","아래로 내려오는 문장 조각 중 <b>오늘 장르와 같은 색</b>만 톡! <b>타자 라인</b>에서 누르면 '완벽', 너무 일찍 누르면 덜 써져요. 다른 장르·<b>빨간 밑줄 오타</b>·딴짓은 흘려보내요.","눈꺼풀이 내려오면 <b>커피</b>를 톡. 자정 종이 울리면 <b>업로드</b> 버튼을 바로 눌러요!"],"jc":"#5fb8ff"},
@@ -446,7 +447,7 @@ function introSteps(job) {
   { const g2 = LOADED[job]; if (g2) { try { return g2.steps ? g2.steps() : []; } catch (e) { return []; } } }
   if (job === "ucafe") { try { return ucSteps(); } catch (e) { return [["🖥️", "결제"], ["☕", "커피"], ["🚪", "나감"]]; } }
   if (job === "airbnb") { try { return abSteps(); } catch (e) {} }
-  if (job === "pr") { try { return prSteps(); } catch (e) { return [["", "사진 기억"], ["", "끌어서 제자리"], ["", "톡톡 청소"]]; } }
+  if (job === "pr") { try { return prSteps(); } catch (e) { return [["", "사진 기억"], ["", "눌러서 제자리"], ["", "톡톡 청소"]]; } }
   if (job === "cs") { try { const M = csPick(); return [[`<span style="position:relative;display:block;width:50px;height:62px;border-radius:10px;overflow:hidden;background:#3a3048 url(img/body/${M.k}.webp) ${ucBgPos("shy")}/300% 346.15% no-repeat;box-shadow:0 3px 8px #0006"><b style="position:absolute;right:1px;bottom:1px;font-size:16px;line-height:1">📄</b></span>`, "자소서 읽기"], [CS_PEN, "고칠 문장 톡"], ["💮", "참 잘했어요"]]; } catch (e) {} }
   return { cs: [["📄", "자소서 읽기"], ["🖊️", "고칠 문장 톡"], ["💮", "참 잘했어요"]], airbnb: [["💬", "손님 메시지"], ["👆", "맞는 답장"], ["⭐", "빠를수록 별"]], insta: [["✈️", "여행 중"], ["🌪️", "어어?!"], ["📸", "결정적 순간"]] }[job];
 }
@@ -465,6 +466,12 @@ export function mgSkipResult(paid, normalB) {
   if (paid) { const boost = +(0.7 + MG_BEST.score * 0.8).toFixed(2); return { ...MG_BEST, boost, line: `건너뛰기권: 최고 결과(${MG_BEST.grade} · 효과 ×${boost})` }; }
   return { score: null, grade: "보통", boost: normalB, line: `건너뛰기: 보통 결과(효과 ×${normalB})` };
 }
+// 12-23 처음 두 번은 시간을 넉넉히: 게임별로 해 본 횟수(0·1번째 1.35, 그 뒤 1)를 opts.slow 로 넘긴다. 게임은 제한·재촉 시간에 slow(없으면 1)를 곱한다.
+// 횟수는 localStorage 에 센다. 부르는 쪽이 이미 아는 판 수가 있으면 opts.plays 로 넘기면 둘 중 큰 쪽을 쓴다. opts.slow 를 주면 그 값 그대로(시험용)
+const PLAY_KEY = "a6_mg_plays", SLOW1 = 1.35;
+const playMap = () => { try { const o = JSON.parse(localStorage.getItem(PLAY_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
+const playN = (job, opts) => Math.max(+playMap()[job] || 0, +opts.plays || 0);
+const playAdd = (job, opts) => { try { const o = playMap(); o[job] = playN(job, opts) + 1; localStorage.setItem(PLAY_KEY, JSON.stringify(o)); } catch (e) {} };
 export function mgRun(job, host, opts = {}) {
   inject(); mg2Init();
   if (!MG[job]) return Promise.resolve({ score: 0.5, grade: "보통", line: "미니게임이 없어 보통 결과로 했어요" });
@@ -482,6 +489,7 @@ export function mgRun(job, host, opts = {}) {
 function mgRun1(job, host, opts) {
   const def = MG[job];
   const ez = easeOf(opts.skill);
+  opts = { ...opts, slow: +opts.slow > 0 ? +opts.slow : playN(job, opts) < 2 ? SLOW1 : 1 };
   return new Promise((resolve) => {
     // 망친 판(보통·아쉬움)은 한 번 더 할 수 있다. 두 판 중 더 잘한 판으로 친다
     let tries = 0, prev = null;
@@ -515,7 +523,7 @@ function mgRun1(job, host, opts) {
       <div class="mg-steps">${steps.map(([ic, t]) => `<div><i>${ic}</i>${t}</div>`).join("")}</div>
       <ol>${def.how.map((h) => `<li>${h}</li>`).join("")}</ol>${ez > 1.05 ? `<div class="mg-ease">능력치 덕분에 시간 여유 +${Math.round((ez - 1) * 100)}%</div>` : ""}</div><div class="mg-foot"><button class="mg-btn gold" data-mg-start>시작</button></div></div>`;
     bindSnd(host);
-    host.querySelector("[data-mg-start]").onclick = () => { audioInit(); countdown(host, job, def.n, () => play(opts)); };
+    host.querySelector("[data-mg-start]").onclick = () => { audioInit(); playAdd(job, opts); countdown(host, job, def.n, () => play(opts)); };
   });
 }
 
@@ -802,10 +810,10 @@ function prSteps() {
   const put = (g, s, x, y, a = 1) => { g.globalAlpha = a; g.drawImage(s, x * 3, y * 3); g.globalAlpha = 1; };
   const b = mk(40, 30, (g) => { put(g, S.f.speaker, 0, 1); put(g, S.gh.speaker, 24, 1, 0.8); g.setTransform(3, 0, 0, 3, 0, 0); ln(g, "#ffffff", 1.1, [[15, 15], [23, 15]]); ln(g, "#ffffff", 1.1, [[20, 12], [23, 15], [20, 18]]); });
   const c = mk(34, 18, (g) => { put(g, S.t.cup, 0, 7); put(g, S.t.chips, 7, 6); put(g, S.broom, 19, 2); g.setTransform(3, 0, 0, 3, 0, 0); [[6, 4], [15, 3], [3, 2.6], [17, 6]].forEach(([x, y]) => el(g, "rgba(232,220,200,.9)", x, y, 0.6)); });
-  return [[`<img data-prshot src="${shot()}" alt="" style="${st};width:52px;transform:rotate(-4deg);box-shadow:0 3px 8px #0007">`, "사진 기억"], [`<img src="${b}" alt="" style="${st};width:72px">`, "끌어서 제자리"], [`<img src="${c}" alt="" style="${st};width:68px">`, "톡톡 청소"]];
+  return [[`<img data-prshot src="${shot()}" alt="" style="${st};width:52px;transform:rotate(-4deg);box-shadow:0 3px 8px #0007">`, "사진 기억"], [`<img src="${b}" alt="" style="${st};width:72px">`, "눌러서 제자리"], [`<img src="${c}" alt="" style="${st};width:68px">`, "톡톡 청소"]];
 }
-function gPR(host, ez, finish) {
-  const T = 30 * ez, PEEK = 3, SNAP = 16;
+function gPR(host, ez, finish, skill = 0, opts = {}) {
+  const T = 30 * ez * (opts.slow || 1), PEEK = 3, SNAP = 16;
   const IC = prIcons();
   const F = frame(host, "pr", "파티는 끝났다", "mg-prst", "", `<button class="mg-btn on" data-mode="clean"><img src="${IC.broom}" alt="">치우기</button><button class="mg-btn" data-mode="keep"><img src="${IC.box}" alt="">분실물</button><button class="mg-btn" data-photo><img src="${IC.cam}" alt="">사진 <span>3</span></button>`);
   F.stage.insertAdjacentHTML("beforeend", `<div class="mg-prw"><canvas></canvas><div class="mg-prpola"><img alt="체크인 때 방 사진"><b>체크인 때 사진 · 자리를 기억해요 <i>${PEEK}</i></b></div><div class="mg-prcap">체크인 때 사진</div></div>`);
@@ -826,7 +834,7 @@ function gPR(host, ez, finish) {
   const rect = (x, y, w, h) => [x - w / 2, y - h, x + w / 2, y];
   const ov = (a, b, m = 2) => a[0] < b[2] + m && b[0] < a[2] + m && a[1] < b[3] + m && b[1] < a[3] + m;
   let mode = "clean", cleared = 0, total = 0, saved = 0, tossed = 0, nLost = 0, over = false, spawned = false, photos = 3, tm = null, started = false;
-  let tt = 0, peek = true, shine = -1, drag = null, showing = false, done = false, raf = 0, lastFix = 0;
+  let tt = 0, peek = true, shine = -1, drag = null, press = null, sel = null, showing = false, done = false, raf = 0, lastFix = 0;
   // 가구: 몇 개가 엉뚱한 곳으로
   const items = PR_FURN.map((d) => ({ ...d, x: d.home[0], y: d.home[1], disp: false, ok: false, to: null, mv: null, wob: -9, flash: -9, drop: -9 }));
   const byId = (id) => items.find((f) => f.id === id);
@@ -895,28 +903,51 @@ function gPR(host, ez, finish) {
     }
     t.gone = true; t.die = tt; upd();
   };
+  // 12-23 누르기만으로: 가구를 누르면 고르고(빛 테두리), 자리를 누르면 그리로 옮긴다. 8px 넘게 움직이면 예전처럼 끌기
+  const TAPPX = 8;
+  const inHome = (f, lx, ly) => Math.hypot(lx - f.home[0], ly - (f.home[1] - f.h / 2)) < SNAP || (lx >= f.home[0] - f.w / 2 - 2 && lx <= f.home[0] + f.w / 2 + 2 && ly >= f.home[1] - f.h - 2 && ly <= f.home[1] + 2);
+  const selF = (f) => { sel = f; if (f) { f.tapped = false; F.msg(`${f.n} 고름! 원래 자리를 눌러요`); tone(880, 0.05, "triangle", 0.08); } };
+  const snapOK = (f, dur, arc) => {
+    f.ok = true; f.mv = { fx: f.x, fy: f.y, tx: f.home[0], ty: f.home[1], t0: tt, dur, arc }; f.flash = tt + dur;
+    stars(f.home[0], f.home[1] - f.h / 2, 6, Math.max(8, f.w / 2)); dust(f.home[0], f.home[1], 6, f.w);
+    F.msg(`${f.n} 제자리!`); F.hit(stageXY(f.home[0], f.home[1] - f.h / 2), 3, "#ffd166"); SFX.snap();
+  };
+  const tapTo = (f, lx, ly) => {
+    if (f.mv) return;
+    if (inHome(f, lx, ly)) { sel = null; snapOK(f, 0.22, 10); }
+    else {
+      const tx = clamp(lx, f.w / 2 + 1, PW - f.w / 2 - 1), ty = clamp(ly + f.h / 2, f.h + 2, PH - 1);
+      f.tapped = true; f.mv = { fx: f.x, fy: f.y, tx, ty, t0: tt, dur: 0.22, arc: 10 }; tone(150, 0.08, "sine", 0.16, -40, 0.2); F.msg("여기가 아니에요. 다른 자리를 눌러 봐요");
+    }
+    upd();
+  };
   // 누르기: 쓰레기 먼저, 아니면 엉뚱한 곳의 가구를 집는다
   cv.addEventListener("pointerdown", (e) => {
-    e.preventDefault(); if (!started || over || drag) return;
+    e.preventDefault(); if (!started || over || drag || press) return;
     const [lx, ly] = toL(e);
+    if (sel && sel.ok) sel = null;
     let best = null, bd = 1e9;
     for (const t of tr) { if (t.gone || tt < t.app) continue; const dx = Math.abs(lx - t.x), dy = Math.abs(ly - (t.y - t.h / 2)); if (dx <= t.w / 2 + 5 && dy <= t.h / 2 + 5) { const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = t; } } }
     const hits = items.filter((f) => lx >= f.x - f.w / 2 - 4 && lx <= f.x + f.w / 2 + 4 && ly >= f.y - f.h - 4 && ly <= f.y + 4).sort((a, b) => depth(b) - depth(a));
     const mov = hits.find((f) => f.disp && !f.ok && !f.mv);
+    // 고른 가구가 있고 그 제자리를 눌렀으면 쓰레기·다른 가구보다 먼저(고른 가구 자신은 한 번 옮긴 뒤부터)
+    if (sel && !sel.mv && inHome(sel, lx, ly) && (mov !== sel || sel.tapped || Math.hypot(lx - sel.home[0], ly - (sel.home[1] - sel.h / 2)) < SNAP)) return tapTo(sel, lx, ly);
     if (best && (bd <= 5 || !mov)) return tapT(best);
-    if (mov) { drag = { f: mov, ox: mov.x - lx, oy: mov.y - ly, id: e.pointerId, t0: tt }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} SFX.tok(); vib(8); return; }
+    if (mov) { press = { f: mov, ox: mov.x - lx, oy: mov.y - ly, id: e.pointerId, cx: e.clientX, cy: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (er) {} SFX.tok(); vib(8); return; }
+    if (sel) return tapTo(sel, lx, ly);
     const fx = hits[0];
     if (fx) { fx.wob = tt; SFX.tok(); if (performance.now() - lastFix > 1500) { lastFix = performance.now(); F.msg(fx.ok ? `${jo(fx.n, "은", "는")} 이미 제자리예요` : `${jo(fx.n, "은", "는")} 원래 그 자리예요`); } }
   });
-  cv.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id) return; const [lx, ly] = toL(e), f = drag.f; f.x = clamp(lx + drag.ox, f.w / 2 + 1, PW - f.w / 2 - 1); f.y = clamp(ly + drag.oy, f.h + 2, PH - 1); });
+  cv.addEventListener("pointermove", (e) => {
+    if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > TAPPX) { const p = press; press = null; sel = null; if (!over && !p.f.ok && !p.f.mv) drag = { f: p.f, ox: p.ox, oy: p.oy, id: p.id, t0: tt }; }
+    if (!drag || e.pointerId !== drag.id) return; const [lx, ly] = toL(e), f = drag.f; f.x = clamp(lx + drag.ox, f.w / 2 + 1, PW - f.w / 2 - 1); f.y = clamp(ly + drag.oy, f.h + 2, PH - 1); });
   // 놓기: 가까우면 딱 붙고, 아니면 통 떨어진다
   const drop = (e) => {
+    if (press && e && e.pointerId === press.id) { const f = press.f; press = null; if (!over && e.type === "pointerup") { if (sel === f) { sel = null; SFX.tok(); } else selF(f); } return; }
     if (!drag || (e && e.pointerId !== drag.id)) return; const f = drag.f; drag = null;
     if (over) return;
     if (Math.hypot(f.x - f.home[0], f.y - f.home[1]) < SNAP) {
-      f.ok = true; f.mv = { fx: f.x, fy: f.y, tx: f.home[0], ty: f.home[1], t0: tt, dur: 0.12, arc: 0 }; f.flash = tt + 0.12;
-      stars(f.home[0], f.home[1] - f.h / 2, 6, Math.max(8, f.w / 2)); dust(f.home[0], f.home[1], 6, f.w);
-      F.msg(`${f.n} 제자리!`); F.hit(stageXY(f.home[0], f.home[1] - f.h / 2), 3, "#ffd166"); SFX.snap();
+      snapOK(f, 0.12, 0);
     } else { f.drop = tt; dust(f.x, f.y, 5, f.w); tone(150, 0.08, "sine", 0.16, -40); }
     upd();
   };
@@ -926,7 +957,9 @@ function gPR(host, ez, finish) {
   const pb = F.foot.querySelector("[data-photo]"); let pt = 0;
   const hidePhoto = () => { if (!showing) return; showing = false; clearTimeout(pt); cap.classList.remove("on"); };
   pb.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!started || over || showing) return; if (photos <= 0) { F.msg("사진은 다 봤어요"); return; } photos--; pb.querySelector("span").textContent = photos; if (!photos) pb.disabled = true; showing = true; cap.classList.add("on"); noise(0.05, 3200, 0.1); tone(1400, 0.04, "square", 0.05, 0, 0.05); pt = setTimeout(hidePhoto, 1500); });
-  ["pointerup", "pointerleave", "pointercancel"].forEach((k) => pb.addEventListener(k, () => setTimeout(hidePhoto, 250)));
+  // 톡 누르면 1.5초 동안, 꾹 누르면 떼는 때까지
+  let pd0 = 0; pb.addEventListener("pointerdown", () => { pd0 = performance.now(); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((k) => pb.addEventListener(k, () => { if (performance.now() - pd0 > 400) setTimeout(hidePhoto, 250); }));
   // 그리기(논리 좌표로 변환해 둔 상태에서). 소품 그림은 R배라 논리 크기 = 픽셀/R
   const drawSpr = (c, x, y, a = 1, sc = 1, rot = 0) => {
     const w = c.width / c.R, h = c.height / c.R;
@@ -944,7 +977,10 @@ function gPR(host, ez, finish) {
       if (tt - f.wob < 0.3) x += Math.sin((tt - f.wob) * 40) * 1.5;
     }
     const onWall = f.wall && Math.abs(x - f.home[0]) < 1 && Math.abs(y - f.home[1]) < 1;
+    const on = !clean && sel === f; if (on && !f.mv) lift = 2 + Math.sin(tt * 7) * 0.8;
     if (!onWall) shadowE(x, y, Math.max(4, f.w - lift), lift > 0.5 ? 0.42 : 0.32);
+    // 고른 가구: 노란 빛 테두리
+    if (on) { g.save(); g.shadowColor = "#ffe066"; g.shadowBlur = (5 + 3 * Math.sin(tt * 7)) * R; g.strokeStyle = "#ffe066"; g.lineWidth = 1.3; rrp(g, x - f.w / 2 - 3, y - f.h - 3 - lift, f.w + 6, f.h + 6, 4); g.stroke(); g.restore(); }
     drawSpr(S.f[f.id], x, y - lift);
     if (!clean && tt >= f.flash && tt - f.flash < 0.45) drawSpr(S.wh[f.id], x, y, 1 - (tt - f.flash) / 0.45);
   };
@@ -1043,7 +1079,7 @@ function gPR(host, ez, finish) {
     raf = requestAnimationFrame(loop);
   };
   const end = () => {
-    if (over) return; over = true; tm?.stop(); clearInterval(hintT); drag = null; hidePhoto();
+    if (over) return; over = true; tm?.stop(); clearInterval(hintT); drag = null; press = null; sel = null; hidePhoto();
     const tl = tm ? tm.left() : 0;
     const acc = disp.reduce((a, f) => a + (f.ok ? 1 : 0.5 * clamp(1 - Math.hypot(f.x - f.home[0], f.y - f.home[1]) / (PW * 0.5), 0, 1)), 0) / disp.length;
     const placed = disp.filter((f) => f.ok).length, all = cleared >= total && placed >= disp.length;
@@ -1052,7 +1088,7 @@ function gPR(host, ez, finish) {
     // 다 치우면 방이 반짝
     if (all) { shine = tt; F.msg("방이 반짝반짝!"); stars(PW / 2, PH / 2, 14, 70); for (let k = 0; k < 4; k++) setTimeout(() => F.burst([F.stage.clientWidth * (0.15 + rnd() * 0.7), F.stage.clientHeight * (0.15 + rnd() * 0.7)], "#fff7c2", 10), k * 150); setTimeout(fin, 1200); } else fin();
   };
-  if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.pr = { items, disp, tr, cv, photo: () => showing, toClient };
+  if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.pr = { items, disp, tr, cv, photo: () => showing, toClient, sel: () => (sel ? sel.id : null), ready: () => started && !over, mode: () => mode, left: () => (tm ? tm.left() : 0) };
   // 시작: 체크인 때 사진(폴라로이드) 3초 → 손님이 놀고 간 방
   const snap = () => { try { render(true); const o = document.createElement("canvas"); o.width = Math.round(PW * R); o.height = Math.round(PH * R); o.getContext("2d").drawImage(cv, -X0 * R, -Y0 * R, o.width, o.height, 0, 0, o.width, o.height); pola.querySelector("img").src = o.toDataURL("image/jpeg", 0.9); } catch (e) {} };
   snap();
@@ -1067,7 +1103,7 @@ function gPR(host, ez, finish) {
     peek = false; pola.classList.add("away"); setTimeout(() => pola.remove(), 500); SFX.whoosh();
     disp.forEach((f, i) => (f.mv = { fx: f.home[0], fy: f.home[1], tx: f.to[0], ty: f.to[1], t0: tt + 0.15 + i * 0.07, dur: 0.5, arc: 14 }));
     tr.forEach((t, i) => (t.app = tt + 0.3 + i * 0.035));
-    setTimeout(() => { if (!cv.isConnected || over) return; started = true; F.msg("손님이 놀고 간 방이에요. 시작!"); tm = timer(T, F.bar, end); upd(); }, 750);
+    setTimeout(() => { if (!cv.isConnected || over) return; started = true; F.msg("가구를 누르고, 원래 자리를 눌러요!"); tm = timer(T, F.bar, end); upd(); }, 750);
   }, PEEK * 1000);
 }
 

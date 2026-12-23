@@ -371,6 +371,14 @@ function quitShop(s) { // 모든 매장을 넘기고 2년은 다시 열지 않�
   log(s, "치킨집을 모두 넘겼다. 숨부터 돌린다.", "work"); return out;
 }
 export const CH_RISK = { gap: 4, from: 3, gap2: 12 }; // 12-23 통장 경보: 넉 달에 한 번 → 세 번째부터 '가게를 넘긴다'를 같이 보여 주고, 버티면 열두 달에 한 번
+// 12-23 테스터 피드백 15 "다 정리했는데 치킨집 미션이 뜬다": 매장이 0곳이 되면 투잡도 접을지 한 번 묻는다(그대로 두면 열두 달 뒤 다시). 전에는 '하는 투잡'에 계속 남아 사건이 왔다
+export const CH_SHUT = { gap: 12 };
+export const shutDue = (s) => { const C = s.chicken; return !!C && SJ.isActive(s, "chicken") && C.step >= 3 && !C.stores.length && s.t - (C.shutT ?? -99) >= CH_SHUT.gap; };
+export function shutScene(s) { s.chicken.shutT = s.t;
+  return { kind: "event", tag: "치킨", title: "불 꺼진 튀김기", onChoose: "ch_shut", text: "마지막 가게 열쇠를 넘겼다. 앞치마에서는 아직 기름 냄새가 난다. 배달앱 사장님 계정에 로그아웃 단추가 보인다. 치킨집은 여기까지 할까?", choices: [
+    { t: "치킨집을 접는다", eff: { mental: 3 }, text: "로그아웃을 눌렀다. 밤 11시에 울리던 주문 소리가 이제 안 들린다." },
+    { t: "쉬었다가 다른 자리를 알아본다", eff: {}, text: "계정은 남겨 두었다. 다음 자리는 월세부터 볼 생각이다." }] }; }
+function shutChoose(s, r, i) { if (i !== 0) return ["치킨집은 그대로 둔다"]; const q = SJ.stop(s, "chicken"); return [q.msg]; }
 function easeChoose(s, r, i, ok, sc) {
   const C = s.chicken, out = [], n = sc?.choices?.length || 3; if (!C?.stores?.length) return out;
   if (i === n - 1) return ["그대로 버틴다"];
@@ -390,7 +398,8 @@ function scene(s, id, st, extra = {}) {
         { t: "할인에 끌려 바로 서명한다 (가맹비 −500만)", eff: { mental: 2 }, text: "500만 원 아꼈다. 계약서 7쪽은 아직 안 읽었다." }] },
     e02: { t: "공시가의 함정", x: `본사 공시 창업비는 ${won(quote(s, "deliv", C.disc).notice)}이었다. 견적서에 전기 증설, 가스, 닥트, 철거, 소방이 줄줄이 붙는다. 임차보증금과 권리금까지 더하니 숫자가 두 배가 넘는다. (홀+배달 20평 ${won(quote(s, "hall", C.disc).total)} · 배달형 10평 ${won(quote(s, "deliv", C.disc).total)} · 내 현금 ${won(Math.max(0, s.cash))})`,
       c: [{ t: `대출을 끌어 원래 계획대로 홀+배달 20평`, eff: { mental: -4 }, text: "창업대출 서류에 도장을 열두 번 찍었다. 매달 원금이 나간다." },
-        { t: `홀 없는 배달형 10평으로 줄인다`, eff: { mental: -1 }, text: "매출 상한은 낮아졌다. 대신 밤에 잠은 잔다." }] },
+        { t: `홀 없는 배달형 10평으로 줄인다`, eff: { mental: -1 }, text: "매출 상한은 낮아졌다. 대신 밤에 잠은 잔다." },
+        { t: "이번에는 열지 않는다", eff: { mental: 1 }, text: "견적서를 접어 가방에 넣었다. 도장은 아무 때나 찍어도 된다. 안 찍은 도장은 돈이 안 든다." }] }, // 12-23 테스터 피드백 15: 견적 창에 안 여는 길이 없었다
     e03: { t: "튀김기 앞 점주 교육", x: "본사 교육장, 180도 기름 앞에 섰다. 팔뚝에 작은 화상이 하나 생겼다. 교육은 평일 낮에 닷새다.",
       c: [offCo(s) ? { t: "닷새를 꼬박 나가 끝까지 직접 배운다", eff: { stat: { hands: 2 }, hp: -6 }, text: "닭 염지부터 기름 교체까지 몸으로 배웠다. 닷새가 금방 갔다." } : { t: "연차를 몰아 쓰고 끝까지 직접 배운다", eff: { eye: 8, stat: { hands: 2 }, hp: -6 }, text: "닭 염지부터 기름 교체까지 몸으로 배웠다. 팀장이 \"요즘 왜 이렇게 쉬어?\" 한다." },
         { t: "점장 될 직원만 교육 보낸다", eff: {}, text: offCo(s) ? "닷새를 벌었다. 대신 매장 레시피는 남의 손에 있다." : "회사는 조용했다. 대신 매장 레시피는 남의 손에 있다." }] },
@@ -558,6 +567,7 @@ function evChoose(s, r, i, ok, sc) {
     case "e03": C.step = Math.max(C.step, 2); C.trained = i === 0; out.push(i === 0 ? "점주 교육 수료: 튀김 품질 +" : "직원만 교육: 매장이 점장 손에"); break;
     case "e02": case "e10": {
       if (ev.id === "e10" && i === 2) { C.nextT = s.t + 6; out.push("출점 보류(6개월 뒤 다시)"); break; }
+      if (ev.id === "e02" && i === 2) { out.push("개업 보류"); break; } // 12-23: 단계 · 계약은 그대로, 다음에 다시 견적을 받는다
       const type = ev.id === "e02" ? (i === 0 ? "hall" : "deliv") : "deliv"; if (ev.id === "e02" && C.step >= 3) C.disc = 0;
       const n0 = C.stores.length, o = openStore(s, r, type, ev.id === "e10" ? { loc: i === 0 ? r.range(0.98, 1.1) : r.range(0.72, 1.16), risk: i === 0 ? 0 : 1, area: C.stores.length } : { risk: C.risk });
       if (C.stores.length === n0) s._sceneText = "펜까지 들었는데 잔금이 모자랐다. 자리는 다음 사람에게 갔다."; // 12-23 계약을 못 했는데 "도장을 찍었다"가 뜨던 것
@@ -602,7 +612,7 @@ function openStore(s, r, type, opts = {}) {
   s.cash -= q.total; addMoney(s, "exp", "치킨 창업비", q.total);
   const st = newStore(s, type, C.stores.length ? 0 : C.disc || 0, opts); st.invested = q.total; st.loan = loanAdd; st.loan0 = loanAdd;
   { const L = CH_REAL.luck; let z = r.normal(); if (C.sv?.[st.ai]) z = Math.max(z, -L.sv); st.luck = +clamp(1 + L.sd * CHRK * z * (z > 0 ? L.up || 1 : 1), L.lo, L.hi).toFixed(3); st.vet = (C.opened || 0) >= 1; } // 11-27 자리 운(열어 봐야 안다)·겪어 본 사장
-  if (!C.stores.length) C.rkN = 0; C.stores.push(st); C.invested += q.total; C.opened++;
+  if (!C.stores.length) { C.rkN = 0; delete C.shutT; } C.stores.push(st); C.invested += q.total; C.opened++;
   if (C.lv < 1) C.lv = 1;
   log(s, `${st.name} 오픈(${TYPES[type].n}). 창업비 ${won(q.total)}${loanAdd ? `, 창업대출 ${won(loanAdd)}` : ""}`, "work");
   return [`${st.name} 계약·공사 시작`, `창업비 ${won(q.total)}`, ...(loanAdd ? [`창업대출 ${won(loanAdd)} (5년 원금 상환)`] : []), ...out];
@@ -810,7 +820,7 @@ export default {
     const C = s.chicken, P = pi(s); let total = 0, rev0 = 0, fsc = null;
     BR.brandMonth(s, r, notes, scenes);
     stageTick(s, notes, scenes); // 11-30 커지면 보드 바꾸기(스위치가 꺼져 있으면 아무 일도 안 한다)
-    if (!C.stores.length) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); famIdle(s, notes); return 0; }
+    if (!C.stores.length) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); famIdle(s, notes); if (shutDue(s)) scenes.push(shutScene(s)); return 0; }
     if (C.costUp > 0) C.costUp--;
     if (C.scandal > 0) C.scandal--;
     if (C.selfFill > 0) C.selfFill--;
@@ -933,20 +943,20 @@ export default {
   slot: (s) => !!s.chicken?.stores?.some((st) => st.mgr),
   todos(s) {
     const C = s.chicken, t = [];
-    if (C.step < 3) t.push({ lv: 1, text: ["치킨: 가맹 상담·정보공개서 받기", "치킨: 점주 교육", "치킨: 견적 받고 오픈"][C.step] });
+    if (C.step < 3) t.push({ lv: 1, text: ["치킨: 가맹 상담·정보공개서 받기", "치킨: 점주 교육", "치킨: 견적 받고 오픈"][C.step], at: "ch_prep" });
     for (const st of C.stores) {
       const n = needAp(s, st) + (C.selfFill && !st.mgr ? 1 : 0);
-      if (st.ap < n) t.push({ lv: st.ap < n * 0.5 ? 2 : 1, text: `${st.name} 근무 ${Math.round(st.ap * 10) / 10}/${n}` });
-      if (st.crew < st.crewNeed && !st.mgr) t.push({ lv: st.crew < st.crewNeed - 1 ? 2 : 1, text: `${st.name} 알바 빈자리 ${st.crewNeed - st.crew}명` });
+      if (st.ap < n) t.push({ lv: st.ap < n * 0.5 ? 2 : 1, text: `${st.name} 근무 ${Math.round(st.ap * 10) / 10}/${n}`, at: [`[data-fk="ch-${st.id}"] > :not(summary) [data-act="ch_shift"]`, `ch_shift:${st.id}`], pre: { chSel: st.id } });
+      if (st.crew < st.crewNeed && !st.mgr) t.push({ lv: st.crew < st.crewNeed - 1 ? 2 : 1, text: `${st.name} 알바 빈자리 ${st.crewNeed - st.crew}명`, at: `ch_crew:${st.id}`, pre: { chSel: st.id } });
     }
-    const dg = danger(s); if (C.stores.length && dg.lv >= 2) t.unshift({ lv: 2, text: `개인회생 위험 신호 '${dg.n}': 치킨 보드 확인` });
+    const dg = danger(s); if (C.stores.length && dg.lv >= 2) t.unshift({ lv: 2, text: `개인회생 위험 신호 '${dg.n}': 치킨 보드 확인`, at: `[data-aim="danger"]` });
     return t;
   },
   stopWhy: (s) => (s.chicken.stores.length ? "매장을 모두 양도하거나 폐점해야 접을 수 있어요" : null),
   idle(s, r, notes) { if (s.chicken) famIdle(s, notes); }, // 12-05 접은 뒤에도 남은 가족 빚은 여유가 있는 달마다 갚는다
   onStop: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 남아요(여유 있는 달마다 50만씩 갚음)` : ""),
   stopNote: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 접어도 남아요. 통장에 여유가 있는 달마다 50만씩 갚아요.` : ""),
-  choose: { ...DAYCH.choose, ch_ev: evChoose, ch_ease: easeChoose, ch_cls: (s, r, i, ok, sc) => clsPick(s, i, sc), ch_flag: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_flag"), ch_renew: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_renew"), ch_revev: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_revev") },
+  choose: { ...DAYCH.choose, ch_ev: evChoose, ch_ease: easeChoose, ch_shut: shutChoose, ch_cls: (s, r, i, ok, sc) => clsPick(s, i, sc), ch_flag: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_flag"), ch_renew: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_renew"), ch_revev: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_revev") },
   migrate(s, T) { if (!T.v) T.v = 1; T.famN ??= Math.min(FAM.max, Math.ceil((T.famDebt || 0) / FAM.amt)); /* 12-05 옛 저장: 빌린 횟수를 남은 빚으로 어림한다(두 번이 끝) */ T.seen = T.seen || {}; delete T.seen.undefined; /* 11-28 장면이 겹치던 버그가 남긴 찌꺼기 */ T.stores = T.stores || []; if (T.v < 2) { T.v = 2; for (const st of T.stores) { st.flags ??= CH_F30.flag.def; st.rv ??= CH_F30.flag.def; st.revEv = !!st.revEv; st.revM = st.revM || 0; st.revOff = st.revOff || 0; st.renewAt ??= Math.floor(st.months / CH_F30.renew.every) * CH_F30.renew.every; } } if (T.v < 3) { T.v = 3; for (const st of T.stores) if (st.luck == null) { st.pre = true; st.luck = 1; } } }, // 11-28 QA: 표시 이름을 pre 로(old 는 '리뉴얼 거부' 표시라 겹치면 주문 −3%·우대 제외·꼬리표가 붙었다) // v3(11-27): 현실화 전에 문 연 매장은 예전 규칙(꺼짐·초보 로스 없음, 자리 운 1)
   milestones: [
     { key: "ch_sign", title: "가맹 계약서에 서명", test: (s) => (s.chicken?.lv || 0) >= 1, lines: ["두꺼운 계약서 마지막 장에 이름을 썼다. 손에 땀이 났다.", "\"축하드립니다, 점주님.\" 점주님. 처음 듣는 호칭이다."] },

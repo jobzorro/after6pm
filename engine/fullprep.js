@@ -137,7 +137,7 @@ export function month(s, notes, scenes) {
   for (const k of Object.keys(S.wk)) if (!s.sj.active.includes(k)) { delete S.wk[k]; delete S.prep[k]; delete S.loss[k]; }
   let first = null;
   for (const job of s.sj.active) {
-    if (skip(job)) continue;
+    if (skip(job) || SJ.resting(s, job)) continue; /* 12-23 매장 0곳 */
     if (S.wk[job] == null) { // 처음 재는 투잡: 본업이 된 달이면 '본업 첫 주', 그 뒤에 새로 연 투잡이면 '새 투잡 첫 주'(12-06 QA 고칠 것 3 · 추천안: 손해는 그대로, 행동력 첫해는 다시 걸지 않음)
       const p = prepOf(s, job); S.prep[job] = p; S.wk[job] = startOf(s, p, firstM && ready); if (!firstM) (S.nw = S.nw || {})[job] = s.t;
       if (S.wk[job] < FULLPREP.scene && (!first || S.wk[job] < S.wk[first])) first = job;

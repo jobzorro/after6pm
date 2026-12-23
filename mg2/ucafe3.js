@@ -1,6 +1,6 @@
 // 무인카페 3탄: 사장님은 연구 중 (장면 좌표 160x200~260, 기기 해상도 벡터 캔버스 · 벽은 실제 그림 · 손님은 캐릭터 그림)
 // 신메뉴 시음회 날. 주문 카드에 층층이 쌓인 음료 그림이 나온다. 아래 재료 버튼을 꾹 누르고 있는 동안 컵에 붓고,
-// 컵 옆 노란 눈금선에서 손을 뗀다(공중에 남은 줄기도 마저 떨어진다). 얼음은 집게 타이밍, 토핑·시럽은 컵 위를 쓱쓱.
+// 컵 옆 노란 눈금선에서 손을 뗀다(공중에 남은 줄기도 마저 떨어진다). 얼음은 집게 타이밍, 토핑·시럽은 컵 위를 톡톡(쓱쓱 문질러도 된다).
 // 잔을 완성하면 시음 손님이 한 모금 마시고 반응한다. 끝나면 오늘의 신메뉴 포스터에 '판매 시작' 도장.
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
@@ -393,7 +393,7 @@ export const GAME = {
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 주문 카드에 층층이 쌓인 음료 그림과 <b>순서</b>가 나와요.",
     "아래 재료 버튼을 <b>꾹 누르고 있는 동안</b> 컵에 부어져요. 컵 옆 <b>노란 눈금선</b>에서 손을 떼요. 공중에 남은 줄기도 마저 떨어지니 <b>살짝 일찍</b>! 넘치거나 순서가 틀리면 층이 섞여요.",
-    "<b>얼음</b>은 집게가 컵 위에 올 때 톡, <b>토핑·시럽</b>은 컵 위를 손가락으로 쓱쓱. 잔이 커질수록 층이 많아지고, 다 만들면 손님이 마셔 보고 반응해요.",
+    "<b>얼음</b>은 집게가 컵 위에 올 때 톡, <b>토핑·시럽</b>은 컵 위를 톡톡. 잔이 커질수록 층이 많아지고, 다 만들면 손님이 마셔 보고 반응해요.",
   ],
   steps: () => {
     try {
@@ -422,8 +422,8 @@ export const GAME = {
         for (const [x, y] of [[17, 15], [20, 17.5], [18, 19.5], [21.4, 14.6]]) { ell(g, x, y, 0.5, 0.5); g.fillStyle = "#6a3a20"; g.fill(); }
         g.strokeStyle = "#ffd23f"; g.lineWidth = 0.7; g.lineCap = "round"; for (const [x, d] of [[6, -1], [30, 1]]) { g.beginPath(); g.moveTo(x, 4.5); g.quadraticCurveTo(x + d * 2, 4.2, x + d * 3.4, 6); g.stroke(); }
       });
-      return [[s1, "꾹~ 눈금에서 떼기"], [s2, "컵 위일 때 얼음"], [s3, "쓱쓱 토핑"]];
-    } catch (e) { return [["", "꾹~ 눈금에서 떼기"], ["", "컵 위일 때 얼음"], ["", "쓱쓱 토핑"]]; }
+      return [[s1, "꾹~ 눈금에서 떼기"], [s2, "컵 위일 때 얼음"], [s3, "톡톡 토핑"]];
+    } catch (e) { return [["", "꾹~ 눈금에서 떼기"], ["", "컵 위일 때 얼음"], ["", "톡톡 토핑"]]; }
   },
   css: `
 .mg-ucafe3 .mg-u3st{background:#1e1612!important;display:flex;align-items:center;justify-content:center}
@@ -470,7 +470,7 @@ export const GAME = {
 .mg-ucafe3 .u3tc p{margin:0}.mg-ucafe3 .u3tc b{color:#c03a5a}.mg-ucafe3 .u3tc b.rd{color:#c0392b}.mg-ucafe3 .u3tc b.bl{color:#1f6aa8}
 .mg-ucafe3 .u3tb{margin-top:6px;display:flex;justify-content:center}
 .mg-ucafe3 .u3skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-ucafe3 .u3go2{background:linear-gradient(#ff7a9a,#d8406a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a2040!important;animation:u3pul .5s infinite alternate}
+.mg-ucafe3 .u3go2{background:linear-gradient(#ff7a9a,#d8406a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a2040!important;animation:u3pul .5s infinite alternate}
 @keyframes u3pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 @keyframes u3pul{to{transform:scale(1.06)}}
 .mg-ucafe3 .u3dim{position:absolute;inset:0;background:#0000;transition:background .5s;pointer-events:none;z-index:11}
@@ -585,6 +585,7 @@ function runGame(host, ez, finish, opts = {}) {
   const tong = { ph: rnd() * 6, open: 0, cd: 0 }, falls = [], parts = [], crumbs = [];
   const shaker = { on: false, x: CX, lx: CX, emit: 0, sh: 0 };
   let srv = null, cardOX = 0, gTimer = null;
+  const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 가게 시계가 천천히 흐른다
   const QX = [114, 130, 146];
   const mkPerson = (x) => { const key = CPOOL[cpi++ % CPOOL.length]; artOf(key); artOf(CPOOL[(cpi + 2) % CPOOL.length]); return { spec: uSpec(pick(["student", "worker", "plain", "teen", "elder", "student", "worker"])), cache: {}, key, x, tx: x, walkT: 0, look: 0, lookT: rnd() * 3 }; };
   let queue = QX.map((x) => mkPerson(x));
@@ -700,7 +701,7 @@ function runGame(host, ez, finish, opts = {}) {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
     if (n === 1) { tutP.innerHTML = `주문 카드 순서대로 재료를 부어요.<br><b>우유</b> 버튼을 <b>꾹 누르고 있다가</b><br>노란 <b>눈금선</b>에 닿기 직전에 떼요!`; tutB.innerHTML = SKIP; }
     else if (n === 2) { tutP.innerHTML = `<b class="bl">얼음</b>은 타이밍! 집게가 <b>컵 위</b>에 올 때<br><b>얼음</b> 버튼을 톡!`; tutB.innerHTML = SKIP; }
-    else if (n === 3) { tutP.innerHTML = `마지막은 토핑! 컵 위를<br><b>손가락으로 쓱쓱</b> 문질러 골고루 뿌려요.`; tutB.innerHTML = SKIP; }
+    else if (n === 3) { tutP.innerHTML = `마지막은 토핑! 컵 위를<br><b>톡톡톡</b> 눌러 골고루 뿌려요.`; tutB.innerHTML = SKIP; }
     else if (n === 4) { tutP.innerHTML = `다 만들면 손님이 마셔 보고 반응해요.<br><b class="rd">넘치거나 순서가 틀리면</b> 층이 섞여요!<br>잔이 커질수록 층이 많아져요.`; tutB.innerHTML = `<button class="u3go2" data-go>시음회 시작!</button>`; }
   };
   const startGame = () => {
@@ -708,7 +709,7 @@ function runGame(host, ez, finish, opts = {}) {
     done = 0; perfect = 0; streak = 0; best = null; cupN = 0; qs.length = 0; pours.length = 0; parts.length = 0; falls.length = 0; crumbs.length = 0; srv = null; pour = null; pressed = -1;
     rvEl.classList.remove("on"); updSc(); SFX.go?.();
     nextCup();
-    gTimer = timer(T, F.bar, end);
+    gTimer = timer(T * slow, F.bar, end);
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
@@ -732,7 +733,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (!need) return null;
     if (st.t === "pour") { if (pour && (pour.hold || pour.top != null)) return null; const [x, y] = btnXY(st.ing); return { x, y, t: underHint ? `<b>살짝</b> 더` : `${BN[st.ing]} <b>꾹~</b>`, m: "hold" }; }
     if (st.t === "ice") { const cx = cxNow(), tx = cx + (cup.wt + 8) * Math.sin(tong.ph), okNow = Math.abs(tx - cx) <= cup.wt - 4; const [x, y] = btnXY("ice"); return { x, y, t: okNow ? `<b>지금 톡!</b>` : `집게 기다려요`, m: okNow ? "" : "hold" }; }
-    if (!shaker.on || st.t0 < 0) return { x: cxNow(), y: rimY() - 2, t: `컵 위를 <b>쓱쓱</b>`, m: "sw" };
+    if (!shaker.on || st.t0 < 0) return { x: cxNow(), y: rimY() - 2, t: `컵 위를 <b>톡톡</b>` };
     return null;
   };
 
@@ -743,10 +744,10 @@ function runGame(host, ez, finish, opts = {}) {
     const st = curStep(); if (!st) return;
     idleT = 0;
     if (tut === 2 && id !== "ice") { F.msg("얼음 버튼을 톡!"); SFX.tok(); return; }
-    if (tut === 3) { F.msg("컵 위를 손가락으로 쓱쓱!"); SFX.tok(); return; }
-    if (id === "ice") { if (st.t === "ice") dropIce(false); else { F.msg(st.t === "pour" ? `지금은 ${BN[st.ing]} 차례예요` : "컵 위를 손가락으로 쓱쓱!"); SFX.tok(); } return; }
+    if (tut === 3) { F.msg("컵 위를 톡톡 눌러요!"); SFX.tok(); return; }
+    if (id === "ice") { if (st.t === "ice") dropIce(false); else { F.msg(st.t === "pour" ? `지금은 ${BN[st.ing]} 차례예요` : "컵 위를 톡톡 눌러요!"); SFX.tok(); } return; }
     if (st.t === "ice") { F.msg("얼음 먼저! 집게가 컵 위일 때 얼음 톡"); SFX.tok(); return; }
-    if (st.t !== "pour") { F.msg("컵 위를 손가락으로 쓱쓱!"); SFX.tok(); return; }
+    if (st.t !== "pour") { F.msg("컵 위를 톡톡 눌러요!"); SFX.tok(); return; }
     if (id === st.ing) return startPour(id);
     const nx = cup.steps[cup.si + 1], mine = cup.lay.find((l) => l.si === cup.si);
     if (mine && nx && nx.t === "pour" && nx.ing === id && !(pour && pour.top != null)) { commitPour(); return startPour(id); }
@@ -757,6 +758,16 @@ function runGame(host, ez, finish, opts = {}) {
     const [bx, by] = btnXY(id); F.miss(stageXY(bx, by)); F.msg(`순서가 달라요! 지금은 ${BN[st.ing]} 차례`);
     for (let k = 0; k < 6; k++) parts.push({ x: cxNow() + rnd() * 10 - 5, y: Y0 - cup.level, vx: (rnd() - 0.5) * 40, vy: -30 - rnd() * 30, t: 0.4, c: ING[id].c });
   };
+  // 컵 위를 톡 한 번: 가루가 컵 너비만큼 흩어진다(세네 번이면 골고루). 문지르면 예전처럼 손가락을 따라 뿌린다
+  let shTap = null;
+  const sprinkle = (x) => {
+    const st = curStep(); if (!st || (st.t !== "top" && st.t !== "drz") || st.fin || phase !== "make") return;
+    const cx = cxNow(), hw = hwAt(Math.max(0, Math.floor(cup.level) - 1)), tp = TOP[st.k], sy = rimY() - 16;
+    if (Math.abs(x - cx) > cup.wt + 16) { F.msg("컵 위를 톡톡 눌러요!"); SFX.tok(); return; }
+    if (st.t0 < 0) st.t0 = clk;
+    for (let i = 0; i < 8; i++) parts.push({ x: cx + clamp(-hw + (i + 0.5 + (rnd() - 0.5) * 1.5) * (2 * hw / 8), -hw + 0.6, hw - 1.6), y: sy + 4 - rnd() * 3, vx: 0, vy: st.t === "drz" ? 90 : 30, t: 2, c: pick(tp.c), kind: st.t, s: 1 });
+    st.t === "drz" ? S.squeeze() : S.shake(); vib(6); idleT = 0;
+  };
   const release = () => { if (pour && pour.hold) { pour.hold = false; } };
   cv.addEventListener("pointerdown", (e) => {
     e.preventDefault(); if (over) return; try { cv.setPointerCapture(e.pointerId); } catch (er) {}
@@ -765,11 +776,11 @@ function runGame(host, ez, finish, opts = {}) {
     if (over || phase !== "make" || !cup) return;
     const st = curStep(); if (!st) return;
     if (st.t === "ice" && tut !== 3) { idleT = 0; if (tut === 2 || tut < 0) dropIce(false); return; }
-    if (st.t === "top" || st.t === "drz") { shaker.on = true; shaker.x = shaker.lx = clamp(x, 12, 148); idleT = 0; return; }
+    if (st.t === "top" || st.t === "drz") { shaker.on = true; shaker.x = shaker.lx = clamp(x, 12, 148); shTap = [e.clientX, e.clientY, performance.now(), x]; idleT = 0; return; }
     if (st.t === "pour") { F.msg(`아래 ${BN[st.ing]} 버튼을 꾹 눌러요`); SFX.tok(); }
   });
-  cv.addEventListener("pointermove", (e) => { if (!shaker.on) return; const [x] = toL(e); shaker.x = clamp(x, 12, 148); });
-  const up = () => { pressed = -1; release(); shaker.on = false; };
+  cv.addEventListener("pointermove", (e) => { if (!shaker.on) return; const [x] = toL(e); shaker.x = clamp(x, 12, 148); if (shTap && Math.hypot(e.clientX - shTap[0], e.clientY - shTap[1]) > 12) shTap = null; });
+  const up = (e) => { pressed = -1; release(); shaker.on = false; const q = shTap; shTap = null; if (q && !over && e.type === "pointerup" && performance.now() - q[2] < 450) sprinkle(q[3]); };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 
   // ── 그리기(장면 좌표 벡터, 기기 해상도) ──
@@ -1034,11 +1045,11 @@ function runGame(host, ez, finish, opts = {}) {
   const loop = (now) => {
     if (!cv.isConnected) return;
     if (!last) last = now;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; clk += dt;
+    const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; clk += dt;
     if (tut === 0) { tutT += dt; if (opts.retry || tutT > 0.4) { if (opts.retry) startGame(); else { newCup(PRACTICE, "S", false); tutNext(1); } } }
     if (!over) update(dt);
     if (!over) {
-      if (tut === 3 && phase === "make") guide({ x: cxNow(), y: rimY() - 2, t: "컵 위를 <b>쓱쓱</b>", m: "sw" });
+      if (tut === 3 && phase === "make") guide({ x: cxNow(), y: rimY() - 2, t: "컵 위를 <b>톡톡</b>" });
       else if (tut === 4 || tut === 0) guide(null);
       else guide(taskNow());
     }

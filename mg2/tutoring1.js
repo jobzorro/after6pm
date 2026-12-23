@@ -1,6 +1,6 @@
 // 미니게임 1탄(tutoring1) "쌤 렉 걸렸어요": 퇴근 후 화상과외. 학생은 캐릭터 그림(표정 시트), 방은 실제 배경 그림, 책상·고양이·칠판·아이콘은 고해상도 벡터(그림 실패 때만 도트).
 // 화상 수업 격자(학생 4명)에서 딴짓하는 학생을 찾아 이름을 불러 깨운다.
-// 졸기 = 톡톡(빠르게 두 번), 폰 보기 = 밀기(퀴즈 던지기), 카메라 끔 = 꾹 길게, 고양이·음소거 = 톡 한 번. 잘 듣는 학생을 부르면 서운해한다.
+// 졸기 = 톡톡(빠르게 두 번), 폰 보기 = [퀴즈 던지기] 버튼(또는 밀기), 카메라 끔 = [카메라 켜 줘] 버튼(또는 꾹 길게), 고양이·음소거 = 톡 한 번. 잘 듣는 학생을 부르면 서운해한다.
 // 중간 '오늘의 퀴즈' 때 모두 집중해 있으면 보너스. 끝나면 "감사합니다~" 하고 화면이 하나씩 꺼지고 학부모 메시지가 온다. 30초.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
@@ -20,10 +20,10 @@ const REPLY = {
 };
 const SAD = ["저 듣고 있었는데요…", "저 필기 중이었어요ㅠ", "네…? 저 집중했는데…", "(시무룩)"];
 const NUDGE = ["음냐…", "5분만…", "zz…"];
-const WRONGM = { sleep: "조는 학생은 톡톡! 빠르게 두 번", phone: "폰 보는 학생은 쓱 밀어서 퀴즈 던지기!", camoff: "카메라 끈 학생은 꾹 길게 눌러요", cat: "고양이는 톡 한 번!", mute: "음소거는 톡 한 번!" };
-const TAG = { sleep: "톡톡", phone: "쓱 밀기", camoff: "꾹 누르기", cat: "톡", mute: "톡" };
+const WRONGM = { sleep: "조는 학생은 톡톡! 빠르게 두 번", phone: "퀴즈 던지기 버튼을 눌러요!", camoff: "카메라 켜 줘 버튼을 눌러요!", cat: "고양이는 톡 한 번!", mute: "음소거는 톡 한 번!" };
+const TAG = { sleep: "톡톡", phone: "퀴즈 던지기", camoff: "카메라 켜 줘", cat: "톡", mute: "톡" };
 const GEST = { sleep: "dbl", phone: "swipe", camoff: "hold", cat: "tap", mute: "tap" };
-const HMODE = { dbl: "dbl", swipe: "swipe", hold: "hold", tap: "tap" };
+const HMODE = { dbl: "dbl", swipe: "tap", hold: "tap", tap: "tap" }, BT = { phone: 1, camoff: 1 }; // BT: 화면 안에 누르는 버튼이 뜨는 딴짓
 const KINDS = ["sleep", "phone", "camoff", "cat", "mute"], KW = [3, 3, 2, 1.6, 1.4];
 const DRAIN = { sleep: 14, phone: 12, camoff: 16, cat: 10, mute: 9 };
 const MUTED = ["쌤! 질문 있어요!", "선생님~ 저 다 풀었어요!", "이거 왜 3이에요?", "쌤 안 들려요?"];
@@ -286,7 +286,7 @@ function stepPicsV() {
   return [`<img src="${a}" alt="">`, `<img src="${b}" alt="">`, `<img src="${c}" alt="">`];
 }
 function stepPics() {
-  try { const V = stepPicsV(); return [[V[0], "졸면 톡톡"], [V[1], "폰 보면 쓱 밀기"], [V[2], "카메라 끄면 꾹"]]; } catch (e) { return stepPicsDot(); }
+  try { const V = stepPicsV(); return [[V[0], "졸면 톡톡"], [V[1], "폰 보면 퀴즈 톡"], [V[2], "카메라 끄면 톡"]]; } catch (e) { return stepPicsDot(); }
 }
 function stepPicsDot() {
   const mk = (fn) => { const c = mkCv(40, 40), g = c.getContext("2d"); fn(g, PF(g)); return c.toDataURL(); };
@@ -308,17 +308,17 @@ function stepPicsDot() {
     g.strokeStyle = "#ffd166"; g.lineWidth = 2; g.beginPath(); g.arc(20, 17, 15, -Math.PI / 2, Math.PI * 0.9); g.stroke();
     paintFinger(P, 17, 23);
   });
-  return [[`<img src="${a}" alt="">`, "졸면 톡톡"], [`<img src="${b}" alt="">`, "폰 보면 쓱 밀기"], [`<img src="${c}" alt="">`, "카메라 끄면 꾹"]];
+  return [[`<img src="${a}" alt="">`, "졸면 톡톡"], [`<img src="${b}" alt="">`, "폰 보면 퀴즈 톡"], [`<img src="${c}" alt="">`, "카메라 끄면 톡"]];
 }
 
 export const GAME = {
   key: "tutoring1", base: "tutoring", jc: "#7fe0c0", n: "쌤 렉 걸렸어요", desc: "퇴근 후 화상과외! 딴짓하는 학생을 불러 수업에 집중시켜요",
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 화상 수업 화면에서 <b>딴짓하는 학생</b>을 찾아 화면을 눌러 이름을 불러요.",
-    "<b>졸면 톡톡</b>(빠르게 두 번), <b>폰 보면 쓱 밀기</b>(퀴즈 던지기), <b>카메라 끄면 꾹</b> 길게, <b>고양이·음소거는 톡</b> 한 번!",
+    "<b>졸면 톡톡</b>(빠르게 두 번), <b>폰·카메라 끔은 뜨는 버튼</b> 톡, <b>고양이·음소거는 톡</b> 한 번!",
     "잘 듣는 학생을 부르면 서운해해요. 중간 <b>오늘의 퀴즈</b> 때 모두 집중해 있으면 보너스예요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "졸면 톡톡"], ["", "폰 보면 쓱 밀기"], ["", "카메라 끄면 꾹"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "졸면 톡톡"], ["", "폰 보면 퀴즈 톡"], ["", "카메라 끄면 톡"]]; } },
   css: `
 .mg-tutoring1 .tu-st{background:#121319!important;touch-action:none;user-select:none;-webkit-user-select:none}
 .mg-tutoring1 .tu-cv{position:absolute;left:0;top:0;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}
@@ -353,6 +353,9 @@ export const GAME = {
 .mg-tutoring1 .tu-fb.mid em{background:#ffd166}.mg-tutoring1 .tu-fb.low em{background:#ff5a6a}
 .mg-tutoring1 .tu-tg{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%);display:none;background:#ffd166;color:#2a1a00;font-size:12px;font-weight:900;padding:3px 10px;border-radius:9px;box-shadow:0 3px 0 #0007;pointer-events:none;white-space:nowrap;animation:tupulse .45s infinite alternate}
 .mg-tutoring1 .tu-tile.tg .tu-tg{display:block}
+.mg-tutoring1 .tu-tg.bt{top:66%;height:46px;padding:0 13px;font-size:13.5px;border-radius:13px;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;border:2px solid #fff;z-index:3}
+.mg-tutoring1 .tu-tile.tg .tu-tg.bt{display:flex}
+.mg-tutoring1 .tu-tg.bt::before{content:"";position:absolute;inset:-8px -10px}
 .mg-tutoring1 .tu-tg.dbl{background:#b8a8ff;color:#1e1240}.mg-tutoring1 .tu-tg.swipe{background:#7fd0ff;color:#082a40}.mg-tutoring1 .tu-tg.hold{background:#ff9f7a;color:#3a1200}.mg-tutoring1 .tu-tg.tap{background:#ffd166;color:#2a1a00}
 .mg-tutoring1 .tu-ring{position:absolute;left:50%;top:44%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:conic-gradient(#ffd166 calc(var(--p,0) * 1turn),#ffffff30 0);-webkit-mask:radial-gradient(circle,transparent 21px,#000 22px);mask:radial-gradient(circle,transparent 21px,#000 22px);opacity:0;pointer-events:none;transition:opacity .12s}
 .mg-tutoring1 .tu-ring.on{opacity:1}
@@ -397,7 +400,7 @@ export const GAME = {
 .mg-tutoring1 .tu-tc b.pu{color:#6a4ad0}.mg-tutoring1 .tu-tc b.bl{color:#1a7ab0}.mg-tutoring1 .tu-tc b.or{color:#d0501a}.mg-tutoring1 .tu-tc b.gd{color:#a87000}.mg-tutoring1 .tu-tc b.rd{color:#c0392b}
 .mg-tutoring1 .tu-tb{margin-top:5px;display:flex;justify-content:center}
 .mg-tutoring1 .tu-skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a7a90!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-tutoring1 .tu-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:tupulse .5s infinite alternate}
+.mg-tutoring1 .tu-go{background:linear-gradient(#5fd8b0,#1f9a7a)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 22px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0d5a44!important;animation:tupulse .5s infinite alternate}
 .mg-tutoring1 .tu-hand{position:absolute;z-index:21;width:39px;height:39px;margin:-4px 0 0 -14px;background-size:100% 100%;image-rendering:pixelated;pointer-events:none;display:none;filter:drop-shadow(0 2px 0 #0009)}
 .mg-tutoring1 .tu-hand.on{display:block}
 .mg-tutoring1 .tu-hand.tap{animation:tutap .8s infinite}
@@ -427,7 +430,7 @@ export const GAME = {
 @media (prefers-reduced-motion:reduce){.mg-tutoring1 .tu-ban.on{animation-duration:.01s}.mg-tutoring1 .tu-tg,.mg-tutoring1 .tu-go{animation:none}}
 `,
   run(host, ez, finish, skill, opts = {}) {
-    const T = 30, QUIZ_AT = 14, QLEN = 5, HOLD = 0.5, dbg = typeof window !== "undefined" && window.__mgdbg;
+    const slow = clamp(+opts.slow || 1, 1, 2), T = 30, QUIZ_AT = 14, QLEN = 5, HOLD = 0.5, dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "tutoring1", "쌤 렉 걸렸어요", "tu-st");
     F.stage.insertAdjacentHTML("beforeend", `<canvas class="tu-cv"></canvas><div class="tu-me"><div class="tu-av"></div></div><canvas class="tu-cv tu-fx"></canvas>
       <div class="tu-hud"><span class="tu-app"><i></i>과외온</span><span class="tu-cls">화상수업 · 수학</span><span class="tu-cf">반 집중<i><em></em></i><b>85%</b></span></div>
@@ -559,7 +562,7 @@ export const GAME = {
     const say = (text, cls = "", sec = 1.4) => { sayEl.textContent = text; sayEl.className = "tu-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; ME.talk = Math.min(sec, 1.2); };
     const bub = (s, text, cls = "", sec = 1.4) => { s.bub.textContent = text; s.bub.className = "tu-bub " + cls; void s.bub.offsetWidth; s.bub.classList.add("on"); s.bubT = sec; s.talk = Math.min(sec, 1.1); };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "tu-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
-    const showTag = (s, on) => { const k = s.st; const show = on && GEST[k]; s.el.classList.toggle("tg", !!show); if (show) { s.tg.textContent = TAG[k]; s.tg.className = "tu-tg " + GEST[k]; } };
+    const showTag = (s, on) => { const k = s.st; const show = on && GEST[k]; s.el.classList.toggle("tg", !!show); if (show) { s.tg.textContent = TAG[k]; s.tg.className = "tu-tg " + GEST[k] + (BT[k] ? " bt" : ""); } };
 
     // ── 딴짓 시작 ──
     const setOff = (s, kind) => {
@@ -609,19 +612,20 @@ export const GAME = {
       else if (tut >= 0) { F.msg(WRONGM[k]); SFX.tok(); }
       else wrongWay(s);
     };
-    // 입력: 화면마다 누르기·밀기·꾹
+    // 입력: 화면마다 누르기·버튼(폰·카메라)·밀기·꾹
     let pd = null;
     const ringOff = () => { studs.forEach((s) => { s.ring.classList.remove("on"); s.ring.style.setProperty("--p", 0); }); };
     studs.forEach((s) => {
-      s.el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (over) return; pd = { s, x: e.clientX, y: e.clientY, t: performance.now(), fired: false }; try { s.el.setPointerCapture(e.pointerId); } catch (er) {} });
+      s.el.addEventListener("pointerdown", (e) => { e.preventDefault(); if (over) return; pd = { s, x: e.clientX, y: e.clientY, t: performance.now(), fired: false, btn: e.target.closest(".tu-tg.bt") ? s.st : null }; try { s.el.setPointerCapture(e.pointerId); } catch (er) {} });
       s.el.addEventListener("pointermove", (e) => {
         if (!pd || pd.s !== s || pd.fired) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y;
         if (Math.hypot(dx, dy) > 26) { pd.fired = true; ringOff(); gesture(s, "swipe"); }
       });
       const up = (e) => {
         if (!pd || pd.s !== s) return; const d = pd; pd = null; ringOff(); if (d.fired) return;
+        if (d.btn) { if (s.st === d.btn) gesture(s, GEST[s.st]); return; }
         const dur = performance.now() - d.t, mv = Math.hypot(e.clientX - d.x, e.clientY - d.y);
-        if (dur < 380 && mv < 18) { const now = performance.now() / 1000; if (now - s.lastTap < 0.45) { s.lastTap = -9; gesture(s, "dbl"); } else { s.lastTap = now; gesture(s, "tap"); } }
+        if (dur < 380 && mv < 18) { const now = performance.now() / 1000; if (now - s.lastTap < 0.5 * slow) { s.lastTap = -9; gesture(s, "dbl"); } else { s.lastTap = now; gesture(s, "tap"); } }
       };
       s.el.addEventListener("pointerup", up); s.el.addEventListener("pointercancel", () => { pd = null; ringOff(); });
     });
@@ -783,15 +787,15 @@ export const GAME = {
     // ── 리허설 ──
     const handAt = (s, mode) => {
       if (!s) { hand.className = "tu-hand"; return; }
-      hand.style.left = Math.round((s.r.x + s.r.w * 0.66) * K) + "px"; hand.style.top = Math.round((s.r.y + s.r.h * 0.5) * K) + "px";
+      hand.style.left = Math.round((s.r.x + s.r.w * 0.66) * K) + "px"; hand.style.top = Math.round((s.r.y + s.r.h * (BT[s.st] ? 0.66 : 0.5)) * K) + (BT[s.st] ? 10 : 0) + "px";
       const c = "tu-hand on " + mode; if (hand.className !== c) hand.className = c;
     };
     hand.style.backgroundImage = `url(${fingerURL()})`;
     const SKIP = `<button class="tu-skip" data-skip>건너뛰기</button>`;
     const TUT = [null,
       [0, "sleep", (n) => `<b>${n}</b>가 졸아요! 화면을<br><b class="pu">톡톡</b> 빠르게 두 번 눌러 깨워요.`],
-      [1, "phone", (n) => `폰 보는 학생은 화면을<br><b class="bl">쓱 밀어서</b> 퀴즈를 던져요!`],
-      [2, "camoff", () => `카메라를 껐어요.<br>화면을 <b class="or">꾹 길게</b> 눌러 불러요.`],
+      [1, "phone", (n) => `폰 보는 학생에겐<br><b class="bl">퀴즈 던지기</b> 버튼을 톡!`],
+      [2, "camoff", () => `카메라를 껐어요.<br><b class="or">카메라 켜 줘</b> 버튼을 톡!`],
       [3, "cat", () => `고양이 등장! <b class="gd">톡</b> 한 번.<br>빨간 마이크(음소거)도 <b class="gd">톡</b>!`],
     ];
     const tutNext = (n) => {
@@ -803,7 +807,7 @@ export const GAME = {
         if (n === 1) say("수업 전에 리허설 해 볼게요!", "", 1.6);
       } else if (n === 5) {
         say("좋아요, 수업 시작해 볼까요?", "", 1.6); ME.smile = 1.2;
-        tutP.innerHTML = `완벽해요! <b class="rd">잘 듣는 학생</b>을 부르면 서운해해요.<br>중간 <b class="gd">오늘의 퀴즈</b> 때 모두 집중하면 보너스!`;
+        tutP.innerHTML = `완벽해요! <b class="rd">잘 듣는 학생</b>을 부르면 서운해요.<br><b class="gd">오늘의 퀴즈</b> 때 모두 집중하면 보너스!`;
         tutB.innerHTML = `<button class="tu-go" data-go>수업 시작!</button>`;
       }
     };
@@ -817,7 +821,7 @@ export const GAME = {
       st.classList.add("tags"); banner("수업 시작!<small>딴짓하는 학생을 불러요</small>"); SFX.go?.(); say("자, 오늘도 시작해 볼까요?", "", 1.6);
       studs.forEach((s, i) => setTimeout(() => tone(660 + i * 120, 0.06, "triangle", 0.06), i * 120));
       updHud();
-      tm = timer(T, F.bar, end);
+      tm = timer(T * slow, F.bar, end);
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
@@ -825,7 +829,7 @@ export const GAME = {
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; clk += dt;
+      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; clk += dt; // 처음 두 번은 수업 시계가 천천히 흐른다
       if (tut >= 0) {
         tutT += dt;
         if (tut === 0 && (opts.retry || tutT > 0.5)) { if (opts.retry) startGame(); else tutNext(1); }
@@ -855,7 +859,7 @@ export const GAME = {
         const cf = classF(); fSum += cf * dt; fT += dt; distT += dt * (studs.filter((s) => GEST[s.st]).length + studs.filter((s) => s.sad > 0).length * 0.5);
         // 손가락·표시: 처음 8초는 할 일 표시 다 보이고, 그 뒤엔 오래 놔둔 것만
         let worst = null;
-        studs.forEach((s) => { if (GEST[s.st]) { showTag(s, el < 8 || s.t > 2.6 || quiz.on); if (!worst || s.t > worst.t) worst = s; } else showTag(s, false); });
+        studs.forEach((s) => { if (GEST[s.st]) { showTag(s, el < 8 || s.t > 2.6 || quiz.on || BT[s.st]); if (!worst || s.t > worst.t) worst = s; } else showTag(s, false); });
         if (worst && (el < 6 || worst.t > 3.8 || (quiz.on && quiz.t > 1))) handAt(worst, HMODE[GEST[worst.st]]); else handAt(null);
         if (el - lastSay > 5 && el > 3 && sayT <= 0 && !quiz.on) say(pick(IDLE), "", 1.5);
         updHud();
@@ -879,7 +883,7 @@ export const GAME = {
       for (const k of ["smile", "shock", "talk", "blush"]) if (ME[k] > 0) ME[k] -= dt;
       if (sayT > 0) { sayT -= dt; if (sayT <= 0) sayEl.classList.remove("on"); }
       // 꾹 누르기 원
-      if (pd && !pd.fired) {
+      if (pd && !pd.fired && !pd.btn) {
         const held = (performance.now() - pd.t) / 1000;
         if (held > 0.12) { pd.s.ring.classList.add("on"); pd.s.ring.style.setProperty("--p", clamp((held - 0.12) / (HOLD - 0.12), 0, 1).toFixed(3)); }
         if (held >= HOLD) { const s = pd.s; pd.fired = true; ringOff(); gesture(s, "hold"); }

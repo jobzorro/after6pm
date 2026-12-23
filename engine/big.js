@@ -84,6 +84,6 @@ export const fullGrow = (s) => (isFull(s) ? 1.3 * (1 + fame(s) / 200) : 1 + fame
 export const fullWk = (s) => (isFull(s) ? 1.15 : 1);
 export function todos(s) {
   const t = [], B = s.big;
-  if (B.plat && !B.plat.live && !B.plat.failed && B.plat.prog < 100) t.push({ lv: 1, text: `AI 플랫폼 개발 ${B.plat.prog}%`, go: "cs" });
+  if (B.plat && !B.plat.live && !B.plat.failed && B.plat.prog < 100) t.push({ lv: 1, text: `AI 플랫폼 개발 ${B.plat.prog}%`, go: "cs", at: ["bg_ai", `[data-aim="grow"]`] });
   return t;
 }

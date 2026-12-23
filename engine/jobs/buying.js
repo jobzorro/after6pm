@@ -682,17 +682,17 @@ export default {
   passive(s) { const B = s.buying; if (!B || B.mode < 3 || !B.staff) return 0; const h = B.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * (B.mode >= 4 ? DAY.pasX(s, 0.6) : 0.3) : 0; },
   todos(s) {
     const B = s.buying, t = [], P = pi(s);
-    if (B.mode === 1) { if (B.regN >= 3 && B.regT == null) t.push({ lv: 1, text: `구매대행: 운전자금 ${won(BY_BAL.wc0 * P)}을 넣으면 주문 대행을 시작해요` }); else if (B.postN >= BY_BAL.postNeed && B.regT == null) t.push({ lv: 1, text: `구매대행: 등록 세 가지 ${B.regN}/3` }); else if (B.postN < BY_BAL.postNeed) t.push({ lv: 0, text: `구매대행: 비교 글 ${B.postN}/${BY_BAL.postNeed}편` }); return t; }
-    if (B.staff && B.care < careNeed(B)) t.push({ lv: 2, text: `구매대행: 사람 챙기기 ${B.care}/${careNeed(B)}` });
-    if (B.q.length) t.push(B.wc < qMin(s) ? { lv: 2, text: `구매대행: 운전자금이 바닥났어요. 견적 ${quoted(B)}건이 기다려요` } : { lv: 2, text: `구매대행: 확정된 견적 ${quoted(B)}건의 주문을 넣어요(이번 달 환율${(B.reN || 0) > 0 && B.q.some((q) => q.re) ? ` · 단골 ${B.q.reduce((a, q) => a + (q.re ? q.n : 0), 0)}건 포함` : ""})` });
-    if (inqAll(B) >= 5) t.push({ lv: 1, text: `구매대행: 문의 ${inqAll(B)}건에 견적을 보내요` });
-    if (B.csN < csNeed(B)) t.push({ lv: 2, text: `구매대행: 배송 문의 답하기 ${B.csN}/${csNeed(B)}` });
-    if (!B.bk && !taxHelp(s) && (B.orders.length || B.shipLast)) t.push({ lv: 1, text: "구매대행: 이번 달 정산 대조가 남았어요" });
-    if (B.rsv < rsvNeed(s) * 0.6 && inflight(B) > 0) t.push({ lv: 1, text: `구매대행: 환불 준비금이 얇아요(권장 ${won(rsvNeed(s))})` });
-    if (!B.items.length || B.items.every((it) => (churnOn() ? it.age >= 3 && trend(it) < 0.6 : it.age >= it.life - 6))) t.push({ lv: 1, text: "구매대행: 유행이 식어 가요. 다음 아이템을 찾아요" }); // 12-06 수명이 짧아져 '식기 시작'은 유행 60% 아래로 본다
-    if (churnOn() && B.items.length && freshAge(s) >= fWarn()) t.push({ lv: freshAge(s) >= fRed() ? 2 : 1, text: `구매대행: 마지막 새 상품이 ${freshAge(s)}달 전이에요. 새 아이템을 골라요` }); // 12-06 신선도
-    if (copyOn()) { const red = B.items.find((it) => cpState(it) === 2 && cpFee(it, B) < 0.999); if (red) /* 12-01 수입 유통사처럼 판매자가 마진을 못 깎는 방식이면 갈아타라고 하지 않는다 */ t.push({ lv: 1, text: `구매대행: ${jo(red.n, "은", "는")} 레드오션이에요. 새 아이템을 찾아요` }); }
-    if (B.mode >= 3 && B.items.some((it) => trend(it) > 0.5 && !(it.stock > 0))) t.push({ lv: 1, text: "구매대행: 재고가 떨어진 아이템이 있어요" });
+    if (B.mode === 1) { if (B.regN >= 3 && B.regT == null) t.push({ lv: 1, text: `구매대행: 운전자금 ${won(BY_BAL.wc0 * P)}을 넣으면 주문 대행을 시작해요`, at: "by_fund:w+100" }); else if (B.postN >= BY_BAL.postNeed && B.regT == null) t.push({ lv: 1, text: `구매대행: 등록 세 가지 ${B.regN}/3`, at: "by_reg" }); else if (B.postN < BY_BAL.postNeed) t.push({ lv: 0, text: `구매대행: 비교 글 ${B.postN}/${BY_BAL.postNeed}편`, at: "by_post" }); return t; }
+    if (B.staff && B.care < careNeed(B)) t.push({ lv: 2, text: `구매대행: 사람 챙기기 ${B.care}/${careNeed(B)}`, at: "by_care" });
+    if (B.q.length) t.push(B.wc < qMin(s) ? { lv: 2, text: `구매대행: 운전자금이 바닥났어요. 견적 ${quoted(B)}건이 기다려요`, at: "by_fund:w+100" } : { lv: 2, text: `구매대행: 확정된 견적 ${quoted(B)}건의 주문을 넣어요(이번 달 환율${(B.reN || 0) > 0 && B.q.some((q) => q.re) ? ` · 단골 ${B.q.reduce((a, q) => a + (q.re ? q.n : 0), 0)}건 포함` : ""})`, at: "by_order" });
+    if (inqAll(B) >= 5) t.push({ lv: 1, text: `구매대행: 문의 ${inqAll(B)}건에 견적을 보내요`, at: "by_quote" });
+    if (B.csN < csNeed(B)) t.push({ lv: 2, text: `구매대행: 배송 문의 답하기 ${B.csN}/${csNeed(B)}`, at: "by_cs" });
+    if (!B.bk && !taxHelp(s) && (B.orders.length || B.shipLast)) t.push({ lv: 1, text: "구매대행: 이번 달 정산 대조가 남았어요", at: "by_book" });
+    if (B.rsv < rsvNeed(s) * 0.6 && inflight(B) > 0) t.push({ lv: 1, text: `구매대행: 환불 준비금이 얇아요(권장 ${won(rsvNeed(s))})`, at: "by_fund:r+30" });
+    if (!B.items.length || B.items.every((it) => (churnOn() ? it.age >= 3 && trend(it) < 0.6 : it.age >= it.life - 6))) t.push({ lv: 1, text: "구매대행: 유행이 식어 가요. 다음 아이템을 찾아요", at: "by_find" }); // 12-06 수명이 짧아져 '식기 시작'은 유행 60% 아래로 본다
+    if (churnOn() && B.items.length && freshAge(s) >= fWarn()) t.push({ lv: freshAge(s) >= fRed() ? 2 : 1, text: `구매대행: 마지막 새 상품이 ${freshAge(s)}달 전이에요. 새 아이템을 골라요`, at: "by_find" }); // 12-06 신선도
+    if (copyOn()) { const red = B.items.find((it) => cpState(it) === 2 && cpFee(it, B) < 0.999); if (red) /* 12-01 수입 유통사처럼 판매자가 마진을 못 깎는 방식이면 갈아타라고 하지 않는다 */ t.push({ lv: 1, text: `구매대행: ${jo(red.n, "은", "는")} 레드오션이에요. 새 아이템을 찾아요`, at: "by_find" }); }
+    if (B.mode >= 3 && B.items.some((it) => trend(it) > 0.5 && !(it.stock > 0))) t.push({ lv: 1, text: "구매대행: 재고가 떨어진 아이템이 있어요", at: [`by_buy:${B.items.find((it) => trend(it) > 0.5 && !(it.stock > 0))?.id}`] });
     return t;
   },
   stopNote: (s) => BZ.stopNote(s), /* 12-17 사업형: 접기 확인 창에 '넘기면 권리금' 한 줄 */

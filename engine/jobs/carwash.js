@@ -720,14 +720,14 @@ export default {
   passive(s) { const C = s.carwash; if (!C || !isCo(s) || !C.staff) return 0; const h = C.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * 0.35 : 0; }, // 12-16 대표 "밸런스는 추천대로": 저절로 들어오는 돈 몫 0.6 → 0.35(2회차 300판 파이어 72 → 42%. 0.6 이면 거의 모든 판이 '목표의 60%' 길로 18.6억에서 파이어했다. 몫별 측정은 CHANGELOG 12-15 밤)
   todos(s) {
     const C = s.carwash, t = [], owed = owedAll(C), left = Math.min(owed, Math.max(0, carCap(s) - C.cars), Math.max(0, runCap(s) - C.runs) * CW_BAL.perRun);
-    if (C.mT === s.t && left > 0) t.push({ lv: 2, text: `출장 세차: 이번 달 남은 회차 ${owed}건(맑은 주 ${dryWeeks(s)}주 · 안 돌면 밀려요)` });
-    const W = waits(C), wc = W.filter((v) => v.k).length; if (W.length - wc > 0) t.push({ lv: 2, text: `출장 세차: 처방을 기다리는 차 ${W.length - wc}대(안 맡으면 다른 곳으로 가요)` });
-    if (wc) t.push({ lv: 2, text: `출장 세차: 법인 차량 ${wc}건의 처방이 없어요(직원 손이 느려져요)` });
-    if (C.gear < CW_BAL.gear.low) t.push({ lv: 1, text: "출장 세차: 타월과 약품을 정비해요(흠집 사고가 잦아져요)" });
-    if (C.staff && C.care < careNeed(C)) t.push({ lv: 2, text: `출장 세차: 사람 챙기기 ${C.care}/${careNeed(C)}` });
-    if (C.leads.some((L) => L.talkT !== s.t) && C.bases.length < baseMax(s)) t.push({ lv: 1, text: "출장 세차: 봐 둔 건물의 관리사무소에 가 봐요" });
-    if (needWaste(C) && !C.waste) t.push({ lv: 1, text: "출장 세차: 회수한 물을 맡길 처리업체가 없어요" });
-    if (gateOpen(C) && gateStep(C) >= 0 && C.siteT == null) t.push({ lv: 0, text: `출장 세차: 본업화 관문 ${gateDone(C)}/4 통과 · 다음은 ${GATES[gateStep(C)][1]}` });
+    if (C.mT === s.t && left > 0) t.push({ lv: 2, text: `출장 세차: 이번 달 남은 회차 ${owed}건(맑은 주 ${dryWeeks(s)}주 · 안 돌면 밀려요)`, at: "cw_wash" });
+    const W = waits(C), wc = W.filter((v) => v.k).length; if (W.length - wc > 0) t.push({ lv: 2, text: `출장 세차: 처방을 기다리는 차 ${W.length - wc}대(안 맡으면 다른 곳으로 가요)`, at: `[data-cwrx="${W.find((v) => !v.k)?.id}"]` });
+    if (wc) t.push({ lv: 2, text: `출장 세차: 법인 차량 ${wc}건의 처방이 없어요(직원 손이 느려져요)`, at: `[data-cwrx="${W.find((v) => v.k)?.id}"]` });
+    if (C.gear < CW_BAL.gear.low) t.push({ lv: 1, text: "출장 세차: 타월과 약품을 정비해요(흠집 사고가 잦아져요)", at: "cw_gear" });
+    if (C.staff && C.care < careNeed(C)) t.push({ lv: 2, text: `출장 세차: 사람 챙기기 ${C.care}/${careNeed(C)}`, at: "cw_care" });
+    if (C.leads.some((L) => L.talkT !== s.t) && C.bases.length < baseMax(s)) t.push({ lv: 1, text: "출장 세차: 봐 둔 건물의 관리사무소에 가 봐요", at: `cw_talk:${C.leads.find((L) => L.talkT !== s.t).id}` });
+    if (needWaste(C) && !C.waste) t.push({ lv: 1, text: "출장 세차: 회수한 물을 맡길 처리업체가 없어요", at: "cw_deal:waste" });
+    if (gateOpen(C) && gateStep(C) >= 0 && C.siteT == null) t.push({ lv: 0, text: `출장 세차: 본업화 관문 ${gateDone(C)}/4 통과 · 다음은 ${GATES[gateStep(C)][1]}`, at: ["cw_gate", `[data-aim="gate"]`] });
     return t;
   },
   onStart(s) { const C = s.carwash; if (C) ensure2(C); if (C && !C.undBase && !C.months) C.undBase = Math.max(0, Math.round(UNDBASE || s?.ng?.und?.carwash || 0)); /* 11-28 init 때는 s.ng 가 아직 없어 시작할 때 전생 점수를 읽는다 */ if (C && !C.bases.length && !C.leads.length) { C.leads.push({ id: "L" + (++C.seq), n: s.house?.type === "own" || s.house?.type === "aunt" || (s.fam?.kids || []).length ? "내가 사는 아파트 지하 주차장" : "내가 사는 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, dc: 25, tries: 0, x: 48, y: 46 }); C.mT = s.t; } }, // 시작하면 내가 사는 건물이 첫 후보

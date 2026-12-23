@@ -1475,10 +1475,10 @@ export default {
   slot: (s) => !!s.vibe?.agent,
   todos(s) {
     const V = s.vibe, t = [], n = fixNeed(s);
-    if (n > 0 && V.fx < n) t.push({ lv: V.fx < n * 0.5 ? 2 : 1, text: `바이브코딩 유지보수 ${V.fx}/${n}` });
-    for (const p of V.projects) { if (p.own) { if (p.own !== "app") t.push({ lv: 1, text: `${p.nm} 만들기 ${p.done}/${p.need}` }); } else if (p.due <= 0) t.push({ lv: 2, text: `${p.nm} 마감 ${p.due < 0 ? "지남" : "이번 달"} ${p.done}/${p.need}` }); }
-    if (V.offers.length) t.push({ lv: 0, text: `바이브코딩 의뢰 ${V.offers.length}건 답장 대기` });
-    if (V.dom?.on && !V.dom.picks.length) t.push({ lv: 1, text: "바이브코딩 도메인 고르기(화면의 '도메인' 칸)" });
+    if (n > 0 && V.fx < n) t.push({ lv: V.fx < n * 0.5 ? 2 : 1, text: `바이브코딩 유지보수 ${V.fx}/${n}`, at: "vb_fix" });
+    for (const p of V.projects) { if (p.own) { if (p.own !== "app") t.push({ lv: 1, text: `${p.nm} 만들기 ${p.done}/${p.need}`, at: `vb_build:${p.id}` }); } else if (p.due <= 0) t.push({ lv: 2, text: `${p.nm} 마감 ${p.due < 0 ? "지남" : "이번 달"} ${p.done}/${p.need}`, at: `vb_build:${p.id}` }); }
+    if (V.offers.length) t.push({ lv: 0, text: `바이브코딩 의뢰 ${V.offers.length}건 답장 대기`, at: "[data-vbtake]" });
+    if (V.dom?.on && !V.dom.picks.length) t.push({ lv: 1, text: "바이브코딩 도메인 고르기(화면의 '도메인' 칸)", at: "[data-vbdompick]" });
     return t;
   },
   stopWhy: (s) => (s.vibe.agent ? "하청 계약을 먼저 해지하세요" : liveApps(s).some(onAir) ? "켜 둔 앱을 먼저 접으세요" : null), // 12-02 QA: 켜 둔 앱 값이 접은 뒤에도 순자산에 남았다

@@ -1,5 +1,5 @@
 // 미니게임 2탄(insta2) "이건 라방 떡상 각": 인별그램 첫 라이브. 도트 방 앞에서 내가 말하고 손 흔든다.
-// 채팅이 아래에서 위로 쏟아진다. 좋은 질문·칭찬은 톡(답하기), 악플·도배는 옆으로 밀어 가리기, 금색 협찬·후원은 큰 보너스.
+// 채팅이 아래에서 위로 쏟아진다. 좋은 질문·칭찬은 톡(답하기), 악플·도배는 오른쪽 [가리기] 버튼(옆으로 밀어도 된다), 금색 협찬·후원은 큰 보너스.
 // 중간에 "링크 주세요!" 몰림(공구 링크 버튼 타이밍)과 "떡상 구간"(시청자 폭증)이 있다. 30초. 점수 = 최고 시청자 + 분위기.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec } from "../mg.js";
@@ -132,21 +132,21 @@ function stepPics() {
     for (const [x, y] of [[6, 18], [14, 24], [24, 17]]) { P(x, y, 5, 5, "#ffd166"); P(x + 1, y + 1, 1, 2, "#fff3b0"); P(x + 2, y + 2, 1, 1, "#c9961c"); }
     P(26, 25, 12, 12, "#ff5f9e"); P(28, 27, 8, 8, "#d81b60"); P(29, 29, 3, 2, "#fff"); P(32, 31, 3, 2, "#fff"); P(31, 30, 2, 2, "#ffd166");
   });
-  return [[`<img src="${a}" alt="">`, "좋은 댓글은 톡"], [`<img src="${b}" alt="">`, "악플은 옆으로 밀기"], [`<img src="${c}" alt="">`, "금색·링크 꼭 잡기"]];
+  return [[`<img src="${a}" alt="">`, "좋은 댓글은 톡"], [`<img src="${b}" alt="">`, "악플은 가리기"], [`<img src="${c}" alt="">`, "금색·링크 꼭 잡기"]];
 }
 
 export const GAME = {
   key: "insta2", base: "insta", n: "이건 라방 떡상 각", desc: "떨리는 첫 라이브, 채팅을 받아 치며 시청자를 모아요",
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 채팅이 아래에서 올라오면 <b>좋은 질문·칭찬</b>은 톡 해서 답하면 시청자와 하트가 늘어요.",
-    "<b>악플·도배·광고</b>는 옆으로 <b>밀어서</b> 가려요. 악플에 답하거나, 가리지 않고 두면 분위기가 싸해져요.",
+    "<b>악플·도배·광고</b>는 옆의 <b>가리기</b>를 눌러요. 악플에 답하거나, 가리지 않고 두면 분위기가 싸해져요.",
     "<b>금색</b> 협찬 문의·후원은 큰 보너스! 중간에 <b>링크 주세요!</b>가 몰리면 원이 꽉 찼을 때 <b>공구 링크</b> 버튼을 눌러요. 그다음엔 떡상 구간이 와요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "좋은 댓글은 톡"], ["", "악플은 옆으로 밀기"], ["", "금색·링크 꼭 잡기"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "좋은 댓글은 톡"], ["", "악플은 가리기"], ["", "금색·링크 꼭 잡기"]]; } },
   css: `
 .mg-insta2 .lv-st{background:#120c1e!important;touch-action:none;user-select:none;-webkit-user-select:none}
 .mg-insta2 .lv-cv{position:absolute;left:0;top:0;z-index:0;image-rendering:pixelated;image-rendering:crisp-edges}
-.mg-insta2 .mg-msg{top:auto;bottom:calc(43% + 10px);z-index:22}
+.mg-insta2 .mg-msg{top:auto;bottom:calc(53% + 4px);z-index:22}
 .mg-insta2 .mg-steps img{width:76px;height:76px;image-rendering:pixelated}
 .mg-insta2 .lv-hud{position:absolute;left:8px;top:8px;z-index:5;display:flex;align-items:center;gap:6px;pointer-events:none}
 .mg-insta2 .lv-live{background:linear-gradient(#ff4b6c,#e0123d);color:#fff;font-size:11px;font-weight:900;padding:3px 7px;border-radius:5px;letter-spacing:.6px;box-shadow:0 0 10px #ff3b5c88;opacity:.25}
@@ -162,8 +162,15 @@ export const GAME = {
 .mg-insta2 .lv-mood em{display:block;height:100%;width:var(--m,60%);background:linear-gradient(90deg,#ff7eb6,#ffd166);transition:width .3s,background .3s}
 .mg-insta2 .lv-mood.low em{background:linear-gradient(90deg,#5a6aa0,#8a9ad0)}
 .mg-insta2 .lv-mood.low{color:#b8c4ff}
-.mg-insta2 .lv-chat{position:absolute;left:8px;right:56px;bottom:8px;top:57%;z-index:6;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 20%);mask-image:linear-gradient(transparent,#000 20%)}
-.mg-insta2 .lv-m{position:absolute;left:0;bottom:0;max-width:100%;box-sizing:border-box;padding:5px 10px;border-radius:13px;background:#0a061485;color:#fff;font-size:13px;line-height:1.3;transform:translate(var(--sx,0px),var(--oy,0px));transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .3s,background .15s;cursor:pointer;text-shadow:0 1px 2px #0008;word-break:keep-all;animation:lvin .3s ease-out}
+.mg-insta2 .lv-chat{position:absolute;left:8px;right:8px;bottom:8px;top:47%;z-index:6;touch-action:none;-webkit-mask-image:linear-gradient(transparent,#000 13%);mask-image:linear-gradient(transparent,#000 13%)}
+.mg-insta2 .lv-m{position:absolute;left:0;bottom:0;max-width:calc(100% - 60px);box-sizing:border-box;padding:8px 10px;border-radius:13px;background:#0a061485;color:#fff;font-size:13px;line-height:1.3;transform:translate(var(--sx,0px),var(--oy,0px));transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .3s,background .15s;cursor:pointer;text-shadow:0 1px 2px #0008;word-break:keep-all;animation:lvin .3s ease-out}
+.mg-insta2 .lv-m .lv-hide{position:absolute;top:0;bottom:0;width:54px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#0a0614a0;border:1px solid #ffffff40;color:#e6e0f4;font-size:12px;font-weight:800;text-shadow:none;cursor:pointer}
+.mg-insta2 .lv-m .lv-hide::before{content:"";position:absolute;inset:-6px -8px -6px -4px}
+.mg-insta2 .lv-m.ans,.mg-insta2 .lv-m.hid,.mg-insta2 .lv-m.exp,.mg-insta2 .lv-m.oops{pointer-events:none}
+.mg-insta2 .lv-m .lv-hide:active{background:#ff5a6a;color:#fff}
+.mg-insta2 .lv-m.ans .lv-hide,.mg-insta2 .lv-m.oops .lv-hide,.mg-insta2 .lv-m.exp .lv-hide{opacity:0}
+.mg-insta2 .lv-st.tags .lv-m.bad .lv-hide,.mg-insta2 .lv-m.bad.warn .lv-hide{background:#ff5a6a;border-color:#ffd0d6;color:#fff;animation:lvhd .5s infinite alternate}
+@keyframes lvhd{to{box-shadow:0 0 0 3px #ff5a6a66,0 0 12px #ff5a6a}}
 .mg-insta2 .lv-m b{color:#ffc6e0;font-weight:800;margin-right:5px;font-size:11.5px}
 .mg-insta2 .lv-m.drag{transition:opacity .1s;background:#2a1d40d0}
 .mg-insta2 .lv-m.gold{background:linear-gradient(90deg,#c9961cf0,#ffd166e8);color:#2a1a00;text-shadow:none;box-shadow:0 0 12px #ffd16699;border:1px solid #fff3b0;font-weight:700}
@@ -226,10 +233,10 @@ export const GAME = {
 .mg-insta2 .lv-tc em{font-style:normal;display:inline-block;background:#ff5f9e;color:#fff;font-size:11px;font-weight:900;padding:1px 8px;border-radius:6px;margin-bottom:4px}
 .mg-insta2 .lv-tc p{margin:0}
 .mg-insta2 .lv-tc b{background:none;padding:0}.mg-insta2 .lv-tut.low{bottom:14px}
-.mg-insta2 .lv-tc b.pk{color:#e0307a}.mg-insta2 .lv-tc b.rd{color:#c0392b}.mg-insta2 .lv-tc b.gd{color:#a87000}.mg-insta2 .lv-tc b.gr{color:#1f9a4a}
+.mg-insta2 .lv-tc b.pk{color:#e0307a}.mg-insta2 .lv-tc b.rd{color:#c0392b}.mg-insta2 .lv-tc b.gd{color:#a87000}.mg-insta2 .lv-tc b.gn{color:#1f9a4a}
 .mg-insta2 .lv-tb{margin-top:6px;display:flex;justify-content:center}
 .mg-insta2 .lv-skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a7a90!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-insta2 .lv-go{background:linear-gradient(#ff6fa8,#d81b60)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a0f3e!important;animation:lvpulse .5s infinite alternate}
+.mg-insta2 .lv-go{background:linear-gradient(#ff6fa8,#d81b60)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #8a0f3e!important;animation:lvpulse .5s infinite alternate}
 .mg-insta2 .lv-hand{position:absolute;z-index:21;width:39px;height:39px;margin:-37px 0 0 -14px;background-size:100% 100%;image-rendering:pixelated;pointer-events:none;display:none;filter:drop-shadow(0 2px 0 #0009)}
 .mg-insta2 .lv-hand.on{display:block}
 .mg-insta2 .lv-hand.tap{animation:lvtap .8s infinite}
@@ -254,7 +261,7 @@ export const GAME = {
 @media (prefers-reduced-motion:reduce){.mg-insta2 .lv-ban.on{animation-duration:.01s}.mg-insta2 .lv-link.ready{animation:none}.mg-insta2 .lv-m{animation:none}}
 `,
   run(host, ez, finish, skill, opts = {}) {
-    const T = 30, dbg = typeof window !== "undefined" && window.__mgdbg;
+    const T = 30, slow = clamp(+opts.slow || 1, 1, 2), dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "insta2", "이건 라방 떡상 각", "lv-st");
     F.stage.insertAdjacentHTML("beforeend", `<canvas class="lv-cv"></canvas><div class="lv-me"></div><canvas class="lv-cv lv-fr"></canvas>
       <div class="lv-hud"><b class="lv-live">LIVE</b><span class="lv-vw"><i></i><em>0</em></span></div>
@@ -328,7 +335,7 @@ export const GAME = {
     { const v = VG.getContext("2d"), rg = v.createRadialGradient(cx, LH * 0.32, LW * 0.25, cx, LH * 0.45, LH * 0.75); rg.addColorStop(0, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(8,2,18,.55)"); v.fillStyle = rg; v.fillRect(0, 0, LW, LH); }
     const ring = []; for (let y = -RR - 1; y <= RR + 1; y++) for (let x = -RR - 1; x <= RR + 1; x++) { const d = Math.hypot(x, y); if (d <= RR + 0.4 && d >= RR - 2.3) ring.push([x, y, d > RR - 1 ? 1 : 0]); }
 
-    // ── 상태 ──  tut: 0 리허설 전 / 1 좋은 댓글 톡 / 2 악플 밀기 / 3 안내 카드 / -1 방송 중
+    // ── 상태 ──  tut: 0 리허설 전 / 1 좋은 댓글 톡 / 2 악플 가리기 / 3 안내 카드 / -1 방송 중
     let tut = 0, tutM = null, tutT = 0;
     let over = false, done = false, raf = 0, t0 = 0, last = 0, el = 0;
     let viewers = 3, peak = 3, mood = 62, moodSum = 0, moodT = 0, likes = 0, fol = 0, folF = 0, combo = 0;
@@ -362,17 +369,19 @@ export const GAME = {
     // ── 채팅 ──
     const relayout = () => {
       const H = chat.clientHeight || 220; let off = 0; const ex = [];
-      for (let i = msgs.length - 1; i >= 0; i--) { const m = msgs[i]; m.off = off; m.el.style.setProperty("--oy", -off + "px"); off += m.h + 5; if (m.off + m.h > H + 6) ex.push(m); m.el.classList.toggle("warn", m.type === "bad" && m.off > H * 0.45); }
+      for (let i = msgs.length - 1; i >= 0; i--) { const m = msgs[i]; m.off = off; m.el.style.setProperty("--oy", -off + "px"); off += m.h + 7; if (m.off + m.h > H + 6) ex.push(m); m.el.classList.toggle("warn", m.type === "bad" && m.off > H * 0.45); }
       ex.forEach(expire);
     };
     // 말풍선 오른쪽 할 일 표시(처음 10초와 리허설엔 다 보이고, 뒤에는 위로 밀려 올라간 악플만)
-    const TAG = { good: "톡", bad: "← 밀기", gold: "톡!", link: "버튼 →" };
+    const TAG = { good: "톡", gold: "톡!", link: "버튼 →" };
     const drop = (m, cls, ms = 340) => { m.gone = true; const i = msgs.indexOf(m); if (i >= 0) msgs.splice(i, 1); m.el.classList.remove("drag"); m.el.classList.add(cls); setTimeout(() => m.el.remove(), ms); relayout(); };
     const addMsg = (type, data) => {
       const e = document.createElement("div"); e.className = "lv-m " + type;
       if (type === "gold") e.innerHTML = `<i>${data[0]}</i><b>${nick(pick)}</b>${data[1]}`;
       else e.innerHTML = `<b>${nick(pick)}</b>${type === "good" ? data[0] : data}`;
-      e.insertAdjacentHTML("beforeend", `<u class="tg">${TAG[type]}</u>`);
+      if (TAG[type]) e.insertAdjacentHTML("beforeend", `<u class="tg">${TAG[type]}</u>`);
+      // 가리기 버튼: 좋은 말·악플에 똑같이 달려 있어 읽고 골라야 한다(금색·링크 말에는 없다)
+      if (type === "good" || type === "bad") e.insertAdjacentHTML("beforeend", `<span class="lv-hide" role="button" style="left:${chat.clientWidth - 54}px">가리기</span>`);
       chat.appendChild(e);
       const m = { el: e, type, data, h: e.offsetHeight || 26, off: 0, gone: false, born: el };
       e._m = m; msgs.push(m); if (type === "bad") badSeen++;
@@ -382,7 +391,7 @@ export const GAME = {
     const expire = (m) => {
       if (m.gone) return;
       if (tut >= 0) return drop(m, "exp");
-      if (m.type === "bad") { mood -= link.on ? 5 : 10; F.miss(null); F.msg("악플이 그대로 보였어요… 밀어서 가려요"); combo = 0; addV(-2 - Math.sqrt(viewers) * 0.6); cs.shock = 0.6; }
+      if (m.type === "bad") { mood -= link.on ? 5 : 10; F.miss(null); F.msg("악플이 그대로 보였어요… 가리기를 눌러요"); combo = 0; addV(-2 - Math.sqrt(viewers) * 0.6); cs.shock = 0.6; }
       else if (m.type === "gold") { mood -= 3; F.msg("앗, 협찬 메시지를 놓쳤어요!"); }
       else if (m.type === "good") mood -= 0.6;
       moodUpd(); drop(m, "exp");
@@ -390,7 +399,7 @@ export const GAME = {
     const tapMsg = (m) => {
       if (over || m.gone) return;
       if (tut >= 0 && m !== tutM) return;
-      if (tut === 2 && m.type === "bad") { F.msg("톡 말고, 옆으로 쓱 밀어요!"); SFX.tok(); m.el.classList.remove("nope"); void m.el.offsetWidth; m.el.classList.add("nope"); return; }
+      if (tut === 2 && m.type === "bad") { F.msg("답하지 말고, 옆의 가리기를 눌러요!"); SFX.tok(); m.el.classList.remove("nope"); void m.el.offsetWidth; m.el.classList.add("nope"); return; }
       const p = mPos(m);
       if (m.type === "good") {
         combo++; const gain = Math.round((4 + Math.sqrt(viewers) * 0.9) * (1 + Math.min(combo, 8) * 0.12) * (surge.on ? 2.2 : 1));
@@ -414,7 +423,7 @@ export const GAME = {
     };
     const hideMsg = (m, dir) => {
       if (over || m.gone) return;
-      if (tut >= 0 && (m !== tutM || m.type !== "bad")) { m.el.style.setProperty("--sx", "0px"); if (tut === 1) { F.msg("좋은 댓글은 밀지 말고 톡!"); SFX.tok(); } return; }
+      if (tut >= 0 && (m !== tutM || m.type !== "bad")) { m.el.style.setProperty("--sx", "0px"); if (tut === 1) { F.msg("좋은 댓글은 말풍선을 톡!"); SFX.tok(); } return; }
       const p = mPos(m); m.el.style.setProperty("--hx", dir < 0 ? -1 : 1);
       if (m.type === "bad") { badOk++; mood += 3; SFX.whoosh(); vib(8); F.float(p, "가림!"); F.burst(p, "#9aa0c0", 6); }
       else if (m.type === "good") { mood -= 5; combo = 0; wrongs++; F.miss(p); F.msg("앗, 팬 댓글을 가렸어요"); cs.shock = 0.7; }
@@ -423,9 +432,12 @@ export const GAME = {
       moodUpd(); drop(m, "hid", 380);
       if (tut === 2 && m === tutM) tutNext(3);
     };
-    // 톡 / 옆으로 밀기
+    // 톡 / 가리기 버튼 / 옆으로 밀기
     let drag = null;
-    chat.addEventListener("pointerdown", (e) => { const t = e.target.closest(".lv-m"); if (!t || !t._m || t._m.gone || over) return; e.preventDefault(); drag = { m: t._m, x: e.clientX, y: e.clientY, dx: 0 }; try { chat.setPointerCapture(e.pointerId); } catch (er) {} t.classList.add("drag"); });
+    chat.addEventListener("pointerdown", (e) => { let t = e.target.closest(".lv-m");
+      // 말풍선·가리기 버튼 사이 좁은 틈을 눌러도 가까운 줄로 친다
+      if (!t && !over) { const m = msgs.find((q) => { const r = q.el.getBoundingClientRect(); return !q.gone && e.clientY > r.top - 4 && e.clientY < r.bottom + 4; }); if (m) { const hb = m.el.querySelector(".lv-hide"), r = m.el.getBoundingClientRect(); if (hb && e.clientX > hb.getBoundingClientRect().left - 6) { e.preventDefault(); return hideMsg(m, 1); } if (e.clientX < r.right + 16) t = m.el; } }
+      if (!t || !t._m || t._m.gone || over) return; e.preventDefault(); if (e.target.closest(".lv-hide")) return hideMsg(t._m, 1); drag = { m: t._m, x: e.clientX, y: e.clientY, dx: 0 }; try { chat.setPointerCapture(e.pointerId); } catch (er) {} t.classList.add("drag"); });
     chat.addEventListener("pointermove", (e) => {
       if (!drag) return; drag.dx = e.clientX - drag.x; const m = drag.m; if (m.gone) { drag = null; return; }
       m.el.style.setProperty("--sx", drag.dx + "px"); m.el.style.opacity = String(1 - Math.min(0.55, Math.abs(drag.dx) / 220));
@@ -436,7 +448,7 @@ export const GAME = {
       m.el.classList.remove("drag"); m.el.style.opacity = "";
       const ady = Math.abs(e.clientY - d.y);
       if (Math.abs(d.dx) > 38) hideMsg(m, Math.sign(d.dx));
-      else { m.el.style.setProperty("--sx", "0px"); if (Math.abs(d.dx) < 12 && ady < 16) tapMsg(m); }
+      else { m.el.style.setProperty("--sx", "0px"); if (Math.abs(d.dx) < 20 && ady < 20) tapMsg(m); }
     };
     chat.addEventListener("pointerup", up); chat.addEventListener("pointercancel", () => { if (drag) { drag.m.el.classList.remove("drag"); drag.m.el.style.setProperty("--sx", "0px"); drag.m.el.style.opacity = ""; drag = null; } });
 
@@ -598,7 +610,7 @@ export const GAME = {
       }
     };
     const startSurge = () => { surge.on = true; surge.t = 0; st.classList.add("surge"); banner("떡상 구간!<small>시청자가 몰려와요</small>", "rb"); surgeSnd(); vib([30, 30, 30, 30, 60]); cs.up = 1.6; say("헉 사람 왜 이렇게 많아요?!", "gold", 1.5); heartUp(12, true); };
-    // ── 리허설: 좋은 댓글 톡 → 악플 밀기 → 금색·링크 안내 → 방송 시작 ──
+    // ── 리허설: 좋은 댓글 톡 → 악플 가리기 → 금색·링크 안내 → 방송 시작 ──
     const handAt = (elm, mode) => {
       if (!elm) { hand.className = "lv-hand"; return; }
       const r = elm.getBoundingClientRect(), s = st.getBoundingClientRect();
@@ -614,11 +626,11 @@ export const GAME = {
         tutP.innerHTML = `채팅이 아래에서 올라와요.<br><b class="pk">좋은 댓글</b>은 <b class="pk">톡</b> 해서 답해요!`; tutB.innerHTML = SKIP;
         setTimeout(() => { if (tut !== 1) return; addMsg("good", ["첫방 축하해요!!", "와 와 줘서 고마워요!"]); tutM = msgs[msgs.length - 1]; }, 500);
       } else if (n === 2) {
-        tutP.innerHTML = `잘했어요! 이번엔 <b class="rd">악플·광고</b>예요.<br>답하지 말고 <b class="rd">옆으로 쓱 밀어서</b> 가려요!`; tutB.innerHTML = SKIP;
+        tutP.innerHTML = `잘했어요! 이번엔 <b class="rd">악플·광고</b>예요.<br>답하지 말고 오른쪽 <b class="rd">가리기</b>를 눌러요!`; tutB.innerHTML = SKIP;
         setTimeout(() => { if (tut !== 2) return; addMsg("bad", "광고) 팔로워 1만 명 3천 원 ▶"); tutM = msgs[msgs.length - 1]; }, 900);
       } else if (n === 3) {
         say("좋아요, 준비 끝!", "gold", 1.6); cs.up = 1;
-        tutP.innerHTML = `완벽해요! 방송 중엔 이것도 챙겨요.<br><b class="gd">금색 말</b>(협찬·후원)은 꼭 <b class="gd">톡</b>!<br><b>"링크 주세요!"</b>가 몰리면 오른쪽 버튼이 <b class="gr">초록</b>일 때 톡!`;
+        tutP.innerHTML = `완벽해요! 방송 중엔 이것도 챙겨요.<br><b class="gd">금색 말</b>(협찬·후원)은 꼭 <b class="gd">톡</b>!<br><b>"링크 주세요!"</b>가 몰리면 오른쪽 버튼이 <b class="gn">초록</b>일 때 톡!`;
         tutB.innerHTML = `<button class="lv-go" data-go>방송 시작!</button>`; tutEl.classList.add("low");
       }
     };
@@ -629,22 +641,22 @@ export const GAME = {
       for (const k of ["talk", "happy", "shock", "wave", "hold", "up", "sad", "blush"]) cs[k] = 0;
       sayEl.classList.remove("on"); sayT = 0; lastSay = 0; nextAt = 1.6; nextHist = 0;
       con.classList.remove("off"); st.classList.add("tags"); t0 = 0; SFX.go?.(); moodUpd(); updV();
-      timer(T, F.bar, end);
+      timer(T * slow, F.bar, end);
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startLive(); } });
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; // 처음 두 번은 방송 시계가 천천히 흐른다
       if (tut >= 0) {
         tutT += dt;
         if (tut === 0 && (opts.retry || tutT > 0.5)) { if (opts.retry) startLive(); else tutNext(1); }
-        if ((tut === 1 || tut === 2) && tutM && !tutM.gone) handAt(tutM.el, tut === 1 ? "tap" : "swipe"); else if (tut !== 3) handAt(null);
+        if ((tut === 1 || tut === 2) && tutM && !tutM.gone) handAt(tut === 1 ? tutM.el : tutM.el.querySelector(".lv-hide"), "tap"); else if (tut !== 3) handAt(null);
         if (sayT > 0) { sayT -= dt; if (sayT <= 0) sayEl.classList.remove("on"); }
         if (tutT > 1 && rnd() < dt * 0.4) heartUp(1);
       } else {
       if (!t0) t0 = now;
-      el = (now - t0) / 1000;
+      el = (now - t0) / 1000 / slow;
       if (el > 10 && st.classList.contains("tags")) st.classList.remove("tags");
       lhEl.classList.toggle("on", link.on && !link.done);
       if (!over) {
@@ -689,7 +701,7 @@ export const GAME = {
         if (done) return;
         [784, 659, 523].forEach((f, i) => tone(f, 0.16, "triangle", 0.1, 0, i * 0.12));
         const ov = document.createElement("div"); ov.className = "lv-end";
-        ov.innerHTML = `<div class="lv-endt"><em>LIVE</em>방송이 종료되었어요<small>첫 라이브 · 30초</small></div><canvas class="lv-endg"></canvas>
+        ov.innerHTML = `<div class="lv-endt"><em>LIVE</em>방송이 종료되었어요<small>첫 라이브 · ${Math.round(T * slow)}초</small></div><canvas class="lv-endg"></canvas>
           <div class="lv-stats"><div><span>최고 시청자</span><b data-k="0">0</b></div><div><span>받은 하트</span><b data-k="1">0</b></div><div><span>새 팔로워</span><b data-k="2">+0</b></div></div><div class="lv-bye">다음 방송도 기대할게요!</div>`;
         st.appendChild(ov);
         const gc = ov.querySelector("canvas"); gc.width = 96; gc.height = 40; drawGraph(gc.getContext("2d"), 0, 0, 96, 40, false, true);

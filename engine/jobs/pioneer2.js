@@ -267,9 +267,9 @@ export function month(s, r, notes, scenes) {
 }
 export function todos(s, t) {
   const T = s.pioneer, g = g2(s);
-  if (g?.hb && !g.made) t.push({ lv: 1, text: "취미 개척: 두 번째 모임 이름 짓기" });
-  else if (g?.made && g.meetM < TB().meets) t.push({ lv: 1, text: `취미 개척: ${NM(g)} 모임 ${g.meetM}/${TB().meets}` });
-  if (PN.stageOf(s) >= RB().g && membersOf(s, 0).length && !holders(s).length) t.push({ lv: 0, text: "취미 개척: 단골에게 운영진 맡기기" });
+  if (g?.hb && !g.made) t.push({ lv: 1, text: "취미 개척: 두 번째 모임 이름 짓기", at: ["[data-pn2make]", `[data-pn2tab="1"]`] });
+  else if (g?.made && g.meetM < TB().meets) t.push({ lv: 1, text: `취미 개척: ${NM(g)} 모임 ${g.meetM}/${TB().meets}`, at: [`[data-act="pn_meet"][data-arg="1"]`, `[data-pn2tab="1"]`] });
+  if (PN.stageOf(s) >= RB().g && membersOf(s, 0).length && !holders(s).length) t.push({ lv: 0, text: "취미 개척: 단골에게 운영진 맡기기", at: [`[data-pn2pick^="0:"]`, `[data-pn2tab="0"]`] });
 }
 
 // ───────── 행동 ─────────

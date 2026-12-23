@@ -302,7 +302,7 @@ export default {
           <div class="acts">${C.staff ? A("cw_care") : ""}${A("cw_hire", undefined, "주말 알바 구하기")}${C.staff ? A("cw_hire", "out", "한 명 내보내기") : ""}</div>
           ${more("돈과 챙기기", `한 명에 한 달 ${B.crew.per}대까지, 한 대에 ${man1(B.crew.pay * P)}을 줘요. 두 명에 한 번은 챙겨야 해요. 안 챙기면 그만두거나 사고가 나요.`)}</div>` : "";
       // 5) 본업화 관문(3단계부터)
-      const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" style="margin-top:10px"${at("gate")}><h3>본업화 관문${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
+      const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" data-aim="gate" style="margin-top:10px"${at("gate")}><h3>본업화 관문${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
           <div class="cw-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
           ${gateOpen(C) ? (gs >= 0 ? `<div class="cw-one"><b>${GATES[gs][1]}</b>${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts">${A("cw_gate", undefined, `${GATES[gs][1]} 관문 풀기`)}</div>` : "")
             : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">${C.washes >= B.gate.washes ? `누적 대수는 채웠어요. 이번 달 거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명을 다시 채우면 풀 수 있어요(지금 ${C.bases.length}곳·${C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0)}명).` : "누적 대수를 채우면 첫 관문을 풀 수 있어요. 법인 입찰은 실적이 있어야 해요."}</div>`}

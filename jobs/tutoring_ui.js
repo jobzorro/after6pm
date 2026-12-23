@@ -91,7 +91,7 @@ export default {
       return `<div class="room"><div class="body"><div class="row"><div class="grow" style="min-width:0"><div class="nm">${esc(TU.leadLabel(l))}</div>
         <div class="tiny"><span class="tag ${["isl", "ovs"].includes(l.reg) ? "purple" : ""}">${esc(TU.regName(l.reg))}</span> <span class="tag ${l.how === "ref" ? "green" : ""}">${esc(TU.howName(l.how))}</span> <span class="tag">주 ${l.wk}회</span> <span class="tag">${esc(l.mood)}</span></div>${TU.BOOK && TU.storyOf(l) ? `<div class="tiny" style="margin-top:3px">"${esc(TU.storyOf(l))}"</div>` : ""}</div>
         <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(fee)}</div><div class="tiny muted">${TU.firstTrial && TU.firstTrial(S) ? "첫 수업은 성공" : `성공 ${Math.round(p * 100)}%`}</div></div></div>
-        <div class="row"><span class="grow tiny muted">${full ? "시간표가 꽉 찼어요. 타임을 늘리세요" : l.how === "app" ? `과외온 수수료 ${Math.round(T.cut * 100)}%` : "수수료 없음"}${TU.BOOK ? TU.bookHints(S, l, true).map((x) => ` · ${esc(x)}`).join("") : ""}</span><button class="btn sm gold" data-act="tu_trial" data-arg="${esc(l.id)}">시범수업 ⚡1</button></div></div></div>`;
+        <div class="row"><span class="grow tiny muted">${full ? ua + l.wk > mx ? "시간표가 다 찼어요. 자리가 나면 할 수 있어요" : "시간표가 꽉 찼어요. 타임을 늘리세요" : l.how === "app" ? `과외온 수수료 ${Math.round(T.cut * 100)}%` : "수수료 없음"}${TU.BOOK ? TU.bookHints(S, l, true).map((x) => ` · ${esc(x)}`).join("") : ""}</span><button class="btn sm gold" data-act="tu_trial" data-arg="${esc(l.id)}">시범수업 ⚡1</button></div></div></div>`;
     }).join("")}` : "";
     // 5) 학생 카드
     const studs = T.studs.length ? `<div class="sec">정규 학생 ${TU.heads(S)}명${I2 && I2.open ? ` · 수업안 ${I2.n}/${I2.cap}명${I2.full ? "(본업)" : ` · 본업이면 ${I2.capFull}명까지`}` : ""}</div>${demHead(c)}${T.studs.map((st) => `<div class="room"><div class="body">
@@ -282,7 +282,8 @@ function staged(c, P) {
   // 1) 오늘 할 일
   const left = Math.max(0, n - T.ap), late = T.studs.filter((x) => x.par < 50).length;
   const say = !T.studs.length && !T.leads.length ? "과외온에서 학생을 모집하세요. 문의가 오면 시범수업을 해요."
-    : T.leads.length && ua < T.open ? `시범수업 문의 ${T.leads.length}건이 와 있어요. 아래에서 시범수업을 하세요.`
+    : TU.leadFit(S).now.length ? `시범수업 문의 ${TU.leadFit(S).now.length}건이 와 있어요. 아래에서 시범수업을 하세요.`
+    : TU.leadFit(S).more.length ? `시범수업 문의가 와 있는데 시간표가 꽉 찼어요. 주간 시간표에서 타임을 늘리세요.`
     : left ? `이번 달 수업이 ${left}번 남았어요.${TU.examOf(S.cal) ? ` ${TU.examOf(S.cal)} 달이라 빠지면 성적에 바로 보여요.` : ""}`
     : late ? `학부모 만족이 낮은 학생이 ${late}명 있어요. 리포트를 보내세요.` : "이번 달 수업은 다 했어요. 학생을 더 모집하거나 리포트를 보내요.";
   const mainA = [n ? actRow("tu_class", undefined, `화상 수업 (${T.ap}/${n})`) : "", actRow("tu_find"), sh.ops && P.hasSt ? actRow("tu_report", undefined, T.repT === S.t ? "학부모 리포트(이번 달 보냄, 효과 작음)" : "학부모 리포트") : "", g >= 4 ? actRow("tu_make", undefined, `자료·숏폼 만들기 (자료집 ${Math.min(100, T.rec)}%)`) : ""].join("");

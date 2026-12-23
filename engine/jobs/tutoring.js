@@ -76,6 +76,8 @@ export const isVac = (cal) => VACATION.includes(cal);
 // ───────── 보조 ─────────
 const T_ = (s) => s[K];
 export const employed = (s) => !(s.co?.quit || s.co?.fired);
+// 12-23 대표(테스터) "시간표가 꽉 차면 시범수업을 못 하는데 할 일에는 계속 나온다": 지금 받을 수 있는 문의 · 타임을 늘리면 받을 수 있는 문의
+export function leadFit(s) { const T = T_(s), u = usedAll(s), L = T.leads, now = L.filter((x) => u + x.wk <= T.open), more = L.filter((x) => u + x.wk <= maxOpen(s)); return { all: L.length, now, more }; }
 export const maxOpen = (s) => (employed(s) ? 10 : D.TU2_ON ? TD.TU2_BAL.fullX.open : 16); // 주 타임 상한: 회사 다니면 평일 저녁 5일 × 2타임
 export const used = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.pause || x.ta ? 0 : x.wk), 0); // ta: 조교가 맡는 반(11-28, 스위치 TU2_ON)
 export const usedAll = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.ta ? 0 : x.wk), 0); // 쉬는 학생 자리도 비워 둔다
@@ -917,8 +919,8 @@ function pxTick(s, r, notes) {
 }
 function pxTodos(s) {
   const I = priceInfo(s), t = [];
-  if (!I.auto && I.inq < 0.25) t.push({ lv: 2, text: `내 수업료가 시세의 ${I.pct}%: 문의가 ${I.feel}` });
-  else if (!I.auto && I.x < 0.8) t.push({ lv: 0, text: `내 수업료가 받을 만한 값보다 싸요(시세의 ${I.pct}%)` });
+  if (!I.auto && I.inq < 0.25) t.push({ lv: 2, text: `내 수업료가 시세의 ${I.pct}%: 문의가 ${I.feel}`, at: "[data-tupxmode]" });
+  else if (!I.auto && I.x < 0.8) t.push({ lv: 0, text: `내 수업료가 받을 만한 값보다 싸요(시세의 ${I.pct}%)`, at: "[data-tupxmode]" });
   return t;
 }
 // 달마다 한 번: 경계를 넘는 달의 장면 · 판 변화 길에 딸린 카드
@@ -946,9 +948,9 @@ function tu2Tick(s, notes, scenes, r) {
 function planTodos(s) {
   const T = T_(s), t = [], L = T.studs.filter((x) => x.pl);
   const a = L.filter((x) => !x.pl.plan).length, b = L.filter((x) => x.pl.shut).length, c = L.filter((x) => x.pl.plan && x.pl.re && !x.pl.shut).length;
-  if (a) t.push({ lv: 2, text: `수업안 짜기: ${a}명(짜야 수업료가 올라요)` });
-  if (b) t.push({ lv: 2, text: `입을 닫은 학생 ${b}명: 수업안의 그 칸 바꾸기` });
-  if (c) t.push({ lv: 0, text: `수업안 다시 볼 때: ${c}명` });
+  if (a) t.push({ lv: 2, text: `수업안 짜기: ${a}명(짜야 수업료가 올라요)`, at: `[data-tuplan="${L.find((x) => !x.pl.plan).id}"]` });
+  if (b) t.push({ lv: 2, text: `입을 닫은 학생 ${b}명: 수업안의 그 칸 바꾸기`, at: `[data-tuplan="${L.find((x) => x.pl.shut).id}"]` });
+  if (c) t.push({ lv: 0, text: `수업안 다시 볼 때: ${c}명`, at: `[data-tuplan="${L.find((x) => x.pl.plan && x.pl.re && !x.pl.shut).id}"]` });
   return t;
 }
 // 저장 이전: 스위치를 끈 채 하던 저장, 자료 파일에서 빠진 카드·유형이 들어 있는 저장도 열린다
@@ -1164,11 +1166,11 @@ export default {
     if (id === "tu_trial") {
       const L = T.leads.find((x) => x.id === arg) || T.leads[0];
       if (!L) return "시범수업 문의가 없어요(학생 모집부터)";
-      if (usedAll(s) + L.wk > T.open) return `시간표가 꽉 찼어요(주 ${T.open}타임). 타임을 늘리세요`;
+      if (usedAll(s) + L.wk > T.open) return usedAll(s) + L.wk > maxOpen(s) ? "시간표가 다 찼어요. 자리가 나면 할 수 있어요" : `시간표가 꽉 찼어요(주 ${T.open}타임). 타임을 늘리세요`;
       return null;
     }
     if (id === "tu_report") return T.studs.length ? null : "리포트를 보낼 학부모가 없어요";
-    if (id === "tu_find" && T.leads.length >= 5) return "문의가 5건 쌓였어요. 시범수업부터";
+    if (id === "tu_find" && T.leads.length >= 5) { const F = leadFit(s); return F.now.length ? "문의가 5건 쌓였어요. 시범수업부터" : F.more.length ? "문의가 5건 쌓였어요. 타임을 늘려 시범수업부터" : "시간표가 다 찼어요. 지금은 더 모집하지 않아도 돼요"; }
     if (id === "tu_chan") { const c = CH.list.find((x) => x.id === arg) || CH.list.find((x) => !chanWhy(s, x)); if (!c) return `모집 채널은 ${CH.from}단계부터 하나씩 열려요`; const w = chanWhy(s, c); if (w) return `${c.n}: ${w}`; return (chOf(s)[c.id] || 0) >= 95 ? `${c.n}: 지금은 충분히 다졌어요` : null; }
     if (id === "tu_learn") { const L = learnable(s); if (!L.length) return "지금 익힐 수 있는 교수법은 다 익혔어요"; if (arg && !L.some((c) => c.id === arg)) return "익힐 수 없는 카드예요"; return null; }
     if (id === "tu_study" && fitOf(s) >= 100) {
@@ -1408,13 +1410,13 @@ export default {
 
   todos(s) {
     const T = T_(s), t = [], n = needAp(s);
-    if (n && T.ap < n) t.push({ lv: T.ap < n / 2 ? 2 : 1, text: `화상 수업 ${T.ap}/${n}${examOf(s.cal) ? ` · ${examOf(s.cal)} 달` : ""}` });
-    if (T.leads.length) t.push({ lv: 1, text: `시범수업 문의 ${T.leads.length}건` });
-    if (!T.studs.length && !T.leads.length) t.push({ lv: 1, text: "과외온에서 학생 모집" });
-    if (T.studs.length && avgPar(s) < 55 && T.repT !== s.t) t.push({ lv: 1, text: "학부모 만족이 낮아요: 리포트 보내기" });
+    if (n && T.ap < n) t.push({ lv: T.ap < n / 2 ? 2 : 1, text: `화상 수업 ${T.ap}/${n}${examOf(s.cal) ? ` · ${examOf(s.cal)} 달` : ""}`, at: "tu_class" });
+    { const F = leadFit(s); if (F.now.length) t.push({ lv: 1, text: `시범수업 문의 ${F.now.length}건`, at: "tu_trial:" + F.now[0].id }); else if (F.more.length) t.push({ lv: 1, text: `시범수업 문의 ${F.more.length}건 · 시간표가 꽉 찼어요. 타임을 늘리면 할 수 있어요`, at: '[data-tuopen="1"]' }); } // 더 늘릴 수 없으면 이번 달에 할 수 있는 일이 아니다
+    if (!T.studs.length && !T.leads.length) t.push({ lv: 1, text: "과외온에서 학생 모집", at: "tu_find" });
+    if (T.studs.length && avgPar(s) < 55 && T.repT !== s.t) t.push({ lv: 1, text: "학부모 만족이 낮아요: 리포트 보내기", at: "tu_report" });
     if (TU2) for (const x of [...planTodos(s), ...pxTodos(s)]) t.push(x); // 11-27 수업안
-    if (fitOf(s) < 90) t.push({ lv: fitOf(s) < 60 ? 2 : 1, text: `${FITN} ${Math.round(fitOf(s))}${TU2 ? "%" : ""}: 새 평가 연구` });
-    else if (T.evWarn && (T.evPrep || 0) < TU_CH.prepMax) t.push({ lv: 0, text: `평가 개편 예고(약 ${Math.max(0, (T.evNext ?? s.t) - s.t)}달 뒤): 미리 연구` });
+    if (fitOf(s) < 90) t.push({ lv: fitOf(s) < 60 ? 2 : 1, text: `${FITN} ${Math.round(fitOf(s))}${TU2 ? "%" : ""}: 새 평가 연구`, at: "tu_study" });
+    else if (T.evWarn && (T.evPrep || 0) < TU_CH.prepMax) t.push({ lv: 0, text: `평가 개편 예고(약 ${Math.max(0, (T.evNext ?? s.t) - s.t)}달 뒤): 미리 연구`, at: "tu_study" });
     if (T.bst && examOf(T.bst.cal)) t.push({ lv: 0, text: `${examOf(T.bst.cal)} 대비 ${T.bst.k === "free" ? "무료 보강" : "유료 대비반"} 중` });
     return t;
   },

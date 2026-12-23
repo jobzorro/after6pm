@@ -1,5 +1,5 @@
 // 미니게임 3탄(insta3) "이건 칼박 숏폼 각": 퇴근 후 찍어 둔 영상(여행·음식·운동·내 얼굴)을 음악 박자에 맞춰 자르는 리듬 편집기.
-// 위는 세로 미리보기, 아래는 타임라인. 가위 표시가 빨간 선에 닿을 때 톡 = 컷. 보라 화살표 = 그 방향으로 쓱(전환 효과).
+// 위는 세로 미리보기, 아래는 타임라인. 가위 표시가 빨간 선에 닿을 때 톡 = 컷. 보라 화살표 = 같은 방향 버튼 톡 또는 그 방향으로 쓱(전환 효과).
 // 노란 자막 막대 = 꾹 눌렀다가 끝에서 떼기. 정박이면 Perfect, 어긋나면 화면이 튄다. 끝나면 내가 편집한 릴스가 박자대로 재생되고 조회수가 터진다.
 // 음악은 tone·noise 로 직접 짠 드럼+베이스 루프(BPM 96). 소리와 화면은 같은 시계(performance.now)로 맞춘다.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
@@ -15,7 +15,7 @@ const CHART = [
 ];
 const SECS = [
   { b: 0, k: "c", n: "컷 편집!", s: "가위가 빨간 선에 닿을 때 톡" },
-  { b: 15, k: "s", n: "전환 효과!", s: "화살표 방향으로 쓱 밀기" },
+  { b: 15, k: "s", n: "전환 효과!", s: "같은 화살표 버튼을 톡!" },
   { b: 27, k: "h", n: "자막 타이밍!", s: "꾹 눌렀다가 막대 끝에서 떼기" },
   { b: 35, k: "c", n: "클라이맥스!", s: "몰아치는 컷, 박자만 믿어요" },
 ];
@@ -246,17 +246,17 @@ function stepPics() {
   const c = box(`<rect x="8" y="6" width="64" height="38" rx="6" fill="#ff9ec8"/><rect x="14" y="30" width="52" height="9" rx="4" fill="#000" opacity=".55"/><rect x="18" y="32.5" width="30" height="4" rx="2" fill="#fff"/>
     <rect x="8" y="50" width="64" height="13" rx="4" fill="#201d33"/><rect x="12" y="52" width="46" height="9" rx="3" fill="#ffd166"/><text x="15.5" y="59.6" font-size="8" font-weight="900" fill="#3a2400" font-family="sans-serif">T</text><rect x="56" y="52" width="2" height="9" fill="#c9961c"/>
     <path d="M28 46v22" stroke="#ff3b5c" stroke-width="2.2"/>${hand(14, 54, 0.9)}`);
-  return [[`<img src="${a}" alt="">`, "선에 닿을 때 톡"], [`<img src="${b}" alt="">`, "화살표대로 쓱"], [`<img src="${c}" alt="">`, "자막은 꾹… 떼기"]];
+  return [[`<img src="${a}" alt="">`, "선에 닿을 때 톡"], [`<img src="${b}" alt="">`, "같은 화살표 톡"], [`<img src="${c}" alt="">`, "자막은 꾹… 떼기"]];
 }
 
 export const GAME = {
   key: "insta3", base: "insta", n: "이건 칼박 숏폼 각", desc: "퇴근 후 찍은 영상을 음악 박자에 맞춰 잘라 떡상 릴스를 만들어요",
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 음악에 맞춰 <b>가위 표시</b>가 흘러와요. <b>빨간 선</b>에 닿는 순간 화면 아무 데나 톡 하면 컷이 바뀌어요.",
-    "<b>보라 화살표</b>는 전환 효과! 그 방향으로 <b>쓱 밀어요</b>. <b>노란 자막 막대</b>는 꾹 누르고 있다가 막대 끝에서 떼요.",
+    "<b>보라 화살표</b>는 전환 효과! 같은 <b>화살표 버튼</b>을 톡. <b>노란 자막 막대</b>는 꾹 누르고 있다가 막대 끝에서 떼요.",
     "박자에 딱 맞으면 <b>Perfect</b>, 어긋나면 화면이 튀어요. 다 끝나면 내가 만든 릴스가 재생되고 <b>조회수</b>가 정해져요!",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "선에 닿을 때 톡"], ["", "화살표대로 쓱"], ["", "자막은 꾹… 떼기"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "선에 닿을 때 톡"], ["", "같은 화살표 톡"], ["", "자막은 꾹… 떼기"]]; } },
   css: `
 .mg-insta3 .rl-st{background:#15122a!important;touch-action:none;user-select:none;-webkit-user-select:none}
 .mg-insta3 .rl-cv{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
@@ -290,6 +290,12 @@ export const GAME = {
 .mg-insta3 .rl-hint.on{opacity:1}
 .mg-insta3 .rl-hint b{display:inline-block;background:#ff5f9e;color:#fff;border-radius:7px;padding:1px 8px;margin-right:5px;font-weight:900}
 .mg-insta3 .rl-hint.s b{background:#b06cff}.mg-insta3 .rl-hint.h b{background:#ffd166;color:#3a2400}
+.mg-insta3 .rl-dir{position:absolute;left:8px;right:8px;z-index:7;display:flex;gap:6px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s}
+.mg-insta3 .rl-dir.on{opacity:1;visibility:visible;transform:none}
+.mg-insta3 .rl-dir b{flex:1 1 0;height:50px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:900;line-height:1;color:#fff;border-radius:13px;background:linear-gradient(#a566f0,#6a28c0);border:1.5px solid #e8d8ff;box-shadow:0 3px 0 #3a1470,0 4px 10px #000a;cursor:pointer;touch-action:none}
+.mg-insta3 .rl-dir b:active,.mg-insta3 .rl-dir b.dn{transform:translateY(3px);box-shadow:0 0 0 #3a1470;background:#d8b4ff;color:#3a1470}
+.mg-insta3 .rl-dir b.hot{animation:rldir .4s infinite alternate}
+@keyframes rldir{to{box-shadow:0 3px 0 #3a1470,0 0 0 4px #ffd166,0 0 16px #ffd166;background:linear-gradient(#c890ff,#8a3ad8)}}
 .mg-insta3 .rl-hand{position:absolute;z-index:21;width:39px;height:39px;margin:-4px 0 0 -14px;background-size:100% 100%;pointer-events:none;display:none;filter:drop-shadow(0 3px 3px #0009)}
 .mg-insta3 .rl-hand.on{display:block}
 .mg-insta3 .rl-hand.tap{animation:rltap .625s infinite}
@@ -306,7 +312,7 @@ export const GAME = {
 .mg-insta3 .rl-tc .rl-dots{display:inline-flex;gap:4px;margin-top:4px}.mg-insta3 .rl-tc .rl-dots i{width:9px;height:9px;border-radius:50%;background:#ddd;display:block}.mg-insta3 .rl-tc .rl-dots i.on{background:#7CFC9A;box-shadow:0 0 0 1px #1f9a4a}
 .mg-insta3 .rl-tb{margin-top:6px;display:flex;justify-content:center}
 .mg-insta3 .rl-skip{pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;color:#8a7a90!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important;min-height:0!important}
-.mg-insta3 .rl-go{pointer-events:auto;background:linear-gradient(#c88cff,#8a3ad8)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #4a1a80!important;animation:rlpulse .5s infinite alternate}
+.mg-insta3 .rl-go{pointer-events:auto;background:linear-gradient(#c88cff,#8a3ad8)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #4a1a80!important;animation:rlpulse .5s infinite alternate}
 .mg-insta3 .rl-up{position:absolute;left:14px;right:14px;z-index:8;display:none;flex-direction:column;align-items:center;gap:6px;color:#fff;font-weight:800;font-size:13px;pointer-events:none}
 .mg-insta3 .rl-up.on{display:flex;animation:rlfade .3s}
 .mg-insta3 .rl-up i{display:block;width:80%;height:8px;border-radius:5px;background:#ffffff22;overflow:hidden}
@@ -338,9 +344,10 @@ export const GAME = {
 `,
   run(host, ez, finish, skill, opts = {}) {
     const dbg = typeof window !== "undefined" && window.__mgdbg;
+    const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 노래가 천천히 흐른다(박·채점 기준은 노래 시계로 그대로)
     const F = frame(host, "insta3", "이건 칼박 숏폼 각", "rl-st");
     F.stage.insertAdjacentHTML("beforeend", `<canvas class="rl-cv"></canvas><div class="rl-pv"><div class="rl-me"></div><div class="rl-sub"></div></div><canvas class="rl-cv rl-fr"></canvas>
-      <div class="rl-j"></div><div class="rl-cb"></div><div class="rl-ban"></div><div class="rl-hint"></div>
+      <div class="rl-j"></div><div class="rl-cb"></div><div class="rl-ban"></div><div class="rl-hint"></div><div class="rl-dir">${[["l", "←"], ["u", "↑"], ["d", "↓"], ["r", "→"]].map(([d, t]) => `<b data-dir="${d}" role="button" aria-label="${t}">${t}</b>`).join("")}</div>
       <div class="rl-up"><span>릴스 내보내는 중…</span><i><em></em></i></div>
       <div class="rl-vw"><span>조회수</span><b>0</b><small></small></div><div class="rl-cm"></div>
       <div class="rl-tut off"><div class="rl-tc"><em>리허설</em><p></p><div class="rl-tb"></div></div></div><div class="rl-hand"></div>`);
@@ -363,6 +370,9 @@ export const GAME = {
     jEl.style.top = (PY + PH * 0.44) * K + "px"; cbEl.style.top = (PY + PH * 0.44 + 9) * K + "px"; banEl.style.top = (PY + PH * 0.3) * K + "px";
     hintEl.style.top = (tlB + 3) * K + "px"; tutEl.style.top = (PY + 6) * K + "px";
     upEl.style.top = (tlY + 8) * K + "px"; vwEl.style.top = (tlY - 2) * K + "px"; cmEl.style.top = (tlY + 26) * K + "px";
+    // 화살표 버튼: 타임라인 아래 자리가 넉넉하면 거기, 아니면 타임라인 바로 위에 겹친다
+    const dirEl = $(".rl-dir"), dirB = {}; dirEl.querySelectorAll("[data-dir]").forEach((b) => (dirB[b.dataset.dir] = b));
+    const dirLow = sh - (tlB + 3) * K >= 78; dirEl.style.top = (dirLow ? (tlB + 3) * K + 22 : tlY * K - 60) + "px";
     // 글자 이름표(도구·트랙)
     const TOOLS = [["c", "컷"], ["s", "전환"], ["h", "자막"]], toolY = (i) => PY + 6 + i * Math.round((PH - 26) / 2.6);
     const toolLb = TOOLS.map(([k, n], i) => { const e = document.createElement("div"); e.className = "rl-lb"; e.textContent = n; e.style.left = "0px"; e.style.width = (PX - 2) * K + "px"; e.style.textAlign = "center"; e.style.top = (toolY(i) + 19) * K + "px"; st.appendChild(e); return e; });
@@ -433,7 +443,7 @@ export const GAME = {
     const segs = [{ t0: -99, sc: PLAY[0] }], clips = [], subsDone = [], fx = [], hearts = [];
     const VAL = { p: 1, g: 0.65, b: 0.1, m: 0 };
     const PWIN = 0.075 * ez, GWIN = 0.15 * ez, BWIN = Math.max(0.25, GWIN + 0.06);
-    const songT = (now = performance.now()) => (clockOn ? (now - songStart) / 1000 : -9);
+    const songT = (now = performance.now()) => (clockOn ? (now - songStart) / 1000 / slow : -9);
 
     // ── 음악(드럼+베이스, 16분음표 단위로 미리 예약) ──
     const ROOT = [110, 87.31, 130.81, 98], ARP = [[440, 523.25, 659.25], [349.23, 440, 523.25], [523.25, 659.25, 783.99], [392, 493.88, 587.33]];
@@ -462,7 +472,7 @@ export const GAME = {
       const t = songT(now);
       while (schedStep * SPB / 4 < t + 0.13 && schedStep < musicEnd) {
         const at = schedStep * SPB / 4 - t;
-        if (at > -0.03) playStep(schedStep, Math.max(0, at));
+        if (at > -0.03) playStep(schedStep, Math.max(0, at) * slow);
         schedStep++;
       }
     };
@@ -511,7 +521,7 @@ export const GAME = {
       if (tutMode && tut > 0 && tut < 4) {
         const okNote = n.k === "h" ? tail && good && n.j !== "m" : good;
         if (okNote) { tutOK++; drawDots(); const need = tut === 3 ? 1 : 2; if (tutOK >= need) setTimeout(() => { if (tut > 0 && tut < 4) tutNext(tut + 1); }, 700); }
-        else if (!good) F.msg(n.k === "c" ? "가위가 빨간 선에 닿는 순간에 톡!" : n.k === "s" ? `화살표(${ARW[n.dir]}) 방향으로 쓱!` : "막대 끝에서 손을 떼요");
+        else if (!good) F.msg(n.k === "c" ? "가위가 빨간 선에 닿는 순간에 톡!" : n.k === "s" ? `${ARW[n.dir]} 버튼을 톡!` : "막대 끝에서 손을 떼요");
       }
     };
     const nearest = (t) => { let best = null, bd = 1e9; for (const n of notes) { if (n.j) continue; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } } return bd <= BWIN ? best : null; };
@@ -538,13 +548,21 @@ export const GAME = {
       else { judge(n, 1); jEl.textContent = "방향이 달라요!"; }
     };
     const inUp = () => {
-      if (ptr && ptr.n) { const n = ptr.n; n.ud = null; judge(n, 1); jEl.textContent = "밀어야 해요!"; }
+      if (ptr && ptr.n) { const n = ptr.n; n.ud = null; judge(n, 1); jEl.textContent = "화살표 버튼!"; }
       ptr = null;
       if (holding) { const n = holding; holding = null; if (!n.j2) judge(n, songT() - n.e, true); }
     };
+    // 화살표 버튼: 누른 순간이 곧 판정. 전환 차례가 아니면 화면을 톡 한 것과 같다
+    const pressDir = (dir) => {
+      if (over || !clockOn || ptr || holding || tut === 4 || tut === 0) return true;
+      const t = songT(), n = nearest(t); if (!n || n.k !== "s") return false;
+      n.ud = dir; SFX.whoosh(); vib(8); const b = dirB[dir]; b.classList.add("dn"); setTimeout(() => b.classList.remove("dn"), 140);
+      if (dir === n.dir) judge(n, t - n.t); else { judge(n, 1); jEl.textContent = "방향이 달라요!"; }
+      return true;
+    };
     const xy = (e) => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let pid = null;
-    st.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; e.preventDefault(); if (pid !== null) return; pid = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch (er) {} const [x, y] = xy(e); inDown(x, y); });
+    st.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; e.preventDefault(); if (pid !== null) return; const db = e.target.closest("[data-dir]"); if (db && pressDir(db.dataset.dir)) return; pid = e.pointerId; try { st.setPointerCapture(e.pointerId); } catch (er) {} const [x, y] = xy(e); inDown(x, y); });
     st.addEventListener("pointermove", (e) => { if (e.pointerId !== pid) return; const [x, y] = xy(e); inMove(x, y); });
     const upH = (e) => { if (e.pointerId !== pid) return; pid = null; inUp(); };
     st.addEventListener("pointerup", upH); st.addEventListener("pointercancel", upH);
@@ -562,11 +580,11 @@ export const GAME = {
         tutP.innerHTML = `음악에 맞춰 <b class="pk">가위</b>가 흘러와요.<br><b class="rd">빨간 선</b>에 닿는 순간 <b class="pk">톡!</b> 컷이 바뀌어요<br><span class="rl-dots"></span>`;
         tutB.innerHTML = SKIP;
       } else if (n === 2) {
-        tutP.innerHTML = `좋아요! <b class="pu">보라 화살표</b>는 전환 효과예요.<br>선에 닿을 때 <b class="pu">그 방향으로 쓱</b> 밀어요<br><span class="rl-dots"></span>`; tutB.innerHTML = SKIP;
+        tutP.innerHTML = `좋아요! <b class="pu">보라 화살표</b>는 전환 효과예요.<br>선에 닿을 때 <b class="pu">같은 화살표 버튼</b>을 톡!<br><span class="rl-dots"></span>`; tutB.innerHTML = SKIP;
       } else if (n === 3) {
         tutP.innerHTML = `마지막! <b class="gd">노란 자막 막대</b>는<br>시작에서 <b class="gd">꾹 누르고</b>, 끝에서 <b class="gd">떼요</b><br><span class="rl-dots"></span>`; tutB.innerHTML = SKIP;
       } else if (n === 4) {
-        tutP.innerHTML = `완벽해요! 이제 진짜 편집이에요.<br>30초 동안 <b class="pk">컷 → 전환 → 자막 → 클라이맥스</b>!`; tutB.innerHTML = `<button class="rl-go" data-go>편집 시작!</button>`;
+        tutP.innerHTML = `완벽해요! 이제 진짜 편집이에요.<br>${Math.round(T * slow)}초 동안 <b class="pk">컷 → 전환 → 자막 → 클라이맥스</b>!`; tutB.innerHTML = `<button class="rl-go" data-go>편집 시작!</button>`;
         SFX.ding(3);
       }
       drawDots();
@@ -587,7 +605,7 @@ export const GAME = {
       sceneIdx = 0; cur = PLAY[0]; segs.length = 0; segs.push({ t0: -99, sc: cur }); clips.length = 0; subsDone.length = 0; subIdx = 0; trans = null; secShown = -1;
       F.sc.textContent = "정확 -";
       startClock(80);
-      tmr = timer(T, F.bar, end);
+      tmr = timer(T * slow, F.bar, end);
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startEdit(); } });
 
@@ -596,7 +614,7 @@ export const GAME = {
     const end = () => {
       if (over) return; over = true; holding = null; ptr = null;
       for (const n of notes) { if (!n.j) judge(n, null); if (n.k === "h" && n.j !== "m" && !n.j2) judge(n, null, true); }
-      hand.className = "rl-hand"; hintEl.classList.remove("on"); jEl.classList.remove("on"); cbEl.classList.remove("on");
+      hand.className = "rl-hand"; dirEl.classList.remove("on"); hintEl.classList.remove("on"); jEl.classList.remove("on"); cbEl.classList.remove("on");
       trLb.forEach((e) => (e.style.display = "none")); musicEnd = 59 * 4;
       const acc = N ? sumV / N : 0, cr = N ? maxCombo / N : 0;
       score = clamp(acc * 0.85 + cr * 0.15 - stray * 0.008, 0, 1);
@@ -806,7 +824,13 @@ export const GAME = {
 
     // ── 손가락·힌트 ──
     let hintKey = "";
+    const dirUI = (sT) => {
+      const q = !over && tut !== 0 && tut !== 4 ? notes.find((x) => x.k === "s" && !x.j && x.t - sT < 2.4) : null;
+      dirEl.classList.toggle("on", !!q || (tut === 2 && !over));
+      for (const d in dirB) dirB[d].classList.toggle("hot", !!q && q.dir === d && (q.help || missStreak >= 2) && q.t - sT < 1.4);
+    };
     const helpUI = (sT) => {
+      dirUI(sT);
       if (over || tut === 0 || tut === 4) { hand.className = "rl-hand"; hintEl.classList.remove("on"); return; }
       let n = null; for (const x of notes) if (!x.j && (!n || x.t < n.t)) n = x;
       const hn = holding;
@@ -816,11 +840,11 @@ export const GAME = {
       if (k !== hintKey) {
         hintKey = k;
         hintEl.className = "rl-hint on " + want.k;
-        hintEl.innerHTML = hn ? `<b>꾹…</b>막대 끝에서 떼요!` : want.k === "c" ? `<b>톡!</b>가위가 빨간 선에 닿을 때` : want.k === "s" ? `<b>${ARW[want.dir]} 쓱!</b>선에 닿을 때 화살표 방향으로` : `<b>꾹!</b>노란 막대가 선에 닿으면 누르고 있기`;
+        hintEl.innerHTML = hn ? `<b>꾹…</b>막대 끝에서 떼요!` : want.k === "c" ? `<b>톡!</b>가위가 빨간 선에 닿을 때` : want.k === "s" ? `<b>${ARW[want.dir]} 톡!</b>선에 닿을 때 그 버튼을` : `<b>꾹!</b>노란 막대가 선에 닿으면 누르고 있기`;
       } else hintEl.classList.add("on");
-      const y = (want.k === "h" ? tY + 4 : vY + 7) * K;
-      hand.style.left = playX * K + "px"; hand.style.top = y + "px";
-      const mode = hn ? "hold" : want.k === "c" ? "tap" : want.k === "s" ? "sw-" + want.dir : "hold";
+      const y = (want.k === "h" ? tY + 4 : vY + 7) * K, db = !hn && want.k === "s" ? dirB[want.dir] : null;
+      hand.style.left = (db ? dirEl.offsetLeft + db.offsetLeft + db.offsetWidth / 2 : playX * K) + "px"; hand.style.top = (db ? dirEl.offsetTop + db.offsetHeight * 0.62 : y) + "px";
+      const mode = hn ? "hold" : want.k === "c" ? "tap" : want.k === "s" ? "tap" : "hold";
       if (!hand.classList.contains(mode)) hand.className = "rl-hand on " + mode;
     };
 

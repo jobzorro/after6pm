@@ -786,18 +786,18 @@ export const vodPay = (s) => { if (!s.cs?.vod) return 0; VOD.ens(s); return VOD.
 export function passive(s) { return vodPay(s); }
 export function todos(s) {
   const cs = s.cs, t = [];
-  if (D.CSDESK_ON && cs.open && cs.dk?.adAsk) t.push({ lv: 1, text: "컨설팅 광고 방식을 정해 주세요", go: "cs" });
-  if (D.CSDESK_ON && cs.open && adLosing(s)) t.push({ lv: 1, text: `컨설팅 광고가 최근 석 달을 합치면 손해예요(월 ${won(cs.ads + adFeeOf(s))})`, go: "cs" }); /* 11-30 QA B-2 */
-  if (!cs.open && cs.niche) { const st = entrySteps(s).find((x) => !x.done); if (st) t.push({ lv: 1, text: `컨설팅 개업 준비: ${st.n}`, go: "cs" }); }
-  if (cs.queue.length) { const units = cs.queue.reduce((a, q) => a + q.left, 0); const ap = Math.ceil(units / (D.CSDESK_ON ? deskSlots(s, 1).n : capacity(s, 1))); const late = cs.queue.filter((q) => q.wait >= 1).length; t.push({ lv: late ? 2 : 1, text: `컨설팅 대기 고객 ${cs.queue.length}명(행동 ${ap}번)${late ? ` · ${late}명은 이번 달 안 하면 취소` : ""}`, go: "cs" }); }
-  if (cs.open && cs.ch.blog.posts && s.t - cs.ch.blog.lastT >= 2 && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 0, text: `블로그 ${s.t - cs.ch.blog.lastT}개월째 글 없음(검색 지수 하락 중)`, go: "cs" });
-  if (cs.open && [2, 8].includes(s.cal) && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 1, text: `다음 달 ${s.cal === 2 ? "상반기" : "하반기"} 공채: 문의 폭증 대비(템플릿·코치)`, go: "cs" });
-  if (cs.open && (cs.cold?.on || cs.cold?.warned)) t.push({ lv: 0, text: cs.cold.on ? `채용 한파 ${Math.max(0, cs.cold.end - s.t)}달 남음: 문의는 몰린다, 합격률과 환불을 챙기기` : `채용 한파 예고: 약 ${Math.max(1, cs.cold.at - s.t)}달 뒤${cs.guar ? " · 합격 보장을 다시 보기" : ""}`, go: "cs" });
-  { const fs = formStat(s); if (cs.open && fs.open && fs.a < fs.target && (fs.f > 0 || s.t >= CS_CH.form.from - 12)) t.push({ lv: fs.f >= 0.1 && fs.a < 40 ? 1 : 0, text: `전형 대응도 ${Math.round(fs.a)}: 새 전형 연구(행동 1번)`, go: "cs" }); }
-  if (cs.offers && !(D.CSDESK_ON && cs.open && deskStage(s) < 4)) t.push({ lv: 1, text: `강의 섭외 ${cs.offers}건 대기`, go: "cs" });
-  if (VOD.cardOn(s) && cs.vod?.p) { const k = VOD.view(s).stale; if (k) t.push({ lv: 0, text: `VOD ${k}편이 오래돼서 덜 팔려요(업데이트)`, go: "cs" }); } // 12-23
+  if (D.CSDESK_ON && cs.open && cs.dk?.adAsk) t.push({ lv: 1, text: "컨설팅 광고 방식을 정해 주세요", go: "cs", at: "[data-adopen]" });
+  if (D.CSDESK_ON && cs.open && adLosing(s)) t.push({ lv: 1, text: `컨설팅 광고가 최근 석 달을 합치면 손해예요(월 ${won(cs.ads + adFeeOf(s))})`, go: "cs", at: "[data-adopen]" }); /* 11-30 QA B-2 */
+  if (!cs.open && cs.niche) { const st = entrySteps(s).find((x) => !x.done); if (st) t.push({ lv: 1, text: `컨설팅 개업 준비: ${st.n}`, go: "cs", at: { career: "study:career", niche: ["[data-niche]", `[data-cspol^="c2:niche"]`], nick: "[data-nick]", friends: "cs_friend", channel: ["cs_kmong", "cs_blog"] }[st.k] }); }
+  if (cs.queue.length) { const units = cs.queue.reduce((a, q) => a + q.left, 0); const ap = Math.ceil(units / (D.CSDESK_ON ? deskSlots(s, 1).n : capacity(s, 1))); const late = cs.queue.filter((q) => q.wait >= 1).length; t.push({ lv: late ? 2 : 1, text: `컨설팅 대기 고객 ${cs.queue.length}명(행동 ${ap}번)${late ? ` · ${late}명은 이번 달 안 하면 취소` : ""}`, go: "cs", at: ["[data-deskopen]", "cs_work"] }); }
+  if (cs.open && cs.ch.blog.posts && s.t - cs.ch.blog.lastT >= 2 && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 0, text: `블로그 ${s.t - cs.ch.blog.lastT}개월째 글 없음(검색 지수 하락 중)`, go: "cs", at: "cs_blog" });
+  if (cs.open && [2, 8].includes(s.cal) && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 1, text: `다음 달 ${s.cal === 2 ? "상반기" : "하반기"} 공채: 문의 폭증 대비(템플릿·코치)`, go: "cs", at: ["cs_template", "[data-deskopen]", "cs_work"] });
+  if (cs.open && (cs.cold?.on || cs.cold?.warned)) t.push({ lv: 0, text: cs.cold.on ? `채용 한파 ${Math.max(0, cs.cold.end - s.t)}달 남음: 문의는 몰린다, 합격률과 환불을 챙기기` : `채용 한파 예고: 약 ${Math.max(1, cs.cold.at - s.t)}달 뒤${cs.guar ? " · 합격 보장을 다시 보기" : ""}`, go: "cs", at: [`[data-a6keep="rule"] > summary`, `[data-cspol="f:study"]`] });
+  { const fs = formStat(s); if (cs.open && fs.open && fs.a < fs.target && (fs.f > 0 || s.t >= CS_CH.form.from - 12)) t.push({ lv: fs.f >= 0.1 && fs.a < 40 ? 1 : 0, text: `전형 대응도 ${Math.round(fs.a)}: 새 전형 연구(행동 1번)`, go: "cs", at: [`[data-cspol="f:study"]`, `[data-a6keep="rule"] > summary`] }); }
+  if (cs.offers && !(D.CSDESK_ON && cs.open && deskStage(s) < 4)) t.push({ lv: 1, text: `강의 섭외 ${cs.offers}건 대기`, go: "cs", at: ["cs_lecture", `[data-aim="offer"]`] });
+  if (VOD.cardOn(s) && cs.vod?.p) { const k = VOD.view(s).stale; if (k) t.push({ lv: 0, text: `VOD ${k}편이 오래돼서 덜 팔려요(업데이트)`, go: "cs", at: "[data-vodopen]" }); } // 12-23
   if (D.CS2_ON) c2Todos(s, t);
-  if (D.CS2_ON && c2LectOn() && s.cs.c2?.lect?.length) t.push({ lv: 1, text: `강의 제안 ${s.cs.c2.lect.length}건(값 보고 고르기)`, go: "cs" });
+  if (D.CS2_ON && c2LectOn() && s.cs.c2?.lect?.length) t.push({ lv: 1, text: `강의 제안 ${s.cs.c2.lect.length}건(값 보고 고르기)`, go: "cs", at: [`[data-cspol^="c2:lect"]`, `[data-aim="offer"]`] });
   return t;
 }
 
@@ -1533,8 +1533,8 @@ function c2Resolve(s, r, c, notes) {
 function c2Todos(s, t) {
   const c2 = s.cs.c2; if (!c2 || !s.cs.open) return;
   const need = c2.cases.filter((c) => !c.set).length, up = c2.cases.filter((c) => !c.up && (c.set || D.CS_HANDS_ON)).length; // 12-16 상담은 전략을 아직 안 짠 고객에게도 든다
-  if (need) t.push({ lv: 2, text: `합격 전략을 짜야 하는 고객 ${need}명(미루면 기본 상담만으로 가요)`, go: "cs" });
-  if (up) t.push({ lv: 1, text: `전략 고객 ${up}명 이번 달 상담(${D.CSDESK_ON ? (D.CS_HANDS_ON ? `전략 고객 상담 ⚡${c2UpAp(s)}` : "전략 고객 상담 버튼, 한 번에 모두") : "고객 첨삭·코칭 버튼"})`, go: "cs" });
+  if (need) t.push({ lv: 2, text: `합격 전략을 짜야 하는 고객 ${need}명(미루면 기본 상담만으로 가요)`, go: "cs", at: [".c2l button", `[data-aim="strat"]`] });
+  if (up) t.push({ lv: 1, text: `전략 고객 ${up}명 이번 달 상담(${D.CSDESK_ON ? (D.CS_HANDS_ON ? `전략 고객 상담 ⚡${c2UpAp(s)}` : "전략 고객 상담 버튼, 한 번에 모두") : "고객 첨삭·코칭 버튼"})`, go: "cs", at: ["cs_c2up", `[data-aim="strat"]`] });
 }
 // 판 변화(wave.js)가 읽는 것: 길 A = 사람별 전략(종합·이직·공기업)으로 올라간 사람
 export const c2PathA = (s) => !!s.cs?.c2 && Object.keys(s.cs.c2.open).length > 0 && !s.cs.c2.off;

@@ -117,7 +117,7 @@ function lawCard(c) {
   const rows = names.map((h) => { const k = K.kinds[h.kind], fee = AB.feeOf(S, h); return `<div class="row" style="background:var(--panel2);border-radius:10px;padding:6px 10px"><div class="grow"><b class="small">${c.esc(AB.nameLabel(h))}</b> <span class="tag ${h.kind === "parents" || h.kind === "spouse" ? "green" : "gold"}">${k.n}</span><div class="tiny muted">월 ${c.won(fee)}${k.raise ? ` · 해마다 +${Math.round(k.raise * 100)}%` : " · 인상 없음"}${h.debt ? ` · <b class="bad">밀림 ${h.owed}달 ${c.won(h.debt)}</b>` : ""}</div></div></div>`; }).join("");
   const cands = (L.phase >= 1 && L.path !== "shrink") ? AB.askCands(S) : [];
   const owed = names.reduce((a, h) => a + h.debt, 0);
-  return `<div class="card"><h3>명의 팀 <small>${head} · ${path}</small></h3>
+  return `<div class="card" data-aim="ablaw"><h3>명의 팀 <small>${head} · ${path}</small></h3>
     <div class="row small" style="margin-bottom:4px"><span>숙소 <b>${n}</b>채 · 합법 <b class="${legal >= n ? "good" : "bad"}">${legal}</b>채 · 명의 <b>${slots}</b>개(나 포함)</span><span class="grow"></span><span>용돈 <b>${c.won(AB.feeTotal(S))}</b>/월</span></div>
     ${c.meter(Math.min(slots, n), Math.max(1, n), slots >= n ? "var(--green)" : "var(--gold)")}
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${rows || '<div class="tiny muted">아직 빌린 명의가 없어요. 나 1명으로는 1채만 합법이에요.</div>'}</div>

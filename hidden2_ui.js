@@ -2,7 +2,7 @@
 // box: 투잡 보드(boardHead)에 그 투잡 길 · sjBox: 투잡 탐색 화면 '다른 길'(시대·회사·가족·회차처럼 투잡 하나에 안 묶인 길)
 // 시험 해시: -h2test-<key>(문 열림, 끝에 -run 이면 버튼을 끝까지 눌러 #h2test 결과) · -h2line-<key>(낌새 본 상태의 줄, -opened 면 열린 금색 줄) · -h2hint-<key>(낌새 장면)
 import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
-import * as H2 from "./engine/hidden2.js";
+import { cntKo, HID_LINE } from "./hidden_ui.js"; import * as H2 from "./engine/hidden2.js";
 import { openList as hid1List } from "./engine/hidden.js";
 import * as SJ from "./engine/sj.js";
 
@@ -41,7 +41,7 @@ function line(S, k, cur) {
   if (h.gone) return `<div class="card hdbox open gone">🗝 <b>${esc(h.n)}</b><span class="hd-c">${esc(h.cat)}</span><div class="hd-t" style="flex-basis:100%">닫힘 · ${esc(h.why || "이번 인생에선 끝난 길")}</div></div>`;
   if (h.open) return `<div class="card hdbox open">🗝 <b>히든 길 · ${esc(h.n)}</b><span class="hd-c">${esc(h.cat)}</span><span class="tiny muted">${h.on ? "열림" + (h.until != null ? ` · ${h.until}달 남음` : "") : h.pause ? `위기 · ${h.pause}달 쉼` : "효과 멈춤"}</span><div class="hd-t" style="flex-basis:100%">${esc(h.rew)}</div>${use}</div>`;
   const rows = h.conds.map((c) => `<li class="${c.ok ? "ok" : ""}"><b>${c.ok ? "✓" : "·"}</b><span>${esc(c.t)}</span><span>${esc(c.prog)}</span></li>`).join("");
-  return `<details class="card hdbox"${OPEN_ALL ? " open" : ""}><summary><span class="hd-q">???</span><span>히든 길 · 낌새를 느꼈어요</span><span class="hd-c">${esc(h.cat)}</span><span class="hd-k">조건 ${h.k2}/${h.m} ▾</span></summary><ul>${rows}</ul>${h.note ? `<div class="hd-t">${esc(h.note)}</div>` : ""}<div class="hd-t">??? 조건은 채우면 보여요 · 다 채우면 문이 열려요</div></details>`;
+  return `<details class="card hdbox"${OPEN_ALL ? " open" : ""}><summary><span class="hd-q">???</span><span>숨은 사업 기회</span><span class="hd-c">${esc(h.cat)}</span><span class="hd-k">${cntKo(h.m)} 중 ${cntKo(h.k2, 1)} 채움 ▾</span></summary><div class="hd-t">${HID_LINE}</div><ul>${rows}</ul>${h.note ? `<div class="hd-t">${esc(h.note)}</div>` : ""}<div class="hd-t">??? 는 채우면 무엇인지 보여요</div></details>`;
 }
 export function box(S, job) { const ks = H2.boardKeys(S, job); if (!ks.length) return ""; css(); css2(); return ks.map((k) => line(S, k, job)).join(""); }
 export function sjBox(S) { const ks = H2.etcKeys(S); if (!ks.length) return ""; css(); css2(); return `<div class="h2etc" style="margin-top:8px"><h3 class="tiny muted">다른 길</h3>${ks.map((k) => line(S, k)).join("")}</div>`; }

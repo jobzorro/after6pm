@@ -55,7 +55,7 @@ export function offer(S, sc, i, o) { // o: { openWin, closeWin, esc, meta, setMe
       let bail; const bailP = new Promise((res) => { bail = res; }), onErr = (e) => { try { console.warn("미니게임 오류", key, e?.error || e?.reason || e); } catch (e2) {} bail(null); };
       window.addEventListener("error", onErr); window.addEventListener("unhandledrejection", onErr); w2.querySelector("[data-mgquit]").onclick = () => bail(null);
       const host = w2.querySelector(".mghost"); if (quick) fold(host, n);
-      let r = null; try { r = await Promise.race([mgRun(key, host, { skill: Math.round(S.st?.[def.stat || "talk"] || 0), avatar: S.me?.avatar || null, gender: S.me?.gender || "F", ctx: { job, name: nm, n, ...(safe(() => def.ctx?.(S, d), null) || {}) } }), bailP]); } catch (e) { console.warn("미니게임 오류", key, e); }
+      let r = null; try { r = await Promise.race([mgRun(key, host, { skill: Math.round(S.st?.[def.stat || "talk"] || 0), avatar: S.me?.avatar || null, gender: S.me?.gender || "F", plays: n, ctx: { job, name: nm, n, ...(safe(() => def.ctx?.(S, d), null) || {}) } }), bailP]); } catch (e) { console.warn("미니게임 오류", key, e); }
       window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onErr);
       if (!r || r.loadFail || !Number.isFinite(+r.score)) return done(null);
       try { const m = o.meta(); m.mgPlays = { ...(m.mgPlays || {}), [job]: ((m.mgPlays || {})[job] || 0) + 1 }; o.setMeta(m); S.mgC = { ...(S.mgC || {}), [key]: ((S.mgC || {})[key] || 0) + 1 }; o.record(key, r); } catch (e) { console.warn("[미니게임 페이즈 기록]", e); }

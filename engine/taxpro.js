@@ -5,6 +5,7 @@
 //   revY·lastRev(올해·작년 투잡 매출), corp{ t0, acct(법인 몫: 현금·투자 안에서 법인 것으로 쌓인 이익 장부), share(생활비로 꺼내는 몫), y·ly(올해·작년 법인 이익), fee }, cAsk·cRev(법인 상담 횟수·그때 매출),
 //   emp·empT(직원을 4대보험으로 쓴 달), ins(4대보험 장면 본 달), insT(연말정산 발각 판정을 걸어 둔 달), noPay(무보수 대표), fakeT·oralT(위장 프리랜서·구두 계약 뒤탈 달), split(업무폰 분리), gen(일반과세 전환) }
 // 난수: 게임 난수(r)는 장면 판정(choose)만 쓴다. 때·확률은 씨앗 해시로 정해 스위치를 켜도 다른 사건의 난수 차례가 그대로다.
+import * as SYN from "./syn.js"; // 12-23 물가
 import * as D from "./defs.js";
 import * as REG from "./reg.js";
 import * as SJ from "./sj.js";
@@ -120,6 +121,51 @@ function aprilScene(s) {
     ] };
 }
 
+// ───────── 12-23 묶음 4(대표 "네 가지 다 만들기"): 5월을 한 해의 큰 사건으로 ─────────
+// 3월 마감 = 4월에 보는 국세청 안내문(처음 두 해는 장면, 그 뒤는 영수증 한 줄) · 4월 마감 = 5월에 고르기 · 5월 마감 = 실제로 낸다(taxMonth).
+// 직접 정리: 행동력 1 + 영수증 고르기 한 판(tax_mg_ui.js 가 s._txMg 로 점수를 넣는다). 맞힌 장수 × 1%, 최대 10%. 점수 0.25 아래(내 영수증 두 장 넘게)면 할인 없음 + 다음 해 확인 편지.
+// 세 번째 해부터 '작년처럼 한다'(지난 할인 × 0.9). 점수가 없으면(그만하기 · 봇) RC.mid. 신고를 건너뛰는 선택은 예전 4월 안내문과 같은 조건에서만.
+// 저장 s.tx.rc = { y 고른 해, r 할인, n 직접 한 해 수, lr 지난 할인, bad 편지가 올 해, nt 안내문을 본 횟수 }
+export const RC = { max: 0.1, mid: 0.05, rep: 0.9, from: 2, min: 10 };
+if (typeof process !== "undefined" && process.env?.TXRC) { try { Object.assign(RC, JSON.parse(process.env.TXRC)); } catch (e) {} }
+const rcOf = (s) => (T(s).rc ||= { n: 0 });
+export const rcJobs = (s) => [...(s.sj?.active || [])];
+export const mayEst = (s) => Math.round(rateTax(persBase(s)) * mults(s) * (1 + (s.taxPen || 0)));
+const mayOn = (s) => D.TAXDAY_ON && !s.taxPro && X(s)?.path !== "hide" && mayEst(s) >= RC.min;
+const NOTI = ["우편함에 얇은 봉투가 하나 와 있다. 얇은데 무겁다.", "올해도 봉투가 왔다. 봉투 색만 봐도 안다."];
+function noticeScene(s) {
+  const e = mayEst(s);
+  return ev(s, { title: "국세청 안내문", tag: "세금", pace: "keep", now: true, text: `${NOTI[Math.min(1, rcOf(s).nt || 0)]}\n\n작년 투잡 이익 ${won(persBase(s))}. 5월에 낼 세금이 약 ${won(e)}이라고 적혀 있다. 지금 통장에는 ${won(Math.round(s.cash))}이 있다.${s.cash < e ? " 다음 달까지 모자란 돈을 채워야 한다." : ""}`,
+    choices: [{ t: "냉장고에 붙여 둔다", eff: {}, text: "자석으로 눌러 뒀다. 문을 열 때마다 눈이 마주친다." }] });
+}
+const MAYT = ["영수증이 서랍에서 한 움큼 나왔다. 1년 치다. 투잡에 쓴 것과 야식이 사이좋게 섞여 있다.", "홈택수 로그인만 세 번 실패했다. 영수증 상자는 작년보다 두꺼워졌다.", "5월이다. 꽃은 밖에 피었고 나는 영수증 앞에 앉았다."];
+export function mayScene(s) {
+  const x = T(s), rc = rcOf(s), P = persBase(s), e = mayEst(s), out = !atCo(s), must = out || P >= salary(s) * 12, ask = P >= (s.taxAsk ? 5000 : 2000);
+  const L = [{ t: "내가 영수증을 정리한다 (행동력 1)", key: "self", eff: {}, text: "밤새 영수증을 두 더미로 나눴다." }];
+  if ((rc.n || 0) >= RC.from && rc.lr > 0) L.push({ t: `작년처럼 한다 (행동력 1 · 세금 −${Math.round(rc.lr * RC.rep * 100)}%)`, key: "rep", eff: {}, text: "작년에 만든 표에 숫자만 갈아 끼웠다. 한 시간 만에 끝났다." });
+  L.push({ t: `세무사에게 맡긴다 (5월 ${won((x.lastRev || 0) >= TXK.bigRev ? TXK.feeMayBig : TXK.feeMay)} · 석 달마다 ${won(TXK.feeQ)} · 세금 −${Math.round((1 - TXK.pro) * 100)}%)`, key: "pro", eff: {}, text: "세무사가 빠진 경비와 공제를 챙겨 줬다. 다음 해부터는 알아서 해 주기로 했다." });
+  L.push({ t: `그냥 낸다 (약 ${won(e)})`, key: "pay", eff: {}, text: "영수증 상자를 도로 서랍에 넣었다. 돈이 시간보다 싸게 느껴지는 날이 있다." });
+  if (ask && !must) L.push({ t: "투잡은… 신고 안 해도 되겠지?", key: "skip", eff: {}, text: "회사원이라 그런지 아무 연락도 없었다. 휴." });
+  return { kind: "event", tag: "세금", title: "5월 종합소득세", onChoose: "tx_may", best: [], pace: "keep", now: true, may: { ask, tax: Math.round(e / SYN.pi(s)) },
+    text: `${MAYT[(s.year || 0) % MAYT.length] /* 해마다 다른 글(12-23 QA) */}\n\n이번 달에 낼 세금 약 ${won(e)}, 지금 통장 ${won(Math.round(s.cash))}. 직접 정리해서 잘 골라내면 세금이 최대 ${Math.round(RC.max * 100)}% 준다.${must && ask ? out ? " 회사 그늘이 없으니 신고는 온전히 내 몫이다." : " 투잡 이익이 연봉만큼 커졌다. 조용히 넘어갈 크기가 아니다." : ""}`, choices: L };
+}
+const letterScene = (s) => ev(s, { title: "확인 요청 편지", tag: "세금", pace: "keep", now: true, text: "세무서에서 편지가 왔다. 작년 경비 가운데 몇 장이 무엇에 쓴 돈인지 알려 달라고 한다. 복사본이 붙어 있다. 내 야식 영수증이다.",
+  choices: [{ t: "전화해서 빼 달라고 한다", eff: { mental: -2 }, text: "담당자가 물었다. \"치킨은 드신 거죠?\" 네, 맛있었어요. 경비에서 빼는 것으로 끝났다." }, { t: "소명서를 한 장 써서 보낸다", eff: { mental: -1, hp: -2 }, text: "잘못 넣었다고 솔직하게 적었다. 일주일 뒤 '확인했습니다' 한 줄이 왔다." }] });
+function mayChoose(s, i, sc) {
+  const rc = rcOf(s), k = sc.choices[i]?.key, m = s._txMg; delete s._txMg; if (sc.may?.ask) { s.taxAsk = (s.taxAsk || 0) + 1; s.taxAskT = s.t; }
+  const e = mayEst(s), done = (r) => { rc.y = s.year; rc.r = r; rc.n = (rc.n || 0) + 1; rc.lr = r; s.ap = Math.max(0, s.ap - 1); return ["행동력 −1", `5월 세금 −${Math.round(r * 100)}% (약 ${won(Math.max(1, Math.round(e * r)))} 아낌)`]; };
+  if (k === "self") {
+    const x = m && Number.isFinite(m.score) ? m.score : null;
+    if (x != null && x <= 0.25) { rc.y = s.year; rc.r = 0; rc.n = (rc.n || 0) + 1; rc.bad = s.year + 1; s.ap = Math.max(0, s.ap - 1); s._sceneText = "야식 영수증이 경비 칸에 들어가 있었다. 고칠 시간이 없어 그대로 냈다."; return ["행동력 −1", "5월 세금 할인 없음"]; }
+    return done(x == null ? RC.mid : Math.min(RC.max, Math.round(x * 10) / 100));
+  }
+  if (k === "rep") return done(Math.max(0.01, Math.round(rc.lr * RC.rep * 100) / 100));
+  if (k === "pro") { s.taxPro = true; log(s, "세무사에게 투잡 세금 신고를 맡겼다.", "money"); return [`세무사에게 신고를 맡김: 5월 세금 −${Math.round((1 - TXK.pro) * 100)}% · 신고하는 달에만 수수료`]; }
+  if (k === "skip") { s.taxDodge = s.year; return []; }
+  return [];
+}
+const rcCut = (s) => { const rc = X(s)?.rc; return D.TAXDAY_ON && !s.taxPro && rc?.y === s.year ? rc.r || 0 : 0; };
+
 // 노무사 분기 A
 function laScene(s) {
   const ty = s.co.type, sh = shop(s);
@@ -219,6 +265,7 @@ function cleanScene(s) {
 const C1 = (fn) => (s, r, i, okv, sc) => { if (sc?.txCard) give(s, sc.txCard); return fn ? fn(s, r, i, okv, sc) || [] : []; };
 export const CHOOSE = {
   tx_any: C1(null),
+  tx_may: (s, r, i, okv, sc) => mayChoose(s, i, sc), /* 12-23 5월에 고르기 */
   tx_apr: C1((s, r, i, ok) => { if (i === 0) { s.taxPro = true; log(s, "세무사에게 투잡 세금 신고를 맡겼다.", "money"); return [`세무사에게 신고를 맡김: 5월 세금 −${Math.round((1 - TXK.pro) * 100)}% · 신고하는 달에만 수수료`]; } if (i === 1 && !ok) { s.taxPen = 0.1; return ["가산세 +10%"]; } if (i === 2) { s.taxDodge = s.year; return ["…"]; } return []; }),
   tx_la: C1((s, r, i, ok) => { const x = T(s), sh = shop(s);
     if (i === 0) { x.la = "rep"; x.rep = 1; x.cm = (s.co.type === "fin" && !ok) || (s.co.type === "public" && sh) ? TXK.cmCond : TXK.cmRep; x.soft = (x.soft || 0) + 1; log(s, "회사에 겸직을 신고했다.", "work"); return [`겸업 발각 확률 ×${x.cm}`, "들켜도 한 번은 주의로"]; }
@@ -258,19 +305,25 @@ export function taxMonth(s, r, notes, scenes) {
   else if (s.taxPro && [1, 4, 7, 10].includes(s.cal) && (s.lastYearSide || 0) > 0) pay(s, "세무사 신고 수수료", TXK.feeQ);
   if (s.taxPro && s.cal === 5 && persBase(s) > 0) pay(s, "종합소득세 신고 수수료", (x.lastRev || 0) >= TXK.bigRev ? TXK.feeMayBig : TXK.feeMay);
   // 4월: 안내문(1~7년 차·분기 B 전) · 성실 길은 채 세무사의 미리 보기 한 줄
+  if (D.TAXDAY_ON) { // 12-23 묶음 4: 안내문 · 편지 · 5월에 고르기
+    const rc = x.rc;
+    if (s.cal === 2 && rc?.bad === s.year) { delete rc.bad; scenes.push(letterScene(s)); }
+    if (s.cal === 3 && mayOn(s)) { const q = rcOf(s); if ((q.nt || 0) < 2) scenes.push(noticeScene(s)); else notes.push(`국세청 안내문: 5월에 낼 세금 약 ${won(mayEst(s))}, 지금 통장 ${won(Math.round(s.cash))}`); q.nt = (q.nt || 0) + 1; }
+    if (s.cal === 4 && mayOn(s)) scenes.push(mayScene(s));
+  }
   if (s.cal === 4) {
     const P = persBase(s);
     if (s.taxPro && P > 0) notes.push(`${C ? "채 세무사" : x.path === "clean" ? "채 세무사" : "세무사"}의 올해 세금 미리 보기: 작년 투잡 이익 ${won(P)}, 5월 예상 약 ${won(rateTax(P) * mults(s) * TXK.pro)}`);
-    else if (!s.taxPro && x.path !== "hide" && P >= (s.taxAsk ? 5000 : 2000) && (s.taxAskT ?? -99) < s.t - 6) scenes.push(Object.assign(aprilScene(s), { pace: "keep" }));
+    else if (!D.TAXDAY_ON && !s.taxPro && x.path !== "hide" && P >= (s.taxAsk ? 5000 : 2000) && (s.taxAskT ?? -99) < s.t - 6) scenes.push(Object.assign(aprilScene(s), { pace: "keep" }));
   }
   // 예전 저장·다른 투잡이 잡아 둔 조사(s.auditAt): 금액은 그대로, 회사 눈치는 안 오른다
   if (s.auditAt && s.t >= s.auditAt) { const amt = s.auditAmt || 0; s.auditAt = null; pay(s, "세무조사 추징", amt); scenes.push(ev(s, { title: "세무조사 통지", tag: "세무", text: `신고 안 한 투잡 수입이 잡혔다. 본세에 가산세까지 ${won(amt)} 추징. 통지서는 회사가 아니라 내 이름으로 왔다. 이제라도 세무사를 찾아야겠다.`, choices: [{ t: "계속", eff: {}, text: "" }] })); s.taxAsk = 0; s.taxAskT = -99; }
   // 5월 종합소득세(개인 몫)
   if (s.cal === 5) { const P = persBase(s); if (P > 0) {
-    const tax = Math.round(rateTax(P) * mults(s) * (s.taxPro ? TXK.pro : 1) * (1 + (s.taxPen || 0))); s.taxPen = 0;
+    const tax = Math.round(rateTax(P) * mults(s) * (s.taxPro ? TXK.pro : 1) * (1 + (s.taxPen || 0)) * (1 - rcCut(s))); s.taxPen = 0; const cut = rcCut(s);
     if (s.taxDodge === s.year) { x.hid = (x.hid || 0) + tax; if (!atCo(s) && x.auT == null) { x.auT = s.t + hInt(s, "aud" + s.year, 12, 24); x.auK = "dodge"; } notes.push("종합소득세: 신고 안 함…"); }
     else if (x.path === "hide" && !s.taxPro) { const p = Math.round(tax * TXK.hide); x.hid = (x.hid || 0) + (tax - p); pay(s, "종합소득세", p); notes.push(`5월 종합소득세 ${won(p)}`); }
-    else if (tax > 0) { pay(s, "종합소득세", tax); notes.push(`5월 종합소득세 ${won(tax)}`); }
+    else if (tax > 0) { pay(s, "종합소득세", tax); notes.push(`5월 종합소득세 ${won(tax)}${cut > 0 ? ` (영수증 정리로 −${Math.round(cut * 100)}%, ${won(Math.max(1, Math.round(tax / (1 - cut) - tax)))} 아꼈어요)` : ""}`); }
   } }
   // 3월 법인세(작년 법인 이익)
   if (C && s.cal === 3 && C.ly > 0) { const p = C.ly - (C.fee || 15) * 12, t = Math.round(corpTax(p)); if (t > 0) { pay(s, "법인세", t); C.acct = Math.max(0, C.acct - t); notes.push(`3월 법인세 ${won(t)}`); } }
@@ -328,7 +381,7 @@ export function demo(s, k) {
   const x = T(s); s.lastYearSide = Math.max(s.lastYearSide || 0, k === "corp" ? 9000 : 4000); x.lastRev = Math.max(x.lastRev || 0, k === "corp" ? 16000 : k === "gan" ? 9500 : 6000);
   if (k === "la") return laScene(s); if (k === "b") return bScene(s); if (k === "b2") { x.path = "later"; return bScene(s); } if (k === "corp") return corpScene(s);
   if (k === "ins") { x.emp = s.t - 1; return insScene(s); } if (k === "inscorp") { x.corp = { t0: s.t - 12, acct: 3000, share: TXK.share, y: 0, ly: 0, fee: 15 }; return insScene(s); }
-  if (k === "audit") { x.hid = 1440; x.auK = "hide"; x.path = "hide"; return auditScene(s); } if (k === "clean") { x.path = "clean"; return cleanScene(s); } if (k === "apr") return aprilScene(s);
+  if (k === "audit") { x.hid = 1440; x.auK = "hide"; x.path = "hide"; return auditScene(s); } if (k === "clean") { x.path = "clean"; return cleanScene(s); } if (k === "apr") return aprilScene(s); if (k === "may") { s.lastYearSide = Math.max(8000, s.lastYearSide || 0); return mayScene(s); } if (k === "noti") { s.lastYearSide = Math.max(8000, s.lastYearSide || 0); return noticeScene(s); } if (k === "letter") return letterScene(s);
   if (SHORT[k]) { if (k === "hi") s.cal = 11; if (k === "msg") s.co.eye = Math.max(s.co.eye || 0, 45); return SHORT[k].sc(s); }
   if (k === "note") { for (const c of CARDS) x.cards[c.id] = s.t; x.corp ||= { t0: s.t, acct: 4200, share: TXK.share, y: 0, ly: 0, fee: 15 }; return null; }
   return null;

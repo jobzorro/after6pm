@@ -87,7 +87,7 @@ function dangerCard(c) {
   const tip = d.lv >= 3 ? "카드값을 3달 못 내면 개인회생(게임 끝)이에요. 가장 약한 매장 양수도·점장 해지·가격 조정을 지금 하세요."
     : d.lv === 2 ? (d.flow >= 0 && d.loss ? `통장은 아직 버티지만 매장 적자가 ${d.loss}달째예요. 적자 매장은 양수도 예상가를 보고, 근무·알바 빈자리부터 막으세요.` : "통장이 줄고 있어요. 적자 매장은 양수도 예상가를 보고, 근무·알바 빈자리부터 막으세요.")
     : d.lv === 1 ? "아직 버틸 만해요. 그래도 창업대출 원금이 매달 나가요." : "현금 흐름이 플러스예요. 이 흐름을 지키세요.";
-  return `<div class="card" style="border:1px solid var(--${col === "gold" ? "gold" : col})"><div class="row"><b>개인회생 위험 신호</b><span class="grow"></span><span class="tag ${col}">${d.n}</span></div>
+  return `<div class="card" data-aim="danger" style="border:1px solid var(--${col === "gold" ? "gold" : col})"><div class="row"><b>개인회생 위험 신호</b><span class="grow"></span><span class="tag ${col}">${d.n}</span></div>
     <div class="kv"><div><div class="k">한 달 현금 흐름</div><div class="v ${d.flow >= 0 ? "good" : "bad"}">${d.flow >= 0 ? "+" : ""}${won(d.flow)}</div></div>
     <div><div class="k">버틸 수 있는 달</div><div class="v ${d.runway < 6 ? "bad" : ""}">${d.runway >= 99 ? (d.flow < 0 ? "99달+" : "∞") /* 12-05 돈이 줄고 있는데 ∞ 라고 쓰던 것 */ : `${Math.max(0, Math.round(d.runway))}달`}</div></div>
     <div><div class="k">창업대출 남음</div><div class="v">${won(d.loan)}</div></div><div><div class="k">카드값 연체</div><div class="v ${d.late ? "bad" : ""}">${d.late}/3달</div></div></div>
@@ -304,8 +304,9 @@ export default {
       document.querySelectorAll("[data-chnew]").forEach((el) => el.addEventListener("pointerdown", () => { CH.stageSeen(c.S, el.dataset.chnew); el.querySelectorAll(".chx-new").forEach((x) => x.remove()); el.removeAttribute("data-chnew"); save(); }, { once: true }));
       if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => render(), 0); } // 시험 주소 -chul: 해금 장면
     }
+    const askShut = () => { if (!c.S.pending && c.E.openScene && CH.shutDue(c.S)) c.E.openScene(c.S, CH.shutScene(c.S)); }; // 12-23 마지막 매장을 정리하면 투잡도 접을지 바로 묻는다
     const confirm = (title, body, fn) => openWin(`<h2>${c.esc(title)}</h2><div class="small">${body}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-chyes>확인</button></div>`, (w) => { w.querySelector("[data-chyes]").onclick = () => { const lines = fn(); closeWin(); save(); render(); toast(lines, ""); }; });
-    q("[data-chsell]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chsell); if (!st) return; const p = CH.sellPrice(c.S, st); confirm(`${st.name} 양수도`, `권리금 포함 약 <b class="gold">${won(p)}</b>에 넘겨요. 남은 창업대출 ${won(st.loan || 0)}은 바로 갚아요. 누적 순익 ${won(Math.round(st.cum))} + 양수도 ${won(p)} vs 투자 ${won(st.invested)}.`, () => CH.sellStore(c.S, st.id)); });
-    q("[data-chclose]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chclose); if (!st) return; const cc = CH.closeCost(c.S, st); confirm(`${st.name} 폐점`, `가맹 계약 5년 안 폐점은 위약금 <b class="bad">${won(cc.pen)}</b>. ${cc.back >= 0 ? `원상복구비를 빼고 보증금 ${won(cc.back)}을 돌려받아요.` : `원상복구비까지 빼면 보증금으로 모자라 <b class="bad">${won(-cc.back)}</b>을 더 내요.`}${(st.loan || 0) > 0 ? ` 남은 창업대출 ${won(st.loan)}은 바로 갚아야 해요.` : ""} 양수도보다 거의 항상 손해예요.`, () => CH.closeStore(c.S, st.id)); });
+    q("[data-chsell]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chsell); if (!st) return; const p = CH.sellPrice(c.S, st); confirm(`${st.name} 양수도`, `권리금 포함 약 <b class="gold">${won(p)}</b>에 넘겨요. 남은 창업대출 ${won(st.loan || 0)}은 바로 갚아요. 누적 순익 ${won(Math.round(st.cum))} + 양수도 ${won(p)} vs 투자 ${won(st.invested)}.`, () => { const L = CH.sellStore(c.S, st.id); askShut(); return L; }); });
+    q("[data-chclose]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chclose); if (!st) return; const cc = CH.closeCost(c.S, st); confirm(`${st.name} 폐점`, `가맹 계약 5년 안 폐점은 위약금 <b class="bad">${won(cc.pen)}</b>. ${cc.back >= 0 ? `원상복구비를 빼고 보증금 ${won(cc.back)}을 돌려받아요.` : `원상복구비까지 빼면 보증금으로 모자라 <b class="bad">${won(-cc.back)}</b>을 더 내요.`}${(st.loan || 0) > 0 ? ` 남은 창업대출 ${won(st.loan)}은 바로 갚아야 해요.` : ""} 양수도보다 거의 항상 손해예요.`, () => { const L = CH.closeStore(c.S, st.id); askShut(); return L; }); });
   },
 };

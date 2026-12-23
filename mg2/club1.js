@@ -4,7 +4,7 @@
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만). deal · seatScore 는 시험(sim/qa/t_club1216e.mjs)도 쓴다.
 import { frame, timer, SFX, tone, vib, shuffle, clamp, RM } from "../mg.js";
 
-const TOPIC = [["🎬", "영화"], ["🏕️", "캠핑"], ["🍰", "빵집"], ["🐶", "강아지"], ["🎮", "게임"], ["📚", "책"]];
+const TOPIC = [["🎬", "영화"], ["🏕️", "캠핑"], ["🍰", "빵집"], ["🐶", "강아지"], ["🎮", "게임"], ["📚", "책"], ["⚾", "야구"], ["🎸", "노래"]]; // 12-23 2기까지 네 테이블이면 여덟 가지가 필요하다
 const FACES = ["c010", "c013", "c020", "c028", "c031", "c037", "c039", "c044", "c052", "c054", "c055", "c057", "c061", "c063"];
 const TABLE = { _: ["창가 자리", "긴 테이블", "소파 자리"], travel: ["버스 앞줄", "버스 가운데", "버스 뒷줄"], run: ["앞 조", "가운데 조", "뒤 조"], soccer: ["스크린 앞", "가운데 자리", "뒷자리"], board: ["1번 판", "2번 판", "3번 판"], band: ["객석 앞줄", "객석 가운데", "객석 뒷줄"], book: ["창가 자리", "책장 옆", "긴 테이블"] };
 const PT = { talk: 0.45, mix: 0.2, topic: 0.35, awk: 0.5 }, SEC = 38; // 테이블 점수 몫 · 시간(초)
@@ -12,12 +12,13 @@ const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 }, 
 const R = (n) => Math.floor(Math.random() * n), mixUp = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // 한 판: 만점 자리(answer)를 먼저 만들고 섞는다. g = [{ talk 말 많음, neu 처음 온 사람, tp 관심사 번호, awk 어색한 사이 }], answer = 테이블마다 손님 번호 셋
-export function deal() {
-  const tp = mixUp(TOPIC.map((_, i) => i)), L = [], mix = R(3); // mix: 한 테이블만 혼자 남는 사람의 관심사가 옆 테이블과 같다(헷갈리게)
-  for (let t = 0; t < 3; t++) { const lead = R(3), solo = R(3), nn = 1 + R(2), neu = mixUp([0, 1, 2]).slice(0, nn);
-    for (let k = 0; k < 3; k++) L.push({ t, talk: k === lead, neu: neu.includes(k), tp: k === solo ? tp[t === mix ? (t + 1) % 3 : 3 + t] : tp[t], awk: false }); }
-  const [a, b] = mixUp([0, 1, 2]); L[a * 3 + R(3)].awk = true; L[b * 3 + R(3)].awk = true;
-  const g = mixUp(L), answer = [0, 1, 2].map((t) => g.map((x, i) => (x.t === t ? i : -1)).filter((i) => i >= 0));
+export function deal(NT = 3) { // NT: 테이블 수(12-23 모임 2기가 있으면 4)
+  const TT = [...Array(NT).keys()];
+  const tp = mixUp(TOPIC.map((_, i) => i)), L = [], mix = R(NT); // mix: 한 테이블만 혼자 남는 사람의 관심사가 옆 테이블과 같다(헷갈리게)
+  for (let t = 0; t < NT; t++) { const lead = R(3), solo = R(3), nn = 1 + R(2), neu = mixUp([0, 1, 2]).slice(0, nn);
+    for (let k = 0; k < 3; k++) L.push({ t, talk: k === lead, neu: neu.includes(k), tp: k === solo ? tp[t === mix ? (t + 1) % NT : NT + t] : tp[t], awk: false }); }
+  const [a, b] = mixUp(TT); L[a * 3 + R(3)].awk = true; L[b * 3 + R(3)].awk = true;
+  const g = mixUp(L), answer = TT.map((t) => g.map((x, i) => (x.t === t ? i : -1)).filter((i) => i >= 0));
   return { g: g.map(({ t, ...x }) => x), answer };
 }
 // 테이블 하나: { v 0~1, why 모자란 이유들 }
@@ -30,7 +31,7 @@ export function tableOf(d, ids) {
   if (L.filter((x) => x.awk).length === 2) { v -= PT.awk; why.unshift("둘 사이가 어색해요"); }
   return { v: Math.max(0, Math.min(1, v)) * (n / 3), why };
 }
-export const seatScore = (d, tables) => tables.reduce((a, ids) => a + tableOf(d, ids).v, 0) / 3;
+export const seatScore = (d, tables) => tables.reduce((a, ids) => a + tableOf(d, ids).v, 0) / tables.length;
 
 const CSS = `
 .a6s1{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px;background:radial-gradient(ellipse at 50% 0%,#3a2a35,#141427 72%);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -58,6 +59,7 @@ const CSS = `
 .a6s1-ql{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;min-height:92px}
 .a6s1-ql .a6s1-g{height:92px}
 .a6s1-dr{position:absolute;z-index:99;width:66px;height:92px;pointer-events:none;opacity:.92;transform:translate(-50%,-62%) scale(1.05)}
+.a6s1.n4{gap:4px;padding:6px}.a6s1.n4 .a6s1-t{min-height:66px;padding:4px}.a6s1.n4 .a6s1-g{min-height:56px}.a6s1.n4 .a6s1-ql{min-height:78px}.a6s1.n4 .a6s1-ql .a6s1-g{height:78px}
 @media (max-height:690px){.a6s1-t{min-height:74px}.a6s1-g{min-height:64px}.a6s1-ql{min-height:80px}.a6s1-ql .a6s1-g{height:80px}}
 `;
 
@@ -68,11 +70,11 @@ export const GAME = {
   css: CSS,
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.club1;
-    const d = deal(), kind = opts?.ctx?.kind, TN = TABLE[kind] || TABLE._, face = shuffle(FACES).slice(0, 9), pos = d.g.map(() => -1); // pos: −1 줄 · 테이블 × 3 + 자리
+    const NT = opts?.ctx?.g2 ? 4 : 3, TT = [...Array(NT).keys()], ALL = NT * 3, d = deal(NT), kind = opts?.ctx?.kind, TN = [...(TABLE[kind] || TABLE._), "2기 자리"].slice(0, NT), face = shuffle(FACES).slice(0, ALL), pos = d.g.map(() => -1); // pos: −1 줄 · 테이블 × 3 + 자리
     const F = frame(host, "club1", "자리 배정", "", "", `<button class="mg-btn gold" data-go disabled>다 앉히면 시작</button>`);
-    F.stage.insertAdjacentHTML("beforeend", `<div class="a6s1">${TN.map((n, t) => `<div class="a6s1-t" data-t="${t}"><div class="h"><i>🪑</i>${n}<small></small></div>${[0, 1, 2].map((k) => `<div class="a6s1-s" data-s="${t * 3 + k}"></div>`).join("")}</div>`).join("")}<div class="a6s1-q"><small></small><div class="a6s1-ql" data-q></div></div></div>`);
+    F.stage.insertAdjacentHTML("beforeend", `<div class="a6s1${NT > 3 ? " n4" : ""}">${TN.map((n, t) => `<div class="a6s1-t" data-t="${t}"><div class="h"><i>🪑</i>${n}<small></small></div>${[0, 1, 2].map((k) => `<div class="a6s1-s" data-s="${t * 3 + k}"></div>`).join("")}</div>`).join("")}<div class="a6s1-q"><small></small><div class="a6s1-ql" data-q></div></div></div>`);
     const IN = F.stage.querySelector(".a6s1"), ql = IN.querySelector("[data-q]"), qs = IN.querySelector(".a6s1-q>small"), go = F.foot.querySelector("[data-go]"), T = [...IN.querySelectorAll(".a6s1-t")], S = [...IN.querySelectorAll(".a6s1-s")];
-    let sel = -1, over = false, drag = null, moves = 0; const sec = SEC * (1 + (ez - 1) * 0.5), at = (p) => pos.indexOf(p), idsOf = (t) => [0, 1, 2].map((k) => at(t * 3 + k)).filter((i) => i >= 0), shown = [0, 0, 0];
+    let sel = -1, over = false, drag = null, moves = 0; const sec = SEC * NT / 3 * (1 + (ez - 1) * 0.5), at = (p) => pos.indexOf(p), idsOf = (t) => [0, 1, 2].map((k) => at(t * 3 + k)).filter((i) => i >= 0), shown = TT.map(() => 0);
     const chip = (i, ex) => { const g = d.g[i], tp = TOPIC[g.tp]; return `<div class="a6s1-g${g.talk ? " talk" : ""}${g.neu ? " neu" : ""}${sel === i ? " on" : ""}" data-g="${i}" role="button" aria-label="${g.talk ? "말 많은" : "조용한"} ${g.neu ? "처음 온" : "단골"} 손님, 관심사 ${tp[1]}${g.awk ? ", 어색한 사이" : ""}"><div class="f" style="background-image:url(img/body/${face[i]}.webp);background-size:300% auto;background-position:${exPos(ex || "neutral")}"></div><u>${tp[0]}</u>${g.awk ? "<em>💢</em>" : ""}<b>${g.talk ? "말 많음" : "조용"}</b><span>${g.neu ? "처음" : "단골"}</span></div>`; };
     const draw = () => {
       const q = pos.map((p, i) => (p < 0 ? i : -1)).filter((i) => i >= 0);
@@ -81,7 +83,7 @@ export const GAME = {
         el.querySelector(".h i").textContent = !ids.length ? "🪑" : !done ? "🙂" : best ? "😆" : r.v >= 0.6 ? "😊" : r.v >= 0.35 ? "😐" : "😬"; el.querySelector(".h small").textContent = done ? (best ? "분위기 최고" : r.why[0]) : "";
         if (best && !shown[t]) { shown[t] = 1; F.hit(el.querySelector(".h i"), 1, "#ffd166"); } else if (!best) shown[t] = 0;
         for (let k = 0; k < 3; k++) { const s = S[t * 3 + k], i = at(t * 3 + k); s.classList.toggle("full", i >= 0); s.innerHTML = i >= 0 ? chip(i, best ? "smile" : done && r.v < 0.35 ? "sad" : "neutral") : "＋"; } });
-      IN.classList.toggle("pick", sel >= 0); go.disabled = over || q.length > 0; go.textContent = q.length ? `다 앉히면 시작 (${9 - q.length}/9)` : "모임 시작"; F.sc.textContent = `${9 - q.length}/9명`;
+      IN.classList.toggle("pick", sel >= 0); go.disabled = over || q.length > 0; go.textContent = q.length ? `다 앉히면 시작 (${ALL - q.length}/${ALL})` : "모임 시작"; F.sc.textContent = `${ALL - q.length}/${ALL}명`;
     };
     const put = (i, p) => { if (over || i < 0) return; const o = p >= 0 ? at(p) : -1; if (o === i) { sel = -1; return draw(); } if (o >= 0) pos[o] = pos[i]; pos[i] = p; sel = -1; moves++; SFX.tok(); vib(8); draw(); };
     const hitAt = (x, y) => { const e = document.elementFromPoint(x, y), s = e?.closest?.("[data-s]"), g = e?.closest?.("[data-g]"), q = e?.closest?.("[data-q]"); return { s: s && IN.contains(s) ? +s.dataset.s : null, g: g && IN.contains(g) ? +g.dataset.g : null, q: !!q }; };
@@ -97,13 +99,13 @@ export const GAME = {
     go.onclick = () => end(false);
     const end = (timeUp) => {
       if (over) return; over = true; const left = clamp(tm.left() / sec, 0, 1); tm.stop(); drop(); sel = -1; if (!host.isConnected) return; draw(); go.textContent = timeUp ? "시간이 다 됐어요" : "모임 시작";
-      const RS = [0, 1, 2].map((t) => tableOf(d, idsOf(t))), avg = RS.reduce((a, r) => a + r.v, 0) / 3, n = pos.filter((p) => p >= 0).length, L = [0, 1, 2].map((t) => idsOf(t).map((i) => d.g[i]));
+      const RS = TT.map((t) => tableOf(d, idsOf(t))), avg = RS.reduce((a, r) => a + r.v, 0) / NT, n = pos.filter((p) => p >= 0).length, L = TT.map((t) => idsOf(t).map((i) => d.g[i]));
       RS.forEach((r, t) => setTimeout(() => { if (!host.isConnected) return; const i = T[t].querySelector(".h i"); if (r.v >= 0.6) { F.burst(i, "#ffd166", RM() ? 3 : 10); SFX.ding(t); } else tone(300, 0.14, "triangle", 0.1, -80); F.float(i, `${Math.round(r.v * 100)}점`, r.v >= 0.6 ? "" : "bad"); }, 250 + t * 450));
       const score = clamp(avg * (0.94 + 0.06 * left), 0, 1), sat = RS.filter((r) => r.v >= 0.999).length;
       const extra = RS.map((r, t) => (r.why.length ? `<div>${TN[t]}<br><em>${r.why.join(" · ")}</em></div>` : "")).join("");
-      setTimeout(() => { if (host.isConnected) finish(score, `분위기 최고 <b>${sat}/3</b> 테이블 · ${n}명 앉힘`, extra, [["말문 트기", L.filter((x) => x.filter((g) => g.talk).length === 1).length / 3], ["처음 + 단골", L.filter((x) => x.some((g) => g.neu) && x.some((g) => !g.neu)).length / 3], ["관심사", L.filter((x) => x.some((g, i) => x.some((h, j) => j !== i && h.tp === g.tp))).length / 3]]); }, 1900);
+      setTimeout(() => { if (host.isConnected) finish(score, `분위기 최고 <b>${sat}/${NT}</b> 테이블 · ${n}명 앉힘`, extra, [["말문 트기", L.filter((x) => x.filter((g) => g.talk).length === 1).length / NT], ["처음 + 단골", L.filter((x) => x.some((g) => g.neu) && x.some((g) => !g.neu)).length / NT], ["관심사", L.filter((x) => x.some((g, i) => x.some((h, j) => j !== i && h.tp === g.tp))).length / NT]]); }, 1900);
     };
     draw(); F.msg("누구를 어디에 앉힐까요?");
-    if (auto) { const A = auto === "good" ? d.answer : [[0, 1, 2], [3, 4, 5], [6, 7, 8]]; A.flat().forEach((i, p) => setTimeout(() => { if (!over && host.isConnected) put(i, p); }, 300 + p * 180)); if (auto !== "hold") setTimeout(() => { if (!over && host.isConnected) end(false); }, 2400); }
+    if (auto) { const A = auto === "good" ? d.answer : TT.map((t) => [0, 1, 2].map((k) => t * 3 + k)); A.flat().forEach((i, p) => setTimeout(() => { if (!over && host.isConnected) put(i, p); }, 300 + p * 180)); if (auto !== "hold") setTimeout(() => { if (!over && host.isConnected) end(false); }, 2400); }
   },
 };

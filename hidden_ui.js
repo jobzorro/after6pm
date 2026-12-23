@@ -27,13 +27,16 @@ function css() {
 .who.big{flex-direction:column;align-items:center;text-align:center}.who.big .pic{width:150px;height:150px}.who.big .pic img{width:100%;height:100%}`;
   document.head.appendChild(s);
 }
+// 12-23 테스터 피드백 4 "??? 조건 2/4 가 뭔지 모르겠다": 이름과 진행을 말로
+export const cntKo = (n, done) => (done && !n ? "아직 하나도 안" : ["영", "하나", "둘", "셋", "넷", "다섯", "여섯"][n] ?? `${n}개`);
+export const HID_LINE = "이 투잡을 하다가 눈에 띈 다른 돈벌이예요. 아래를 다 채우면 새 길이 열려요.";
 export function hidBox(S, k) {
   const h = hidInfo(S, k); if (!h) return ""; css();
   if (h.open) return `<div class="card hdbox open">🗝 <b>히든 길 · ${esc(h.n)}</b><span class="tiny muted">${h.on ? "열림" + (h.until != null ? ` · ${h.until}달 남음` : "") : h.pause ? `위기 · ${h.pause}달 쉼` : "효과 끝"}</span><div class="hd-t" style="flex-basis:100%">${esc(h.rew)}</div>${h.risk ? `<div class="hd-t" style="flex-basis:100%">조심할 것: ${esc(h.risk)}</div>` : ""}${h.on ? `<div class="hd-t" style="flex-basis:100%">따로 누를 것은 없어요. 이 보드에 저절로 적용돼요.</div>` : ""}</div>`;
   const rows = h.conds.map((c) => `<li class="${c.ok ? "ok" : ""}"><b>${c.ok ? "✓" : "·"}</b><span>${esc(c.t)}</span><span>${esc(c.prog)}</span></li>`).join("");
-  const tip = h.rev < h.m ? "??? 조건은 스승을 만나면 하나씩 보여요" : "조건을 다 채우면 문이 열려요";
+  const tip = h.rev < h.m ? "??? 는 스승을 만나면 하나씩 보여요" : "";
   const tr = h.trend ? `<div class="hd-t">다음 유행 짐작: ${esc(h.trend)}${h.left != null ? ` · 약 ${h.left}달 뒤` : ""} (30%는 헛다리)</div>` : "";
-  return `<details class="card hdbox"><summary><span class="hd-q">???</span><span>히든 길 · 낌새를 느꼈어요</span><span class="hd-k">조건 ${h.k}/${h.m} ▾</span></summary><ul>${rows}</ul>${tr}<div class="hd-t">${tip}</div></details>`;
+  return `<details class="card hdbox"><summary><span class="hd-q">???</span><span>숨은 사업 기회</span><span class="hd-k">${cntKo(h.m)} 중 ${cntKo(h.k, 1)} 채움 ▾</span></summary><div class="hd-t">${HID_LINE}</div><ul>${rows}</ul>${tr}${tip ? `<div class="hd-t">${tip}</div>` : ""}</details>`;
 }
 
 // ───────── 시험 ─────────

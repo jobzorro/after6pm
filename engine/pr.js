@@ -972,24 +972,24 @@ export function passive(s) { if (!s.pr.sys.manager) return 0; const n = D.INV2_O
 export function todos(s) {
   const t = [];
   for (const rm of s.pr.rooms) {
-    if (rm.status === "setup" && rm.self > 0) t.push({ lv: 2, text: `${rm.name} 셀프 공사 ${rm.self}번 남음(월세 나가는 중)`, go: "pr" });
-    if (rm.status === "open") { const n = needAp(s, rm); if (rm.ap < n) t.push({ lv: rm.ap < n * 0.6 ? 2 : 1, text: `${rm.name} 관리 ${fmt(rm.ap)}/${fmt(n)}`, go: "pr" }); if (rm.notice) t.push({ lv: 2, text: `${rm.name} 계약 해지 통보: ${rm.notice - s.t}개월 남음`, go: "pr" }); }
+    if (rm.status === "setup" && rm.self > 0) t.push({ lv: 2, text: `${rm.name} 셀프 공사 ${rm.self}번 남음(월세 나가는 중)`, go: "pr", at: `pr_setup:${rm.id}`, pre: { prSel: rm.id } });
+    if (rm.status === "open") { const n = needAp(s, rm); if (rm.ap < n) t.push({ lv: rm.ap < n * 0.6 ? 2 : 1, text: `${rm.name} 관리 ${fmt(rm.ap)}/${fmt(n)}`, go: "pr", at: [`[data-fk="pr-${rm.id}"] > :not(summary) [data-act="pr_manage"]`, `pr_manage:${rm.id}`], pre: { prSel: rm.id } }); if (rm.notice) t.push({ lv: 2, text: `${rm.name} 계약 해지 통보: ${rm.notice - s.t}개월 남음`, go: "pr", at: `[data-fk="pr-${rm.id}"] > summary`, pre: { prSel: rm.id } }); }
   }
-  for (const rm of s.pr.rooms) if (rm.mvAsk && moveDue(s, rm) && !rm.notice) { const I = moveInfo(s, rm); t.push({ lv: 1, text: `${rm.name}: 이 자리 ${I.y}년 차. 옮길 때가 됐어요(지금 넘기면 약 ${won(I.total)})`, go: "pr" }); } // 11-27
-  const cyL = carryList(s); if (cyL.length) { const c0 = cyL[0]; t.push({ lv: 0, text: `${c0.name}의 가구·후기를 들고 갈 수 있어요: ${PR_MV.carry.mo - (s.t - c0.t)}달 안에 다른 동네에 새 지점 열기`, go: "pr" }); }
+  for (const rm of s.pr.rooms) if (rm.mvAsk && moveDue(s, rm) && !rm.notice) { const I = moveInfo(s, rm); t.push({ lv: 1, text: `${rm.name}: 이 자리 ${I.y}년 차. 옮길 때가 됐어요(지금 넘기면 약 ${won(I.total)})`, go: "pr", at: [`[data-a6b2="pr:${rm.id}"]`, `[data-fk="pr-${rm.id}"] > summary`], pre: { prSel: rm.id } }); } // 11-27
+  const cyL = carryList(s); if (cyL.length) { const c0 = cyL[0]; t.push({ lv: 0, text: `${c0.name}의 가구·후기를 들고 갈 수 있어요: ${PR_MV.carry.mo - (s.t - c0.t)}달 안에 다른 동네에 새 지점 열기`, go: "pr", at: `[data-prflow="district"]` }); }
   // 손절·확장 코치(설정에서 투잡 코치를 끄면 안 보임)
   if (!s.sj?.coachOff) {
-    for (const rm of s.pr.rooms) if (rm.status === "open" && (rm.red || 0) >= 3) { const A = cutAdvice(s, rm); if (A.seasonal) { t.push({ lv: 0, text: `코치 · ${rm.name} 비수기 적자 ${rm.red}달째(1년으로 보면 흑자): 비수기 대비금만 챙기기`, go: "pr" }); continue; } t.push({ lv: 2, text: `코치 · ${rm.name} ${rm.red}달 연속 적자: ${A.rec === "hold" ? `버티려면 ${A.fixes[0] ? A.fixes[0].a : "성수기까지 비용 줄이기"}` : A.rec === "transfer" ? `양도 시세 ${won(A.tv)} · 정리를 생각할 때` : `폐업하면 보증금−원상복구 ${won(A.cv)} · 정리를 생각할 때`}`, go: "pr" }); }
+    for (const rm of s.pr.rooms) if (rm.status === "open" && (rm.red || 0) >= 3) { const A = cutAdvice(s, rm); if (A.seasonal) { t.push({ lv: 0, text: `코치 · ${rm.name} 비수기 적자 ${rm.red}달째(1년으로 보면 흑자): 비수기 대비금만 챙기기`, go: "pr", at: `[data-fk="pr-${rm.id}"] > summary`, pre: { prSel: rm.id } }); continue; } t.push({ lv: 2, text: `코치 · ${rm.name} ${rm.red}달 연속 적자: ${A.rec === "hold" ? `버티려면 ${A.fixes[0] ? A.fixes[0].a : "성수기까지 비용 줄이기"}` : A.rec === "transfer" ? `양도 시세 ${won(A.tv)} · 정리를 생각할 때` : `폐업하면 보증금−원상복구 ${won(A.cv)} · 정리를 생각할 때`}`, go: "pr", at: [`[data-a6b2="pr:${rm.id}"]`, `[data-fk="pr-${rm.id}"] > summary`], pre: { prSel: rm.id } }); }
     const open = s.pr.rooms.filter((x) => x.status === "open");
-    if (s.pr.rooms.length === 1 && stable(open[0])) t.push({ lv: 1, text: `코치 · 1호점이 6달 흑자. 2호점을 볼 때예요(방 하나면 공실·월세 위험이 한 곳에 몰려요)`, go: "pr" });
-    else if (s.pr.rooms.length === 2 && open.length === 2 && open.every(stable)) t.push({ lv: 0, text: "코치 · 두 곳 다 안정. 3호점까지 가면 매니저를 쓸 수 있어요", go: "pr" });
-    else if (s.pr.rooms.length >= 3 && !s.pr.sys.manager) t.push({ lv: 0, text: "코치 · 지점 3곳: 운영 매니저(월 180만)를 켜면 관리 행동력이 지점당 0.25", go: "pr" });
+    if (s.pr.rooms.length === 1 && stable(open[0])) t.push({ lv: 1, text: `코치 · 1호점이 6달 흑자. 2호점을 볼 때예요(방 하나면 공실·월세 위험이 한 곳에 몰려요)`, go: "pr", at: `[data-prflow="district"]` });
+    else if (s.pr.rooms.length === 2 && open.length === 2 && open.every(stable)) t.push({ lv: 0, text: "코치 · 두 곳 다 안정. 3호점까지 가면 매니저를 쓸 수 있어요", go: "pr", at: `[data-prflow="district"]` });
+    else if (s.pr.rooms.length >= 3 && !s.pr.sys.manager) t.push({ lv: 0, text: "코치 · 지점 3곳: 운영 매니저(월 180만)를 켜면 관리 행동력이 지점당 0.25", go: "pr", at: `[data-sys="manager"]` });
   }
   const pend = s.pr.listings.filter((l) => !(l.seen.visit && l.seen.meet && l.seen.app));
-  if (pend.length) t.push({ lv: 0, text: `확인 안 한 매물 정보 ${pend.length}곳`, go: "pr" });
+  if (pend.length) t.push({ lv: 0, text: `확인 안 한 매물 정보 ${pend.length}곳`, go: "pr", at: `[data-prflow^="list:"]` });
   // 비수기(2~6월, 9~10월 · isPeak 기준) 현금 점검
-  if ([2, 8].includes(s.cal) && s.pr.rooms.some((x) => x.status === "open")) { const need = reserveNeed(s); const low = s.cash < need; t.push({ lv: low ? 2 : 0, text: `${s.cal === 2 ? "2~6월 비수기예요" : "9~10월 비수기가 와요"}: 월세 ${RESERVE_MONTHS}달 치+생활비 2달 치 ${won(need)} ${low ? `필요(현금 ${won(Math.max(0, s.cash))})` : "준비됨"}`, go: "pr" }); }
-  if ([11, 6].includes(s.cal) && s.pr.rooms.length) t.push({ lv: peakSel(s) === 1 ? 2 : 0, text: s.cal === 11 ? `다음 달 12월 극성수기! 12월 가격 ${peakSel(s) === 1 ? "아직 그대로(동네는 1.5배 넘게 받아요)" : `+${Math.round((peakSel(s) - 1) * 100)}%`}${s.pr.rooms.some((x) => capOf(x.size) >= 40) ? " · 큰 방은 대형 단체가 몰려요" : ""}` : "7·8월 성수기가 온다: 성수기 가격·에어컨 점검", go: "pr" });
+  if ([2, 8].includes(s.cal) && s.pr.rooms.some((x) => x.status === "open")) { const need = reserveNeed(s); const low = s.cash < need; t.push({ lv: low ? 2 : 0, text: `${s.cal === 2 ? "2~6월 비수기예요" : "9~10월 비수기가 와요"}: 월세 ${RESERVE_MONTHS}달 치+생활비 2달 치 ${won(need)} ${low ? `필요(현금 ${won(Math.max(0, s.cash))})` : "준비됨"}`, go: "pr", at: `[data-aim="pr-top"]` }); }
+  if ([11, 6].includes(s.cal) && s.pr.rooms.length) t.push({ lv: peakSel(s) === 1 ? 2 : 0, text: s.cal === 11 ? `다음 달 12월 극성수기! 12월 가격 ${peakSel(s) === 1 ? "아직 그대로(동네는 1.5배 넘게 받아요)" : `+${Math.round((peakSel(s) - 1) * 100)}%`}${s.pr.rooms.some((x) => capOf(x.size) >= 40) ? " · 큰 방은 대형 단체가 몰려요" : ""}` : "7·8월 성수기가 온다: 성수기 가격·에어컨 점검", go: "pr", at: ["[data-peak]", `[data-aim="pr-top"]`] });
   return t;
 }
 

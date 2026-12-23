@@ -20,7 +20,7 @@ import * as CL from "./engine/jobs/club.js";
 import * as PS from "./engine/jobs/petsit.js";
 import * as CW from "./engine/jobs/carwash.js";
 import * as BY from "./engine/jobs/buying.js";
-import { hidInfo } from "./engine/hidden.js";
+import { hidInfo } from "./engine/hidden.js"; import { cntKo } from "./hidden_ui.js";
 import * as H2 from "./engine/hidden2.js";
 import * as S2G from "./engine/s2goal.js"; // 12-08 묶음 C: 끝 단계 2부 목표(취미 모임·타로·파티룸·컨설팅)
 
@@ -81,8 +81,8 @@ export function stageGoal(S, k, E) {
 }
 // 끝 단계 뒤의 볼거리: 히든 길 낌새(아직 안 열린 것)
 export function hidHint(S, k) {
-  try { const h = hidInfo(S, k); if (h && !h.open) return { n: "히든 길", t: `낌새를 느꼈어요 · 조건 ${h.k}/${h.m}` }; } catch (e) {}
-  try { for (const key of H2.boardKeys(S, k)) { const h = H2.h2Info(S, key); if (h && !h.open && !h.gone) return { n: "히든 길", t: `낌새를 느꼈어요 · 조건 ${h.k2}/${h.m}` }; } } catch (e) {}
+  try { const h = hidInfo(S, k); if (h && !h.open) return { n: "숨은 사업 기회", t: `${cntKo(h.m)} 중 ${cntKo(h.k, 1)} 채움` }; } catch (e) {}
+  try { for (const key of H2.boardKeys(S, k)) { const h = H2.h2Info(S, key); if (h && !h.open && !h.gone) return { n: "숨은 사업 기회", t: `${cntKo(h.m)} 중 ${cntKo(h.k2, 1)} 채움` }; } } catch (e) {}
   return null;
 }
 const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("ko-KR") : String(v));

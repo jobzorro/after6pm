@@ -1,7 +1,7 @@
 // 바이브코딩 3탄: 이게 왜 터져? (도트 캔버스 160xH)
 // 코딩 AI '코디'랑 만든 내 작은 앱이 커뮤니티에서 떡상! 밤 9시~아침 7시, 서버실 대시보드를 지킨다.
 // 사용자 도트가 양옆에서 몰려와 로드밸런서를 지나 케이블을 타고 서버 랙으로 들어간다.
-// 과부하된(빨간) 랙을 잡고 한가한 랙으로 끌면 트래픽이 옮겨 간다. 꽉 찬 채로 버티면 503으로 터지고 사용자가 떠난다.
+// 과부하된(빨간) 랙을 누르고 한가한 랙을 누르면(또는 잡고 끌면) 트래픽이 옮겨 간다. 꽉 찬 채로 버티면 503으로 터지고 사용자가 떠난다.
 // 서버 추가(월 비용↑)·성능 UP, 캐시(쿨타임), 해킹 점 톡 막기, DB 백업 톡, 새벽 3시 졸음엔 커피 톡.
 // 마지막: 아침이 밝고, 의자에서 꾸벅 졸던 내가(opts.avatar) 알림에 깨며 가입자·구독 수익 결산.
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
@@ -55,7 +55,7 @@ export const GAME = {
   key: "vibe3", base: "vibe", jc: "#7c9cff", n: "이게 왜 터져?", desc: "떡상한 내 앱! 밤새 서버가 안 터지게 지켜요",
   how: [
     "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 내 앱이 커뮤니티에서 <b>떡상</b>! 사용자가 서버로 몰려와요.",
-    "<b>빨간 서버</b>(과부하)를 잡고 <b>한가한 서버</b>로 끌면 트래픽이 옮겨 가요. 꽉 찬 채로 버티면 <b>503</b>으로 터져요.",
+    "<b>빨간 서버</b>를 누르고 <b>한가한 서버</b>를 누르면 트래픽이 옮겨 가요. 꽉 찬 채로 버티면 <b>503</b>으로 터져요.",
     "빨간 <b>해킹 점</b>은 톡! 막고, 사람이 넘치면 <b>캐시</b>·<b>서버 추가</b>(월 비용↑). 새벽 3시 졸음엔 <b>커피 톡</b>!",
   ],
   steps: () => {
@@ -64,8 +64,8 @@ export const GAME = {
       const s1 = box(`${SV_RACK(8, 18, 38, "hot")}${SV_RACK(52, 18, 38, "low")}<path d="M28 14q14-12 26 0" fill="none" stroke="#9fd0ff" stroke-width="2" stroke-dasharray="3 2.5" stroke-linecap="round"/><path d="M50 9l5 5-6.5 1.5z" fill="#9fd0ff"/>${SV_HAND(4, 34, 0.9)}`);
       const s2 = box(`${SV_RACK(31, 36, 30, "low")}<g transform="translate(40 18)"><circle r="12" fill="#ff3a4a" opacity=".25"/><g stroke="#ff3a4a" stroke-width="2" stroke-linecap="round">${Array.from({ length: 8 }, (_, k) => { const a = k * 0.785 + 0.2; return `<path d="M${(Math.cos(a) * 5.6).toFixed(1)} ${(Math.sin(a) * 5.6).toFixed(1)}L${(Math.cos(a) * 9.6).toFixed(1)} ${(Math.sin(a) * 9.6).toFixed(1)}"/>`; }).join("")}</g><circle r="7" fill="#e0202e"/><circle cx="-2.4" cy="-.8" r="1.7" fill="#fff"/><circle cx="2.4" cy="-.8" r="1.7" fill="#fff"/></g><path d="M22 6l4 4M58 6l-4 4M20 30h5M55 30h5" stroke="#ffd23f" stroke-width="2" stroke-linecap="round"/>${SV_HAND(38, 22, 0.8)}`);
       const s3 = box(`<rect x="6" y="20" width="68" height="44" rx="5" fill="#0b0f22" stroke="#3a4270"/><path d="M8 60L18 56L28 54L38 46L48 42L58 32L70 24V62H8z" fill="#5ff0a0" opacity=".3"/><path d="M8 60L18 56L28 54L38 46L48 42L58 32L70 24" fill="none" stroke="#5ff0a0" stroke-width="2" stroke-linejoin="round"/><circle cx="62" cy="13" r="8" fill="#ffd23f" stroke="#a87a10"/><text x="62" y="16.5" font-size="10" font-weight="900" text-anchor="middle" fill="#8a5a08" font-family="sans-serif">₩</text>`);
-      return [[s1, "빨간 서버 끌기"], [s2, "해킹 점은 톡!"], [s3, "구독 띵! 아침 결산"]];
-    } catch (e) { return [["", "끌어서 옮기기"], ["", "해킹 점 톡"], ["", "아침에 결산"]]; }
+      return [[s1, "빨강 톡, 빈 곳 톡"], [s2, "해킹 점은 톡!"], [s3, "구독 띵! 아침 결산"]];
+    } catch (e) { return [["", "빨강 톡, 빈 곳 톡"], ["", "해킹 점 톡"], ["", "아침에 결산"]]; }
   },
   css: `
 .mg-v3st{background:#070914!important;display:flex;align-items:center;justify-content:center}
@@ -116,7 +116,7 @@ export const GAME = {
 .mg-vibe3 .v3-tc li{padding-left:12px;position:relative;margin:1px 0}.mg-vibe3 .v3-tc li::before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;background:#7c9cff}
 .mg-vibe3 .v3-tb{margin-top:5px;display:flex;justify-content:center}
 .mg-vibe3 .v3-skip{background:none!important;border:0!important;box-shadow:none!important;color:#8a8070!important;font-size:11.5px;text-decoration:underline;padding:2px 6px!important}
-.mg-vibe3 .v3-go2{background:linear-gradient(#8aa8ff,#5a74e0)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:8px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #2a3a90!important;animation:v3pulse .5s infinite alternate}
+.mg-vibe3 .v3-go2{background:linear-gradient(#8aa8ff,#5a74e0)!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:12px 24px!important;font-weight:900;font-size:14px;box-shadow:0 3px 0 #2a3a90!important;animation:v3pulse .5s infinite alternate}
 @keyframes v3pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
 .mg-vibe3 .v3-alert{position:absolute;z-index:6;left:50%;transform:translateX(-50%) scale(.6);background:#ff3a4a;color:#fff;font-size:12px;font-weight:900;padding:3px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;box-shadow:0 2px 0 #0008;transition:opacity .15s,transform .25s cubic-bezier(.3,1.7,.5,1)}
 .mg-vibe3 .v3-alert.on{opacity:1;transform:translateX(-50%) scale(1)}
@@ -268,6 +268,7 @@ function runGame(host, ez, finish, opts = {}) {
 
   // ── 상태 ──
   const T = 36 * ez;
+  const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 시간이 천천히 흐른다(놀이 시계는 그대로, 실제 시간만 늘림)
   const mkRack = (i, on) => ({ i, on, L: 0, heat: 0, down: 0, boost: 0, drop: 0, flash: 0, bk: 0, bkp: 0, acc: 0, crashN: 0 });
   let racks = [0, 1, 2, 3].map((i) => mkRack(i, i < 3));
   let tut = 0, inited = false, over = false, last = 0, el = 0, p = 0, tm0 = null, endT = -1;
@@ -347,7 +348,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (was > 0.92) { rescues++; F.hit(stageXY(cx(a), RT - 6), Math.round(amt * 100), "#7fd8ff"); }
     else F.float(bp, `+${Math.round(amt * 100)}%`);
     if (tut === 1 && was > 0.9) setTimeout(() => { if (tut === 1) tutNext(2); }, 650);
-    else if (tut === 1) F.msg("빨간 서버에서 옮겨 봐요");
+    else if (tut === 1) F.msg("빨간 서버부터 눌러요");
     return true;
   };
   const blockHack = (h) => {
@@ -360,7 +361,7 @@ function runGame(host, ez, finish, opts = {}) {
   const useCache = () => {
     if (over) return;
     if (tut >= 0 && tut !== 3) { F.msg(tut === 4 ? "출시 버튼을 눌러요" : "지금은 손가락 안내를 따라가요"); SFX.tok(); return; }
-    if (cacheCd > 0) { F.msg(`캐시 충전 중… ${Math.ceil(cacheCd)}초`); SFX.tok(); return; }
+    if (cacheCd > 0) { F.msg(`캐시 충전 중… ${Math.ceil(cacheCd * slow)}초`); SFX.tok(); return; }
     cacheOn = 4 * ez; cacheCd = 9; lastAct = el;
     racks.forEach((r) => { if (rackUp(r)) r.L = Math.max(0, r.L - 0.18); });
     S.cache(); vib(15); alertMsg("캐시 ON! 부하 절반", "g"); F.burst(stageXY(LBX, LBY), "#5fe0a0", 14);
@@ -391,6 +392,9 @@ function runGame(host, ez, finish, opts = {}) {
   // 포인터: 랙 잡고 끌기, 톡(선택→다른 랙 톡), 해킹 점·커피·백업 톡
   const toL = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
   const rackAt = (x, y) => { for (let i = 0; i < 4; i++) if (racks[i].on && x >= SX[i] - 2 && x <= SX[i] + SW + 2 && y >= RT - 18 && y <= RB + 12) return i; return -1; };
+  // 고른 서버에서 옮길 수 있는 곳(부하 차이가 있는 켜진 서버)·그중 가장 한가한 곳
+  const canTo = (a, b) => a >= 0 && a !== b && rackUp(racks[a]) && rackUp(racks[b]) && (racks[a].L - racks[b].L) * 0.55 >= 0.05;
+  const coolest = (a) => { let q = -1; racks.forEach((r, i) => { if (canTo(a, i) && (q < 0 || r.L < racks[q].L)) q = i; }); return q; };
   const mugHit = (x, y) => x >= 126 && x <= 156 && y >= DY - 6 && y <= DY + 22;
   cv.addEventListener("pointerdown", (e) => {
     if (over) return; e.preventDefault();
@@ -410,15 +414,16 @@ function runGame(host, ez, finish, opts = {}) {
   });
   cv.addEventListener("pointermove", (e) => {
     if (!drag) return; const [x, y] = toL(e); drag.x = x; drag.y = y;
-    if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) > 5) drag.moved = true;
+    if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) > 7) drag.moved = true;
   });
   const up = (e, cancel) => {
     if (!drag) return; const d = drag; drag = null; if (cancel || over) return;
     const [x, y] = toL(e), t = rackAt(x, y);
-    if (d.moved) { if (t >= 0 && t !== d.from) doMove(d.from, t); else SFX.tok(); sel = -1; return; }
+    // 끌었어도 같은 서버 위에서 뗐으면 누른 것으로 친다(손 떨림)
+    if (d.moved && t !== d.from) { if (t >= 0) doMove(d.from, t); else SFX.tok(); sel = -1; return; }
     if (sel >= 0 && sel !== d.from) { doMove(sel, d.from); sel = -1; return; }
     if (sel === d.from) { sel = -1; return; }
-    sel = d.from; selT = 0; F.msg("옮길 서버를 톡!");
+    sel = d.from; selT = 0; const q = coolest(sel); if (q < 0) F.msg("더 바쁜 서버를 먼저 눌러요"); else if (tut >= 0 || moves < 3) F.msg("초록 테두리 서버를 눌러요");
   };
   cv.addEventListener("pointerup", (e) => up(e, false));
   cv.addEventListener("pointercancel", (e) => up(e, true));
@@ -457,7 +462,8 @@ function runGame(host, ez, finish, opts = {}) {
     goEl.className = "v3-go on" + (upw ? " up" : "") + (o.dx != null ? " drag" : "");
   };
   const atL = (x, y, t, extra = {}) => ({ x: x * K, y: y * K, t, ...extra });
-  const dragGuide = (a, b, t) => ({ x: cx(a) * K, y: (RT + 26) * K, t, dx: (cx(b) - cx(a)) * K, dy: 0 });
+  // 두 번 누르기 안내: 고르기 전에는 빨간 서버, 고른 뒤에는 한가한 서버를 짚는다
+  const tapGuide = (a) => { const q = sel >= 0 ? coolest(sel) : -1; return q >= 0 ? atL(cx(q), RT + 26, "여기를 <b>톡!</b>") : atL(cx(sel >= 0 && sel !== a ? sel : a), RT + 26, sel >= 0 && sel !== a ? "다시 눌러 <b>취소</b>" : "빨간 서버 <b>톡!</b>"); };
   const hottest = () => { let a = -1, b = -1; racks.forEach((r, i) => { if (!rackUp(r)) return; if (a < 0 || r.L > racks[a].L) a = i; if (b < 0 || r.L < racks[b].L) b = i; }); return [a, b]; };
   const taskNow = () => {
     if (tut >= 0) return null;
@@ -467,9 +473,10 @@ function runGame(host, ez, finish, opts = {}) {
     if (h && (idle > 0.8 || hacksOk === 0)) return atL(h.x, h.y - 3, "해킹 점 <b>톡!</b>");
     const bk = racks.find((r) => r.bk > 0);
     if (bk && (idle > 1 || bkOk === 0)) return atL(cx(bk.i), RT - 9, "백업 <b>톡!</b>");
+    if (sel >= 0 && coolest(sel) >= 0) return tapGuide(sel);
     const [a, b] = hottest();
-    if (firstHint && el < 3.2 && a >= 0 && b >= 0 && a !== b) return dragGuide(a, b, "빨간 서버를 <b>한가한 쪽으로</b>");
-    if (a >= 0 && b >= 0 && a !== b && racks[a].L > 0.9 && racks[a].L - racks[b].L > 0.3 && idle > 1.6) return dragGuide(a, b, "끌어서 <b>옮기기!</b>");
+    if (firstHint && el < 3.2 && a >= 0 && b >= 0 && a !== b) return tapGuide(a);
+    if (a >= 0 && b >= 0 && a !== b && racks[a].L > 0.9 && racks[a].L - racks[b].L > 0.3 && idle > 1.6) return tapGuide(a);
     if (cacheCd <= 0 && inRate() > capNow() * 1.02 && racks.filter(rackUp).every((r) => r.L > 0.7) && idle > 1.2) { const [x, y] = elXY(cacheB, 6); return { x, y, t: "<b>캐시!</b>" }; }
     if (!racks[3].on && p > 0.3 && p < 0.8 && racks.filter(rackUp).every((r) => r.L > 0.75) && idle > 2) { const [x, y] = elXY(addB, 6); return { x, y, t: "<b>서버 추가</b>도 있어요" }; }
     return null;
@@ -482,7 +489,7 @@ function runGame(host, ez, finish, opts = {}) {
     tutEl.style.top = px(1);
     if (n === 1) {
       racks[0].L = 1.08; racks[1].L = 0.22; racks[2].L = 0.55; hot = 0;
-      tutP.innerHTML = `<b class="rd">빨간 서버</b>가 꽉 찼어요! 꾹 잡고<br><b>한가한 서버</b>로 끌면 트래픽이 옮겨 가요.`; tutB.innerHTML = SKIP;
+      tutP.innerHTML = `<b class="rd">빨간 서버</b>가 꽉 찼어요! 톡 누르고<br><b>한가한 서버</b>를 누르면 트래픽이 옮겨 가요.`; tutB.innerHTML = SKIP;
     } else if (n === 2) {
       tutP.innerHTML = `해킹 시도! 케이블을 타고 오는<br><b class="rd">빨간 점</b>을 <b>톡</b> 해서 막아요.`; tutB.innerHTML = SKIP;
       hacks = []; spawnHack(2, 16);
@@ -502,7 +509,7 @@ function runGame(host, ez, finish, opts = {}) {
     hacks = []; drowsy = null; sel = -1; cacheOn = 0; cacheCd = 0; boosts = 0; cost = COST0 * 3;
     served = lost = subs = hacksN = hacksOk = bkN = bkOk = coffeeOk = drowsyN = crashes = moves = rescues = 0;
     evI = 0; hist = []; histAcc = { s: 0, l: 0, t: 0 }; el = 0; p = 0; lastAct = 0; hot = rint(3); hotT = 4;
-    tm0 = timer(T, F.bar, () => endGame()); SFX.go();
+    tm0 = timer(T * slow, F.bar, () => endGame()); SFX.go();
     alertMsg("출시! 앱 공개", "b"); updBtns(); updSc(); setDash();
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
@@ -607,6 +614,11 @@ function runGame(host, ez, finish, opts = {}) {
     const isSrc = (drag && drag.from === i && drag.moved) || sel === i;
     const isDst = drag && drag.moved && drag.from !== i && rackAt(drag.x, drag.y) === i;
     if (isSrc || isDst) { const c = isDst ? "#5ff0a0" : Math.floor(tm * 6) % 2 ? "#ffd23f" : "#fff0a0"; glow(g, x + 18, top + h / 2, 32, c, 0.15); rr(g, x - 1, top - 1, 38, h + 2, 4); g.strokeStyle = c; g.lineWidth = 0.9; g.stroke(); }
+    // 고른 뒤 놓을 수 있는 서버: 초록 점선, 가장 한가한 곳에는 이름표
+    if (sel >= 0 && !(drag && drag.moved) && canTo(sel, i)) {
+      const bst = coolest(sel) === i; g.setLineDash([2.6, 1.8]); g.lineDashOffset = -tm * 8; rr(g, x - 1, top - 1, 38, h + 2, 4); g.strokeStyle = "#5ff0a0"; g.lineWidth = bst ? 1.4 : 0.8; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
+      if (bst) { glow(g, x + 18, top + h / 2, 30, "#5ff0a0", 0.2); rr(g, x + 4, bot - 17, 28, 10, 5); g.fillStyle = "#1f9a5a"; g.fill(); txt(g, "여기로", x + 18, bot - 11.8, "#ffffff", 6.2); }
+    }
     // 부하 게이지
     const gy = RB + 3;
     if (r.drop <= 0) {
@@ -775,13 +787,13 @@ function runGame(host, ez, finish, opts = {}) {
   const loop = (now) => {
     if (!cv.isConnected) return;
     if (!last) last = now;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now;
     const tm = now / 1000;
     if (!inited) { inited = true; if (opts.retry) startGame(); else tutNext(1); }
     if (!over) {
       if (tut < 0) { el += dt; p = clamp(el / T, 0, 1); }
       if (shake > 0) shake -= dt;
-      if (sel >= 0) { selT += dt; if (selT > 3) sel = -1; }
+      if (sel >= 0) { selT += dt; if (selT > 5 && tut < 0) sel = -1; }
       // 사건
       if (tut < 0) while (evI < EVENTS.length && p >= EVENTS[evI][0]) runEvent(EVENTS[evI++][1]);
       // 핫스팟
@@ -860,7 +872,7 @@ function runGame(host, ez, finish, opts = {}) {
       }
       hacks = hacks.filter((h) => !h.dead);
       // 손가락
-      if (tut === 1) { guide(dragGuide(0, 1, "꾹 잡고 <b>한가한 서버로!</b>")); }
+      if (tut === 1) { guide(tapGuide(0)); }
       else if (tut === 2) { const h = hacks[0]; guide(h ? atL(h.x, h.y - 3, "빨간 점 <b>톡!</b>") : null); }
       else if (tut === 3) { const [x, y] = elXY(cacheB, 6); guide({ x, y, t: "<b>캐시</b> 톡!" }); }
       else if (tut === 4) guide(null);

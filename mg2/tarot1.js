@@ -1,6 +1,6 @@
 // 타로 1탄: 카드빨보다 말빨 (손님은 캐릭터 그림, 배경은 저녁 거리 그림, 탁자·카드·소품은 기기 해상도 벡터)
 // 카드 11장은 금테 + 그림 칸 + 이름판의 벡터 그림(고해상도 캔버스에 한 번 그려 둠). 손님 그림 실패 때만 도트 손님.
-// 플리마켓 타로 부스. 손님이 고민을 말하면 덱을 문질러 섞고, 3장을 펼쳐 손님이 고른 카드를 뒤집는다.
+// 플리마켓 타로 부스. 손님이 고민을 말하면 덱을 톡톡 눌러(또는 문질러) 섞고, 3장을 펼쳐 손님이 고른 카드를 뒤집는다.
 // 카드 방향(정·역)을 보고 뜻을 고르고, 손님 표정을 보고 말투(따뜻하게·솔직하게)를 고른다.
 // 표정이 풀리면 만족 게이지가 오르고 팁·단골 예약이 붙는다. 마지막 손님이 "덕분에 마음이 정리됐어요" 하고 나간다.
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uOutline } from "../mg.js";
@@ -306,17 +306,17 @@ function stepPics() {
   const a = svgU(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 80 80">${bg}<image href="${back}" x="10" y="12" width="30" height="49" transform="rotate(-10 25 36)"/><image href="${back}" x="36" y="10" width="30" height="49" transform="rotate(8 51 34)"/><path d="M8 66h14M58 66h14" stroke="#ffe9a0" stroke-width="2" stroke-linecap="round" opacity=".7"/>${hand(26, 44)}</svg>`);
   const b = svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">${bg}<g stroke="#ffd84a" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round">${[...Array(12)].map((_, k) => { const an = k * Math.PI / 6; return `<path d="M${40 + Math.cos(an) * 27} ${40 + Math.sin(an) * 27}L${40 + Math.cos(an) * 36} ${40 + Math.sin(an) * 36}"/>`; }).join("")}</g><image href="${star}" x="23" y="12" width="34" height="56"/></svg>`);
   const c = `<span class="tr-sp3"><span></span><img src="${svgU(HEART_SVG)}" alt=""></span>`;
-  return [[`<img src="${a}" alt="">`, "문질러 섞기"], [`<img src="${b}" alt="">`, "고른 카드 뒤집기"], [c, "표정 보고 말투"]];
+  return [[`<img src="${a}" alt="">`, "톡톡 섞기"], [`<img src="${b}" alt="">`, "고른 카드 뒤집기"], [c, "표정 보고 말투"]];
 }
 
 export const GAME = {
   key: "tarot1", base: "tarot", jc: "#b48cff", n: "카드빨보다 말빨", desc: "플리마켓 타로 부스, 카드보다 상담이 본업이에요",
   how: [
-    "처음엔 <b>리허설</b>로 한 번씩 해 보고 시작해요. 손님이 고민을 말하면 가운데 <b>덱을 좌우로 문질러</b> 섞어요.",
+    "처음엔 <b>리허설</b>로 한 번씩 해 봐요. 손님이 고민을 말하면 가운데 <b>덱을 톡톡톡톡</b> 눌러 섞어요.",
     "카드 3장이 펼쳐지면 손님이 고른 <b>반짝이는 카드</b>를 톡! 카드가 <b>거꾸로</b> 나오면 역방향 뜻이에요. 방향에 맞는 뜻을 골라요.",
     "손님 <b>표정</b>을 보고 말투를 골라요. 글썽이며 꼼지락대면 <b>따뜻하게</b>, 팔짱 끼고 한숨 쉬면 <b>솔직하게</b>. 만족하면 팁과 단골 예약이 붙어요.",
   ],
-  steps: () => { try { return stepPics(); } catch (e) { return [["", "문질러 섞기"], ["", "고른 카드 뒤집기"], ["", "표정 보고 말투"]]; } },
+  steps: () => { try { return stepPics(); } catch (e) { return [["", "톡톡 섞기"], ["", "고른 카드 뒤집기"], ["", "표정 보고 말투"]]; } },
   css: `.mg-tarot1 .mg-steps i{width:76px;height:76px;display:flex;align-items:center;justify-content:center}
 .mg-tarot1 .mg-steps img{width:76px;height:76px;border-radius:12px;box-shadow:0 3px 10px #0006}
 .mg-tarot1 .tr-sp3{position:relative;display:block;width:76px;height:76px;border-radius:12px;overflow:hidden;background:url("img/bg/studyst.webp") 40% 40%/cover;box-shadow:0 3px 10px #0006}
@@ -380,7 +380,7 @@ export const GAME = {
 .mg-tarot1 .tr-tb{display:flex;justify-content:center;gap:10px}
 .mg-tarot1 .tr-tb.sk{position:absolute;right:4px;top:5px}
 .mg-tarot1 .tr-skip{background:none!important;border:0!important;color:#9d8cc0!important;font-size:11.5px;text-decoration:underline;padding:0 6px!important}
-.mg-tarot1 .tr-go{background:linear-gradient(#c9a0ff,#8a5fe0)!important;color:#fff!important;border-radius:10px!important;padding:8px 26px!important;font-weight:900;font-size:14.5px;box-shadow:0 3px 0 #4a2a90!important;animation:trpulse .5s infinite alternate}
+.mg-tarot1 .tr-go{min-height:48px!important;background:linear-gradient(#c9a0ff,#8a5fe0)!important;color:#fff!important;border-radius:10px!important;padding:8px 26px!important;font-weight:900;font-size:14.5px;box-shadow:0 3px 0 #4a2a90!important;animation:trpulse .5s infinite alternate}
 .mg-tarot1 .tr-hand{position:absolute;z-index:8;width:40px;height:40px;margin:-6px 0 0 -14px;background-size:100% 100%;pointer-events:none;display:none;filter:drop-shadow(0 3px 3px #0009)}
 .mg-tarot1 .tr-hand.on{display:block}
 .mg-tarot1 .tr-hand.tap{animation:trtap .8s infinite}
@@ -414,6 +414,7 @@ export const GAME = {
 `,
   run(host, ez, finish, skill, opts = {}) {
     const dbg = typeof window !== "undefined" && window.__mgdbg;
+    const slow = opts.slow || 1; ez *= slow; // 12-23 처음 두 번은 제한 시간·고르는 시간을 넉넉히
     const F = frame(host, "tarot1", "카드빨보다 말빨", "tr-st");
     const st = F.stage;
     st.insertAdjacentHTML("beforeend", `<div class="tr-bgi"></div><div class="tr-vg"></div><div class="tr-awn"></div><div class="tr-lts"></div><canvas class="tr-cv tr-bk"></canvas><div class="tr-cu"></div><div class="tr-mk"></div><div class="tr-me"></div><canvas class="tr-cv tr-fr"></canvas>
@@ -591,8 +592,8 @@ export const GAME = {
       else if (p === "shuf") {
         const tp = TOPIC[cu.tk];
         sayC(`<u style="background:${tp.c}">${tp.n}</u>${cu.line}`, 99, true);
-        if (rh()) { tut = 1; setTask(`${tag}고민을 들으며 카드를 섞어요.<br>가운데 <b>덱을 좌우로 문질러요!</b>`, "", SKIP); }
-        else setTask(`가운데 <b>덱을 좌우로 문질러</b> 섞어요`);
+        if (rh()) { tut = 1; setTask(`${tag}고민을 들으며 카드를 섞어요.<br>가운데 <b>덱을 톡톡톡톡</b> 눌러요!`, "", SKIP); }
+        else setTask(`가운데 <b>덱을 톡톡톡톡</b> 눌러 섞어요`);
       } else if (p === "deal") setTask("카드 3장을 펼쳐요…");
       else if (p === "pick") {
         sayC(PICK_LN[cu.pickIdx], 99);
@@ -718,7 +719,7 @@ export const GAME = {
       [784, 659, 523, 659].forEach((f, k) => tone(f, 0.2, "triangle", 0.09, 0, k * 0.14));
       const best = CARDS.find((c) => c.id === lastCard) || CARDS[7];
       const ov = document.createElement("div"); ov.className = "tr-end";
-      ov.innerHTML = `<h4>오늘 부스 마감<small>플리마켓 타로 · ${T}초</small></h4><canvas></canvas>
+      ov.innerHTML = `<h4>오늘 부스 마감<small>플리마켓 타로 · ${Math.round(T * slow)}초</small></h4><canvas></canvas>
         <div class="tr-stats"><div><span>상담한 손님</span><b data-k="0">0</b></div><div><span>받은 팁</span><b data-k="1">0</b></div><div><span>단골 예약</span><b data-k="2">0</b></div></div>
         <div class="tr-bye">${book ? "“덕분에 마음이 정리됐어요”" : served ? "다음엔 손님 마음을 더 잘 읽어 봐요" : "손님이 기다리고 있었어요…"}</div>`;
       setTimeout(() => {
@@ -745,19 +746,21 @@ export const GAME = {
       served = 0; sats = []; tips = 0; book = 0; meanOk = 0; meanN = 0; toneOk = 0; toneN = 0; jarCoins = 0; coins.length = 0; hearts.length = 0; cuN = 0;
       handAt(null); scUpd(); hintAll = true; SFX.go();
       newCust(false);
-      tm = timer(T, F.bar, onTimeUp);
+      tm = timer(T * slow, F.bar, onTimeUp);
     };
 
     // ── 입력 ──
     const toL = (e) => { const r = cvF.getBoundingClientRect(); return [(e.clientX - r.left) / K, (e.clientY - r.top) / K]; };
     cvF.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); const [x, y] = toL(e); ptr = { x, y, id: e.pointerId };
+      e.preventDefault(); const [x, y] = toL(e); ptr = { x, y, x0: x, y0: y, id: e.pointerId, tap: phase === "shuf" };
       try { cvF.setPointerCapture(e.pointerId); } catch (er) {}
       if (phase === "pick") { cards.forEach((c, i) => { if (x >= c.x - 2 && x <= c.x + CW + 2 && y >= c.y - 3 && y <= c.y + CHH + 3) tapCard(i); }); }
       if (phase === "shuf") { rubDir = 0; }
     });
-    cvF.addEventListener("pointermove", (e) => { if (!ptr || ptr.id !== e.pointerId) return; const [x, y] = toL(e); const dx = x - ptr.x, dy = y - ptr.y; if (phase === "shuf") addRub(Math.hypot(dx, dy), Math.abs(dx) > 0.6 ? dx : 0); ptr.x = x; ptr.y = y; });
-    const up = (e) => { if (ptr && ptr.id === e.pointerId) ptr = null; };
+    cvF.addEventListener("pointermove", (e) => { if (!ptr || ptr.id !== e.pointerId) return; const [x, y] = toL(e); const dx = x - ptr.x, dy = y - ptr.y; if (ptr.tap) { if (Math.hypot(x - ptr.x0, y - ptr.y0) * K <= 8) return; ptr.tap = false; } if (phase === "shuf") addRub(Math.hypot(dx, dy), Math.abs(dx) > 0.6 ? dx : 0); ptr.x = x; ptr.y = y; });
+    // 12-23 톡 한 번에 4분의 1씩 섞인다(좌우로 번갈아 넘어간다). 8px 넘게 움직이면 예전처럼 문지르기
+    let tapDir = 1;
+    const up = (e) => { if (!ptr || ptr.id !== e.pointerId) return; const t = ptr.tap && e.type === "pointerup"; ptr = null; if (t && phase === "shuf") { tapDir = -tapDir; addRub(RUB / 4 + 0.1, tapDir * 10); } };
     cvF.addEventListener("pointerup", up); cvF.addEventListener("pointercancel", up);
 
     // ── 그리기 ──
@@ -897,7 +900,7 @@ export const GAME = {
         // 손가락 안내
         if (!closing) {
           const first = rh() || (hintAll && cuN === 1), idle = pt > 2.2;
-          if (phase === "shuf" && (first || idle) && rub < RUB * 0.6) handAt([cx * K, (deckY + 20) * K], "rub");
+          if (phase === "shuf" && (first || idle) && rub < RUB * 0.6) handAt([cx * K, (deckY + 20) * K], "tap");
           else if (phase === "pick" && (first || idle)) { const c = cards[cu.pickIdx]; handAt([(c.x + CW / 2) * K, (c.y + CHH / 2) * K], "tap"); }
           else if ((phase === "mean" || phase === "tone") && rh()) { const b = optsEl.querySelector(`[data-o="${phase === "mean" ? (cu.rv ? "rv" : "up") : cu.feel === "anx" ? "warm" : "frank"}"]`); if (b) handAt(b, "tap"); }
           else if (hand.classList.contains("on")) handAt(null);
@@ -931,6 +934,7 @@ export const GAME = {
       dbg.tarot1 = {
         st: () => ({ phase, tut, served, tips, book, sat: cu ? Math.round(cu.sat) : null, timeUp, closing, done, art, meanOk, meanN, toneOk, toneN, left: tm ? +tm.left().toFixed(1) : null }),
         tut: () => tut,
+        pos: () => ({ cv: cvF, K, deck: [cx, deckY + 20], pick: cu && cards[cu.pickIdx] ? [cards[cu.pickIdx].x + CW / 2, cards[cu.pickIdx].y + CHH / 2] : null, ans: phase === "mean" || phase === "tone" ? correct() : null }),
         tutDo: () => { if (tut === 5) return startGame(); if (tut >= 1) act(true); },
         start: startGame,
         auto: () => act(true),

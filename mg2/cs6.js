@@ -1,6 +1,6 @@
 // 미니게임(cs6) "연봉 협상술": 경력 이직 포지션 전용(11-24). 포지션에 '경력 이직'이 있으면 나온다(mg_pick.js).
-// 이직 의뢰인의 패(좋은 패 +5%, 나쁜 패 −5%, 상관없는 패 0)를 읽고, 회사가 받아 줄 가장 높은 연봉을 슬라이더로 맞춰 부른다.
-// 조작: 슬라이더 끌기(− ＋ 로 1%씩) → 제안. 낮게 부르면 손해, 높게 부르면 협상이 깨진다.
+// 이직 의뢰인의 패(좋은 패 +5%, 나쁜 패 −5%, 상관없는 패 0)를 읽고, 회사가 받아 줄 가장 높은 연봉을 맞춰 부른다.
+// 조작: −5 −1 ＋1 ＋5 버튼이나 막대를 눌러 맞추기(막대는 끌어도 된다) → 제안. 낮게 부르면 손해, 높게 부르면 협상이 깨진다.
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
@@ -34,21 +34,22 @@ const CSS = `
 .a6c1-cd div.b{background:linear-gradient(#ffe9ec,#ffd0d6)}.a6c1-cd div.b i{background:#e0312f}
 .a6c1-cd div.z{opacity:.7}.a6c1-cd div.z i{background:#6a7090}
 .a6c1-of{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
-.a6c1-num{display:flex;align-items:baseline;gap:8px;justify-content:center;color:#fff}
-.a6c1-num small{font-size:11.5px;color:#c9cde6;font-weight:800}
-.a6c1-num b{font-size:26px;font-weight:900;color:#ffe066;text-shadow:0 2px 0 #0009}
+.a6c1-num{display:flex;align-items:center;gap:6px;color:#fff}
+.a6c1-num .v{flex:1;min-width:0;text-align:center;line-height:1.2;white-space:nowrap}
+.a6c1-num small{font-size:11.5px;color:#c9cde6;font-weight:800;margin-right:5px}
+.a6c1-num b{display:block;font-size:23px;font-weight:900;color:#ffe066;text-shadow:0 2px 0 #0009;letter-spacing:-.5px}
 .a6c1-num i{font-style:normal;font-size:14px;font-weight:900;color:#8ff0bf}
-.a6c1-sl{display:flex;align-items:center;gap:6px}
-.a6c1-sl button{flex:0 0 auto;width:44px;height:44px;border-radius:12px;background:#20243d!important;border:1px solid #4a5280!important;color:#fff!important;font-size:22px;font-weight:900}
-.a6c1-sl button:active{transform:translateY(2px)}
+.a6c1-sl{display:flex;align-items:center;padding:0 2px}
+.a6c1-num button{flex:0 0 auto;width:46px;height:46px;padding:0!important;border-radius:12px;background:#20243d!important;border:1px solid #4a5280!important;color:#fff!important;font-size:17px;font-weight:900}
+.a6c1-num button:active{transform:translateY(2px)}
 .a6c1-sl input{flex:1;min-width:0;height:44px;accent-color:#f5c04e;touch-action:pan-y}
-.a6c1-sl input:disabled,.a6c1-sl button:disabled{opacity:.5}
+.a6c1-sl input:disabled,.a6c1-num button:disabled{opacity:.5}
 .a6c1-hr{display:flex;align-items:center;gap:8px;min-height:64px;background:#0d1020;border:1px solid #2c3150;border-radius:12px;padding:6px 9px;font-size:12.5px;color:#c9cde6;line-height:1.4}
 .a6c1-hr .p{flex:0 0 auto;width:40px;height:52px;border-radius:8px;background:#3a3048 0 0/300% 346.15% no-repeat}
 .a6c1-hr b{color:#fff;font-size:13.5px;display:block}
 .a6c1-hr u{text-decoration:none;color:#ffe7a0;font-weight:800}
 .a6c1-hr.ok{border-color:#3cbf7a}.a6c1-hr.ng{border-color:#ff5a6a}.a6c1-hr.so{border-color:#e0a030}
-@media (max-height:680px){.a6c1-cd div{font-size:12px;min-height:44px;padding:5px 8px}.a6c1-num b{font-size:22px}}
+@media (max-height:680px){.a6c1-cd div{font-size:12px;min-height:44px;padding:5px 8px}.a6c1-num b{font-size:21px}}
 `;
 
 // 한 판의 패: n장. 좋은 패 g, 나쁜 패 b, 나머지는 상관없는 패. 상한은 +5% ~ +25%
@@ -61,16 +62,16 @@ function deal(n) {
 
 export const GAME = {
   key: "cs6", base: "cs", n: "연봉 협상술", desc: "이직 의뢰인의 패를 읽고, 회사가 받아 줄 가장 높은 연봉을 불러요",
-  how: ["이직 의뢰인의 <b>현 연봉</b>과 <b>패 카드</b>가 나와요. 이직 인상은 기본 <b>+10%</b>예요.", "<b>좋은 패</b>(다른 합격·급한 채용·드문 경력·숫자 성과)는 하나에 <b>+5%</b>, <b>나쁜 패</b>(직무 전환·공백·몰린 지원자)는 <b>−5%</b>. 상관없는 패는 0이에요.", "슬라이더를 끌어 <b>회사가 받아 줄 상한</b>에 딱 맞춰 제안! 낮게 부르면 손해, 높게 부르면 협상이 깨져요. 의뢰인은 3명."],
+  how: ["이직 의뢰인의 <b>현 연봉</b>과 <b>패 카드</b>가 나와요. 이직 인상은 기본 <b>+10%</b>예요.", "<b>좋은 패</b>(다른 합격·급한 채용·드문 경력·숫자 성과)는 하나에 <b>+5%</b>, <b>나쁜 패</b>(직무 전환·공백·몰린 지원자)는 <b>−5%</b>. 상관없는 패는 0이에요.", "<b>＋ − 버튼</b>이나 막대를 눌러 <b>회사 상한</b>에 딱 맞춰 제안! 낮게 부르면 손해, 높게 부르면 협상이 깨져요. 총 3명."],
   steps: () => [["🃏", "패 읽기"], ["🎚️", "상한에 맞추기"], ["🤝", "제안!"]],
   css: CSS,
-  run(host, ez, finish) {
+  run(host, ez, finish, skill, opts = {}) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.cs6;
-    const N = 3, ezf = 1 + (ez - 1) * 0.5, who = shuffle(WHO).slice(0, N), hrK = pick(HR);
+    const slow = clamp(+opts.slow || 1, 1, 2), N = 3, ezf = 1 + (ez - 1) * 0.5, who = shuffle(WHO).slice(0, N), hrK = pick(HR);
     const F = frame(host, "cs6", "연봉 협상술", "", "", `<button class="mg-btn gold" data-go disabled>이 금액으로 제안</button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6c1"><div class="a6c1-cl"><div class="a6c1-av"></div><div class="w"><small></small><b></b><span></span></div><em>기본 +${BASE}%<br>좋은 패 +${STEP} · 나쁜 패 −${STEP}</em></div>
-      <div class="a6c1-cd"></div><div class="a6c1-of"><div class="a6c1-num"><small>부를 연봉</small><b></b><i></i></div>
-      <div class="a6c1-sl"><button data-d="-1" aria-label="1% 내리기">−</button><input type="range" min="0" max="${MAXP}" step="1" value="0" aria-label="인상률"><button data-d="1" aria-label="1% 올리기">＋</button></div>
+      <div class="a6c1-cd"></div><div class="a6c1-of"><div class="a6c1-num"><button data-d="-5" aria-label="5% 내리기">−5</button><button data-d="-1" aria-label="1% 내리기">−1</button><div class="v"><small>부를 연봉</small><i></i><b></b></div><button data-d="1" aria-label="1% 올리기">＋1</button><button data-d="5" aria-label="5% 올리기">＋5</button></div>
+      <div class="a6c1-sl"><input type="range" min="0" max="${MAXP}" step="1" value="0" aria-label="인상률"></div>
       <div class="a6c1-hr"><div class="p" style="background-image:url(img/body/${hrK}.webp)"></div><div data-hr></div></div></div></div>`);
     const IN = F.stage.querySelector(".a6c1"), av = IN.querySelector(".a6c1-av"), cl = IN.querySelector(".a6c1-cl .w"), cd = IN.querySelector(".a6c1-cd"), numB = IN.querySelector(".a6c1-num b"), numI = IN.querySelector(".a6c1-num i");
     const sl = IN.querySelector("input"), hrBox = IN.querySelector(".a6c1-hr"), hrP = hrBox.querySelector(".p"), hrT = hrBox.querySelector("[data-hr]"), go = F.foot.querySelector("[data-go]"), steps = [...IN.querySelectorAll("[data-d]")];
@@ -79,6 +80,8 @@ export const GAME = {
     const lock = (v) => { sl.disabled = v; go.disabled = v; steps.forEach((b) => (b.disabled = v)); };
     const show = () => { const p = +sl.value; numB.textContent = man(R.cur * (1 + p / 100)); numI.textContent = `+${p}%`; };
     sl.addEventListener("input", () => { if (phase === "play") { show(); SFX.tick(); } });
+    // 막대 아무 데나 누르면 그 자리로(손잡이를 잡아야만 움직이는 기기도 같게)
+    sl.addEventListener("click", (e) => { if (phase !== "play" || !e.isTrusted || !e.clientX) return; const r = sl.getBoundingClientRect(), v = clamp(Math.round((e.clientX - r.left - 8) / (r.width - 16) * MAXP), 0, MAXP); if (Math.abs(v - +sl.value) > 1) { sl.value = v; show(); SFX.tick(); } });
     steps.forEach((b) => (b.onclick = () => { if (phase !== "play") return; sl.value = clamp(+sl.value + +b.dataset.d, 0, MAXP); show(); SFX.tok(); }));
     const next = () => {
       ri++; if (ri >= N) return end();
@@ -90,7 +93,7 @@ export const GAME = {
       F.sc.textContent = `${ri + 1}/${N}명`; F.bar.style.transform = "scaleX(1)"; SFX.whoosh();
       R.cards.forEach((c, k) => later(() => tone(620 + k * 50, 0.04, "triangle", 0.06), k * 320));
       later(() => {
-        phase = "play"; lock(false); sec = (13 + n * 1.6) * ezf; tm = timer(sec, F.bar, () => submit(true));
+        phase = "play"; lock(false); sec = (13 + n * 1.6) * ezf * slow; tm = timer(sec, F.bar, () => submit(true));
         if (auto) later(() => { sl.value = clamp(R.cap + (auto === "good" ? 0 : auto === "low" ? -6 : 7), 0, MAXP); show(); submit(false); }, 900);
       }, n * 320 + 250);
     };
