@@ -10,6 +10,7 @@ import * as GEN from "../../gen/data.js";
 import { log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
 import { bossN } from "../coseat.js";
 import { waiting } from "../hard40.js";
+import { on as onLeave } from "../leave.js"; // 12-24 휴직 중엔 반차도 회의도 없다
 
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -71,7 +72,7 @@ export function makeDay(cfg) {
     if (!on() || lv(s) < 0 || !days().length) return; const d = dy(s), L0 = lv(s);
     const free = () => !scenes.some((x) => x.kind === "event" || x.kind === "story");
     if (emp(s)) {
-      delete d.ft; if (waiting(s)) return; // 대기발령 중에는 회의실도 반차도 없다
+      delete d.ft; if (waiting(s) || onLeave(s)) return; // 대기발령 중에는 회의실도 반차도 없다
       const A = C.ask;
       if (!s.co?.move && s.cal !== 12 && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
       if (s.t - (d.t ?? -99) < C.gap || !r.chance(C.p)) return;

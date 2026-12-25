@@ -135,7 +135,7 @@ export function draw(root, c) {
   const mode = hasRuns ? "ng" : last ? "cont" : "first";
   const collected = c.n.album + c.n.mg + c.n.dex > 0;
   const target0 = D.FIRE_TARGET.single, years = D.endAge("M") - 27;
-  const jobs = Object.entries(D.SIDEJOBS).filter(([, j]) => j.play).map(([k, j]) => SHORT[k] || j.n);
+  const jobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")) /* 12-24 숨은 투잡은 시작 화면에 적지 않는다 */.map(([k, j]) => SHORT[k] || j.n);
   const marq = jobs.map(esc).join(" · ") + " · ";
   const othL = saved.filter((x) => x !== last).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.slot - b.slot), others = othL.length;
 
@@ -279,7 +279,7 @@ function quickWin(c, slot) {
 
 // 어떤 게임인지 30초만 보기: 넉 장
 function tourWin(c, onStart) {
-  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.values(D.SIDEJOBS).filter((j) => j.play).length, nPpl = Object.keys(c.CHAR).length;
+  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")).length, nPpl = Object.keys(c.CHAR).length;
   const ppl = pickCast(c);
   const P = [
     { bg: "img/bg/desk.webp", who: [], h: `낮에는 <span>회사원</span>`, t: `27세 직장인으로 시작해요. 한 달에 한 번씩 행동력을 받아 회사 일, 공부, 취미, 사람 만나기에 나눠 써요. 평가와 승진도 내 몫이에요.` },

@@ -236,9 +236,9 @@ function evList(s, r, rev) {
       c: [{ t: "주말 이틀을 문제집에 갈아 넣는다", eff: { hp: -10, tu_prep: 10 }, text: "대표유형 120문제. 손목이 시리다. 그래도 이제 막히지 않는다." },
           { t: "중학생 과목부터 받는다", eff: { tu_mid: 1, mental: 2 }, text: "과외온 프로필에 '중등 전문'을 걸었다. 문의가 조금 늘었다." }] },
     { id: "e05", ph: "mid", ok: () => employed(s) && used(s) >= 2, t: "야근과 수업 사이",
-      x: "저녁 8시 수업인데 7시 40분에 팀장이 회의를 소집했다. 노트북 너머로 학생이 기다리고 있다.",
+      bg: "desk", x: "저녁 8시 수업인데 7시 40분에 팀장이 회의를 소집했다. 노트북 너머로 학생이 기다리고 있다.",
       c: [{ t: "학부모에게 연락해 시간을 옮긴다", eff: { tu_par: -6 }, text: "\"또요?\" 짧은 답장. 학생은 시간 바뀌는 걸 제일 싫어한다." },
-          { t: "회의를 빠져나온다", eff: { eye: 8 }, text: "\"급한 일이 있어서요.\" 팀장의 눈썹이 올라갔다." }] },
+          { t: "회의를 빠져나온다", eff: { eye: 8 }, text: "{나}\"급한 일이 있어서요.\" 팀장의 눈썹이 올라갔다." }] },
     { id: "e06", ph: "mid", ok: () => T.lv >= 2 && T.studs.length >= 2, t: "첫 소개 학생",
       x: "학부모가 같은 반 엄마를 소개해 줬다. \"그 선생님 화상인데 꼼꼼하대.\" 광고비 0원으로 문의가 하나 늘었다.",
       c: [{ t: "소개해 준 가정에 한 회 무료 보강", eff: { cash: -Math.round(4 * pi), tu_ref: 1, tu_rev: 2, tu_par: 4 }, text: "엄마 단톡방에 내 이야기가 한 번 더 돌았다." },
@@ -600,7 +600,7 @@ export function matchOf(s, st, plan, known) {
 }
 const slotIds = TD.SLOTS.map((x) => x.id);
 function planWhy(s, plan) {
-  for (const k of Object.keys(plan)) { const c = byId(TD.CARDS, plan[k]); if (!slotIds.includes(k) || !c || c.slot !== k) return "카드가 칸에 맞지 않아요"; if (!hasCard(s, c.id)) return `'${c.n}' 카드가 아직 없어요`; if (!cardOk(s, c)) return `'${c.n}'은 아직 쓸 수 없어요`; }
+  for (const k of Object.keys(plan)) { const c = byId(TD.CARDS, plan[k]); if (!slotIds.includes(k) || !c || c.slot !== k) return "카드가 칸에 맞지 않아요"; if (!hasCard(s, c.id)) return `'${c.n}' 카드가 아직 없어요`; if (!cardOk(s, c)) return `${jo(`'${c.n}'`, "은", "는")} 아직 쓸 수 없어요`; }
   if (planT(plan) > planTime(s)) return `한 달 수업 시간을 넘겨요(${planT(plan)}/${planTime(s)})`;
   return null;
 }
@@ -671,7 +671,7 @@ function shutScene(s, st, tr, card) {
 function gateScene(s) {
   const T = T_(s), cap = planCap(s);
   return { kind: "event", tag: "화상과외", title: "수업료가 오르니 고민이 달라졌다",
-    text: `시간당 ${LV[T.lv].hr}만 원을 받기 시작했다. 상담 전화에서 학부모가 물었다. "그 값이면 우리 애한테 맞춰서 해 주시는 거죠?" 지금까지는 누구에게나 같은 수업을 했다. 이제는 학생마다 막힌 곳이 다르고, 부모마다 바라는 것이 다르다. 값을 올렸으니 그만큼 고민해야 한다.\n\n(${B2.from}단계부터 새로 받는 학생은 '수업안'을 짭니다. 진단 · 개념 · 연습 · 숙제 · 소통 다섯 칸. 결과는 시험 달에 나와요. 수업안 학생은 지금 ${cap}명까지, 본업이면 ${planCapOf(T.lv, true, false)}명까지. 수업안 없이 받는 학생은 ${LV[B2.cheapLv].hr}만 원 기준 그대로예요.)`,
+    text: `시간당 ${LV[T.lv].hr}만 원을 받기 시작했다. 상담 전화에서 학부모가 물었다. "그 값이면 우리 애한테 맞춰서 해 주시는 거죠?" 지금까지는 누구에게나 같은 수업을 했다. 이제는 학생마다 막힌 곳이 다르고, 부모마다 바라는 것이 다르다. 값을 올렸으니 그만큼 고민해야 한다.\n\n(${B2.from}단계부터 새로 받는 학생은 '수업안'을 짜요. 진단 · 개념 · 연습 · 숙제 · 소통 다섯 칸. 결과는 시험 달에 나와요. 수업안 학생은 지금 ${cap}명까지예요. 수업안 없이 받는 학생은 ${LV[B2.cheapLv].hr}만 원 기준 그대로예요.)`,
     choices: [{ t: "\"네, 아이부터 보고 짜겠습니다\"", eff: { stat: { talk: 0.4 } }, text: "말하고 나서 수업 가방을 열어 봤다. 판서, 유형 반복, 숫자 리포트. 아직 몇 장 없다." },
       { t: "\"수업은 똑같이 열심히 합니다\"", eff: {}, text: "\"아, 네…\" 전화가 짧게 끝났다. 열심히는 이제 기본이다." }] };
 }
@@ -695,7 +695,7 @@ function planMonth(s, r, st, notes, scenes) {
       p.shut = 1; X.shutN = (X.shutN || 0) + 1; if (p.htr && R.shut.some((a) => a[0] === "tr")) p.htr = false;
       const a = R.shut[0], card = Object.values(p.plan).map((id) => byId(TD.CARDS, id)).find((c) => c && c.tags.includes(a[2]));
       if (a[0] === "tr" && !T.seen.tu2shut && scenes.length < 3) { T.seen.tu2shut = 1; scenes.push(shutScene(s, st, tr, card?.n || TD.TAGS[a[2]])); }
-      else notes.push(`화상과외: ${BOOK && st.nm ? jo(st.nm, "이", "가") : `${studLabel(st)} 학생이`} 입을 닫았다. ${a[0] === "tr" ? tr.n : byId(TD.BLOCKS, a[1]).n} × '${card?.n || TD.TAGS[a[2]]}'. 수업안의 그 칸을 바꾸세요`);
+      else notes.push(`화상과외: ${BOOK && st.nm ? jo(st.nm, "이", "가") : `${studLabel(st)} 학생이`} 입을 닫았다. ${a[0] === "tr" ? tr.n : byId(TD.BLOCKS, a[1]).n} × '${card?.n || TD.TAGS[a[2]]}'. 수업안의 그 칸을 바꿔야 한다`);
     }
   } else if (p.shut && r.chance(B2.shut.heal)) { p.shut = 0; notes.push(`화상과외: ${BOOK && st.nm ? jo(st.nm, "이", "가") : `${studLabel(st)} 학생이`} 다시 카메라를 켰다`); }
   if (p.shut) { Z.sat += B2.shut.sat; m *= B2.shut.pg; Z.churn += B2.shut.churn; Z.why = "아이가 수업을 거부해 그만뒀다(금기를 건드림)"; }

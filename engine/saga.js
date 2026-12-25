@@ -69,7 +69,7 @@ function mainJob(s) {
   return b;
 }
 const peopleOf = (role, job) => Object.entries(PEOPLE()).filter(([id, p]) => id.startsWith("c") && p && p.role === role && p.job === job && CHAR[id]).map(([id, p]) => ({ id, ...p }));
-function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "스물다섯 살 신인", shop: job === "pioneer" && D.PN4_ON ? "새로 생긴 원데이 클래스" : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
+function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "막내 사장", shop: job === "pioneer" && D.PN4_ON ? "새로 생긴 원데이 클래스" : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
 function pickRival(s, job, late) {
   // ① 라이벌이 연인·배우자가 된 판
   for (const [id, x] of Object.entries(s.rel || {})) if (x?.rival && (x.lover || x.spouse) && CHAR[id]) { const rx = (s.rv?.list || []).find((q) => q.who === id); return { id, n: CHAR[id].name, shop: rx?.n || PEOPLE()[id]?.shop || "", kind: "lover", rx: rx?.id || null }; }
@@ -126,7 +126,7 @@ function plan(s) {
   G.pl = P;
 }
 // 40대 달력: 그해(연차 y)에 줄기 막이 있으면 true — 줄기 막이 그해 큰일 칸을 먼저 차지한다
-export function bigYear(s, y) { const G = s?.saga; if (!G || !G.pl || G.off) return false; return Object.entries(G.pl).some(([k, t]) => YR(t) === y && !/^(R2|M2|X40)$/.test(k) || (YR(t) === y && G.late)); }
+export function bigYear(s, y) { const G = s?.saga; if (!G || !G.pl || G.off || !onJob(s, G.job)) return false; return Object.entries(G.pl).some(([k, t]) => YR(t) === y && !/^(R2|M2|X40)$/.test(k) || (YR(t) === y && G.late)); }
 
 // ───────── 열기 ─────────
 function open(s, late) {
@@ -226,7 +226,7 @@ function mkScene(s, key, d) {
     const o = { t: fill(s, c.t), eff: capEff(s, c.eff), text: fill(s, c.text), to: c.to, x: c.x, win: c.win, grade: c.grade, pupil: c.pupil };
     if (c.check) { let dc = +c.check.dc || 45; const stat = c.check.stat === "q" ? WORDS[G.job]?.q || "sense" : c.check.stat; if (key === "R5" && G.e45 === "R") dc -= 8; o.check = { stat, dc }; o.ok = { ...(c.ok || {}), text: fill(s, c.ok?.text), eff: capEff(s, c.ok?.eff) }; o.ng = { ...(c.ng || {}), text: fill(s, c.ng?.text), eff: capEff(s, c.ng?.eff) }; }
     return o; });
-  const pre = late40 ? "마흔. 남들은 정리할 나이라는데, 이제야 내 이름이 동네에 붙기 시작했다.\n" : key === "R2" && !G.late && Math.floor(s.age) === 40 ? "마흔 번째 생일이 지난 주였다. " : ""; // 예전 저장 41세+ 합류는 붙이지 않음
+  const pre = late40 ? "마흔. 남들은 정리할 나이라는데, 이제야 내 이름이 동네에 붙기 시작했다.\n" : key === "R2" && !G.late && Math.floor(s.age) === 40 ? "마흔이 된 해였다. " : ""; // 예전 저장 41세+ 합류는 붙이지 않음
   const sc = { kind: "event", tag: strand === "R" ? "라이벌" : strand === "M" ? "스승" : "인연", title: fill(s, d.title), text: pre + fill(s, d.text), bg: d.bg || (strand === "M" ? "cafe" : "street"),
     onChoose: "saga", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: key, sgId: d.id || key, choices: ch };
   if (who) { sc.who = who; sc.expr = d.expr || (strand === "R" && /숙적/.test(G.R.br || "") ? "angry" : "smile"); }
@@ -250,10 +250,12 @@ export function month(s, notes, scenes) {
   if (G.rv?.id) { const q = s.rel?.[G.rv.id], lv = !!(q?.lover || q?.spouse);
     if (G.rv.kind !== "lover" && lv) G.rv.kind = "lover"; // 줄기 중간에 연인이 된 라이벌
     else if (G.rv.kind === "lover" && !lv) { G.rv.kind = G.rv.id === RIVAL_WHO[SENIOR_RIVAL[G.job]] ? "senior" : "face"; if (G.R.br === "연인") G.R.br = "거리"; } } // 헤어지거나 이혼하면 연인 갈래를 내린다(12-08 QA)
+  if (!onJob(s, G.job)) return; // 12-24 그 투잡을 접었으면 줄기도 멈춘다(접은 뒤에도 결선·축제가 나오던 것). 다시 시작하면 이어진다
   if (s.cal === 12) return; // 연말 결산 달은 거른다
   const busy = (scenes || []).some((x) => x && (x.yrk || x.pace === "keep"));
   for (const [k, t] of Object.entries(G.pl || {}).sort((a, b) => a[1] - b[1])) {
     if (G.dn[k] != null || s.t < t) continue;
+    if (k === "X40" && ageAt(s, s.t) >= 41) { G.dn[k] = -1; continue; } // 12-24 접었다가 늦게 다시 시작한 판: 마흔 생일 장면은 넘긴다
     if (!ready(s, k)) { if (s.t - t > 24) G.dn[k] = -1; continue; } // 앞 막이 아직이면 기다린다(두 해가 지나면 건너뜀)
     if (busy && s.t - t < SG.actLate) return; // 붐비는 달은 미룬다(최대 넉 달)
     const sc = actScene(s, k); G.dn[k] = s.t; if (sc) { scenes.push(sc); space(s, k); return; }
@@ -281,7 +283,7 @@ function actScene(s, k) {
 export function markGone(s, id) { if (!id || !CHAR[id]) return; const q = ensureRel(s, id); if (q.gone == null) q.gone = s.t; q.helper = null; q.lover = false; }
 // 조용한 달(그달 장면 0)에 낌새 한 줄 — core.js 가 40대 달력 뒤에 부른다
 export function quiet(s, scenes) {
-  const G = s?.saga; if (!G || !G.S || G.off || s.over || s.ended || s.cal === 12 || (scenes || []).length) return;
+  const G = s?.saga; if (!G || !G.S || G.off || !onJob(s, G.job) || s.over || s.ended || s.cal === 12 || (scenes || []).length) return;
   if (s.t - (G.hA ?? -99) < SG.hintGap) return; /* 12-21 두 줄기 합쳐 간격 */
   for (const strand of ["R", "M"]) {
     if (strand === "M" && G.ms?.id && s.rel?.[G.ms.id]?.gone != null) continue; // 12-14 떠난 스승의 '소식' 낌새는 없다
@@ -419,7 +421,7 @@ export function demo(s, code) {
 const C = (t, text, to, eff, x) => ({ t, text, ...(to ? { to } : {}), eff: eff || {}, ...(x ? { x } : {}) });
 const FB = [
   { id: "R2_fb", strand: "R", act: 2, title: "정면 승부", text: `{rvShop} 앞에 '오픈 기념 반값' 현수막이 걸렸다. 같은 날 {rv이} {myShop}에 들렀다. {rv}"이 동네, 둘이 먹기엔 좁지 않아요?"`,
-    choices: [C("정면으로 받아친다 — 같은 값으로 붙는다", `그날 밤 가격표를 새로 뽑았다. 이제 물러설 곳은 없다.`, "숙적", { mental: -2 }, { rel: -5 }), C("손님을 나눠 갖자고 제안한다", `{rv이} 잠시 말이 없다가 손을 내밀었다. "주말은 제가, 평일은 그쪽이 가져가죠."`, "동맹", { mental: 2 }, { rel: 6 }), C("신경 끄고 내 손님만 본다", `현수막은 한 달 뒤에 내려갔다. 내 단골 몇은 그대로 남았다.`, "거리", {})] },
+    choices: [C("같은 값으로 정면으로 붙는다", `그날 밤 가격표를 새로 뽑았다. 이제 물러설 곳은 없다.`, "숙적", { mental: -2 }, { rel: -5 }), C("손님을 나눠 갖자고 제안한다", `{rv이} 잠시 말이 없다가 손을 내밀었다. "주말은 제가, 평일은 그쪽이 가져가죠."`, "동맹", { mental: 2 }, { rel: 6 }), C("신경 끄고 내 손님만 본다", `현수막은 한 달 뒤에 내려갔다. 내 단골 몇은 그대로 남았다.`, "거리", {})] },
   { id: "R2_lv", strand: "R", act: 2, kind: ["lover"], br: ["연인"], title: "집안 승부", text: `저녁상 앞에서 {rv이} 휴대폰을 내밀었다. 이번 달 매출표다. {rv}"내가 이겼어. 설거지는 그쪽."`,
     choices: [C("다음 달은 내가 이긴다고 받아친다", `둘이 웃다가 진지해졌다. 다음 달 매출표는 냉장고에 붙이기로 했다.`, "연인", { mental: 3 }, { rel: 4 }), C("숫자 말고 같이 볼 것을 찾자고 한다", `그날은 장부 대신 다음 여름 계획을 짰다.`, "연인", { family: 3 })] },
   { id: "R3_fb", strand: "R", act: 3, title: "엇갈림", text: `업계 모임에서 {rv을} 오랜만에 봤다. 명함이 바뀌어 있다. {rv}"요즘은 {rvShop}보다 다른 일이 더 바빠요." 눈 밑이 어둡다.`,
@@ -458,7 +460,7 @@ const FB = [
     choices: [C("첫 수업은 내일 아침이라고 말한다", `그날 밤 내 노트를 처음부터 다시 읽었다. ${"{ms}"}에게 배운 것, 혼자 배운 것이 섞여 있었다.`, null, { mental: 6 }), C("스스로 해 보고 오라고 돌려보낸다", `{rk이} 석 달 뒤 다시 왔다. 노트가 두 배로 두꺼워져 있었다. 이번엔 받아 줬다.`, null, { mental: 4 })] },
   { id: "M6_solo", strand: "M", act: 6, br: ["혼자", "늦은제자"], title: "내가 스승이 된다", text: `스승 없이 배운 사람에게도 제자가 생긴다. {rk이} 문 앞에 서 있다. {rk}"선배님 노트, 소문 듣고 왔어요."`,
     choices: [C("노트 첫 장을 펼쳐 준다", `'틀렸던 것들.' {rk이} 그 제목을 보고 웃었다. 나도 웃었다.`, null, { mental: 7 })] },
-  { id: "X40", strand: "X", act: 40, title: "마흔 번째 생일", text: `마흔 번째 생일. 아침에 문자 두 통이 왔다. 하나는 {ms}, 하나는 {rv}. {ms}'생일 축하해요. 이제 진짜 어른이네.' {rv}'마흔 축하. 올해도 안 봐줌.'`,
+  { id: "X40", strand: "X", act: 40, title: "마흔이 된 봄", text: `마흔이 되고 봄이 왔다. 아침에 문자 두 통이 왔다. 하나는 {ms}, 하나는 {rv}. {ms}'늦었지만 생일 축하해요. 이제 진짜 어른이네.' {rv}'마흔 축하. 올해도 안 봐줌.'`,
     choices: [C("둘에게 같은 답장을 보낸다", `'올해도 잘 부탁합니다.' 둘 다 웃는 이모티콘을 보냈다.`, null, { mental: 4 }), C("{rv}에게만 따로 '나도'라고 보낸다", `답이 바로 왔다. 'ㅋㅋ'`, null, { mental: 3 }, { rel: 3 })] },
   { id: "X47", strand: "X", act: 47, title: "은퇴식에서 마주친 얼굴", text: `{ms}의 은퇴식 뒤풀이, 구석 자리에 {rv이} 앉아 있었다. {rv}"그쪽 스승님이 우리 가게에도 한 번 오셨었어요. 몰랐죠?"`,
     choices: [C("둘이 남아 잔을 비운다", `둘 다 {ms} 얘기만 했다. 이상하게 처음으로 편했다.`, null, { mental: 4 }, { rel: 6 }), C("고개만 끄덕이고 먼저 일어난다", `문을 나서며 돌아보니 {rv이} {ms과} 사진을 찍고 있었다.`, null, { mental: 1 })] },

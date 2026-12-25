@@ -25,33 +25,56 @@ for (const b of BITS) { const id = "b" + (hashN(b.name) % 100000); b.id = id; BI
 
 const rx = (k) => new RegExp(k, "g");
 const RULES = [ // 앞에 있을수록 먼저(끝나는 자리가 같으면 앞 규칙이 이긴다)
-  ...BITS.filter((b) => /새 팀장|고객 어머니|김 대리/.test(b.name)).map((b) => ({ id: b.id, kind: "bit", re: b.keys.map(rx) })),
+  ...BITS.filter((b) => /새 팀장|새 본부장|고객 어머니|김 대리/.test(b.name)).map((b) => ({ id: b.id, kind: "bit", re: b.keys.map(rx) })),
   ...(X.chars || []).map((c) => ({ id: c.id, kind: "extra", re: c.keys.map(rx), title: (c.titleKeys || []).map(rx) })),
   ...(X.cast || []).map((c) => ({ id: c.id, kind: "char", re: c.keys.map(rx) })),
-  ...BITS.filter((b) => !/새 팀장|고객 어머니|김 대리/.test(b.name)).map((b) => ({ id: b.id, kind: "bit", re: b.keys.map(rx) })),
+  ...BITS.filter((b) => !/새 팀장|새 본부장|고객 어머니|김 대리/.test(b.name)).map((b) => ({ id: b.id, kind: "bit", re: b.keys.map(rx) })),
 ];
 const SCREENS = (X.screens || []).map((c) => ({ name: c.name, ic: c.ic, re: c.keys.map(rx) }));
 const ME_RE = /(내가|나는|나도)[^.!?…]{0,12}$/;
 
-const bossFace = (s, sc) => { if (sc?.who && CHAR[sc.who]?.rank === "boss") return sc.who; try { return CT.bossOf(s) || "c101"; } catch (e) { return "c101"; } };
+// 12-24 인물 점검: 이 장면이 어느 회사 이야기인가(옛 동료 장면은 alCid, 아니면 지금·마지막 회사). 첫 회사가 아니면 본부장·인사팀장·대표는 이름 없는 단역으로, 스타트업 대표는 그 회사 대표로
+const cidIn = (s, sc) => sc?.alCid || s?.co?.cid || "first";
+const bossIn = (s, sc) => { try { return CT.bossOf({ ...s, co: { ...s.co, cid: cidIn(s, sc) } }); } catch (e) { return null; } };
+const CO_BIT = { x01: "본부장", x02: "인사 담당", x03: "대표" };
+const bitId = (name) => BITS.find((b) => b.name === name)?.id;
+function coSwap(s, sc, id, text) {
+  if (!CO_BIT[id] || cidIn(s, sc) === "first" || String(text || "").includes(EXTRA[id]?.name)) return id;
+  if (id === "x03" && cidIn(s, sc).startsWith("startup")) { const b = bossIn(s, sc); if (b) return b; }
+  return bitId(CO_BIT[id]) || id;
+}
+const kindOf = (id) => (CHAR[id] ? "char" : EXTRA[id] ? "extra" : "bit");
+// 우리 팀장이 아닌 팀장(총무팀장·옛 팀장…): 누구 얼굴도 붙이지 않는다(바탕 글로 둔다)
+const OTHER_BOSS = [/(?:총무|보안|생산|재무|영업|홍보|콘텐츠|브랜드|교육 |거점 |센터 |창구 |다른 팀 |옆 팀 |모시던 |(?<![가-힣])옛 |(?<![가-힣])전 )팀장/g];
+// 투잡 장면의 어머니·아버지는 손님네 부모님이다(본가 · '우리 엄마'라고 쓴 글과 조연을 붙여 둔 장면은 빼고)
+const JOB_TAGS = new Set(["타로", "화상과외", "컨설팅", "파티룸", "펫시팅", "구매대행", "바이브코딩", "출장 세차", "무인카페", "웹소설", "치킨", "취미 개척", "평일 낮"]);
+const QUIET = /^(?:히든|포기를 배우다|동네|옛 동료|송별|손님)/; // 12-24 말하는 사람이 없으면 글에 낱말이 나왔다고 무대에 세우지 않는 장면
+const noKin = (sc) => !!sc?.noKin || (JOB_TAGS.has(sc?.tag) && !sc?.spk && !/본가|우리 (엄마|아빠|어머니|아버지)/.test(sc?.text || ""));
+const bossFace = (s, sc) => { if (sc?.who && CHAR[sc.who]?.rank === "boss") return sc.who; return bossIn(s, sc) || "c101"; };
 function lastHit(res, text) { let best = -1; for (const re of res) { re.lastIndex = 0; let m; while ((m = re.exec(text))) { best = Math.max(best, m.index + m[0].length); if (!m[0].length) re.lastIndex++; } } return best; }
 function findPerson(text, s, sc, bitsOk) {
   let best = null;
-  for (const R of RULES) { if (R.kind === "bit" && !bitsOk) continue; const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, id: R.id, kind: R.kind }; }
+  const nk = noKin(sc);
+  for (const R of RULES) { if ((R.kind === "bit" && !bitsOk) || (nk && (R.id === "x04" || R.id === "x05"))) continue; if (sc?.tag === "웹소설" && !sc?.spk && (R.id === "x01" || R.id === "x03")) continue; /* 12-24 소설 속 본부장·대표 */ if (JOB_TAGS.has(sc?.tag) && !sc?.spk && (R.id === "x02" || R.id === "x09" || R.id === "x11") && !String(sc?.text || "").includes(EXTRA[R.id]?.name)) continue; /* 12-24 손님 이야기 속 인사팀·헤드헌터·동기는 우리 회사 사람이 아니다 */ const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, id: R.id, kind: R.kind }; }
   const KN = new Set((s?.fam?.kids || []).map((k) => k?.name).filter(Boolean)); // 12-08 가족 개편: 아이 이름(하윤)이 인물 이름 끝(성하윤)과 같으면 성까지 붙은 이름만 그 사람으로 본다
-  for (const id of castIds(s, sc)) { const c = CHAR[id]; if (!c?.name || c.name.length < 2) continue; const p = lastHit([KN.has(c.name.slice(1)) ? fullRe(c.name) : nameRe(c.name)], text); if (p >= 0 && (!best || p > best.p)) best = { p, id, kind: "char" }; }
+  for (const id of castIds(s, sc)) { const c = CHAR[id]; if (!c?.name || c.name.length < 2) continue; const p = lastHit([sc?.who !== id && (JOB_TAGS.has(sc?.tag) /* 12-24 손님·학생 이름(지우·하윤)과 겹치면 성까지 붙은 이름만 */ || KN.has(c.name.slice(1)) || COMMON.has(c.name.slice(1)) || !s?.rel?.[id]) ? fullRe(c.name) : nameRe(c.name)], text); if (p >= 0 && (!best || p > best.p)) best = { p, id, kind: "char" }; }
   if (best && CHAR[best.id] && best.kind === "char" && !castIds(s, sc).includes(best.id) && best.id !== "c101") return null;
+  const op = lastHit(OTHER_BOSS, text); if (op >= 0 && (!best || op > best.p || (op === best.p && best.id === "c101"))) return { p: op, none: 1 };
+  if (best && CO_BIT[best.id]) { const id = coSwap(s, sc, best.id, sc?.text || text); if (id !== best.id) best = { p: best.p, id, kind: kindOf(id) }; }
   return best;
 }
+// 성을 떼면 보통 낱말인 이름: 성까지 붙은 이름만 그 사람으로 본다("목소리가 한결 부드러워진다"가 송한결 말이 되던 것)
+const COMMON = new Set(["한결", "지원", "하루", "겨울", "가을", "바람", "소리", "하늘", "솔", "아름", "미래", "보람", "새롬", "미소", "보름", "이루", "다정", "유명", "나래", "푸름", "명수", "윤슬", "기백", "여울"]);
 const NAME_RE = {};
 const FULL_RE = {}; const fullRe = (n) => (FULL_RE[n] = FULL_RE[n] || new RegExp(`(?<![가-힣])${n}(?=[ 은는이가의도와과에께,.]|씨|님|$)`, "g"));
 const nameRe = (n) => (NAME_RE[n] = NAME_RE[n] || new RegExp(`(?<![가-힣])(?:${n}|${n.slice(1)})(?=[ 은는이가의도와과에께,.]|씨|님|$)`, "g"));
-function castIds(s, sc) { const a = new Set(); if (sc?.who) a.add(sc.who); for (const id of Object.keys(s?.rel || {})) a.add(id); return [...a].filter((id) => CHAR[id]); }
+function castIds(s, sc) { const a = new Set(); if (sc?.who) a.add(sc.who); for (const id of Object.keys(s?.rel || {})) a.add(id); try { for (const id of CT.teamNow(s)) a.add(id); } catch (e) {} /* 12-24 새 회사 첫 출근: 아직 인사 전인 동료의 말이 옆 사람 말이 되던 것 */ return [...a].filter((id) => CHAR[id]); }
 function findScreen(text) { let best = null; for (const R of SCREENS) { const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, name: R.name, ic: R.ic }; } return best; }
 
 // 작은따옴표 글이 '말'인지: 문장부호가 있거나, 말끝 + 뒤에 "하고·라며·한다"가 붙을 때만
 const SAY_END = /(요|다|죠|까|네|야|해|지|어|아|래|군|라|니)$/, SAY_AFTER = /^\s*(하고|한다|하신다|하셨다|라고|라며|라는|이라|란다|했다|하며|하는|하니)/;
 function isSpeech(q, single, after) { if (!single) return q.length >= 2; if (q.length < 4) return false; if (/[.?!…]/.test(q) && / /.test(q)) return true; return SAY_END.test(q) && SAY_AFTER.test(after); }
+const NAMED_Q = /^(?:다|이다|였다|이었다|를|을)(?![가-힣])/; // 12-24 이름이 "결재"다 · "좋아요"를 눌렀다: 말이 아니라 이름·단추 글이라 말풍선으로 빼지 않는다
 const firstClause = (t) => (t.match(/^[^.!?…\n]{0,26}/) || [""])[0];
 
 // 장면 글 → [{k:"n", t} | {k:"s", t, id, kind, via} | {k:"p", t, name, ic}]
@@ -63,12 +86,13 @@ export function dialog(s, sc, text, prev = null) {
   const push = (t) => { if (!t) return; const l = out[out.length - 1]; if (l && l.k === "n") l.t += t; else out.push({ k: "n", t }); };
   while ((m = re.exec(text))) {
     const tag = m[1], q = m[2] ?? m[3] ?? m[4], single = m[4] !== undefined, before = text.slice(pos, m.index), after = text.slice(m.index + m[0].length);
-    if (!tag && !isSpeech(q, single, after)) continue;
+    if (!tag && (!isSpeech(q, single, after) || NAMED_Q.test(after) && !/[.?!…]/.test(q))) continue;
     if (tag === "지문") { push(before); push(m[0].slice(tag.length + 2)); pos = m.index + m[0].length; last = null; continue; } // 12-02 {지문}"…" = 연인도 나도 아닌 사람(연인 부모·점장·손님)의 말: 말풍선 없이 바탕 글로
     let spk = null;
     if (tag) { const b = BITS.find((x) => x.name === tag); spk = tag === "나" ? { id: "me", kind: "me" } : EXTRA[tag] ? { id: tag, kind: "extra" } : CHAR[tag] ? { id: tag, kind: "char" } : b ? { id: b.id, kind: "bit" } : null; }
     if (!spk && ME_RE.test(before.trimEnd())) spk = { id: "me", kind: "me" };
     const P = !spk && (findPerson(before, s, sc, !hasWho) || findPerson(firstClause(after), s, sc, !hasWho));
+    if (P?.none) { push(before); push(m[0]); pos = m.index + m[0].length; last = null; continue; }
     if (P && P.id === "c101") P.id = bossFace(s, sc); /* 12-23 테스터 피드백 8: 이직한 회사 팀장의 말에 첫 회사 진석호 얼굴이 붙던 것 */
     if (!spk && sc?.kind === "meet" && hasWho) spk = { id: sc.who, kind: "char" }; // 12-23 첫 만남에서 들리는 말은 그 사람 것(다른 사람 말이면 글에 꼬리표를 단다)
     const S = findScreen(before) || findScreen(firstClause(after));
@@ -78,7 +102,7 @@ export function dialog(s, sc, text, prev = null) {
     if (!spk && !before.trim() && sc?.title) { const T = findScreen(sc.title); if (T) spk = { screen: T }; }
     if (!spk && last && !/[.!?…]\s*$/.test(before.trim()) && !before.trim()) spk = last; // 따옴표가 바로 이어지면 같은 사람
     if (!spk && hasWho) spk = { id: sc.who, kind: "char" };
-    if (!spk && sc?.spk && EXTRA[sc.spk]) spk = { id: sc.spk, kind: "extra" };
+    if (!spk && sc?.spk && EXTRA[sc.spk]) { const id = coSwap(s, sc, sc.spk, sc.text); spk = { id, kind: kindOf(id) }; }
     if (!spk) { if (tag) { push(before); push(m[0].slice(tag.length + 2)); pos = m.index + m[0].length; } continue; } // 누가 한 말인지 모르면 바탕 글에 그대로 둔다
     push(before);
     if (spk.screen) out.push({ k: "p", t: q, name: spk.screen.name, ic: spk.screen.ic });
@@ -96,15 +120,17 @@ export function leadOf(s, sc, segs) {
   if (sc?.noLead) return null; // 12-08 가족 개편: 아이 사건·아이 까톡은 무대에 사람을 세우지 않는다(아이가 부르는 "엄마"가 내 어머니 조연으로 잡히지 않게)
   if (sc?.who && CHAR[sc.who]) return sc.who; // 주인공 인물(who)은 말이 없어도 그대로(새로 온 사람·말없이 등장하는 사람)
   // 12-13 대표 "점심 골목의 동기에서 헤드헌터가 화면에 뜨는데 대학 동기가 말 걸어": 장소 주인처럼 붙여 둔 조연 얼굴(spk)이 말하지도, 이름이 나오지도 않는데 다른 인물이 말하면 말하는 사람을 세운다
-  const pre = sc?.spk && EXTRA[sc.spk] ? sc.spk : null;
+  const pre0 = sc?.spk && EXTRA[sc.spk] ? sc.spk : null, pre = pre0 && coSwap(s, sc, pre0, sc.text) === pre0 ? pre0 : null;
   if (pre) { const sp = (segs || []).filter((x) => x.k === "s" && (x.kind === "extra" || x.kind === "char") && x.id).map((x) => x.id); return !sp.length || sp.includes(pre) || namedIn(sc.text, pre) ? pre : sp[0]; }
   const sp = (segs || []).find((x) => x.k === "s" && (x.kind === "extra" || x.kind === "char")); if (sp) return sp.id;
-  if (sc?.kind === "year" || !sc?.text) return null;
+  if (sc?.kind === "year" || sc?.kind === "perk" || sc?.kind === "goal" || !sc?.text) return null;
+  if (!(segs || []).some((x) => x.k === "s") && !sc?.spk && (JOB_TAGS.has(sc?.tag) || QUIET.test(sc?.tag || "") || sc?.yrk != null)) return null; // 12-24
   if ((segs || []).some((x) => x.k === "s")) return null; // 단역(도트 얼굴)이 말하는 장면: 무대는 비우고 말풍선 얼굴만
   const bitSpan = []; for (const R of RULES) if (R.kind === "bit") for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { bitSpan.push([m.index, m.index + m[0].length]); if (!m[0].length) re.lastIndex++; } }
   const inBit = (a, b) => bitSpan.some(([x, y]) => a >= x && b <= y); // "고객 어머니" 안의 "어머니"는 엄마가 아니다
-  let best = null; for (const R of RULES) { if (R.kind !== "extra") continue; for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { if (!inBit(m.index, m.index + m[0].length)) { if (!best || m.index < best.p) best = { p: m.index, id: R.id }; break; } if (!m[0].length) re.lastIndex++; } } }
-  return best ? best.id : null;
+  const nk = noKin(sc); let best = null; for (const R of RULES) { if (R.kind !== "extra" || (nk && (R.id === "x04" || R.id === "x05"))) continue; for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { if (!inBit(m.index, m.index + m[0].length)) { if (!best || m.index < best.p) best = { p: m.index, id: R.id }; break; } if (!m[0].length) re.lastIndex++; } } }
+  if (best) { const id = coSwap(s, sc, best.id, sc.text); return CHAR[id] || EXTRA[id] ? id : null; }
+  return null;
 }
 export const plain = (t) => String(t || "").replace(/\{[^{}]+\}(?=["“'])/g, ""); // 꼬리표를 뗀 글(대화창으로 못 그릴 때)
 export const lastSpeaker = (segs) => { const a = (segs || []).filter((x) => x.k === "s"); const l = a[a.length - 1]; return l ? { id: l.id, kind: l.kind } : null; };
@@ -288,7 +314,7 @@ export function xMonth(s, r, notes, scenes) {
     if (k && r.chance(XB.nickP)) { const sc = nickScene(s, k); if (sc) { V.nk[k] = nt; V.nkT = nt; scenes.push(sc); return; } }
   }
   if (nt < XB.from || nt - V.lastT < XB.gap) return;
-  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.niche && !(s.cs?.niches || [s.cs?.niche]).includes(c.niche)) /* 12-06 상품이 박힌 고객 장면(예: 은행원 6년 차 이직)은 그 상품을 할 때만 */ && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired || (s.co?.cid || "first") !== "first" : false) /* 12-06 첫 회사를 떠나면 옛 회사 글은 alum.js(x0) 로 */ && PL.crossOk(s, c.x) && !((c.x === "x04" || c.x === "x05") && !FIT.need1(s, "parents")) /* 12-13 댓글 다는 부모님 */ && !(c.x === "x06" && !["oneroom", "wolse2", "jeonse"].includes(s.house?.type)) /* 12-13 집주인 할머니는 세 사는 집만 */);
+  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.niche && !(s.cs?.niches || [s.cs?.niche]).includes(c.niche)) /* 12-06 상품이 박힌 고객 장면(예: 은행원 6년 차 이직)은 그 상품을 할 때만 */ && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired || (s.co?.cid || "first") !== "first" : false) /* 12-06 첫 회사를 떠나면 옛 회사 글은 alum.js(x0) 로 */ && PL.crossOk(s, c.x) && !((c.x === "x04" || c.x === "x05") && !FIT.need1(s, "parents")) /* 12-13 댓글 다는 부모님 */ && !(c.x === "x10" && !(s.vibe?.apps || []).some((A) => (A.st === "live" || A.st === "flop") && A.lt != null && s.t - A.lt <= 1)) /* 12-24 '앱을 올린 지 사흘': 앱을 낸 달과 그다음 달에만 */ && !(c.x === "x06" && !["oneroom", "wolse2", "jeonse"].includes(s.house?.type)) /* 12-13 집주인 할머니는 세 사는 집만 */);
   if (!C.length || !r.chance(Math.min(0.2, XB.p * C.length))) return;
   const c = r.pick(C); V.done[c.x] = nt; V.lastT = nt; scenes.push(crossScene(s, c));
 }

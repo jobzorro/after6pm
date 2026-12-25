@@ -106,7 +106,7 @@ function mk(s, v, o) {
     ? { t: F(c.t), check: c.check, ok: { text: N(c.ok?.text), eff: effM(s, c.ok?.eff) }, ng: { text: N(c.ng?.text), eff: effM(s, c.ng?.eff) } }
     : { t: F(c.t), eff: effM(s, c.eff), text: N(c.text), ...(c.key ? { key: c.key } : {}), ...(c.eff?.cash < 0 ? { cost: -Math.round(c.eff.cash * (s.pi || 1)) } : {}) }));
   if (!ch.length) return null;
-  return { kind: "event", tag: o.k === "post" ? "회사 · 사내 공모" : "회사", title: F(v.title), text: N(v.text), bg: "office", onChoose: "co_seat", seat: { k: o.k, ph: o.ph, vi: o.vi, a: o.a || null }, cid: cidOf(s), emp: true, noLead: true, now: true /* 12-08 QA: 붐비지 않는 달을 골라 냈으니 그달에 바로(미뤄 두면 다른 회사 사건과 같은 달에 겹친다) */, pace: o.pace || "keep", stem: "co", choices: ch };
+  return { kind: "event", tag: o.k === "post" ? "회사 · 사내 공모" : "회사", title: F(v.title), text: N(v.text), bg: "desk", onChoose: "co_seat", seat: { k: o.k, ph: o.ph, vi: o.vi, a: o.a || null }, cid: cidOf(s), emp: true, noLead: true, now: true /* 12-08 QA: 붐비지 않는 달을 골라 냈으니 그달에 바로(미뤄 두면 다른 회사 사건과 같은 달에 겹친다) */, pace: o.pace || "keep", stem: "co", choices: ch };
 }
 function offerScene(s, S, k) {
   if (k === "post") {
@@ -168,13 +168,14 @@ export function earlyAlt(s, m) {
   if (!ON() || !s?.co) return null; const S = st(s), cid = cidOf(s), prev = (S.eC || []).some((c) => c !== cid);
   S.eC = [...new Set([...(S.eC || []), cid])].slice(-6);
   if (rejobN(s) < 1) return null; const R = T().rejob || {}, mo = Math.max(1, s.t - (s.co?.newT ?? s.t));
-  let L = [...(prev ? R.early2 || [] : []), ...(R.early || [])]; if (mo > 24) L = L.filter((t) => !t.includes("{mo}")); if (!L.length) return null;
+  if (mo > 24) return null; // 12-24 온 지 두 해가 넘은 회사면 원래 글
+  const L = [...(prev ? R.early2 || [] : []), ...(R.early || [])]; if (!L.length) return null;
   const H = (s.h40 = s.h40 || {}), n = (H.n_early2 = (H.n_early2 || 0) + 1);
   return rot(s, "early", L, n - 1).replace("{mo}", mo).replace("{m}", m);
 }
 export function layAlt(s, b) {
   if (!ON() || !s?.co) return null; const S = st(s), prev = (S.lN || 0) >= 1; S.lN = (S.lN || 0) + 1;
-  if (rejobN(s) < 1) return null; const R = T().rejob || {}, L = [...(prev ? R.lay2 || [] : []), ...(R.lay || [])]; if (!L.length) return null;
+  if (rejobN(s) < 1 || s.t - (s.co?.newT ?? s.t) > 24) return null; /* 12-24 "짧게 썼다"는 짧게 다녔을 때만 */ const R = T().rejob || {}, L = [...(prev ? R.lay2 || [] : []), ...(R.lay || [])]; if (!L.length) return null;
   const H = (s.h40 = s.h40 || {}), n = (H.n_lay2 = (H.n_lay2 || 0) + 1);
   return rot(s, "lay", L, n - 1).replace("{b}", b);
 }

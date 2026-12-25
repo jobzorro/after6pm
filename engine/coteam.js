@@ -161,6 +161,18 @@ export function bossOf(s) {
   const cid = s.co?.cid || "first"; if (cid === "first") return FIRST_BOSS();
   const [ty, st] = cid.split(":"); return teamIds(ty, st).find((id) => CHAR[id].rank === "boss" && TX(id).us !== false) || null;
 }
+// 12-24 그 회사 팀장의 직함(지점장·부장·처장·대표). {boss} 가 든 장면의 '팀장'을 그 직함으로 바꾼다
+export const bossTitle = (c) => /지점장|처장|부장|대표|팀장/.exec(c?.job || "")?.[0] || "팀장";
+// 스타트업 사무실 장면의 본부장 → 대표
+export function noDivision(T) {
+  const j = JSON.stringify(T); if (!j.includes("본부장")) return T; const J = { 이: "가", 은: "는", 을: "를", 과: "와", 으로: "로" };
+  return JSON.parse(j.replace(/본부장실/g, "대표실").replace(/본부장(님)?(?:(으로|이|은|을|과)(?![가-힣]))?/g, (_, n, p) => "대표" + (n || "") + (p ? (n ? p : J[p]) : "")));
+}
+export function bossWord(T, c) {
+  const w = bossTitle(c), j = JSON.stringify(T); if (w === "팀장" || !j.includes("{boss}")) return T;
+  const v = w === "대표", J = { 이: "가", 은: "는", 을: "를", 과: "와" };
+  return JSON.parse(j.replace(/(?<![가-힣])팀장(?!실| 자리| 회의)(님)?([이은을과](?![가-힣]))?/g, (_, n, p) => w + (n || "") + (p ? (v && !n ? J[p] : p) : "")));
+}
 export function sasuNow(s) {
   const cid = s.co?.cid || "first"; if (cid === "first") return sasuOf(s);
   const [ty, st] = cid.split(":"); return teamIds(ty, st).find((id) => CHAR[id].rank === "sasu") || null;
@@ -283,7 +295,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   const ids = cid === "first" ? teamNow(s) : teamIds(to.type, to.set); // 첫 회사로 돌아가면 그때 사람들(이미 등장 인물)
   for (const id of ids) if (!(s.cast || []).includes(id)) s.cast.push(id);
   const sc = [];
-  const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first"); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); } // 12-08 묶음 D: 세 번째 첫 출근부터(두 번째 재취업부터) 머리줄 한 줄
+  const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first", { bg: /회의실/.test(F.text || "") ? "meeting" : "desk" }); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); } // 12-08 묶음 D: 세 번째 첫 출근부터(두 번째 재취업부터) 머리줄 한 줄
   // 맞이: 아는 사람 가운데 가장 가까운 한 명(여럿이면 나머지는 첫 주 한 줄)
   const known = ids.map((id) => ({ id, k: relKind(s, id) })).filter((x) => x.k).sort((a, b) => (knownW[b.k] || 0) - (knownW[a.k] || 0) || (s.rel[b.id].aff || 0) - (s.rel[a.id].aff || 0));
   if (known[0]) { const g = greetScene(s, known[0].id, known[0].k); if (g) sc.push(g); }
@@ -335,7 +347,7 @@ export function chooseGreet(s, r, i, okv, sc) {
 // 12-06 V-4 덧붙는 고비: 금융권·공기업에서 투잡 손님을 다시 만났는데 비밀 약속이 안 됐으면 준법 점검 한 번, 공기업 부부 사원은 순환 근무 한 번
 function greetMore(s, id, k, x) {
   const ty = s.co?.type, n = CHAR[id]?.name || "";
-  if (k === "guest" && (ty === "fin" || ty === "public") && !x.keep) return { kind: "event", tag: "회사", expr: "neutral", pace: "keep", title: "겸업 점검표", onChoose: "ct_first",
+  if (k === "guest" && (ty === "fin" || ty === "public") && !x.keep) return { kind: "event", tag: "회사", expr: "neutral", pace: "keep", title: "겸업 점검표", bg: "desk", onChoose: "ct_first",
     text: `입사 둘째 주, ${ty === "fin" ? "준법감시" : "감사"}팀이 신규 입사자 겸업 점검표를 돌린다. '퇴근 뒤 영리 활동' 칸 앞에서 펜이 멈춘다. 복도 끝에서 ${jo(n, "이", "가")} 이쪽을 한 번 보고 지나간다.`,
     choices: [{ t: "칸을 채워 정직하게 신고한다", eff: { stat: { career: 0.2 } }, text: "담당자가 서류를 넘겨보다 고개를 든다. \"규정 안이면 괜찮아요. 근무 시간에만 안 하시면요.\" 마음이 한결 가볍다." },
       { t: "일단 비워 두고 낸다", check: { stat: "talk", dc: 45 }, ok: { text: "점검표는 그대로 통과했다. 대신 한동안 사내 메신저 알림이 울릴 때마다 심장이 먼저 뛴다.", eff: {} }, ng: { text: "\"이 칸 비어 있네요?\" 다시 불려 가 설명했다. 회사 눈치가 한 칸 올라갔다.", eff: { eye: 6 } } }] };
@@ -383,6 +395,9 @@ function secretMonth(s, scenes) {
   }
 }
 // 그 사람이 지금 만날 수 있나: 이미 아는 사이 · 같은 회사가 됨 → 끝. 투잡 손님 길은 그 투잡을 할 때(아니면 meetAlt · 24달 기다림). 장소 주인이 이어 주는 7명은 그 장소 단골(등급 2)부터
+const OUT_BG = { univ: "gate", newtown: "apt", officest: "alley", library: "library", pub: "pub", cafe: "cafe", gym: "gym", realty: "realty", popup: "popup", seminar: "center" };
+// 12-24 새 얼굴을 만난 장면의 배경: 글에 적힌 곳 먼저, 없으면 만난 자리
+const outBg = (t, by, pl) => { t = String(t || ""); for (const [re, k] of [[/국숫집|칼국숫집|골목/, "alley"], [/공방|공유 오피스/, "cowork"], [/강당|강연|특강/, "center"], [/결혼식|예식장/, "wedding"], [/포차|술집|맥주|2차/, "pub"], [/카페|커피/, "cafe"], [/도서관/, "library"], [/헬스장/, "gym"], [/부동산/, "realty"], [/팝업/, "popup"]]) if (re.test(t)) return k; return OUT_BG[pl] || OUT_BG[OWN_PLACE[by]] || null; };
 const OWN_PLACE = { x12: "pub", x11: "cafe", x07: "realty", x09: "officest", x10: "officest" };
 function meetReady(s, o) {
   const c = CHAR[o.id], T = TX(o.id).out || {}; if (!c) return "drop";
@@ -409,7 +424,7 @@ export function outMonth(s, scenes) {
     if (st === "wait") { o.wait = (o.wait || 0) + 1; if (o.wait >= CO_MOVE.outWait) { o.done = -1; const nx = (s.cos.spare || []).shift(); if (nx) s.cos.out.push({ id: nx, t: s.t + 1, done: 0 }); } continue; }
     const F = FX(o.id), T = st === "alt" ? F.meetAlt : F.meet; if (!T) { o.done = -1; continue; }
     const c = CHAR[o.id], by = TX(o.id).out?.by;
-    const sc = moveScene(s, { ...T, k: `ct_out_${o.id}` }, { co: nameFor(s, c.team, c.set), n: c.name }, "ct_meet", { tag: "새 얼굴", pace: "keep" });
+    const sc = moveScene(s, { ...T, k: `ct_out_${o.id}` }, { co: nameFor(s, c.team, c.set), n: c.name }, "ct_meet", { tag: "새 얼굴", pace: "keep", ...(outBg(T.text, by, TX(o.id).out?.place) ? { bg: outBg(T.text, by, TX(o.id).out?.place) } : {}) });
     scenes.push({ ...sc, who: o.id, ...(by && OWN_PLACE[by] ? { spk: by } : {}), ctPath: st === "alt" ? "alt" : TX(o.id).out?.place || "" });
     o.done = s.t; return; // 한 달에 한 명
   }

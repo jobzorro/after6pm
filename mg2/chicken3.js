@@ -587,7 +587,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (cellOK(p, gc.r, gc.d)) { const near = [gc.d - 1, gc.d + 1].map((d) => (d < 0 || d > 5 ? -1 : [0, 1].findIndex((l) => at(gc.r, d, l) === p))).find((l) => l >= 0); place(p, gc.r, [gc.d], near ?? -1); placeMsg(p, gc.r, [gc.d]); return; }
     const own = [0, 1].find((l) => at(gc.r, gc.d, l) === p);
     if (own != null) { unplace(p, gc.r, [gc.d], own); return; }
-    if (!avail(p, gc.r, gc.d)) { F.msg(`${p.n}은 그 시간에 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(gc.r, gc.d, "#e0402a"); return; }
+    if (!avail(p, gc.r, gc.d)) { F.msg(`${p.n}, 그 시간엔 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(gc.r, gc.d, "#e0402a"); return; }
     F.msg("두 자리가 다 찼어요. 카드를 다시 눌러 풀고, 뺄 블록을 눌러요"); SFX.tok();
   };
   const canTouch = () => !over && !ff && tut !== 0 && tut !== 4;
@@ -632,7 +632,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (d.k === "blk" && !d.moved && sel) { tapCell({ r: d.r, d: d.d0 }); return; }
     if (d.k === "card") {
       if (d.range && d.anchor) { const n = place(p, d.anchor.r, d.range); if (!n) F.msg("그 칸은 자리가 꽉 찼어요"); else placeMsg(p, d.anchor.r, d.range); }
-      else if (d.bad) { F.msg(`${p.n}은 그 시간에 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(d.bad.r, d.bad.d, "#e0402a"); }
+      else if (d.bad) { F.msg(`${p.n}, 그 시간엔 못 와요 (카드 아래 가능 시간 확인)`); S.bad(); flashCell(d.bad.r, d.bad.d, "#e0402a"); }
       else F.msg("근무표 칸 위에서 놓아요");
     } else if (d.k === "blk") {
       if (d.rm) { unplace(p, d.r, [0, 1, 2, 3, 4, 5].filter((x) => x >= d.run[0] && x <= d.run[1]), d.l); F.msg(`${p.n} 블록을 뺐어요`); }

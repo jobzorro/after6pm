@@ -216,7 +216,7 @@ function ucEvList(s, st, rev) {
 export function ucEvent(s, r, st, rev) { // export: 시험(sim/qa/t_ucstg1216.mjs)에서 글이 골고루 도는지 본다
   s._ucEv = { id: st.id };
   const U = s.uc, EV = ucEvList(s, st, rev), ks = Object.keys(EV).filter((k) => !(st.night === false && k === "teen")); // 밤에 닫은 매장엔 아지트가 없다
-  const out = (e) => ({ kind: "event", tag: "무인카페", title: e.t, text: e.x, choices: e.c, ucsSid: st.id }); // ucsSid: 입소문 같은 이야기 쪽 효과(ucs_)가 그 매장에 가게
+  const out = (e) => ({ kind: "event", tag: "무인카페", title: e.t, text: e.x, choices: e.c, ucsSid: st.id, ...(/폭염|열대야/.test(e.x) ? { now: true } : {}) /* 12-24 여름 글은 미루지 않는다(12월에 35도가 나왔다) */ }); // ucsSid: 입소문 같은 이야기 쪽 효과(ucs_)가 그 매장에 가게
   if (!UC_EVX.on) return out(r.pick(ks.map((k) => EV[k][0])));
   const N = (U.evN = U.evN || {}), all = []; for (const k of ks) EV[k].forEach((e, i) => all.push({ k, id: k + i, e, n: N[k + i] || 0 }));
   let pool = all.filter((x) => x.k !== U.evK); if (!pool.length) pool = all;
@@ -327,7 +327,7 @@ export const UC_CHOOSE = {
 };
 Object.assign(UC_CHOOSE, {
   uc_lease(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st || !st.rentAsk) return []; const half = i === 1 && ok; return [leaseApply(s, st, half ? sc.f30.up / 2 : sc.f30.up), half ? "협상 성공: 인상 폭 절반" : i === 1 ? "협상 실패: 부른 대로" : "다음 재계약은 2년 뒤"]; },
-  uc_swap(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 0 || (i === 2 && st.machine === "buy")) { const R0 = swapMachine(s, st.id, i === 2 ? "rent" : undefined); if (!R0.ok) s._sceneText = "카탈로그를 펴 놓고 통장을 봤다. 모자란다. 이번엔 그대로 쓰기로 했다."; return [R0.msg]; } /* 12-23 못 샀는데 '새 기계가 들어왔다'고 하던 것 */ st.mHold = true; return [`${st.name}: 기계를 그대로 쓴다. 해마다 고장이 늘고 맛이 떨어져요`, "보드 매장 카드에서 언제든 바꿀 수 있어요"]; },
+  uc_swap(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 0 || (i === 2 && st.machine === "buy")) { const R0 = swapMachine(s, st.id, i === 2 ? "rent" : undefined); if (!R0.ok) s._sceneText = "카탈로그를 펴 놓고 통장을 봤다. 모자란다. 이번엔 그대로 쓰기로 했다."; return [R0.msg]; } /* 12-23 못 샀는데 '새 기계가 들어왔다'고 하던 것 */ st.mHold = true; return [`${st.name}: 기계를 그대로 쓴다. 해마다 고장이 늘고 맛이 떨어진다`, "보드 매장 카드에서 언제든 바꿀 수 있어요"]; },
   uc_move(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 1) return [close(s, st.id).msg, `${D.UC_AREAS[st.ak].n}에는 ${UC_CH.sale.block}달 동안 다시 못 열어요. 다른 상권에서 자리를 찾아보세요`]; return ["보드 매장 카드에서 '지금 팔면 받는 돈'을 달마다 볼 수 있어요"]; },
   uc_reg(s, r, i) { if (i === 0) return s.uc.stores.map((st) => buyGate(s, st.id).msg); for (const st of s.uc.stores) st.gate = false; return ["출입 인증기 없이 간다: 다음 달부터 밤 영업 금지(잔 수 −20%)", "보드 매장 카드에서 언제든 설치할 수 있어요"]; },
 });

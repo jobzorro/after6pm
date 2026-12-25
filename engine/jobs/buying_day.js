@@ -11,6 +11,7 @@ import { addMoney, log, won, monthlySpend, quitReady, mod, jo } from "../core.js
 import { bossN } from "../coseat.js";
 import * as BT from "../by_tree.js"; // 12-23 스킬 트리: 낮의 일 수입 · 못 간 날 몫
 import { waiting } from "../hard40.js";
+import { on as onLeave } from "../leave.js"; // 12-24 휴직 중엔 반차도 회의도 없다
 const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q)); // 담당자·세관 사람의 말은 바탕 글로(엉뚱한 인물 말풍선 막기)
 const narSc = (q) => { q.text = nar(q.text); for (const c of q.choices) { c.text = nar(c.text); for (const k of ["ok", "ng"]) if (c[k]) c[k].text = nar(c[k].text); } return q; };
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
@@ -105,7 +106,7 @@ export function month(s, r, notes, scenes, good) {
   if (!BY_DAY.on) return; const B = s.buying; if (!B || B.mode < 2) return;
   const d = dy(B), free = () => !scenes.some((x) => x.kind === "event");
   if (emp(s)) {
-    delete d.ft; if (waiting(s)) return; // 대기발령 중에는 회의실도 반차도 없다
+    delete d.ft; if (waiting(s) || onLeave(s)) return; // 대기발령 중에는 회의실도 반차도 없다
     const A = BY_DAY.ask;
     if (!s.co?.move && s.cal !== 12 /* 나가기로 한 달 · 결산이 본업을 묻는 달은 쉰다 */ && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
     if (s.t - (d.t ?? -99) < BY_DAY.gap || !r.chance(BY_DAY.p)) return;

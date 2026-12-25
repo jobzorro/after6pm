@@ -13,7 +13,7 @@ import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
-import * as LOVE from "./love.js";
+import * as LOVE from "./love.js"; const JS = (s, ban, jon) => (LOVE.jonOf(s.fam?.spouse, s) ? jon : ban);
 import * as SPO from "./spouse.js";
 import { CHAR, jo, log, addMoney, kidAidScene, addAff } from "./core.js";
 import { hashStr } from "./rng.js";
@@ -110,7 +110,7 @@ function takenNames() { if (TAKEN) return TAKEN; TAKEN = new Set(); for (const c
 export function plan(s, sp, slot) {
   const d = spData(sp)?.kids?.find((x) => x.slot === slot) || null, h = `${s.seed}|${sp}|${slot}`;
   const g = d?.g === "M" || d?.g === "F" ? d.g : hf(h + "g") < 0.5 ? "F" : "M";
-  const used = new Set([...(s.fam.kids || []).map((k) => k.name), ...takenNames()]); // 12-14 다른 인물 이름(서윤=c001 등)과 겹치는 후보는 뺀다
+  const used = new Set([...(s.fam.kids || []).map((k) => k.name), ...takenNames(), String(s.me?.name || "").slice(1)]); // 12-14 다른 인물 이름(서윤=c001 등)과 겹치는 후보는 뺀다
   let names = (d?.names || []).filter((n) => /^[가-힣]{1,4}$/.test(n) && !used.has(n)); if (names.length < 3) names = [...names, ...namePool(s, g, sp + slot).filter((n) => !used.has(n) && !names.includes(n))].slice(0, 3);
   if (names.length < 3) { const L = NAMES0[g] || NAMES0.F, i0 = hn(`${s.seed}|${sp}${slot}|nm2`) % L.length; for (let i = 0; i < L.length && names.length < 3; i++) { const n = L[(i0 + i) % L.length]; if (!used.has(n) && !names.includes(n)) names.push(n); } } // 12-14 겹침을 빼고도 셋을 채운다
   if (!names.length) names = namePool(s, g, sp + slot); // 다 겹치면 예전처럼
@@ -142,7 +142,7 @@ export function fix(s) {
     if (k.named === undefined) k.named = true;
     if (k.st === undefined) k.st = stageIdx(ageOf(s, k));
   });
-  if (f.kids.length >= KID.max && f.plan !== "done") f.plan = "done";
+  if (f.kids.length >= KID.max && f.plan !== "done" && f.kd?.doneT == null) f.plan = "done"; // 12-24 '아이는 여기까지' 장면을 기다리는 동안은 건드리지 않는다(저장하고 다시 열면 그 장면이 사라지던 것)
 }
 
 // ───────── 얼굴·말 (화면이 쓴다) ─────────
@@ -200,31 +200,31 @@ export function stale(s, sc) { if (sc?.onChoose === "kd_name") return false; ret
 function talkScene(s, n, kind) {
   const nm = nmOf(s), I = jo(nm, "이", "가"), w = wishOf(s.fam.spouse), k1 = (s.fam.kids || []).slice().sort((a, b) => a.born - b.born)[0];
   let title = n === 0 ? "아이 이야기" : n === 1 ? "둘째 이야기" : "셋째 이야기", text;
-  if (kind === "reask") { title = "한 번만 더"; text = `조카 돌잔치에서 돌아오는 차 안. ${I} 창밖을 보다가 말했다. "지난번 얘기, 한 번만 더 해도 돼? 아직 마음이 남아 있어서."`; }
-  else if (n === 0) text = w === "want" ? `저녁 설거지를 하던 ${I} 고무장갑을 낀 채 돌아섰다. "있잖아, 나 우리 닮은 아이 보고 싶어. 되도록 빨리." 말끝에 웃음이 묻어 있었다.`
-    : w === "careful" ? `${I} 머그잔을 두 손으로 감싸고 한참 망설였다. "아이 얘기… 나 아직 조금 무서워. 그래도 당신 생각은 듣고 싶어."`
-    : `주말 아침, ${I} 놀이터 쪽 창밖을 보다가 말했다. "우리도 언젠가는 아이 있으면 좋겠다. 당신은 어때?"`;
-  else if (n === 1) text = `첫째를 재우고 나온 ${I} 거실 바닥에 앉았다. "${k1 ? jo(callOf(k1), "이", "가") : "아이가"} 혼자 노는 거 보면… 동생 있으면 좋겠다 싶어. 둘째, 어때?"`;
-  else text = `아이 둘이 잠든 방문을 살며시 닫고 ${I} 속삭였다. "미쳤다고 해도 돼. 나… 하나 더 보고 싶어."`;
+  if (kind === "reask") { title = "한 번만 더"; text = `조카 돌잔치에서 돌아오는 차 안. ${I} 창밖을 보다가 말했다. "${JS(s, "지난번 얘기, 한 번만 더 해도 돼? 아직 마음이 남아 있어서.", "지난번 얘기, 한 번만 더 해도 돼요? 아직 마음이 남아 있어서요.")}"`; }
+  else if (n === 0) text = w === "want" ? `저녁 설거지를 하던 ${I} 고무장갑을 낀 채 돌아섰다. "${JS(s, "있잖아, 나 우리 닮은 아이 보고 싶어. 되도록 빨리.", "있잖아요, 나 우리 닮은 아이 보고 싶어요. 되도록 빨리.")}" 말끝에 웃음이 묻어 있었다.`
+    : w === "careful" ? `${I} 머그잔을 두 손으로 감싸고 한참 망설였다. "${JS(s, "아이 얘기… 나 아직 조금 무서워. 그래도 당신 생각은 듣고 싶어.", "아이 얘기… 저 아직 조금 무서워요. 그래도 당신 생각은 듣고 싶어요.")}"`
+    : `주말 아침, ${I} 놀이터 쪽 창밖을 보다가 말했다. "${JS(s, "우리도 언젠가는 아이 있으면 좋겠다. 당신은 어때?", "우리도 언젠가는 아이 있으면 좋겠어요. 당신은 어때요?")}"`;
+  else if (n === 1) text = `첫째를 재우고 나온 ${I} 거실 바닥에 앉았다. "${k1 ? jo(callOf(k1), "이", "가") : "아이가"} 혼자 노는 거 보면… ${JS(s, "동생 있으면 좋겠다 싶어. 둘째, 어때?", "동생 있으면 좋겠다 싶어요. 둘째, 어때요?")}"`;
+  else text = `아이 둘이 잠든 방문을 살며시 닫고 ${I} 속삭였다. "${JS(s, "미쳤다고 해도 돼. 나… 하나 더 보고 싶어.", "미쳤다고 해도 돼요. 저… 하나 더 보고 싶어요.")}"`;
   const careful0 = n === 0 && w === "careful" && kind !== "reask";
-  const c0 = careful0 ? { t: "천천히, 둘이 같이 해 보자고 한다", check: { stat: "talk", dc: 30 }, ok: { text: "\"당신이랑이면 해 볼 수 있을 것 같아.\" 잔을 내려놓고 내 손을 잡았다.", eff: { family: 8 } }, ng: { text: "\"조금만… 조금만 더 생각해 볼게.\" 대신 그날은 같이 오래 산책을 했다.", eff: { family: 3 } } }
-    : { t: n === 2 ? "그래, 우리 셋째 가 보자" : "그래, 우리 가져 보자", eff: { family: 8 }, text: w === "want" && n === 0 ? "\"진짜지?\" 고무장갑 낀 손으로 나를 안았다. 등이 축축해졌다. 좋았다." : "손가락을 걸었다. 달력 귀퉁이에 작은 하트가 하나 생겼다." };
+  const c0 = careful0 ? { t: "천천히, 둘이 같이 해 보자고 한다", check: { stat: "talk", dc: 30 }, ok: { text: `"${JS(s, "당신이랑이면 해 볼 수 있을 것 같아.", "당신이랑이면 해 볼 수 있을 것 같아요.")}" 잔을 내려놓고 내 손을 잡았다.`, eff: { family: 8 } }, ng: { text: `"${JS(s, "조금만… 조금만 더 생각해 볼게.", "조금만… 조금만 더 생각해 볼게요.")}" 대신 그날은 같이 오래 산책을 했다.`, eff: { family: 3 } } }
+    : { t: n === 2 ? "그래, 우리 셋째 가 보자" : "그래, 우리 가져 보자", eff: { family: 8 }, text: w === "want" && n === 0 ? `"${JS(s, "진짜지?", "진짜죠?")}" 고무장갑 낀 손으로 나를 안았다. 등이 축축해졌다. 좋았다.` : "손가락을 걸었다. 달력 귀퉁이에 작은 하트가 하나 생겼다." };
   return ev({ who: s.fam.spouse, expr: "blush", title, text, onChoose: "kd_talk", kdN: n, kdKind: kind || "", choices: [c0,
-    { t: "1년만 더 지금처럼 지내자", eff: { family: w === "want" ? -2 : 0 }, text: "\"그래, 1년. 대신 그동안 실컷 놀자.\" 여행 앱을 바로 켰다." },
-    { t: n === 0 ? "우리 둘이면 충분하지 않을까" : "지금 우리면 충분해", eff: {}, text: w === "want" ? "\"…그래.\" 웃었지만 그날 밤 조금 오래 뒤척였다." : "\"응, 지금도 좋아.\" 소파에 나란히 기대 드라마를 마저 봤다." }] });
+    { t: "1년만 더 지금처럼 지내자", eff: { family: w === "want" ? -2 : 0 }, text: `"${JS(s, "그래, 1년. 대신 그동안 실컷 놀자.", "그래요, 1년. 대신 그동안 실컷 놀아요.")}" 여행 앱을 바로 켰다.` },
+    { t: n === 0 ? "우리 둘이면 충분하지 않을까" : "지금 우리면 충분해", eff: {}, text: w === "want" ? `"${JS(s, "…그래.", "…그래요.")}" 웃었지만 그날 밤 조금 오래 뒤척였다.` : `"${JS(s, "응, 지금도 좋아.", "네, 지금도 좋아요.")}" 소파에 나란히 기대 드라마를 마저 봤다.` }] });
 }
 function persuadeScene(s) {
   const nm = nmOf(s), n = (s.fam.kids || []).length;
   return ev({ who: s.fam.spouse, expr: "neutral", title: "내가 먼저 꺼낸 이야기", text: `식탁에서 내가 먼저 말을 꺼냈다. "우리… ${n ? "아이 하나 더" : "아이"} 생각해 볼래?" ${jo(nm, "이", "가")} 숟가락을 내려놓고 나를 봤다.`, onChoose: "kd_pers",
-    choices: [{ t: "왜 그런 마음이 들었는지 천천히 이야기한다", check: { stat: "talk", dc: 40 }, ok: { text: "\"그렇게까지 생각했구나.\" 한참 듣던 얼굴이 풀렸다. \"해 보자, 우리.\"", eff: { family: 6 } }, ng: { text: "\"지금은 자신이 없어. 조금만 기다려 줘.\" 대신 내 손을 꼭 잡았다.", eff: { family: 2 } } },
-      { t: "당신 마음이 먼저야. 기다릴게", eff: { family: 4 }, text: "\"고마워.\" 그 말에 나도 마음이 편해졌다." }] });
+    choices: [{ t: "왜 그런 마음이 들었는지 천천히 이야기한다", check: { stat: "talk", dc: 40 }, ok: { text: `"${JS(s, "그렇게까지 생각했구나.", "그렇게까지 생각했군요.")}" 한참 듣던 얼굴이 풀렸다. "${JS(s, "해 보자, 우리.", "해 봐요, 우리.")}"`, eff: { family: 6 } }, ng: { text: `"${JS(s, "지금은 자신이 없어. 조금만 기다려 줘.", "지금은 자신이 없어요. 조금만 기다려 줘요.")}" 대신 내 손을 꼭 잡았다.`, eff: { family: 2 } } },
+      { t: "당신 마음이 먼저야. 기다릴게", eff: { family: 4 }, text: `"${JS(s, "고마워.", "고마워요.")}" 그 말에 나도 마음이 편해졌다.` }] });
 }
 function ivfScene(s) {
   const nm = nmOf(s), c = M(s, KID.ivfCost), n = (s.fam.kids || []).length;
-  return ev({ who: s.fam.spouse, expr: "sad", title: "열 달째 한 줄", text: `달력에 동그라미만 열 개째다. ${jo(nm, "이", "가")} 테스트기를 조용히 휴지통에 넣고 애써 웃었다. "요즘은 병원 도움 받는 사람도 많대. 우리도… 가 볼까?"`, onChoose: "kd_ivf",
+  return ev({ who: s.fam.spouse, expr: "sad", title: "열 달째 한 줄", text: `달력에 동그라미만 열 개째다. ${jo(nm, "이", "가")} 테스트기를 조용히 휴지통에 넣고 애써 웃었다. "${JS(s, "요즘은 병원 도움 받는 사람도 많대. 우리도… 가 볼까?", "요즘은 병원 도움 받는 사람도 많대요. 우리도… 가 볼까요?")}"`, onChoose: "kd_ivf",
     choices: [{ t: `같이 병원에 가 본다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "난임 병원", hp: -6, mental: -4, family: 4 }, text: "검사, 주사, 기다림. 대기실에서 서로 손을 꽉 잡고 있었다. 다음 달부터 가능성이 높아진다." },
-      { t: "조급해하지 말고 조금 더 기다리자", eff: { mental: 2, family: 2 }, text: "\"그래, 서두르지 말자.\" 그날 저녁엔 오랜만에 둘이 영화를 봤다." },
-      { t: n ? "지금 우리 가족이면 충분해" : "둘이어도 우리는 가족이야", eff: { family: 5, mental: 3 }, text: "\"응. 지금 우리도 충분히 좋은 가족이야.\" 그 말에 둘 다 조금 울었다." }] });
+      { t: "조급해하지 말고 조금 더 기다리자", eff: { mental: 2, family: 2 }, text: `"${JS(s, "그래, 서두르지 말자.", "그래요, 서두르지 말아요.")}" 그날 저녁엔 오랜만에 둘이 영화를 봤다.` },
+      { t: n ? "지금 우리 가족이면 충분해" : "둘이어도 우리는 가족이야", eff: { family: 5, mental: 3 }, text: `"${JS(s, "응. 지금 우리도 충분히 좋은 가족이야.", "네. 지금 우리도 충분히 좋은 가족이에요.")}" 그 말에 둘 다 조금 울었다.` }] });
 }
 function twoLineScene(s) {
   const nm = nmOf(s), n = (s.fam.kids || []).length;
@@ -238,9 +238,9 @@ function twoLineScene(s) {
 function usScene(s) {
   const nm = nmOf(s), P = kd(s).preg || {}, G = P.g || [], tw = G.length > 1, gw = (g) => (g === "M" ? "아들" : "딸");
   const what = tw ? (G[0] === G[1] ? `${gw(G[0])} 쌍둥이` : "딸 하나, 아들 하나") : gw(G[0]);
-  return ev({ who: s.fam.spouse, expr: "smile", title: tw ? "심장이 두 개" : "초음파", text: tw ? `${jo(nm, "과", "와")} 나란히 앉은 진료실. 의사가 화면을 한참 보더니 웃었다. "어… 심장이 두 개네요. 쌍둥이예요. ${what}." ${jo(nm, "이", "가")} 내 팔을 꽉 잡았다.` : `${jo(nm, "과", "와")} 나란히 앉은 진료실. 화면 속 작은 심장이 콩콩 뛴다. 의사가 웃으며 말했다. "${what}이네요. 아주 씩씩해요."`, onChoose: "kd_x",
+  return ev({ who: s.fam.spouse, bg: "hospital", expr: "smile", title: tw ? "심장이 두 개" : "초음파", text: tw ? `${jo(nm, "과", "와")} 나란히 앉은 진료실. 의사가 화면을 한참 보더니 웃었다. "어… 심장이 두 개네요. 쌍둥이예요. ${what}." ${jo(nm, "이", "가")} 내 팔을 꽉 잡았다.` : `${jo(nm, "과", "와")} 나란히 앉은 진료실. 화면 속 작은 심장이 콩콩 뛴다. 의사가 웃으며 말했다. "${what}이네요. 아주 씩씩해요."`, onChoose: "kd_x",
     choices: [{ t: tw ? "태명을 둘 짓자" : "태명을 짓자", eff: { family: 5, mental: 3 }, text: tw ? "'콩이'와 '팥이'. 이름부터 사이가 좋다." : "태명은 '콩콩이'. 둘이 동시에 같은 이름을 말해서 한참 웃었다.", x: { famTime: 1 } },
-      { t: "벌써 육아용품 목록을 짠다", eff: { mental: 2, stat: { num: 0.3 } }, text: `표가 세 장이 됐다. ${jo(nm, "이", "가")} 웃으며 고개를 저었다. "아기 오기 전에 당신부터 지치겠다."` }] });
+      { t: "벌써 육아용품 목록을 짠다", eff: { mental: 2, stat: { num: 0.3 } }, text: `표가 세 장이 됐다. ${jo(nm, "이", "가")} 웃으며 고개를 저었다. "${JS(s, "아기 오기 전에 당신부터 지치겠다.", "아기 오기 전에 당신부터 지치겠어요.")}"` }] });
 }
 // ───────── 12-19 임신 화보 3단계(스위치 D.BABY_LEAVE_ON) ─────────
 // 남은 달 7 이하 · 5 이하(초음파 장면에 그림만) · 2 이하. 첫 임신은 셋 다, 그 뒤 임신은 마지막 것만 다시.
@@ -262,15 +262,15 @@ function pregScene(s, n) {
   const work = !(s.co?.quit || s.co?.fired), c = M(s, 30), c2 = M(s, 5);
   if (n === 1) return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "입덧", kdSp: s.fam.spouse, onChoose: "kd_x",
     text: F ? `${work ? "출근길 지하철에서 손잡이를 잡고 눈을 감았다. 속이 울렁거려 두 정거장 먼저 내렸다." : "아침부터 속이 울렁거려 밥 냄새도 맡기 힘들다."} 집에 와 거울 앞에 옆으로 서 본다. 아직 아무 티도 안 난다. 그런데 손은 자꾸 배로 간다.`
-      : `${I} 식탁 건너편에서 초음파 사진을 내밀었다. 아직 콩알만 한 점 하나다. "냄새 때문에 밥은 못 먹겠는데, 이건 자꾸 보게 돼." 헐렁한 니트 위로 한 손이 배에 가 있었다.`,
+      : `${I} 식탁 건너편에서 초음파 사진을 내밀었다. 아직 콩알만 한 점 하나다. "${JS(s, "냄새 때문에 밥은 못 먹겠는데, 이건 자꾸 보게 돼.", "냄새 때문에 밥은 못 먹겠는데, 이건 자꾸 보게 돼요.")}" 헐렁한 니트 위로 한 손이 배에 가 있었다.`,
     choices: F ? [{ t: "오늘은 일찍 눕는다", eff: { hp: 4, mental: 2 }, text: "눕자마자 잠들었다. 알람은 평소보다 삼십 분 늦게 맞췄다." },
       { t: `먹을 수 있는 걸 찾아 쟁여 둔다(${c2}만)`, cost: c2, eff: { cash: -c2, cashAs: "입덧 간식", mental: 3, family: 2 }, text: "크래커와 탄산수. 겨우 찾은 조합을 한 상자 사 두었다." }]
       : [{ t: "먹을 수 있는 걸 찾아 온 동네를 돈다", eff: { hp: -3, family: 6, mental: 2 }, text: "새벽 한 시에 구한 건 복숭아 통조림이었다. 반 통을 비우고 잠든 얼굴을 한참 봤다.", x: { famTime: 1 } },
         { t: "집안일을 내가 다 맡는다", eff: { ap: -1, family: 5 }, text: "설거지, 빨래, 분리수거. 다음 달은 손이 조금 모자라겠다. 그래도 괜찮다." }] });
   const sib = kn && K1 ? ` ${jo(callOf(K1), "이", "가")} 가방 맨 위에 제 인형을 하나 넣어 두었다.` : "";
-  return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "출산 가방", kdSp: s.fam.spouse, onChoose: "kd_x",
+  return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "출산 가방", now: true, /* 12-24 미뤄져 아이가 태어난 뒤에 뜨던 것 */ kdSp: s.fam.spouse, onChoose: "kd_x",
     text: F ? `거울 속 배가 이제 발끝을 가린다. 양말은 앉아서 신는다. 현관 옆에는 다 싼 가방이 놓여 있다.${sib}${work ? " 회사 인수인계 문서는 어제 넘겼다." : ""} 남은 건 기다리는 일뿐이다.`
-      : `아기 방 바닥에 가방이 열려 있다. ${I} 배냇저고리를 개다가 허리를 짚고 돌아봤다. 배가 이제 발끝을 가린다.${sib} "가방은 다 쌌는데, 마음은 아직 덜 쌌어."`,
+      : `아기 방 바닥에 가방이 열려 있다. ${I} 배냇저고리를 개다가 허리를 짚고 돌아봤다. 배가 이제 발끝을 가린다.${sib} "${JS(s, "가방은 다 쌌는데, 마음은 아직 덜 쌌어.", "가방은 다 쌌는데, 마음은 아직 덜 쌌어요.")}"`,
     choices: F ? [{ t: `남은 준비물을 채운다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "출산 준비", family: 4, mental: 2 }, text: "기저귀, 손수건, 카시트. 목록에 줄이 다 그어졌다." },
       { t: "오늘은 아무것도 안 한다", eff: { hp: 5, mental: 3 }, text: "소파에 누워 태동을 셌다. 왼쪽 갈비뼈 아래가 단골 자리다." }]
       : [{ t: `남은 준비물을 같이 채운다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "출산 준비", family: 5, mental: 2 }, text: "기저귀, 손수건, 카시트. 목록에 줄이 다 그어졌다.", x: { famTime: 1 } },
@@ -288,14 +288,14 @@ function pregStage(s, scenes) {
 function nameScene(s, k, i, n) {
   const nm = nmOf(s), P = plan(s, k.sp, k.slot), L = (k.cand || P.names).slice(0, 3), gw = k.g === "M" ? "아들" : "딸";
   k.cand = L;
-  return ev({ who: s.fam.spouse, expr: "smile", now: true, title: n > 1 ? `이름 짓기 · ${i === 0 ? "먼저 나온 아이" : "동생"}` : "이름 짓기", text: `${jo(nm, "이", "가")} ${gw}을 안고 수첩을 펼쳤다. 몇 달 동안 둘이 적어 둔 이름들. "얼굴 보니까 알겠어. 이 아이는… 어떤 이름이 좋을까?"`, onChoose: "kd_name", kidName: { id: k.id, names: L },
+  return ev({ who: s.fam.spouse, expr: "smile", now: true, title: n > 1 ? `이름 짓기 · ${i === 0 ? "먼저 나온 아이" : "동생"}` : "이름 짓기", text: `${jo(nm, "이", "가")} ${gw}을 안고 수첩을 펼쳤다. 몇 달 동안 둘이 적어 둔 이름들. "${JS(s, "얼굴 보니까 알겠어. 이 아이는… 어떤 이름이 좋을까?", "얼굴 보니까 알겠어요. 이 아이는… 어떤 이름이 좋을까요?")}"`, onChoose: "kd_name", kidName: { id: k.id, names: L },
     choices: [...L.map((x) => ({ t: x, eff: {}, text: `"${x}." 불러 보니 아이가 내 손가락을 꽉 쥐었다.` })), { t: "내가 직접 지을래", custom: true, eff: {}, text: "오래 생각해 둔 이름을 불러 주었다. 아이가 하품을 했다. 마음에 든다는 뜻이다." }] });
 }
 function doneScene(s) {
   const nm = nmOf(s);
-  return ev({ who: s.fam.spouse, expr: "smile", title: "여기까지", text: `셋째를 겨우 재운 밤. 거실은 장난감 지뢰밭이다. ${jo(nm, "이", "가")} 블록 하나를 밟고 비명을 삼키더니 소파에 털썩 앉았다. "우리… 이제 셋 키우기도 바쁘다, 그치?" 둘 다 웃음이 터졌다.`, onChoose: "kd_done",
+  return ev({ who: s.fam.spouse, expr: "smile", title: "여기까지", text: `셋째를 겨우 재운 밤. 거실은 장난감 지뢰밭이다. ${jo(nm, "이", "가")} 블록 하나를 밟고 비명을 삼키더니 소파에 털썩 앉았다. "${JS(s, "우리… 이제 셋 키우기도 바쁘다, 그치?", "우리… 이제 셋 키우기도 바빠요, 그쵸?")}" 둘 다 웃음이 터졌다.`, onChoose: "kd_done",
     choices: [{ t: "응, 우리 다섯이 딱 좋아", eff: { family: 6, mental: 4 }, text: "손을 잡고 아이 방을 들여다봤다. 고른 숨소리가 셋. 이걸로 충분하다.", x: { famTime: 1 } },
-      { t: "\"다음 생엔 넷?\" 하고 농담한다", eff: { family: 6, mental: 4 }, text: "\"다음 생에 다시 물어봐.\" 베개가 날아왔다. 웃다가 둘 다 소파에서 잠들었다.", x: { famTime: 1 } }] });
+      { t: "\"다음 생엔 넷?\" 하고 농담한다", eff: { family: 6, mental: 4 }, text: `"${JS(s, "다음 생에 다시 물어봐.", "다음 생에 다시 물어봐요.")}" 베개가 날아왔다. 웃다가 둘 다 소파에서 잠들었다.`, x: { famTime: 1 } }] });
 }
 function famPhotoScene(s, key) {
   const nm = nmOf(s), K1 = (s.fam.kids || []).slice().sort((a, b) => a.born - b.born)[0];
@@ -320,7 +320,7 @@ export function month(s, r, scenes, notes) {
   if (f.pregnant != null) { // 임신 중: 5달쯤 남았을 때 초음파
     if (D0.preg && !D0.preg.us && f.pregnant - s.t <= 5) { D0.preg.us = 1; const U = !D0.twin && (K().events || []).find((e) => e?.id === "ke_ultra" && e.choices?.length);
       const pk = U && { pre: true, id: "pre", name: "", g: D0.preg.g?.[0] || "F", type: D0.preg.ty?.[0] || "sweet", sp: f.spouse, slot: D0.preg.sl?.[0] || 1, born: f.pregnant, seen: {} };
-      const sc = U && together(s) ? evScene(s, U, pk) : null; const us = sc ? { ...sc, tag: "우리 가족 · 초음파", pace: "keep" } : usScene(s); // 글 담당의 ke_ultra(쌍둥이는 엔진 장면)
+      const sc = U && together(s) ? evScene(s, U, pk) : null; const us = sc ? { ...sc, tag: "우리 가족 · 초음파", bg: "hospital", pace: "keep" } : usScene(s); // 글 담당의 ke_ultra(쌍둥이는 엔진 장면)
       if (pgOn()) { D0.preg.ph = Math.max(D0.preg.ph || 0, 2); if (firstPreg(s) && (meF(s) || together(s))) pgArt(s, us, 2); } // 12-19 임신 화보 2단계: 초음파 장면에 그림만 붙인다
       scenes.push(us); }
     try { pregStage(s, scenes); } catch (e) { console.warn("[임신 화보]", e); } // 12-19 임신 화보 1·3단계
@@ -364,12 +364,13 @@ function birth(s, r, scenes, notes) {
   f.happy = clamp(f.happy + 20, 0, 100);
   const n = f.kids.length, nm = nmOf(s), tw = born.length > 1;
   const sjOn = (s.sj?.active || []).length > 0, lost = sjOn ? "투잡에 쓰던 시간" : "잠자던 시간"; // 12-13 투잡이 없는 판
-  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${pgOn() && meF(s) ? `${jo(nm, "이", "가")} 내 손을 잡고 울다가 웃었다.` : `${jo(nm, "이", "가")} 지친 얼굴로 웃었다.`} "한 번에 둘이야, 우리." ${lost}이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
+  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${pgOn() && meF(s) ? `${jo(nm, "이", "가")} 내 손을 잡고 울다가 웃었다.` : `${jo(nm, "이", "가")} 지친 얼굴로 웃었다.`} "${JS(s, "한 번에 둘이야, 우리.", "한 번에 둘이에요, 우리.")}" ${lost}이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
     : n === 1 ? `새벽 3시 수유, 새벽 5시 기저귀. ${lost}이 사라졌다. 그런데 이상하게 힘이 난다.`
     : n === 2 ? `둘째가 왔다. 첫째가 까치발로 침대를 들여다보며 속삭였다. "내 동생이야?" 손이 두 배로 바빠졌다. 웃음도 두 배다.`
-    : `셋째. 이제 식탁 의자가 다섯 개다. ${jo(nm, "이", "가")} 아기를 안고 말했다. "얘 얼굴 좀 봐. 형아·누나 다 닮았어."`;
+    : `셋째. 이제 식탁 의자가 다섯 개다. ${jo(nm, "이", "가")} 아기를 안고 말했다. "${JS(s, "얘 얼굴 좀 봐. 첫째 둘째 다 닮았어.", "얘 얼굴 좀 봐요. 첫째 둘째 다 닮았어요.")}"`;
   { const kc = n === born.length && D.LOVE_TENSION_ON ? LOVE.cutFor(s, f.spouse, "kid") : null; const bp = pgOn() && meF(s) ? pgKey(s, "birth") : null; // 12-19 여자 주인공 출산 날 화보(img/kidcg/pg_<얼굴>_birth.webp, 없으면 지금 공통 화보)
-    scenes.push({ kind: "story", title: "아이가 태어났다", text, choices: [{ t: "계속", eff: {}, text: "" }], ...(kc ? { lvCut: kc, who: f.spouse } : {}), ...(bp ? { obImg: bp, obOnly: 1, tag: "우리 가족" } : {}) }); }
+    const lab = together(s) ? CAR.labor(s, nm, n === born.length) : null; // 12-24 병원 가는 길을 앞머리에
+    scenes.push({ kind: "story", title: "아이가 태어났다", text: lab ? `${lab.text}\n\n${text}` : text, choices: [{ t: "계속", eff: lab?.eff || {}, text: "" }], ...(kc ? { lvCut: kc, who: f.spouse } : {}), ...(bp ? { obImg: bp, obOnly: 1, tag: "우리 가족" } : {}) }); }
   born.forEach((k, i) => scenes.push(nameScene(s, k, i, born.length)));
   log(s, tw ? "쌍둥이가 태어났다." : `${n === 1 ? "첫째" : n === 2 ? "둘째" : "셋째"}가 태어났다.`, "life");
   try { const ln = pgOn() && meF(s) ? LVE.onBirth(s) : SPO.onBirth(s); if (ln) notes.push(ln); } catch (e) { console.warn(e); } // 12-19 여자 주인공 판은 본인이 쉰다(회사에 안 다니면 휴직 없음 · 남편은 쉬지 않는다)
@@ -403,12 +404,14 @@ const evRecent = (s, eid) => (s.fam?.kids || []).some((k) => k.seen?.[eid] !== u
 export function sceneBlock(s, sid) { const e = SCN_PAIR[sid]; return !!e && evRecent(s, e); } // core.js sceneOk 가 부른다
 const scnRecent = (s, eid) => { const sid = PAIR_SCN[eid]; if (!sid) return false; const v = s.seen?.[sid]; return typeof v === "number" && s.t - v < 12; };
 const youngerOf = (s, k) => (s.fam.kids || []).filter((x) => x !== k && x.born > k.born && x.named !== false).sort((a, b) => a.born - b.born)[0] || null;
+const BD_AT = { ke_dol: [12], ke_bday: [96, 108] }; // 태어난 지 몇 달째에만
 const evOk = (s, e, k) => {
   const a = ageOf(s, k), st = STAGES.findIndex((x) => x.k === e.stage), lo = e.age?.[0] ?? (st >= 0 ? STAGES[st].from : 0), hi = e.age?.[1] ?? (st >= 0 && STAGES[st + 1] ? STAGES[st + 1].from : 99);
   if (a < lo || a >= hi) return false; if (k.seen?.[e.id] !== undefined) return false; if (k.named === false) return false; if (scnRecent(s, e.id)) return false;
   if (e.older || e.sibYoung != null) { const y = youngerOf(s, k); if (!y) return false; if (e.sibYoung != null && ageOf(s, y) >= +e.sibYoung) return false; }
   if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal)) return false;
   if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal)) return false; // 12-08 묶음 D: 수능은 11월
+  { const B = BD_AT[e.id]; if (B && !B.includes(s.t - k.born)) return false; } // 12-24 돌잔치·생일 파티는 태어난 달에
   for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if ((nd === "work" || nd === "emp") && (s.co?.quit || s.co?.fired)) return false; if (nd === "parents" && !FIT.need1(s, "parents")) return false; }
   return true;
 };
@@ -431,7 +434,7 @@ function evMonth(s, r, scenes, far = false) {
   // 40대 달력 46세 자리(cal40.js 20년 차 kidslot): 그해 아이 큰일 하나
   if (!soft0 && s.c40?.b?.[20] === "kidslot" && !D0.c40) { D0.c40 = 1; const L = []; for (const k of kids) for (const e of E0) if (e.good !== false && evOk(s, e, k)) L.push([e, k]); const p = L.sort((a, b) => (b[0].mile ? 1 : 0) - (a[0].mile ? 1 : 0))[0]; const sc = p ? evScene(s, p[0], p[1]) : slot46Scene(s); if (sc) { sc.pace = "keep"; scenes.push(sc); return; } }
   // 이정표: 구간에 들어온 아이부터(구간이 끝나 가면 간격 무시)
-  const miles = []; for (const k of kids) for (const e of E0) if ((e.mile || mustIn(s, e, k)) && evOk(s, e, k)) { const hi = e.mile ? e.age?.[1] ?? 99 : e.must[1]; miles.push([e, k, hi - ageOf(s, k), calLast(s, e, hi - ageOf(s, k))]); }
+  const miles = []; for (const k of kids) for (const e of E0) if ((e.mile || mustIn(s, e, k)) && evOk(s, e, k)) { const hi = e.mile ? e.age?.[1] ?? 99 : e.must[1]; miles.push([e, k, hi - ageOf(s, k), calLast(s, e, hi - ageOf(s, k)) || (BD_AT[e.id] || []).slice(-1)[0] === s.t - k.born]); }
   if (miles.length) { miles.sort((a, b) => (b[3] ? 1 : 0) - (a[3] ? 1 : 0) || a[2] - b[2]); const [e, k, left, last] = miles[0]; if (soft0 && !last) return; if (since >= KID.ev.mileGap || left < 0.25 || last) { const sc = evScene(s, e, k); if (sc) { scenes.push(sc); /* 12-08 QA: 그달이 마지막인 꼭 사건이 둘이면(큰아이 고입·작은아이 중학교 입학이 같은 3월) 하나 더 낸다 */ const m2 = last && miles.slice(1).find((m) => m[3] && m[1] !== k && evOk(s, m[0], m[1])); if (m2) { const sc2 = evScene(s, m2[0], m2[1]); if (sc2) scenes.push(sc2); } return; } } }
   if (soft0 || since < KID.ev.gap || scenes.length >= 3) return; if (chatMonth(s, r, scenes, far)) return; if (!r.chance(KID.ev.p)) return;
   const pairs = []; for (const k of kids) for (const e of E0) if (!e.mile && !mustIn(s, e, k) && evOk(s, e, k)) { let w = +e.w || 1; if (D0.lastG !== undefined && !!e.good !== !!D0.lastG) w *= 1.6; pairs.push([[e, k], w]); }
@@ -466,7 +469,7 @@ export function evScene(s, e, k) {
   D0.last = s.t; D0.lastG = e.good ? 1 : 0;
   if (pre) { (D0.preg.seen = D0.preg.seen || {})[e.id] = s.t; } else { k.seen = k.seen || {}; k.seen[e.id] = s.t; (k.log = k.log || []).push({ t: s.t, k: "ev", n: F(e.title) }); }
   let ob = null; const mm = MOMENT.find(([, re]) => re.test(e.id)); if (mm) { if (["dol", "daycare", "school", "bday"].includes(mm[0])) { const a = `m_${mm[0]}_${k.g === "M" ? 2 : 1}`; ob = hasCg(a) ? a : null; } /* 12-08 확정: 돌·어린이집·입학·생일은 아이 성별을 따른다(_1 딸 · _2 아들), 나머지는 아무거나 */ else { const ix = (hn(`${s.seed}|${k.id}|${mm[0]}`) % 2) + 1, a = `m_${mm[0]}_${ix}`, b = `m_${mm[0]}_${3 - ix}`; ob = hasCg(a) ? a : hasCg(b) ? b : null; } }
-  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, pace: e.mile || (D.LGD_ON && e.must) ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
+  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, ...(e.cal?.length || e.mustCal?.length || BD_AT[e.id] ? { now: true } : {}), /* 12-24 달이 박힌 일은 그달에(어버이날이 7월에, 입학이 6월에 뜨던 것) */ pace: e.mile || (D.LGD_ON && e.must) ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
 }
 
 // ───────── 선택 처리(core.js SCENE_FN 에 등록) ─────────

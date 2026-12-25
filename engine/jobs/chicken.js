@@ -378,7 +378,7 @@ export function shutScene(s) { s.chicken.shutT = s.t;
   return { kind: "event", tag: "치킨", title: "불 꺼진 튀김기", onChoose: "ch_shut", text: "마지막 가게 열쇠를 넘겼다. 앞치마에서는 아직 기름 냄새가 난다. 배달앱 사장님 계정에 로그아웃 단추가 보인다. 치킨집은 여기까지 할까?", choices: [
     { t: "치킨집을 접는다", eff: { mental: 3 }, text: "로그아웃을 눌렀다. 밤 11시에 울리던 주문 소리가 이제 안 들린다." },
     { t: "쉬었다가 다른 자리를 알아본다", eff: {}, text: "계정은 남겨 두었다. 다음 자리는 월세부터 볼 생각이다." }] }; }
-function shutChoose(s, r, i) { if (i !== 0) return ["치킨집은 그대로 둔다"]; const q = SJ.stop(s, "chicken"); return [q.msg]; }
+function shutChoose(s, r, i) { if (s.chicken?.stores?.length) return ["그 사이 새 가게를 열었다. 치킨집은 그대로 간다"]; /* 12-24 */ if (i !== 0) return ["치킨집은 그대로 둔다"]; const q = SJ.stop(s, "chicken"); return [q.msg]; }
 function easeChoose(s, r, i, ok, sc) {
   const C = s.chicken, out = [], n = sc?.choices?.length || 3; if (!C?.stores?.length) return out;
   if (i === n - 1) return ["그대로 버틴다"];
@@ -966,7 +966,10 @@ export default {
     { key: "ch_lv5", title: "치킨 3형제", test: (s) => (s.chicken?.lv || 0) >= 5, lines: (s) => [`지도 앱에 ${BR.name(s)} 세 곳. 금요일 밤 세 매장 주문 알림이 동시에 울렸다.`, "회사 월급의 1.5배. 사원증이 갑자기 가볍다."] }, // 12-05 고른 브랜드 이름으로
     { key: "ch_end_ceo", end: true, kind: "good", epi: "치킨 세 매장을 법인으로 묶었다. 금요일 밤 주문 알림 세 개가 동시에 울린다.", title: "엔딩: 튀김 장인 법인 대표", test: (s) => !!s.chicken?.corp && (s.chicken?.stores?.length || 0) >= 3 && (s.fullJob === "chicken" || !!s.co?.quit), lines: ["회사에서는 보고서를 튀겼고, 이제는 닭을 튀긴다. 둘 다 바삭해야 산다."] },
     { key: "ch_end_hq", end: true, kind: "bad", epi: "간판은 유명했지만 남은 건 본사 몫이었다. 다음 계약서는 마지막 장부터 읽는다.", title: "엔딩: 본사만 배불렀다", test: (s) => (s.chicken?.hqWin || 0) >= 1, lines: ["간판은 유명했다. 그런데 그 간판 아래에 내가 없었다."] },
-    { key: "ch_end_exit", end: true, kind: "good", epi: "치킨집은 웃으며 넘겼다. 튀김기 앞 화상 자국만 기념으로 남았다.", title: "엔딩: 깔끔한 양수도", test: (s) => (s.chicken?.exitGood || 0) >= 1 && (s.chicken?.lv || 0) >= 4, lines: ["들어갈 때보다 나올 때가 더 어려운 업종에서, 웃으며 문을 닫았다."] },
+    { key: "ch_end_exit", end: true, kind: "good", epi: "치킨집은 웃으며 넘겼다. 튀김기 앞 화상 자국만 기념으로 남았다.", title: "엔딩: 깔끔한 양수도", test: (s) => (s.chicken?.exitGood || 0) >= 1 && (s.chicken?.lv || 0) >= 4,
+      // 12-24 매장이 남은 판에서는 장면 제목·글만 바꾼다(판정은 그대로). who 는 제목을 읽기 바로 전에 불린다(core checkPerks)
+      who(s) { this.title = s.chicken?.stores?.length ? "깔끔한 양수도" : "엔딩: 깔끔한 양수도"; return null; },
+      lines: (s) => [s.chicken?.stores?.length ? "한 곳을 웃으며 넘겼다." : "들어갈 때보다 나올 때가 더 어려운 업종에서, 웃으며 문을 닫았다."] },
   ],
   perks: [
     { id: "p_ch_fry", n: "황금 손목", line: "7분 30초는 몸이 안다", pro: "치킨 튀김 품질 +0.06(별점 +)", m: { chFry: 0.06 }, got: "매장 근무 120번 + 별점 4.85 매장", test: (s) => (s.chicken?.shifts || 0) >= 120 && (s.chicken?.stores || []).some((st) => (st.rating || 0) >= 4.85) },

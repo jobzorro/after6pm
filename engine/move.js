@@ -114,7 +114,7 @@ export const hint = (k) => M().hint?.[k] || HINT_X[k] || "";
 const coN = (to) => to?.name || "";
 function sc(s, T, extra = {}, V = {}) {
   if (!T) return null; if (!working(s)) T = FIT.reword(T, "mv", T.k); // 12-13 회사를 나온 사람용 글(data/fit.json mv)
-  const to = mvOf(s).to || {};
+  const to = mvOf(s).to || {}; T = CT.bossWord(T, CHAR[CT.bossOf(s)]); // 12-24 지점장·부장을 팀장이라 부르던 것
   return CT.moveScene(s, T, { co: coN(to), kind: D.COMPANY_TYPES[to.type]?.n || "", boss: CHAR[CT.bossOf(s)]?.name || "팀장", ...V }, extra.onChoose || "mv_x", { tag: "이직", pace: "keep", ...extra });
 }
 const queue = (s, x) => { if (x) (s.sceneQ = s.sceneQ || []).unshift(x); };
@@ -192,7 +192,7 @@ export function month(s, notes, scenes) {
     const p = intP(s, to, v.path), pass = u01(s, `int|${tag}`) < p, payOk = u01(s, `pay|${tag}`) < payP(s);
     halfDay(s, notes);
     const T = rot(s, M().int?.[to.type] || M().int?.big, `int|${to.type}`);
-    const x = sc(s, T, { onChoose: "mv_int" });
+    const x = sc(s, T, { onChoose: "mv_int", noLead: true, bg: to.type === "startup" ? "cowork" : "meeting" });
     if (x) { x.mvPass = pass; x.mvPay = payOk; x.choices = x.choices.map((c, i) => { const src = T.choices?.[i] || {}; return { t: c.t, eff: {}, text: CT.fill(s, (pass ? src.ok?.text : src.ng?.text) || "", { co: to.name }) }; }); x.best = []; scenes.push(x); }
     else resolveInt(s, pass, payOk);
     v.st = "intWait";
@@ -214,7 +214,7 @@ function resolveInt(s, pass, payOk) {
   // 합격 → 인수인계 한 달(alum.js 가 s.co.move 를 보고 송별을 띄운다)
   v.st = null; v.fails = v.fails || 0; v.last = null;
   const P = M().pass?.[v.path === "refer" && to.who && CHAR[to.who] ? "refer" : v.path === "apply" || v.path === "rejob" || v.path === "refer" ? "apply" : "hh"]; // 12-06 QA: 추천인이 없으면 추천 합격 글({n}) 대신 지원 합격 글
-  { let P2 = null; if (v.path === "rejob") { try { P2 = SEAT.passAlt(s); } catch (e) { P2 = null; } } queue(s, sc(s, P2 || P, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" })); } // 12-08 묶음 D: 두 번째 재취업부터 다른 합격 글
+  { let P2 = null; if (v.path === "rejob") { try { P2 = SEAT.passAlt(s); } catch (e) { P2 = null; } } queue(s, sc(s, lvOn(s) && (P2 || P)?.text ? { ...(P2 || P), text: (P2 || P).text.replace("내일 아침 팀장님 얼굴을 어떻게 보지.", "휴직 중이라 팀장님께는 전화로 말해야 한다.") } : P2 || P, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" })); } // 12-08 묶음 D: 두 번째 재취업부터 다른 합격 글
   if (working(s)) { s.co.move = { to, at: s.t + 1, why: v.path === "rejob" ? "rejob" : "move", leak: v.leak || 0 }; L.push(`${to.name} 최종 합격 · 다음 달 말까지 인수인계`); }
   else { s.co.move = { to, at: s.t, why: "rejob" }; L.push(`${to.name} 최종 합격 · 다음 달부터 출근`); }
   delete s.flags?.offer_in_hand;
@@ -258,6 +258,7 @@ function fail(s, kind, why, scenes, notes) {
   if (x && SEC === "int_fail" && why === "job" && x.choices[0]?.eff?.stat) { const k = jobMainStat(s) || "career"; x.choices[0].eff = { ...x.choices[0].eff, stat: { [k]: 0.3 } }; } // 12-06 직무 질문에서 막힌 판: 첫 선택지 = 내 직무 주 능력치 +0.3(move.json needs)
   if (x) scenes.push(x);
   const out = !working(s), noRest = false, rk = out ? MV.gap.rest[kind] || 1 : MV.rest[kind] || 3; // 12-13 대표 "계속 실패해서 몇 개월씩": 무직 재취업도 떨어지면 1~2달 쉰다(전엔 바로 다시)
+  if (v.fy !== s.year) { v.fy = s.year; v.fails = 0; } // 12-24 떨어진 수는 해마다 새로 센다('올해만 세 번째')
   v.st = null; v.fails = (v.fails || 0) + 1; v.rest = s.t + rk + (out ? 1 : 0); v.last = { ...to, t: s.t, kind, why };
   if (!out) { s.co.hhT = s.t; s.co.hhGap = Math.max(s.co.hhGap || 0, rk); }
   s.mental = clamp((s.mental ?? 50) + (MV.mental[kind] || 0), 0, 100);
@@ -266,7 +267,7 @@ function fail(s, kind, why, scenes, notes) {
   if (v.buff?.consult) delete v.buff.consult;
   notes.push(`${to.name} ${{ doc: "서류", int: "면접", fin: "최종", pay: "처우" }[kind]} 탈락 · ${rk}달 쉼${out && kind === "doc" && gapM(s) > MV.gap.from ? ` · 공백 ${gapM(s)}달이 걸렸다` : ""} · 멘탈 ${MV.mental[kind]} · 커리어 +${MV.fail.career}`);
   if (to.who && v.path === "refer" && s.rel?.[to.who]) { s.rel[to.who].aff = Math.min(100, (s.rel[to.who].aff || 0) + 1); notes.push(`${CHAR[to.who].name}: "내가 더 밀어 줄 걸" · 호감 +1`); }
-  if (v.fails % MV.streakN === 0) { const A = sc(s, M().streak?.ask, { onChoose: "mv_streak" }); if (A) scenes.push(A); }
+  if (v.fails === MV.streakN) { /* 12-24 그해 세 번째에만 */ const A = sc(s, M().streak?.ask, { onChoose: "mv_streak" }); if (A) scenes.push(A); }
 }
 // 연속 실패 길(SCENE_FN.mv_streak): study 공부 효율 석 달 +20%(말빨·직무) · consult 돈 −30~60만, 다음 면접 +5%p · resume 경력기술서 행동 효과 두 배 한 번
 export function chooseStreak(s, r, i, okv, scn) {

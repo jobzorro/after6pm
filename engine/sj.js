@@ -1,6 +1,6 @@
 // 투잡 탐색 + 취미. 투잡은 처음부터 정해져 있지 않다. 너튜브·리포트·세미나·회사 소문·취미에서 '발견'하고, 두 개까지 고른다.
 import * as D from "./defs.js";
-import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; // 12-06 지금 회사 사람
+import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; import * as HL from "./heroine.js"; import * as WL from "./wedline.js"; // 12-06 지금 회사 사람
 import * as RD from "./round.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
 import { DISC, SCENES } from "../gen/data.js";
@@ -261,7 +261,7 @@ export function stop(s, job, quiet) { // quiet: 12-22 다른 사람에게 물려
   return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음${typeof extra === "string" && extra ? ` · ${extra}` : ""}` };
 }
 export const stopNote = (s, job) => { const P = REG.get(job); return (P?.stopNote && P.stopNote(s)) || ""; }; // 12-05 화면용: 접기 확인 창에 덧붙일 한 줄(없으면 빈 글)
-function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => !isFound(s, k) && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON)); }
+function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play /* 12-24 묶음 1: 아직 못 하는 투잡은 뽑지 않는다 */ && !isFound(s, k) && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON)); }
 
 export function can(s, id, arg) {
   if (obT(s) && /^sj_/.test(id)) { // 12-03 새 규칙: 달마다 하나씩 열린다
@@ -291,7 +291,7 @@ export function act(s, r, id, arg) {
     for (const j of picks) { const l = addInt(s, j, r.int(16, 26)); if (l) lines.push(l); }
     const cands = s.cast.filter((cid) => !s.rel[cid] && FIT.seminarOk(s, cid) && (CHAR[cid]?.hangouts || []).some((h) => ["seminar", "officest", "online"].includes(h)));
     const res = { lines, msg: "투잡 세미나. 질문 시간에 손이 제일 많이 올라간 건 '회사에 안 들키는 법'." };
-    if (cands.length && r.chance(0.6)) res.scene = openScene(s, meetScene(s, r.pick(cands), "세미나 쉬는 시간, 옆자리 사람이 말을 걸었다. "));
+    if (cands.length && r.chance(0.6)) res.scene = meetScene(s, r.pick(cands), "세미나 쉬는 시간, 옆자리 사람이 말을 걸었다. "); /* 12-24 여는 일은 core.act 가(사람 목록에 먼저 올린다). 여기서 열면 호감이 0에 머물고 첫 만남이 되풀이됐다 */
     return res;
   }
   if (id === "sj_interview") {
@@ -354,21 +354,29 @@ export function hbJoin(s, id) {
   return { ok: true, msg: `${h.n} 가입 · 회비 월 ${h.fee}만` };
 }
 export function hbLeave(s, id) { s.hb.joined = s.hb.joined.filter((x) => x !== id); return { ok: true, msg: `${D.HOBBIES[id].n} 탈퇴` }; }
+// 12-24 인물 점검: 모임에 나올 수 있는 사람인가(동네에 서는 조건 refreshSpots 와 같다). 멀리 떠난 사람·연락이 끊긴 사람·입사 전·만날 조건 전·서른다섯 뒤 학생·모르는 옛 회사 사람은 빠진다
+function hbOk(s, cid) {
+  const c = CHAR[cid], x = s.rel?.[cid]; if (HL.isHidden(s, cid) || WL.cutOf(s, cid)) return false;
+  if (c.hire && !(s.co.hired || []).includes(cid)) return false;
+  return !!x || (FIT.canMeet(s, cid) && !FIT.frozen(s, cid) && !FIT.isCoWorker(cid));
+}
 export function members(s, id) {
   const h = D.HOBBIES[id]; const keys = Object.keys(D.HOBBIES);
-  return s.cast.filter((cid) => { const c = CHAR[cid]; if (!c) return false; if ((c.likes || []).some((l) => h.like.includes(l))) return true; if ((c.hangouts || []).includes("club")) return keys[hashN(cid) % keys.length] === id; return false; });
+  return s.cast.filter((cid) => { const c = CHAR[cid]; if (!c || !hbOk(s, cid)) return false; if ((c.likes || []).some((l) => h.like.includes(l))) return true; if ((c.hangouts || []).includes("club")) return keys[hashN(cid) % keys.length] === id; return false; });
 }
 function hashN(str) { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
 const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|회계|영업|MD|PM|디자이너|연구원|재무|컨설턴트|애널리스트|회사원|직장인|행원)/;
 // 11-24 우리 회사 사람만: 예전에는 직업 글에 '사원·인사·팀장' 같은 낱말이 있거나 오피스 거리(officest)에 다니기만 해도 회사에 나와서, 호텔 매니저·대학 취업지원센터 팀장이 우리 사무실에 앉아 있었다. 다른 회사 사람은 자기 장소(오피스 거리 등)에만 나온다
 export function coworkers(s) { return s.cast.filter((id) => CT.isNowMate(s, id)); } // 12-06 지금 회사 사람(coteam.js: 첫 회사면 예전 규칙 c.co·office·입사 전 신입 뺌, 옮긴 뒤엔 그 회사 벌) // 11-25 입사 전 신입·경력직·인턴은 회사 장소에 서지 않는다
+// 12-24 이미 첫 성과를 넘긴 투잡에는 "생각보다 안 되네"를 띄우지 않는다
+const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : false);
 export function refresh(s, r) { // 이번 달 회사·모임에 나오는 사람들
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); } // 12-03 새 규칙: 본가 이벤트 달(4개월 차)에 투잡 탐색이 열린다(취미에서 먼저 발견해 sj.open 이 켜졌어도 한 번)
   for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {
     // 12-05 A-2: 이달 줄에 연말 결산이 있거나 투잡 축하 화보(첫 손님·첫 매출·단계 오름)가 있으면 다음 달의 첫 장면으로 미룬다(화보 때문에 미루는 것은 두 달까지. 저장 칸 없이 영업 시작 달 t0 로 센다)
     const Q = (s.sceneQ = s.sceneQ || []), late = s.t - p.t0 > 1;
     if (Q.some((x) => x?.kind === "year") || (s.t - p.t0 < 3 && Q.some((x) => x?.kind === "story" && x.cine))) continue;
-    p.shock = s.t; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } } // 첫 영업 달 정산 뒤 '생각보다 안 되네'
+    p.shock = s.t; if (pastShock(s, job)) continue; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } } // 첫 영업 달 정산 뒤 '생각보다 안 되네'
   if (!(s.co.quit || s.co.fired)) {
     const [pLo, pHi] = D.CO_PPL[s.co.type] || [3, 5], pool = r.shuffle(coworkers(s).filter((id) => !s.rel[id]?.spouse)).slice(0, r.int(pLo, pHi)); // 11-25 회사 크기별 인원(난수 쓰는 횟수는 그대로)
     for (const sp of Object.values(s.spot)) for (const id of pool) { const i = sp.indexOf(id); if (i >= 0) sp.splice(i, 1); }
@@ -381,9 +389,12 @@ export function refresh(s, r) { // 이번 달 회사·모임에 나오는 사람
     if (id && sp0 && CHAR[id]) { for (const k of Object.keys(s.spot)) if (Array.isArray(s.spot[k])) s.spot[k] = s.spot[k].filter((q) => q !== id); (s.spot[sp0] = s.spot[sp0] || []).unshift(id); }
   }
   for (const id of s.hb.joined) {
-    const m = members(s, id).filter((cid) => !s.rel[cid]?.spouse);
-    const n = Math.min(m.length, r.int(2, 4));
-    s.spot["hb_" + id] = r.shuffle(m).slice(0, n);
+    // 12-24 한 사람은 한 자리: 회사나 다른 모임에 나온 사람은 빼고, 뽑힌 사람은 동네 자리에서 뺀다
+    const co = new Set(D.CO_SPOT_IDS), busy = new Set(Object.entries(s.spot).filter(([k]) => co.has(k) || k.startsWith("hb_")).flatMap(([, L]) => L || []));
+    const m = members(s, id).filter((cid) => !s.rel[cid]?.spouse && !busy.has(cid));
+    const n = Math.min(m.length, r.int(2, 4)), pick = r.shuffle(m).slice(0, n);
+    for (const k of Object.keys(s.spot)) if (!k.startsWith("hb_") && Array.isArray(s.spot[k])) s.spot[k] = s.spot[k].filter((q) => !pick.includes(q));
+    s.spot["hb_" + id] = pick;
   }
 }
 function hbGo(s, r, id) {
@@ -521,7 +532,7 @@ export const ENTRY = {
   tarot: { st: "talk", need: 40, f0: 0.45, rm: 6, pt: 24, disc: 3, who: "c121", whoN: "타로 상담 4년 차 리더",
     prep: { cost: 3, list: ["78장 카드 뜻 정리 노트", "친구 3명 무료 리딩 연습", "타로 원데이 클래스 듣기"] },
     acts: { tr_card: "mkt", tr_booth: "mkt", tr_practice: "qual", tr_read: "rev", tr_kit: "qual" },
-    shock: "유료로 바꾸자 문의가 뚝 끊겼다. 크멍에 타로 상담사만 1,200명. 후기 0개인 내 프로필은 스크롤 맨 아래다.",
+    shock: "유료로 바꾸자 문의가 뚝 끊겼다. 크멍에 타로 상담사만 1,200명. 후기 몇 개뿐인 내 프로필은 스크롤 맨 아래다.",
     tips: [{ a: "tr_card", k: "mkt", t: "'오늘의 카드'를 꾸준히 올려요. 카드 이미지 한 장이 첫 손님을 데려와요." }, { a: "tr_read", k: "rev", t: "첫 손님에게 정성을 다해요. 후기 하나가 다음 문의 셋이에요." }, { a: "tr_practice", k: "qual", t: "연습 노트로 해석력을 다져요. 리딩이 좋아야 다시 찾아와요." }, { a: "tr_booth", k: "mkt", t: "주말 플리마켓 부스로 얼굴을 알려요. 대면 손님은 단골이 돼요." }],
     sen: [
       { t: "\"덱 하나 2~5만 원이면 시작해요. 텍스트 리딩은 건당 5천~1만 5천 원, 통화는 30분 3만 원. 준비 한 달, 그다음 두세 달은 월 10~50만이 보통이에요. 카드 뜻보다 상담이 본업이에요.\"", m: "덱 2~5만 · 텍스트 5천~1.5만, 통화 30분 3만 · 두세 달은 월 10~50만 · 상담이 본업" },
@@ -561,7 +572,7 @@ export const ENTRY = {
       { t: "\"보고서에는 본 것만 써요. 귀엽다는 말은 보호자가 알아서 해요. 사진은 세 장이에요. 밥그릇, 화장실, 그리고 아이. 꺼내서 찍지 마요. 숨은 애를 꺼내면 다음부터 더 숨어요.\"", m: "보고서는 본 것만 · 사진 세 장(밥그릇·화장실·아이) · 숨은 아이는 꺼내지 않기" },
       { t: "\"단골이 여섯 집쯤 되면 혼자서는 다 못 돌아요. 그때부터는 회사를 생각해야 해요. 내 집에 데려와 맡는 건 방문이랑 다른 일이에요. 동물위탁관리업 등록이 따로 있어요. 이중문·잠금장치, CCTV, 개별 휴식실부터 갖춰야 하고요.\"", m: "단골 6가구쯤이면 혼자 한계 · 맡아 주기는 동물위탁관리업 등록 · 이중문·잠금장치·CCTV·개별 휴식실" }],
     ask: "\"첫해에 '괜찮아 보여요'라고 적었다가 단골을 잃었어요. 모르면 모른다고 써요.\"", help: ["sense", "선배를 따라 고양이 두 집 저녁 방문을 다녀왔다. 현관 앞에서 발소리부터 죽이는 법을 배웠다."],
-    next: "단골이 생기기 시작했어요. 이제 명절 예약을 미리 받고, 단골이 더 쌓이면 본업화 관문을 볼 차례예요." },
+    next: "단골이 생기기 시작했어요. 이제 명절 예약을 미리 받고, 단골이 더 쌓이면 전업 준비를 할 차례예요." },
   carwash: { st: "body", need: 40, f0: 0.5, rm: 12, pt: 48, disc: 3, who: "c130", whoN: "아파트 두 곳을 도는 5년 차", // 11-28 출장 세차(스위치 CARWASH_ON)
     prep: { cost: 20, list: ["내 차로 세 번 연습하기", "약품·타월 가격표 만들기", "작업 안내문 한 장 만들기"] },
     acts: { cw_promo: "mkt", cw_gear: "qual", cw_talk: "rev" },
@@ -572,7 +583,7 @@ export const ENTRY = {
       { t: "\"작업 전에 네 면 사진을 찍어요. 흠집 시비의 절반이 거기서 끝나요. 안 찍은 날 꼭 일이 생겨요.\"", m: "작업 전 네 면 사진 · 흠집 시비의 절반이 거기서 끝남" },
       { t: "\"거점이 세 곳이면 혼자서는 한계예요. 그다음은 사람과 법인 계약이에요. 닦는 일보다 챙기는 일이 많아져요.\"", m: "거점 세 곳이면 혼자 한계 · 그다음은 사람과 법인 계약" }],
     ask: "\"첫해에 휠 닦던 타월로 보닛을 닦았다가 광택비를 물어 줬어요. 타월은 색깔로 나눠요.\"", help: ["hands", "선배를 따라 토요일 아침 세 대를 닦았다. 위에서 아래로, 휠은 맨 마지막이라는 걸 몸으로 배웠다."],
-    next: "정기 고객이 생기기 시작했어요. 이제 같은 건물에서 대수를 늘리고, 거점이 쌓이면 본업화 관문을 볼 차례예요." },
+    next: "정기 고객이 생기기 시작했어요. 이제 같은 건물에서 대수를 늘리고, 거점이 쌓이면 전업 준비를 할 차례예요." },
   buying: { st: "num", need: 40, f0: 0.5, rm: 12, pt: 48, disc: 3, who: "c136", whoN: "문구 구매대행 3년 차 회사원", // 11-28 해외 구매대행(스위치 BUYING_ON)
     prep: { cost: 5, list: ["해외 상점 세 곳의 반품 조건 원문 읽기", "내 물건 하나를 직접 직구해 날짜 셋 적기", "주문·입금 표 양식 만들기"] },
     acts: { by_post: "mkt", by_cs: "rev", by_find: "qual" },

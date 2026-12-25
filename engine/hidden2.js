@@ -9,8 +9,9 @@
 // onChoose: h2_hint(0 귀담아듣기) · h2_era(0 매물 줍기 · 1 온라인 전환 · 2 지켜보기) · h2_tf(0 TF 간다) · h2_resv(0 예약제) · h2_deja(0 알아본다, 감각 판정)
 // 난수는 r 만.
 import * as D from "./defs.js";
-import { CHAR, log, addMoney, netWorth, monthlySpend, jo } from "./core.js";
+import { CHAR, log, addMoney, netWorth, monthlySpend, jo } from "./core.js"; import { jonOf } from "./love.js";
 import * as SJ from "./sj.js";
+import { on as lvOn } from "./leave.js"; // 12-24
 import { HID, hidSee, hidReveal } from "./hidden.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -159,7 +160,7 @@ export const P2 = {
   tf: { cat: "회사", n: "사내 신사업 TF", bg: "meeting",
     c: [[`회사 평가 A 이상 ${H2_P.tfA}번`, (s) => countA(s), H2_P.tfA], ["팀장 호감 75", (s) => Math.round(s.co?.boss || 0), H2_P.tfBoss], ["회사 신사업과 맞는 투잡 3년", (s) => r1(Math.max(0, ...(CO_MATCH[s.co?.type] || []).map((j) => yrs(s, j)))), H2_P.tfY]],
     where: () => null, ask: true, live: (s, f) => inCo(s) && (f?.cid ?? "first") === (s.co?.cid || "first"), // 12-06 QA: TF 는 연 회사에 다닐 때만(이직하면 끝. 예전 저장은 첫 회사)
-    hintOk: (s) => inCo(s) && countA(s) >= 1 && (CO_MATCH[s.co?.type] || []).some((j) => yrs(s, j) >= 1),
+    hintOk: (s) => inCo(s) && !lvOn(s) && countA(s) >= 1 && (CO_MATCH[s.co?.type] || []).some((j) => yrs(s, j) >= 1),
     hint: { title: "신사업 소문", text: (s) => `팀장이 지나가며 말했다. "요즘 회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 본대. 그쪽 해 본 사람 있나 찾더라." 내 퇴근 후 두 시간이 떠올랐다.` },
     open: () => "인사팀 공문이 왔다. '신사업 TF 파견 및 겸업 허가'. 몰래 하던 투잡이 회사 공식 경력이 됐다.",
     rew: () => `겸업 공식 허가(눈치 0)·성과·팀장 호감 + (승진 길) · 대신 행동력 ${H2_REW.tf.ap}`,
@@ -177,7 +178,7 @@ export const P2 = {
     c: [["배우자 동업형", (s) => (s.fam?.spouse && s.fam.spouseType === "동업형" ? 1 : 0), 1], ["결혼하고 투잡 함께 5년", (s, f) => r1((f.togM || 0) / 12), H2_P.famY], ["가족 행복 70", (s) => Math.round(s.fam?.happy || 0), H2_P.famHappy]],
     where: () => null, live: (s) => !!s.fam?.spouse && (s.sj?.active || []).length > 0,
     hintOk: (s, f) => s.fam?.spouse && s.fam.spouseType === "동업형" && (f.togM || 0) >= 12, who: (s) => s.fam?.spouse,
-    hint: { title: "식탁 위 사업 계획", text: (s) => `${CHAR[s.fam.spouse]?.name || "배우자"}: "우리 이거 아예 같이 해 볼까? 주말에 돕는 거 말고, 제대로."` },
+    hint: { title: "식탁 위 사업 계획", text: (s) => `${CHAR[s.fam.spouse]?.name || "배우자"}: "${jonOf(s.fam.spouse, s) ? "우리 이거 아예 같이 해 볼까요? 주말에 돕는 거 말고, 제대로요." : "우리 이거 아예 같이 해 볼까? 주말에 돕는 거 말고, 제대로."}"` },
     open: (s) => `${jo(CHAR[s.fam.spouse]?.name || "배우자", "과", "와")} 공동 대표로 사업자를 다시 냈다. 한 사람이 회사에 있을 때 한 사람이 가게에 있다.`,
     rew: () => `부부 사업: 행동력 +${H2_REW.famBiz.ap}(공유)·월 고정 수입`,
     R: () => ({ ap: H2_REW.famBiz.ap, fix: H2_REW.famBiz.fix }), risk: "famBiz" },

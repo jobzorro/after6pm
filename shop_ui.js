@@ -5,6 +5,7 @@
 // ctx = { S, esc, toast, openWin, closeWin, save, render, renderTitle, openBag, who }
 // CSS 는 style.css 의 shop- 접두어 칸.
 import * as BMX from "./bm.js";
+import * as ST from "./store.js";
 import * as RD from "./engine/round.js";
 import * as ADS from "./ads.js"; // 12-05 보상형 광고
 
@@ -58,8 +59,8 @@ export function shopWin(ctx) {
     ${sec("쓰는 아이템", grid(keys("use")))}
     ${sec("광고 보고 받기", grid(keys("ad")))}
     ${sec("회차 보상", `<div class="shop-fine" style="margin:0 4px 6px">상점에서 미리 사지 않고, 쓰는 자리에서 골라요.</div>` + grid(keys("round")))}
-    <div class="shop-foot">게임 속 돈(원)은 팔지 않습니다. <b>순위는 실력으로만.</b> 1회차 첫 3년(순위에 들어가는 판)에는 행동력 아이템·미니게임 건너뛰기권·만점 보장권·광고 다시 도전을 쓸 수 없어요. 다시 살기권은 팔지 않아요.${loggedIn ? "" : " <b>로그인하지 않으면 앱을 지울 때 산 것도 사라질 수 있어요.</b>"}</div>
-    <button class="shop-close" data-shoplogin>${loggedIn ? "닫기" : "👤 로그인해서 지키기"}</button>
+    <div class="shop-foot">게임 속 돈(원)은 팔지 않습니다. <b>순위는 실력으로만.</b> 1회차 첫 3년(순위에 들어가는 판)에는 행동력 아이템·미니게임 건너뛰기권·만점 보장권·광고 다시 도전을 쓸 수 없어요. 다시 살기권은 팔지 않아요.${loggedIn ? "" : ST.hasApi() ? " <b>로그인하지 않으면 앱을 지울 때 산 것도 사라질 수 있어요.</b>" : " <b>앱을 지우면 산 것도 사라질 수 있어요.</b>"}</div>
+    <button class="shop-close" data-shoplogin>${loggedIn || !ST.hasApi() ? "닫기" : "👤 로그인해서 지키기"}</button>
     <div class="shop-links"><button data-shopx="restore">구매 복원</button><button data-shopx="terms">이용약관</button><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div></div>`, (w) => {
     w.querySelectorAll("[data-shop]").forEach((b) => b.onclick = async () => {
       const k = b.dataset.shop, x = X[k];
@@ -70,7 +71,7 @@ export function shopWin(ctx) {
       const pr = await BMX.pay(k, { stock: x.how === "item" }); toast([], pr.msg);
       if (pr.ok) { if (k === "saveSlot" && !S) ctx.renderTitle?.(); const y = w.querySelector(".win")?.scrollTop || 0; shopWin(ctx); const nw = w.querySelector(".win"); if (nw) nw.scrollTop = y; } // 다시 그려도 보던 자리 그대로
     });
-    w.querySelector("[data-shoplogin]").onclick = () => { if (loggedIn) return closeWin(); loginWin(ctx); };
+    w.querySelector("[data-shoplogin]").onclick = () => { if (loggedIn || !ST.hasApi()) return closeWin(); loginWin(ctx); };
     w.querySelectorAll("[data-shopx]").forEach((b) => b.onclick = () => toast([], b.dataset.shopx === "restore" ? "구매 복원은 결제가 연결되면 열려요" : "이용약관은 출시 전에 올려요"));
   });
 }
@@ -88,7 +89,7 @@ export function apWin(ctx) {
   const lock = apLocked(S), adUsed = S.bmApT === S.t, itUsed = S.bmItT === S.t;
   const left = Math.max(0, 36 - (S.t ?? 0));
   const body = lock
-    ? `<div class="shop-lockbox"><b>🔒 ${LOCK_MSG}</b><span>1회차 첫 3년은 다른 플레이어와 순위를 겨루는 판이라 행동력 아이템을 막아 둬요. 순위는 실력으로만! 3년 결산 뒤(앞으로 ${left}달)에는 쓸 수 있어요.</span></div>`
+    ? `<div class="shop-lockbox"><b>🔒 ${LOCK_MSG}</b><span>1회차 첫 3년은 순위를 매기는 판이라 행동력 아이템을 막아 둬요. 순위는 실력으로만! 3년 결산 뒤(앞으로 ${left}달)에는 쓸 수 있어요.</span></div>`
     : `<div class="col" style="gap:8px;margin-top:12px"><button class="btn gold" data-bma="apAd" ${adUsed ? "disabled" : ""}>${BMX.owned("noAds") ? "바로" : "광고 보고"} 행동력 +1 ${adUsed ? "(이번 달에 씀)" : "(달 1번)"}${!adUsed && !ADS.can("apAd") ? " · 준비 중" : ""}</button><button class="btn" data-bma="apItem" ${itUsed ? "disabled" : ""}>${esc(BMX.label("apItem"))} · 행동력 +2 ${itUsed ? "(이번 달에 씀)" : "(달 1개)"}</button></div>
       <div class="tiny muted" style="margin-top:8px">${BMX.invOf("apItem") ? "사 둔 에너지 드링크부터 꺼내 써요." : BMX.qaOn() ? "QA 모드예요. 광고는 가짜 광고, 에너지 드링크는 바로 통과해요." : ADS.ready() || BMX.owned("noAds") ? "광고는 끝까지 보면 +1. 에너지 드링크는 결제가 연결되면 열려요." : "광고와 결제가 연결되면 열려요. 지금은 준비 중이에요."}</div>`;
   openWin(`<h2>행동력 채우기 <button class="x" data-close>✕</button></h2><div class="small muted">이번 달에 할 일이 남았는데 행동력이 모자랄 때 써요. 지금 ${S.ap}/${S.apMax}.</div>${body}`, (w) => w.querySelectorAll("[data-bma]").forEach((b) => b.onclick = async () => {

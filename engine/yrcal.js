@@ -108,7 +108,7 @@ function waveRow(s, y, mi) {
 }
 // 11년 차: 동료·친구 소식(조연의 이직·창업·이사) 여섯 벌 가운데 하나
 function newsRow(s, y) {
-  const T = C().news || [], sid = sasuOf(s), sx = s.rel?.[sid], sasu = CHAR[sid] && sx && !sx.spouse && !sx.lover;
+  const T = C().news || [], sid = sasuOf(s), sx = s.rel?.[sid], sasu = CHAR[sid] && sx && !sx.spouse && !sx.lover && (s.co?.cid || "first") === "first"; /* 12-24 이직한 뒤 옛 사수 송별회가 지금 회사 일처럼 뜨던 것 */
   const L = T.filter((n) => (n.req === "emp" ? !out(s) : n.req === "out" ? out(s) : true) && (!n.sasu || sasu) && PL.newsOk(s, n.spk)); // 12-06 포차·트레이너·동기가 떠나는 소식은 그 장소 단골 장부가 그 사람을 맡았으면(아는 얼굴 이상) 안 낸다
   const n = pickH(s, "news", L); if (!n) return fb(s, y);
   PL.newsShown(s, n.spk); // 떠나는 소식을 냈으면 그 장소 주인은 떠난 것으로 적는다
@@ -117,7 +117,7 @@ function newsRow(s, y) {
 // 12-06 QA: 단골 장부 전 저장(s.reg 없음)에서 11년 차 소식을 이미 본 판 → 그때 고른 소식을 다시 계산해 떠난 주인을 적는다(불러올 때 core.js migrate). 그때 퇴사 여부는 지금 값으로 어림한다
 export function newsGone(s) {
   if (s.reg || s.yrNew?.[11] !== "news") return;
-  const T = C().news || [], sid = sasuOf(s), sx = s.rel?.[sid], sasu = CHAR[sid] && sx && !sx.spouse && !sx.lover;
+  const T = C().news || [], sid = sasuOf(s), sx = s.rel?.[sid], sasu = CHAR[sid] && sx && !sx.spouse && !sx.lover && (s.co?.cid || "first") === "first"; /* 12-24 이직한 뒤 옛 사수 송별회가 지금 회사 일처럼 뜨던 것 */
   const n = pickH(s, "news", T.filter((n) => (n.req === "emp" ? !out(s) : n.req === "out" ? out(s) : true) && (!n.sasu || sasu)));
   s.reg = {}; if (n?.spk) { const t = s.t; s.t = 120; PL.newsShown(s, n.spk); s.t = t; }
 }

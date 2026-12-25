@@ -6,6 +6,7 @@
 // 난수: s.rs 를 안 쓴다(seed·달·열쇠 해시) → 대상이 아닌 판의 난수 차례는 그대로
 // 저장: s.waveCos[이름] · s.h40{lay,acc,wait,mood,moodK,…: 처음 일어난 달} · co.waveNo · co.waveT · co.waveLayT · co.waitPost · co.waitFrom
 import * as D from "./defs.js";
+import { on as LVE_on } from "./leave.js"; // 12-24
 import { hashStr } from "./rng.js";
 import * as SEAT from "./coseat.js"; // 12-08 묶음 D: 재취업한 회사에서 받는 명예퇴직·권고사직은 다른 글 · 팀장 보직이면 '후배가 팀장' 없음
 
@@ -62,12 +63,13 @@ const LAY = [
   { title: "권고사직", text: "아침에 출입증이 한 번에 안 찍혔다. 두 번째에 찍혔다. 오후에 인사팀이 불렀다. 구조조정 명단, 위로금 {b}. 책상 정리는 박스 하나면 됐다. {yr}년이 박스 하나였다." },
   { title: "권고사직 · 면담", text: "팀장이 회의실 문을 닫고 한참 말을 고르다 꺼냈다. \"위에서 내려온 거라… 저도 내년이 걱정이에요.\" 위로금 {b}. 둘이 같이 식은 커피를 마셨다." },
 ];
+const tenM = (s) => (s.co?.newT != null ? s.t - s.co.newT : Math.round((s.co?.years || 0) * 12)); // 12-24 이 회사 근속(달)
 export function layScene(s, b, wonF) {
   mark(s, "lay");
   if (age(s) < HARD40.age) return null;
   { let t2 = null; try { t2 = SEAT.layAlt(s, wonF(b)); } catch (e) { t2 = null; } if (t2) return { kind: "story", title: "권고사직", text: t2 + " 재취업 면접은 공유오피스에서 볼 수 있어요.", choices: [{ t: "계속", eff: {}, text: "" }] }; } // 12-08 묶음 D: 재취업한 회사에서 또 받는 권고사직
   const T = rot(s, "lay", LAY), rk = D.RANKS[s.co.rank]?.n || "과장";
-  return { kind: "story", title: T.title, text: T.text.replace("{rk}", rk).replace("{b}", wonF(b)).replace("{yr}", Math.max(1, Math.floor(s.co.years || 1))) + " 재취업 면접은 공유오피스에서 볼 수 있어요.", choices: [{ t: "계속", eff: {}, text: "" }] };
+  return { kind: "story", title: T.title, text: T.text.replace("{rk}", rk).replace("{b}", wonF(b)).replace("{yr}", Math.max(1, Math.floor(tenM(s) / 12))) + " 재취업 면접은 공유오피스에서 볼 수 있어요.", choices: [{ t: "계속", eff: {}, text: "" }] };
 }
 
 // ───────── ② 연간 회사 사건 ─────────
@@ -79,7 +81,7 @@ const EARLY = [
 ];
 export const earlyText = (s) => { let t2 = null; try { t2 = SEAT.earlyAlt(s, sevM(s)); } catch (e) { t2 = null; } return t2 || rot(s, "early", EARLY).replace("{m}", sevM(s)); }; // 12-08 묶음 D: 재취업한 회사에서 받는 명예퇴직 권유는 다른 글
 const JUNIOR = [
-  "인사 발령 메일이 떴다. 새 팀장은 내가 신입 때 엑셀 단축키를 가르쳐 준 후배다. 첫 팀 회의에서 그가 나를 보며 말했다. \"선배님, 아니 {rk}님… 편하게 해 주세요.\" 편하지 않았다.",
+  "인사 발령 메일이 떴다. 새 팀장은 나보다 몇 기수 아래다. 지난달까지 나한테 엑셀 단축키를 묻던 사람이다. 첫 팀 회의에서 그가 나를 보며 말했다. \"선배님, 아니 {rk}님… 편하게 해 주세요.\" 편하지 않았다.",
   "조직도가 바뀌었다. 내 이름 위 칸에 다섯 기수 아래 후배 이름이 있다. 엘리베이터에서 마주친 그가 먼저 고개를 숙였다. 나도 숙였다. 누가 더 깊이 숙였는지는 모르겠다.",
 ];
 export const juniorEv = (s) => { (s.h40 = s.h40 || {}).juniorT = s.t; return { title: "후배가 팀장이 됐다", text: rot(s, "junior", JUNIOR).replace("{rk}", D.RANKS[s.co.rank]?.n || "과장"), choices: ["깔끔히 인정한다 (멘탈 −3, 새 팀장 호감 +)", "자존심을 지킨다 (팀장 호감 30으로, 올해 평가 B 이하)", "경력기술서를 연다 (헤드헌터 제안 +)"] }; }; // 12-06 QA2: 한 판 한 번(juniorT)
@@ -117,7 +119,7 @@ export function waveScene(s, slump) {
   return sc(s, slump ? "희망퇴직 공고 · 불황" : "올해도 희망퇴직 공고", T, [
     { t: `받는다 (위로금 ${m}개월 치, 퇴사)`, eff: {}, text: "서류에 사인했다. 생각보다 짧은 서류였다." },
     { t: "버틴다 (올해 평가 C 이하, 팀장 호감 −10, 내년 권고사직 위험 ↑)", eff: {}, text: "\"생각해 보고 말씀드릴게요.\" 생각은 이미 끝나 있었다." },
-  ], { h40: "wave", sevM: m });
+  ], { h40: "wave", sevM: m, now: true }); // 12-24 11월 이야기라 미루지 않는다
 }
 function waitStart(s, scenes) {
   const co = s.co; co.waitPost = s.t + HARD40.waitM; co.waitFrom = s.t; co.capC = true; s.mental = Math.max(0, (s.mental ?? 50) - HARD40.waitMental); mark(s, "wait");
@@ -139,10 +141,12 @@ export function month(s, notes, scenes) {
   if (s.cal !== HARD40.waveMonth || co.waveT === s.t || co.move) return; // 12-06 QA2: 합격해 인수인계 중이면 면담 없음
   const wave = isWave(s, co.name), slump = !wave && (s.era?.slump || s.era?.winter) && ["big", "fin"].includes(co.type) && u01(s, `slump|${s.t}`) < HARD40.slumpWave;
   if (!wave && !slump) return;
+  if (tenM(s) < 12) return; // 12-24 들어온 지 한 해가 안 된 회사에서 "올해도"·"작년보다"라고 하던 것
   co.waveT = s.t;
   if (target(s) || (co.years || 0) >= HARD40.waveTenure) { scenes.push(waveScene(s, slump)); return; }
+  if (LVE_on(s)) return; // 12-24 휴직 중
   const H = (s.h40 = s.h40 || {});
-  if (s.t - (H.moodT ?? -99) >= HARD40.moodGap) { H.moodT = s.t; scenes.push({ kind: "event", title: "희망퇴직 시즌", text: rot(s, "mood", WAVE_MOOD), tag: "회사", pace: "soft", choices: [{ t: "조용히 하루를 보낸다", eff: { mental: -HARD40.moodMental }, text: "" }] }); }
+  if (s.t - (H.moodT ?? -99) >= HARD40.moodGap) { H.moodT = s.t; scenes.push({ kind: "event", title: "희망퇴직 시즌", text: rot(s, "mood", WAVE_MOOD), tag: "회사", now: true, pace: "soft", choices: [{ t: "조용히 하루를 보낸다", eff: { mental: -HARD40.moodMental }, text: "" }] }); }
 }
 // 장면 고른 뒤(SCENE_FN.h40). acceptFn = core.js 의 희망퇴직 처리(위로금·퇴사·송별)
 export function choose(s, r, i, ok, scn, acceptFn) {

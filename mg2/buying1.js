@@ -122,7 +122,7 @@ export const GAME = {
       const v = reveal(), spd = clamp(left / sec, 0, 1), q = clamp(v.hit / Math.max(1, v.bad) - 0.34 * v.fa, 0, 1), val = q * (0.85 + 0.15 * spd);
       res.push({ ...v, spd, q, val });
       if (v.hit === v.bad && !v.fa) { F.hit(tip, v.bad, "#ffd166"); SFX.stamp(); if (!RM()) F.burst(go, "#ffd166", 12); say(`${timeUp ? "(마감) " : ""}<b>${v.bad}줄 모두 찾았어요.</b> 고객에게 번호를 다시 받았다. 이 묶음은 그대로 통과한다.`, "ok"); }
-      else if (v.hit && !v.miss) { tone(400, 0.12, "triangle", 0.1, -120); vib(15); say(`${timeUp ? "(마감) " : ""}틀린 줄은 다 찾았어요. 멀쩡한 줄 <b>${v.fa}건</b>은 고객에게 괜히 다시 물었다.`, "ng"); }
+      else if (v.hit && !v.miss) { tone(400, 0.12, "triangle", 0.1, -120); vib(15); say(`${timeUp ? "(마감) " : ""}틀린 줄은 다 찾았어요. 멀쩡한 줄 <b>${v.fa}건</b>은 고객에게 괜히 다시 물었어요.`, "ng"); }
       else { F.miss(tip); say(`${timeUp ? "(마감) " : ""}<b>${v.miss}줄</b>을 놓쳤어요. 그 주문은 통관에서 선다.${v.fa ? ` 멀쩡한 줄 ${v.fa}건도 짚었어요.` : ""}`, "ng"); }
       later(next, auto ? 300 : 2300);
     };

@@ -119,7 +119,7 @@ export function goal(s, k) {
 const quitOf = (k, G) => { const X = def(k); return !!(G && G.fin != null && X?.run && Object.keys(X.run).length && !G.run); }; // 운영을 고르는 목표(pr·cs)에서 운영 없이 끝냄 = 내려놓음
 function doneLine(s, k, G) {
   const X = def(k), R = G.run, RD0 = R ? X.run?.[R.m] : null;
-  if (R && R.off != null) return `${RD0?.n || "운영"}을 넘겼어요`;
+  if (R && R.off != null) return `${jo(RD0?.n || "운영", "을", "를")} 넘겼어요`;
   if (RD0 && noShop(s, k)) return `${RD0.n} · 쉬는 중`;
   if (RD0) { const rest = R.p != null && s.t < R.p, v = R.last; return `${RD0.n}${!onJob(s, k) ? " · 쉬는 중" : rest ? " · 잠시 쉬는 중" : v != null && RD0.base ? ` · 지난달 ${v >= 0 ? "+" : "−"}${won(Math.abs(v))}` : ""}`; }
   if (quitOf(k, G)) return X.quitLine || (k === "pr" ? "새 지점은 열지 않기로 했어요" : k === "cs" ? "다시 혼자 하기로 했어요" : "여기까지 하기로 했어요"); // 12-21 E: jobs.<키>.quitLine // 12-08 QA: 안 연 판을 '이룬 목표'로 적던 것

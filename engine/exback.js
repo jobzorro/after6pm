@@ -52,7 +52,7 @@ const nmFill = (t, k, n) => String(t).replace(new RegExp(`\\{${k}(?::(이|은|�
 export function backScene(s, id, st, want) {
   const x = s.rel[id], B = x.xb || {}, kids = (s.fam?.kids || []).length, work = !s.co?.quit && !s.co?.fired, lastT = Math.max(x.exT ?? 0, x.last ?? 0), near = !want && st !== "ask" && ((work && isMate(s, id)) || s.t - lastT < 5) /* 회사에서 보거나 얼마 전에 본 사이: "몇 년 만이다"·"결혼했네?" 글을 안 쓴다 */, far = !want && !!curOf(s) && HL.isAway(s, curOf(s)), seen = (s.lvt = s.lvt || {}).xbS || [];
   const A = (LB()[st] || []).filter((q) => (!q.k || q.k === B.k || (q.k === "kid" && kids)) && !(q.nojob && !work) && !(near && (st === "wed" || JSON.stringify(q).includes("{ago}"))) && !(far && ["t_dinner", "t_shop", "t_book", "a_two"].includes(q.id))); if (!A.length) return null;
-  const L = A.filter((q) => !seen.includes(q.id)), D0 = A.find((q) => q.id === want) || pick(s, L.length ? L : A, "xbs", id, s.t), j = jonOf(id) ? 1 : 0;
+  const L = A.filter((q) => !seen.includes(q.id)), D0 = A.find((q) => q.id === want) || pick(s, L.length ? L : A, "xbs", id, s.t), j = jonOf(id, s) ? 1 : 0;
   const cur = curOf(s), cn = cur ? CHAR[cur].name : "그 사람", sn = CHAR[s.fam?.spouse]?.name || "배우자", W = LB().why?.[x.exKind] || LB().why?.drift || ["", ""];
   const F = (t) => (typeof t !== "string" ? t : nmFill(nmFill(t, "c", cn), "sp", sn).replace(/\{why\}/g, W[j]).replace(/\{ago\}/g, YM(Math.max(1, s.t - lastT))).replace(/\{span\}/g, YM(Math.max(1, B.n || 1))));
   const each = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "choices" ? v.map(each) : F(v)]));

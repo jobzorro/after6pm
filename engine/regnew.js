@@ -30,6 +30,7 @@ const TX = {
 };
 
 // 달 머리(core.js monthStart)에서 한 번 부른다. 장면을 넣었으면 알림 글을 돌려준다
+const SPOT_BG1 = { lawn: "riverside", stage: "riverside", runway: "riverside", hosp: "hospital", care: "hospital", acad: "studyst" }; // 12-24 새 동네 첫 장면의 배경
 export function hello(s) {
   if (!D.ERA_ON || !s || s.over || s.ended) return null;
   s.seen = s.seen || {};
@@ -37,7 +38,7 @@ export function hello(s) {
     const k = "rgo_" + id; if (s.seen[k] !== undefined || !isOpen(s, id)) continue;
     const rg = D.REGIONS.find((r) => r.id === id), T = TX[id];
     s.seen[k] = s.t;
-    const sc = { kind: "event", tag: "동네", id: k, title: T.title, pace: "keep", text: T.text, choices: T.choices.map((c) => ({ ...c, eff: { ...c.eff, stat: c.eff.stat ? { ...c.eff.stat } : undefined } })) };
+    const sc = { kind: "event", tag: "동네", id: k, title: T.title, pace: "keep", noLead: true, bg: { medi: "hospital" }[id] || SPOT_BG1[rg.spots?.[0]?.id] || undefined, text: T.text, choices: T.choices.map((c) => ({ ...c, eff: { ...c.eff, stat: c.eff.stat ? { ...c.eff.stat } : undefined } })) };
     (s.sceneQ = Array.isArray(s.sceneQ) ? s.sceneQ : []).push(sc);
     return `새 동네가 열렸다: ${rg.n}`;
   }

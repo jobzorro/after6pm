@@ -105,7 +105,7 @@ export function insCatch(s, scenes) {
 }
 
 // ── 장면 틀 ──
-function ev(s, o) { return { kind: "event", best: [], ...o, onChoose: o.onChoose || "tx_any" }; }
+function ev(s, o) { if (/채 세무사|채윤정/.test(o.text || "")) T(s).chae = 1; /* 12-24 채 세무사가 나온 적 있음 */ return { kind: "event", best: [], ...o, onChoose: o.onChoose || "tx_any" }; }
 
 // 4월 안내문(예전 tax_ev 와 같은 자리 · 수수료 글만 새 규칙)
 function aprilScene(s) {
@@ -146,8 +146,9 @@ export function mayScene(s) {
   L.push({ t: `세무사에게 맡긴다 (5월 ${won((x.lastRev || 0) >= TXK.bigRev ? TXK.feeMayBig : TXK.feeMay)} · 석 달마다 ${won(TXK.feeQ)} · 세금 −${Math.round((1 - TXK.pro) * 100)}%)`, key: "pro", eff: {}, text: "세무사가 빠진 경비와 공제를 챙겨 줬다. 다음 해부터는 알아서 해 주기로 했다." });
   L.push({ t: `그냥 낸다 (약 ${won(e)})`, key: "pay", eff: {}, text: "영수증 상자를 도로 서랍에 넣었다. 돈이 시간보다 싸게 느껴지는 날이 있다." });
   if (ask && !must) L.push({ t: "투잡은… 신고 안 해도 되겠지?", key: "skip", eff: {}, text: "회사원이라 그런지 아무 연락도 없었다. 휴." });
+  const first = !(rc.n || 0) && (rc.nt || 0) < 2, mt = first ? [MAYT[0], MAYT[2]][(s.year || 0) % 2] : MAYT[(s.year || 0) % MAYT.length]; // 12-24 첫 신고에서는 작년과 견주지 않는다
   return { kind: "event", tag: "세금", title: "5월 종합소득세", onChoose: "tx_may", best: [], pace: "keep", now: true, may: { ask, tax: Math.round(e / SYN.pi(s)) },
-    text: `${MAYT[(s.year || 0) % MAYT.length] /* 해마다 다른 글(12-23 QA) */}\n\n이번 달에 낼 세금 약 ${won(e)}, 지금 통장 ${won(Math.round(s.cash))}. 직접 정리해서 잘 골라내면 세금이 최대 ${Math.round(RC.max * 100)}% 준다.${must && ask ? out ? " 회사 그늘이 없으니 신고는 온전히 내 몫이다." : " 투잡 이익이 연봉만큼 커졌다. 조용히 넘어갈 크기가 아니다." : ""}`, choices: L };
+    text: `${mt /* 해마다 다른 글(12-23 QA) */}\n\n이번 달에 낼 세금 약 ${won(e)}, 지금 통장 ${won(Math.round(s.cash))}. 직접 정리해서 잘 골라내면 세금이 최대 ${Math.round(RC.max * 100)}% 준다.${must && ask ? out ? " 회사 그늘이 없으니 신고는 온전히 내 몫이다." : " 투잡 이익이 연봉만큼 커졌다. 조용히 넘어갈 크기가 아니다." : ""}`, choices: L };
 }
 const letterScene = (s) => ev(s, { title: "확인 요청 편지", tag: "세금", pace: "keep", now: true, text: "세무서에서 편지가 왔다. 작년 경비 가운데 몇 장이 무엇에 쓴 돈인지 알려 달라고 한다. 복사본이 붙어 있다. 내 야식 영수증이다.",
   choices: [{ t: "전화해서 빼 달라고 한다", eff: { mental: -2 }, text: "담당자가 물었다. \"치킨은 드신 거죠?\" 네, 맛있었어요. 경비에서 빼는 것으로 끝났다." }, { t: "소명서를 한 장 써서 보낸다", eff: { mental: -1, hp: -2 }, text: "잘못 넣었다고 솔직하게 적었다. 일주일 뒤 '확인했습니다' 한 줄이 왔다." }] });
@@ -172,7 +173,7 @@ function laScene(s) {
   const rep = ty === "fin" ? { t: "\"겸직 신고서를 내겠습니다\"", check: { stat: "write", dc: 52 }, ok: { text: "인사팀 심사를 받았다. 투잡 규모와 시간을 적은 서류가 통과됐다. 이제 회사가 내 투잡을 안다. 대신 숨길 것도 없다.", eff: { eye: 5 } }, ng: { text: "심사는 통과했다. 대신 '투잡 규모를 줄일 것'이라는 조건이 붙었다. 이제 회사가 내 투잡을 안다.", eff: { eye: 5 } } }
     : ty === "public" ? { t: "\"겸직 허가를 신청하겠습니다\"", eff: { eye: 5 }, text: sh ? `허가 심사에서 심사위원이 물었다. "가게를 직접 운영하시는 건가요?" 직접 경영은 허가 대상이 아니다. 운영을 대리인에게 맡기는 조건으로 허가가 났다.` : "허가가 났다. 수익이 커지면 다시 신고하라는 조건이 붙었다. 이제 회사가 내 투잡을 안다." }
     : { t: "\"겸직 신고서를 내겠습니다\"", eff: { eye: 5 }, text: "인사팀에 신고서를 냈다. 사흘 뒤 승인 메일이 왔다. 업종이 겹치지 않아서다. 이제 회사가 내 투잡을 안다. 대신 숨길 것도 없다." };
-  return ev(s, { title: "겸업금지, 어디까지 괜찮나", tag: "노무", cine: "tx_rule", onChoose: "tx_la", txCard: "l_side",
+  return ev(s, { title: "겸업금지, 어디까지 괜찮나", tag: "노무", bg: "consult", cine: "tx_rule", onChoose: "tx_la", txCard: "l_side",
     text: `고은별이 이름 하나를 보냈다. {x11}"우리 과 선배인데, 투잡 하는 직장인 상담 전문이래." 퇴근하고 찾아간 상담실. 취업규칙 파일을 넘기던 남궁 노무사가 한 조항에서 멈춘다.\n\n남궁 노무사가 말한다. "겸업금지 조항이 있네요. 겁먹을 건 없어요. 이 조항을 어겼다는 사실만으로 징계가 정당해지지는 않습니다. 법원이 보는 건 세 가지예요."` + cardTxt("l_side"),
     choices: [rep,
       { t: "\"근무시간엔 투잡 연락을 끊겠습니다\"", eff: { mental: -1 }, text: "점심시간 말고는 투잡 알림을 껐다. 낮 문의 답장이 저녁으로 밀렸다. 기다리다 떠난 손님도 있다." },
@@ -189,7 +190,7 @@ function bScene(s) {
   return ev(s, { title: again ? "채 세무사의 두 번째 질문" : "노트북과 엑셀 한 장", tag: "세무", cine: again ? undefined : "tx_excel", onChoose: "tx_b", txCard: "t_base",
     text: intro + `\n\n채 세무사가 엑셀을 한참 내리더니 말한다. "정리는 잘하셨네요. 근데 이 줄은 경비가 아니고, 이 줄은 빠졌어요. 지금 고르세요. 제대로 갈지, 운에 맡길지."` + (again ? "" : cardTxt("t_base")),
     choices: [
-      { t: `"제대로 가겠습니다" (분기마다 ${TXK.feeQ}만 · 5월 ${TXK.feeMay}만)`, eff: {}, text: `채 세무사가 노트북을 돌려 앉았다. "좋아요. 신고는 제가 해요. 수수료는 신고하는 달에만 받아요."` },
+      { t: `"제대로 가겠습니다" (분기마다 ${TXK.feeQ}만 · 5월 ${TXK.feeMay}만${x.hid > 0 ? ` · 빠진 신고 고쳐 내기 ${won(Math.round(x.hid * TXK.fix))}` : ""})`, eff: {}, text: `채 세무사가 노트북을 돌려 앉았다. "좋아요. 신고는 제가 해요. 수수료는 신고하는 달에만 받아요."` },
       { t: "\"현금 받은 건 좀 빼 주세요\"", eff: {}, text: `채 세무사가 노트북을 닫는다. "그건 제가 못 해요. 혼자 하세요."` },
       ...(again ? [] : [{ t: "\"좀 생각해 볼게요\"", eff: {}, text: `채 세무사가 어깨를 으쓱했다. "1년 뒤에 다시 물을게요. 그땐 '나중에'는 없어요."` }]),
     ] });
@@ -199,7 +200,7 @@ function bScene(s) {
 function corpScene(s) {
   const x = T(s), C = compare(s), again = (x.cAsk || 0) >= 1, corpFirst = C.cSum < C.pSum;
   const who = x.path === "hide" ? `채 세무사에게서 연락이 왔다. 지난번 일은 서로 꺼내지 않았다. 채 세무사가 작년 장부를 띄웠다. "매출이 1억 5천을 넘으셨죠? 이건 제대로 하면 합법적으로 줄어드는 얘기예요. 숫자로 보여 드릴게요."`
-    : chaeKnown(s) ? `채 세무사가 작년 장부를 띄웠다. "매출이 1억 5천을 넘었어요. 이제 법인을 계산해 볼 때예요. 숫자로 보여 드릴게요."`
+    : chaeKnown(s) || x.chae || x.audDone != null /* 12-24 이미 본 사람은 다시 소개하지 않는다 */ ? `채 세무사가 작년 장부를 띄웠다. "매출이 1억 5천을 넘었어요. 이제 법인을 계산해 볼 때예요. 숫자로 보여 드릴게요."`
       : `매출이 커지자 세무사 사무실을 처음 찾았다. 프리랜서 세무사 채윤정. 채 세무사가 작년 장부를 띄웠다. "매출이 1억 5천을 넘었어요. 이제 법인을 계산해 볼 때예요. 숫자로 보여 드릴게요."`;
   const tbl = `\n\n[계산표 · 작년 숫자]\n투잡 매출 ${won(C.rev)} · 이익 ${won(C.P)} · 생활비로 꺼내 쓸 몫 ${Math.round(TXK.share * 100)}%\n개인으로: 종합소득세(월급과 합친 누진) 약 ${won(C.pTax)}${C.pro ? ` + 세무사 비용 ${won(C.pFee)} = 약 ${won(C.pSum)}` : " (혼자 신고)"}\n법인으로: 법인세 약 ${won(C.cTax)} + 꺼낼 때 세금 ${won(C.cDiv)} + 기장료 ${won(C.cFee)}(매달 ${C.fee}만) = 약 ${won(C.cSum)} · 첫해는 설립비 ${won(TXK.corpSet)}을 더해 약 ${won(C.cFirst)}\n꼭 알 것: 법인 통장 돈은 내 돈이 아니다. 남은 ${won(C.keepIn)}은 법인에 있고, 꺼낼 때 다시 세금.`;
   const cOpt = { t: `법인을 세운다 (기장료 매달 ${C.fee}만 · 설립비 ${won(TXK.corpSet)})`, eff: {}, text: "등기 서류에 도장을 찍었다. 법인 통장이 하나 생겼다. 이제 투잡 이익은 그 통장에 쌓인다.", key: "corp" };

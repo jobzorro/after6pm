@@ -363,7 +363,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
       if (img) { shots[k].style.backgroundImage = `url(${img})`; }
       shots[k].innerHTML = `<b>${Math.round(v * 100)}</b>`;
       if (v >= 0.6) F.hit([F.stage.clientWidth / 2, F.stage.clientHeight * 0.25], Math.round(v * 10), "#ff8fc8"); else F.miss(null);
-    } else { shots[k].innerHTML = "놓침"; F.msg(`${st.T.ev}를 놓쳤어요… 😭`); SFX.fail(); }
+    } else { shots[k].innerHTML = "놓침"; F.msg(`놓쳤어요: ${st.T.ev} 😭`); SFX.fail(); }
     sum += v; shotV.push(v);
     st.phase = "after";
     arrow.className = "mg-arrow"; meterE.style.height = "0";

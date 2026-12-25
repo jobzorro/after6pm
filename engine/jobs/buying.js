@@ -271,7 +271,7 @@ export function copyScene(s, it) {
 // ── 11-30 보드 두 가지(스위치 D.BY_STAGE_ON, 기본 끔): 시작 보드(소개형 · 주문 대행형) → 커진 보드(직접 매입형부터). 난수를 쓰지 않는다 ──
 // B.stg = { sg 지금까지 오른 판(1·2), sn 해금 장면을 본 판 }. 예전 저장은 처음 읽을 때 지금 판으로 맞춰 해금 장면이 몰리지 않는다
 export const STG_ON = () => !!D.BY_STAGE_ON;
-const STG_U = { t: "창고에 첫 상자가 들어왔다. 이제 대신 사 주는 사람이 아니라 들여와 파는 사람이다.", L: [["재고 매입", "아이템을 두 달 반 치 들여와 팔아요. 유행이 식으면 안 팔려요"], ["본업화 관문", "관문 넷을 풀면 수입 유통사가 돼요"], ["커진 보드", "맨 위 요약 한 줄, 카드는 눌러서 펼쳐요"]] };
+const STG_U = { t: "창고에 첫 상자가 들어왔다. 이제 대신 사 주는 사람이 아니라 들여와 파는 사람이다.", L: [["재고 매입", "아이템을 두 달 반 치 들여와 팔아요. 유행이 식으면 안 팔려요"], ["전업 준비 네 가지", "네 가지를 다 마치면 수입 유통사가 돼요"], ["커진 보드", "맨 위 요약 한 줄, 카드는 눌러서 펼쳐요"]] };
 export const STG_LOCKS = STG_U.L.map((x) => x[0]);
 export function stageOf(s) {
   const B = s.buying; if (!B) return 1; const g = B.mode >= 3 ? 2 : 1; if (!D.BY_STAGE_ON) return g;
@@ -456,7 +456,7 @@ export default {
     by_up: { n: "직접 매입 준비", ap: 1, hp: 3, desc: "수입 신고 → 창고 → 인증. 마치면 재고를 들여와 팔 수 있어요" },
     by_buy: { n: "재고 매입", ap: 1, hp: 2, desc: "아이템 한 가지를 두 달 반 치 들여와요. 유행이 식으면 안 팔려요", stat: { num: 0.3 } },
     by_smug: { n: "개인 통관으로 재고 들이기", ap: 1, hp: 2, desc: "신고 없이 재고를 쌓아요. 빠르지만 걸리면 큰돈을 물고 등록까지 잃을 수 있어요" },
-    by_gate: { n: "본업화 관문 풀기", ap: 1, hp: 3, desc: "법인 등록 → 제품 인증 → 창고·재고 자금 → 공급 계약" },
+    by_gate: { n: "전업 준비하기", ap: 1, hp: 3, desc: "법인 등록 → 제품 인증 → 창고·재고 자금 → 공급 계약" },
     by_sales: { n: "거래처 늘리기", ap: 1, hp: 3, desc: "국내 매장에 물건을 넣어요. 한 곳마다 첫 물량 값이 묶여요", stat: { talk: 0.4 } },
   },
   can(s, id, arg) {
@@ -481,7 +481,7 @@ export default {
     if (id === "by_buy") { if (B.mode < 3) return "수입 신고·창고·인증을 마쳐야 재고를 들일 수 있어요"; if (B.haltT > s.t) return "판매 정지 중이에요"; const it = B.items.find((x) => (arg ? x.id === arg : true) && trend(x) > 0.3); if (!it) return "들여올 만한 아이템이 없어요. 아이템을 찾아요"; return s.cash < lotOf(s, it).each * lotMin(it) ? "재고 살 돈이 모자라요" : null; }
     if (id === "by_smug") return B.mode !== 2 ? (B.mode < 2 ? m2 : "이제는 정식으로 들여올 수 있어요") : !B.items.length ? "아이템이 없어요" : s.cash < A.smug.cost * P ? `${won(A.smug.cost * P)}이 들어요` : null;
     if (id === "by_gate") {
-      if (B.mode < 3) return "직접 매입형이 된 뒤에 열려요"; const gi = gateStep(B); if (gi < 0) return "관문을 모두 풀었어요";
+      if (B.mode < 3) return "직접 매입형이 된 뒤에 열려요"; const gi = gateStep(B); if (gi < 0) return "준비를 모두 마쳤어요";
       const gq = BZ.on() ? BZ.gateReq(B, G) : { mo: G.mo, sold: G.sold, cur: B.sold }; /* 12-17 사업형: 넘긴 뒤에는 조건이 절반 */
       if (!Object.values(B.g).some(Boolean) && !B.corpN && (s.t - (B.m3T ?? s.t) < gq.mo || gq.cur < gq.sold || B.rating < G.star)) return `직접 매입 ${gq.mo}달, 재고 판매 ${gq.sold}개, 별점 ${jo(G.star, "이", "가")} 되면 열려요(지금 ${s.t - (B.m3T ?? s.t)}달 · ${gq.cur}개 · ★${B.rating.toFixed(2)})`;
       const k = GATES[gi][0];
@@ -543,10 +543,10 @@ export default {
     if (id === "by_gate") {
       const k = GATES[gateStep(B)][0];
       if (k === "corp") { spend(G.corpCost * P); B.corpN++; if (B.corpN < G.corpN) return { lines: [`법인 등록 ${B.corpN}/${G.corpN}`], msg: "개인 이름으로 했던 등록을 법인 이름으로 하나씩 다시 넣는다." }; B.corpT = s.t + G.corpMo; return { lines: [`법인 등록 ${G.corpN}/${G.corpN} · 처리에 ${G.corpMo}달쯤`, "명의를 옮기는 동안 판매가 줄어요"], msg: "상점 이름 옆에 '주식회사'가 붙을 예정이다." }; }
-      if (k === "cert") { const ok = r.chance(clamp(0.5 + ((s.st.num || 0) - G.certDc) / 50 + (mentorMet(s) ? BY_HFX.cert : 0), 0.2, 0.95)); /* 11-28 스승 방영숙: 서류를 먼저 봐 준다 */ spend(G.cert * P * (ok ? 1 : 0.35)); if (!ok) return { lines: ["서류 보완 요청", "시험 성적서의 숫자가 안 맞았어요"], msg: "단위가 인치와 밀리미터로 섞여 있었다. 다시 넣는다." }; B.g.cert = true; return { lines: ["관문 2/4 · 제품 인증", ...(mentorMet(s) ? [`${CHAR.c137?.name || "스승"}이 서류를 먼저 봐 줬어요`] : [])], msg: "이제 이 물건에 문제가 생기면 내 책임이다. 그래서 값을 받을 수 있다." }; }
-      if (k === "wh") { const dep = Math.round((G.dep - A.m3.dep) * P), flt = Math.round(G.flt * P), tot = dep + flt, lack = tot - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= tot; B.dep += dep; B.flt += flt; B.g.wh = true; log(s, `구매대행: 큰 창고와 첫 물량 ${won(tot)}`, "work"); return { lines: ["관문 3/4 · 창고·재고 자금", `보증금 ${won(B.dep)} · 첫 물량 ${won(flt)}`, `월세 ${won(G.rent * P)}`], msg: "지게차가 들어오는 창고다. 보증금 숫자를 세 번 읽었다." }; }
+      if (k === "cert") { const ok = r.chance(clamp(0.5 + ((s.st.num || 0) - G.certDc) / 50 + (mentorMet(s) ? BY_HFX.cert : 0), 0.2, 0.95)); /* 11-28 스승 방영숙: 서류를 먼저 봐 준다 */ spend(G.cert * P * (ok ? 1 : 0.35)); if (!ok) return { lines: ["서류 보완 요청", "시험 성적서의 숫자가 안 맞았어요"], msg: "단위가 인치와 밀리미터로 섞여 있었다. 다시 넣는다." }; B.g.cert = true; return { lines: ["전업 준비 2/4 · 제품 인증", ...(mentorMet(s) ? [`${CHAR.c137?.name || "스승"}이 서류를 먼저 봐 줬어요`] : [])], msg: "이제 이 물건에 문제가 생기면 내 책임이다. 그래서 값을 받을 수 있다." }; }
+      if (k === "wh") { const dep = Math.round((G.dep - A.m3.dep) * P), flt = Math.round(G.flt * P), tot = dep + flt, lack = tot - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= tot; B.dep += dep; B.flt += flt; B.g.wh = true; log(s, `구매대행: 큰 창고와 첫 물량 ${won(tot)}`, "work"); return { lines: ["전업 준비 3/4 · 창고·재고 자금", `보증금 ${won(B.dep)} · 첫 물량 ${won(flt)}`, `월세 ${won(G.rent * P)}`], msg: "지게차가 들어오는 창고다. 보증금 숫자를 세 번 읽었다." }; }
       if (k === "deal") { spend(G.trip * P); const v = (s.st.lang || 0) * 0.6 + (s.st.talk || 0) * 0.4, ok = r.chance(clamp(0.5 + (v - G.dealDc) / 50, 0.15, 0.95)); if (!ok) { B.dealT = s.t + G.retry; return { lines: ["계약 불발", `${G.retry}달 뒤 다시 만나요`], msg: "\"반품 책임\" 조항을 내가 잘못 읽었다. 그쪽은 웃으며 다음에 보자고 했다." }; }
-        B.g.deal = true; B.mode = 4; B.proT = s.t; B.renewT = s.t + A.m4.renew; B.dl = Math.max(B.dl, 2); const pro = BZ.onPro(s); /* 12-17 넘긴 회사의 옛 거래처 */ log(s, "해외 브랜드와 국내 공급 계약을 맺었다. 수입 유통사가 됐다.", "work"); return { lines: ["관문 4/4 · 공급 계약", "수입 유통사가 됐어요", "거래처 늘리기가 열려요", ...(pro ? [pro] : [])], msg: "계약서 서른 장을 원문으로 읽었다. 서명은 맨 마지막 장에 했다." }; }
+        B.g.deal = true; B.mode = 4; B.proT = s.t; B.renewT = s.t + A.m4.renew; B.dl = Math.max(B.dl, 2); const pro = BZ.onPro(s); /* 12-17 넘긴 회사의 옛 거래처 */ log(s, "해외 브랜드와 국내 공급 계약을 맺었다. 수입 유통사가 됐다.", "work"); return { lines: ["전업 준비 4/4 · 공급 계약", "수입 유통사가 됐어요", "거래처 늘리기가 열려요", ...(pro ? [pro] : [])], msg: "계약서 서른 장을 원문으로 읽었다. 서명은 맨 마지막 장에 했다." }; }
     }
     if (id === "by_sales" && arg === "-") { const one = Math.min(B.flt, Math.round(A.m4.flt * P)), back = Math.round(one * A.m4.back), lossV = one - back; B.flt -= one; B.dl--; s.cash += back; if (lossV > 0) { addMoney(s, "exp", "구매대행 비용", lossV); B.mCost += lossV; } return { lines: [`거래처 ${B.dl}곳`, `묶인 물량 ${won(back)} 회수(손실 ${won(lossV)})`], msg: "남은 물건을 되가져왔다. 상자 모서리가 눌려 있었다." }; }
     if (id === "by_sales") { const v = ((s.st.talk || 0) + (s.st.lang || 0) * 0.5) / 1.5, ok = r.chance(clamp((0.55 + (v - 60) / 100) * boost * (emp(s) ? 0.7 : 1), 0.15, 0.95)); if (!ok) return { lines: ["이번에는 못 넣었어요"], msg: emp(s) ? "점심시간에 다녀왔다. 담당자는 자리에 없었다." : "\"다음 분기에 다시 얘기하시죠.\" 견본만 두고 나왔다." }; const f = Math.round(A.m4.flt * P); s.cash -= f; B.flt += f; B.dl++; const tl = []; BT.deal(s, tl); return { lines: [`거래처 ${B.dl}곳`, `첫 물량 ${won(f)}이 묶였어요`, ...tl], msg: "매장 선반 한 칸을 받았다. 가격표에 우리 회사 이름이 작게 들어간다." }; }
@@ -561,7 +561,7 @@ export default {
       const loss = (v) => { v = Math.round(v); const late = payLoss(s, v); addMoney(s, "exp", "구매대행 비용", v); B.mCost += v; out.push(`손실 −${won(v)}`); return late; };
       if (E.id === "hold") { const o = B.orders.filter((x) => !x.kind && x.due >= s.t).sort((a, b) => b.n - a.n)[0];
         if (i === 0) { if (o) { o.due += 1; o.hold = true; } st(-0.05); out.push("입금이 한 달 밀려요"); }
-        else if (i === 1) { B.shady++; if (r.chance(0.25)) { const f = Math.round(150 * P); s.cash -= f; addMoney(s, "exp", "구매대행 비용", f); B.mCost += f; const lost = punish(s, "남의 물건을 내 통관 번호로 넣은 것이 문제가 됐다."); out.push(`문제가 됐어요 · 물어낸 돈 −${won(f)}`, lost ? "등록을 잃었어요. 등록 세 가지를 처음부터 다시 해요" : "석 달 동안 판매가 멈춰요(방식과 관문은 그대로예요)"); } else out.push("이번에는 넘어갔어요"); }
+        else if (i === 1) { B.shady++; if (r.chance(0.25)) { const f = Math.round(150 * P); s.cash -= f; addMoney(s, "exp", "구매대행 비용", f); B.mCost += f; const lost = punish(s, "남의 물건을 내 통관 번호로 넣은 것이 문제가 됐다."); out.push(`문제가 됐어요 · 물어낸 돈 −${won(f)}`, lost ? "등록을 잃었어요. 등록 세 가지를 처음부터 다시 해요" : "석 달 동안 판매가 멈춰요(방식과 전업 준비는 그대로예요)"); } else out.push("이번에는 넘어갔어요"); }
         else if (i === 3) { st(0.02); out.push("배송이 밀리지 않았어요"); }
         else { if (o) { const k = Math.min(o.n, E.n || 3), per = o.out / o.n; o.fee -= k * (o.fee / o.n); if (o.x) o.x -= k * (o.x / o.n); o.out -= k * per; o.n -= k; B.wc += k * per; if (o.n <= 0) B.orders = B.orders.filter((x) => x !== o); } loss((E.n || 3) * 1.2 * P); } }
       else if (E.id === "ret") { const amt = E.amt || 20;
@@ -643,7 +643,7 @@ export default {
     // 6) 심사·등록
     if (B.regT != null && s.t >= B.regT) { B.regT = null; notes.push(toMode2(s) ? "구매대행: 통관 등록이 끝났어요. 주문 대행을 시작해요." : `구매대행: 등록 세 가지가 끝났어요. 운전자금 ${won(A.wc0 * P)}을 넣으면 주문 대행을 시작해요.`); }
     if (B.upT != null && s.t >= B.upT) { B.upT = null; B.up.imp = true; notes.push("구매대행: 수입 신고를 마쳤어요. 다음은 창고예요."); }
-    if (B.corpT != null && s.t >= B.corpT) { B.corpT = null; B.g.corp = true; notes.push("구매대행: 법인 이름으로 등록 세 가지를 다시 마쳤어요. 관문 1/4."); log(s, "구매대행을 법인으로 옮겼다.", "work"); }
+    if (B.corpT != null && s.t >= B.corpT) { B.corpT = null; B.g.corp = true; notes.push("구매대행: 법인 이름으로 등록 세 가지를 다시 마쳤어요. 전업 준비 1/4."); log(s, "구매대행을 법인으로 옮겼다.", "work"); }
     // 7) 아이템: 유행·인증 위험·글이 낡는다
     B.posts *= A.postDecay; B.rating += (4.4 - B.rating) * 0.05;
     for (const it of B.items.slice()) { it.age++;

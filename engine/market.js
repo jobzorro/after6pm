@@ -308,7 +308,7 @@ export function marketMonth(s, r, notes, scenes) {
   if (V.yh && V.yh.t <= s.t) { // 12-02 김윤후가 예고한 충격이 온다(그달에 다른 큰 장면이 있으면 한 달 늦게)
     const Y = V.yh; delete V.yh; const e = BY_ID[Y.id];
     if (e && isOn(s, Y.job)) { V.evT = s.t; const sc = evScene(s, r, e, Y.job); sc.text = `김윤후가 말한 그대로다.\n` + sc.text + `\n(미리 들은 덕분에 피해 −${pct(1 - YH_CUT)})`; sc.yh = 1; scenes.push(sc); return; }
-    notes.push(`김윤후가 예고한 '${e?.n || "시장 충격"}'은 그 투잡을 접어서 비켜 갔다`);
+    notes.push(`김윤후가 예고한 ${jo(`'${e?.n || "시장 충격"}'`, "은", "는")} 그 투잡을 접어서 비켜 갔다`);
   }
   if (s.t - V.evT < MK_BAL.gap) return;
   const pool = [];

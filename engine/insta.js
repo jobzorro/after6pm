@@ -18,6 +18,7 @@ import * as RPG from "./ig_rpg.js"; // 12-14 분야 RPG 묶음 1(스위치 IG_RP
 import * as TR from "./tree.js"; // 12-15 묶음 5: 공통 스킬 트리 틀(순수 함수)
 import * as IGT from "./ig_tree.js"; // 12-15 묶음 5: 인별 트리 데이터·칭호
 import * as IPL from "./insta_plat.js"; // 12-19 플랫폼 묶음: 올릴 글 후보(네 칸) · 플랫폼 적응 과제 · 글 화보(스위치 IG_PLAT_ON)
+import { atWork } from "./leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 // 12-15 묶음 5: 찍은 트리 칸의 효과 합(스위치를 끄면 늘 0 → 아래 곱하기·더하기가 고치기 전과 같은 값)
 const tx = (s, k) => { const T = IG_RPG_ON ? s.ins?.rpg?.tr : null; return T ? TR.fx(IGT.IG_TREE, T, k) : 0; };
 const offCap = (s) => 4 + tx(s, "slots"); // 협찬함 칸(묶음 5 에이전시 계약 +2)
@@ -25,7 +26,7 @@ const gongK = (s) => 1 + tx(s, "gong"); // 공구 수익 배수(묶음 5)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const fmt = (n) => Math.round(n).toLocaleString();
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 
 // ───────── 컨셉 4축 ─────────
 // d: 수요(더하기), c: 경쟁(더하기). 주제는 기본값, 나머지 축은 보정. 조합 보정(PAIRS)과 판마다 다른 숨은 값(±0.15)이 더해진다
@@ -336,7 +337,8 @@ export function reach(s) {
 export function grow(s) { ens(s); return reach(s); }
 // 협찬비: 팔로워의 제곱근 × 참여율 × 물가
 // 브랜드는 컨셉이 분명한 계정에 더 준다(일관성 0 → ×0.55, 50 → ×1, 90 → ×1.36)
-export function dealPay(s) { const I = s.ins; return Math.round(D.sideK("insta", I.lv) * Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s) * (1 + tx(s, "pay")) * ltPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
+export const IG_DEAL_K = typeof process !== "undefined" && process.env?.IGDEAL ? +process.env.IGDEAL : 0.95; // 12-24 묶음 3: 인별 파이어율 48% → 40~45%(대표 12-23 "조금 40~45%로"). 협찬 단가에만 곱한다. 봇 IGDEAL=숫자
+export function dealPay(s) { const I = s.ins; return Math.round(IG_DEAL_K * D.sideK("insta", I.lv) * Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s) * (1 + tx(s, "pay")) * ltPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
 // 포화 곡선(천장은 계정 체질 kx × 컨셉 수요 d)
 export const SAT_K = 30000;
 export function sat(f, kx = 1) { const K = SAT_K * (kx || 1); return K / (K + Math.max(0, f)); }
@@ -760,7 +762,7 @@ export function gongEst(s, o) { const I = ens(s); return Math.round(Math.sqrt(I.
 // 12-13 공동구매 다음 달: 좋음 = 재구매 요청(팬심 +5, 그 회사가 단골로 다시 온다) · 보통 = 무난 · 나쁨 = 불량 문의 장면(도매상이면 환불·논란이 먼저 붙는다)
 function gongAfter(s, r, notes, scenes) {
   const I = s.ins, g = I.gongRes; if (!g || g.t >= s.t) return; I.gongRes = null;
-  if (g.q === "good") { const gf = 5 + tx(s, "gongGood"); I.fan = clamp(I.fan + gf, 0, 100); I.gongFav = { cn: g.cn, co: g.co, n: I.gongFav?.cn === g.cn ? I.gongFav.n || 1 : 1 }; notes.push(`인별 공구 후기: "${g.item} 재구매 열어 주세요" 댓글 · 팬심 +${gf} · ${g.cn}와 다음에도 같이 하기로 했다`); return; }
+  if (g.q === "good") { const gf = 5 + tx(s, "gongGood"); I.fan = clamp(I.fan + gf, 0, 100); I.gongFav = { cn: g.cn, co: g.co, n: I.gongFav?.cn === g.cn ? I.gongFav.n || 1 : 1 }; notes.push(`인별 공구 후기: "${g.item} 재구매 열어 주세요" 댓글 · 팬심 +${gf} · ${jo(g.cn, "과", "와")} 다음에도 같이 하기로 했다`); return; }
   if (g.q === "mid") { notes.push(`인별 공구 후기: ${g.item}, 무난하게 지나갔다`); return; }
   if (g.co === "cheap") { const v = Math.round(g.rev * GG.GONG.refund * (1 + tx(s, "refund"))); s.cash -= v; addMoney(s, "exp", "인별 공구 환불", v); I.ctrv = clamp(I.ctrv + 15, 0, 100); I.fan = clamp(I.fan - 10, 0, 100); notes.push(`인별 공구 사고: ${g.item} 환불 −${won(v)} · 논란 +15 · 팬심 −10`); }
   if (I.gongFav?.cn === g.cn) I.gongFav = null;
@@ -1149,7 +1151,7 @@ export function month(s, r, notes, scenes = []) {
   // 0) 계정 정지 중: 올리기·댓글·협찬이 멈춘다. 팔로워는 얼어 있고 팬심만 식는다(부계정을 키웠으면 거기서 근황을 올려 덜 식는다)
   UND.fxNote(s, "insta", I, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
   if (banned(s)) return banMonth(s, r, notes);
-  if (I.ban && !(I.ban.left > 0)) { I.ban = null; notes.push("인별: 계정이 복구됐다! 다시 올릴 수 있어요"); }
+  if (I.ban && !(I.ban.left > 0)) { I.ban = null; notes.push("인별: 계정이 복구됐어요! 다시 올릴 수 있어요"); }
   if (I.angry > 0) I.angry--;
   gongAfter(s, r, notes, scenes); // 12-13 지난 공구의 품질이 드러난다
   { const ub = upBoomScene(s, r); if (ub) scenes.push(ub); } // 12-13 바로 올리기 떡상 다음 달
@@ -1245,7 +1247,7 @@ function banMonth(s, r, notes) {
   I.fan = clamp(I.fan + (subOn ? Math.round(B.fanPerM / 3) : B.fanPerM), 0, 100); I.streak = 0; I.inbox = null; I.angry = 0; I.miss = 0;
   if (realOn(s)) { I.real = clamp(I.real + IG_CH.real.ban, 0, 100); I.rmV = 0; I.rmAct = 0; }
   if (I.sub?.on) subMonth(s, notes);
-  notes.push(I.ban.left > 0 ? `인별: 계정 정지 중(${I.ban.left}달 남음)${subOn ? " · 부계정에서 근황을 올려 팬심이 덜 식었다" : " · 팬심이 식는다"}` : "인별: 계정이 복구됐다! 이번 달부터 다시 올릴 수 있어요");
+  notes.push(I.ban.left > 0 ? `인별: 계정 정지 중(${I.ban.left}달 남음)${subOn ? " · 부계정에서 근황을 올려 팬심이 덜 식었다" : " · 팬심이 식는다"}` : "인별: 계정이 복구됐어요! 이번 달부터 다시 올릴 수 있어요");
   if (I.ban.left <= 0) I.ban = null;
   if (I.brand) { const rev = Math.round(Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.5, 1.0)); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
   I.hist.push(I.f); if (I.hist.length > 36) I.hist.shift();

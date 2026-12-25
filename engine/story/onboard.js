@@ -68,7 +68,7 @@ function prologue(n) {
   ] };
 }
 
-const UNLOCK_CUT = { img: "ev4_7_unlock", tag: "해금", unlock: "🔓 투잡이 열렸습니다", cap: "지금부터 <b>4개월은 공부 기간</b>. 처음 두 달은 <b>먼저 자료를 찾자</b> — 너튜브를 보고, 지도의 투잡 장소를 직접 가 보세요. 다음 두 달은 마음에 드는 투잡을 100%까지 파고듭니다.<br><b>8개월 차</b>부터 시작할 수 있어요." };
+const UNLOCK_CUT = { img: "ev4_7_unlock", tag: "해금", unlock: "🔓 투잡이 열렸습니다", cap: "지금부터 <b>4개월은 공부 기간</b>. 처음 두 달은 <b>자료를 찾아요</b>. 너튜브를 보고, 지도의 투잡 장소를 직접 가 보세요. 다음 두 달은 마음에 드는 투잡을 100%까지 파고들어요.<br><b>8개월 차</b>부터 시작할 수 있어요." };
 
 function bonga(n, short) {
   const g = n.gender === "F" ? "F" : "M", sup = fmt(n.sup), room = n.aunt ? "이모네 방" : (n.homeN && !/월세/.test(n.homeN) ? n.homeN : "원룸");

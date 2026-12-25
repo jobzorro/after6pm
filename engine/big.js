@@ -59,7 +59,8 @@ export function month(s, r, notes, scenes) {
     if (side < 0.8 * (s.month?.exp ? 300 : 300)) { s.mental = clamp(s.mental - 2, 0, 100); }
   }
   // 방송·인터뷰 섭외(명성 높을 때)
-  if (fame(s) >= 55 && r.chance(0.04)) { s.fame = clamp(fame(s) + 3, 0, 100); scenes.push({ kind: "story", title: "방송 섭외", text: r.pick(["\"퇴근 후 사장님\" 특집 다큐에서 연락이 왔다. 카메라 앞에서 손이 떨렸다.", "경제 너튜브 인터뷰 조회수 40만. 댓글에 \"저도 해 볼래요\"가 가득."]) + " (명성 +3)", choices: [{ t: "계속", eff: {}, text: "" }] }); }
+  if (fame(s) >= 55 && r.chance(0.04)) { s.fame = clamp(fame(s) + 3, 0, 100); const sc = { kind: "story", title: "방송 섭외", text: r.pick(["\"퇴근 후 사장님\" 특집 다큐에서 연락이 왔다. 카메라 앞에서 손이 떨렸다.", "경제 너튜브 인터뷰 조회수 40만. 댓글에 \"저도 해 볼래요\"가 가득."]) + " (명성 +3)", choices: [{ t: "계속", eff: {}, text: "" }] };
+    if (s.t - (B.bcT ?? -99) >= 12) { B.bcT = s.t; scenes.push(sc); } else notes.push("방송 섭외가 또 들어와 짧게 다녀왔다. 명성 +3"); } // 12-24 같은 섭외 장면은 12달에 한 번
   // 가맹 사업
   if (B.fran) {
     const F = B.fran;

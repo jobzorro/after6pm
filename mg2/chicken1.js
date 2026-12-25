@@ -463,7 +463,7 @@ function runGame(host, ez, finish, opts = {}) {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "low", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop"); tutEl.style.top = (n === 5 ? 30 : n === 1 ? LIP + 19 : n === 2 ? CY + 2 : FY + 2) * K + "px";
     if (n === 1) { tutP.innerHTML = `주문표가 들어왔어요! (위 레일)<br>아래 <b>반죽한 닭을 톡</b> 눌러 튀겨요.`; tutB.innerHTML = SKIP; }
     else if (n === 2) { tutP.innerHTML = `지글지글~ 색이 <b>연노랑 → 황금 → 갈색 → 탄 색</b>으로 변해요.<br><b>황금색</b>이 되면 <b>바구니를 톡</b> 눌러 건져요!`; tutB.innerHTML = SKIP; }
-    else if (n === 3) { tutP.innerHTML = `주문표가 <b class="rd">${SAU[bowl.o ? bowl.o.s : "y"].n}</b>예요.<br>아래 <b>${SAU[bowl.o ? bowl.o.s : "y"].n} 통을 톡</b> 해서 소스를 부어요.`; tutB.innerHTML = SKIP; }
+    else if (n === 3) { tutP.innerHTML = `주문표에 <b class="rd">${SAU[bowl.o ? bowl.o.s : "y"].n}</b> 표시가 있어요.<br>아래 <b>${SAU[bowl.o ? bowl.o.s : "y"].n} 통을 톡</b> 해서 소스를 부어요.`; tutB.innerHTML = SKIP; }
     else if (n === 3.5) { tutP.innerHTML = `이제 <b>볼을 톡톡톡</b> 눌러 버무려요!`; tutB.innerHTML = SKIP; }
     else if (n === 4) { tutP.innerHTML = `박스에 담겼어요. <b>치킨무를 톡!</b><br>무를 빠뜨리면 <b class="rd">별점이 깎여요</b>.`; tutB.innerHTML = SKIP; }
     else if (n === 5) {

@@ -232,7 +232,7 @@ export const GAME = {
         ["🧾 상자 수", any && !J.n2, !any ? "넣은 게 없어요" : J.n2 ? "상자 둘" : "한 상자"],
         ["⚖️ 무게 선", any && !J.ov, !any ? "넣은 게 없어요" : `${KG(J.wp)}kg${J.ov ? " · 넘김" : ""}`],
       ];
-      box.classList.add("tp"); SFX.scratch(0.35); say(timeUp ? "시간이 다 됐어요. 그대로 테이프를 붙였다." : "테이프를 붙였다. 송장 붙이기 전에 한 번 본다.");
+      box.classList.add("tp"); SFX.scratch(0.35); say(timeUp ? "시간이 다 됐어요. 그대로 테이프를 붙였어요." : "테이프를 붙였다. 송장 붙이기 전에 한 번 본다.");
       tray.innerHTML = rows.map(([n]) => `<div class="a6bx-ck"><span>${n}</span><b>…</b></div>`).join("");
       const cks = [...tray.children]; IN.scrollTop = IN.scrollHeight; /* 낮은 화면: 검사 줄이 보이게 게임 안에서만 내린다 */
       rows.forEach(([, ok, t], k) => later(() => { cks[k].classList.add(ok ? "ok" : "ng"); cks[k].lastElementChild.textContent = (ok ? "✓ " : "✕ ") + t; if (ok) SFX.ding(k); else { tone(210, 0.14, "sawtooth", 0.09, -50); vib(20); } }, 600 + k * 430));

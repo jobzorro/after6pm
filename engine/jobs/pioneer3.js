@@ -54,7 +54,7 @@ export function fanScene(s, id, gi = 0) {
   T.x3.fan[id] = s.t; T.x3.fanT = s.t; if (g && !gi) g.fans += 1; /* 두 번째 모임으로 온 사람은 모이는 사람 수에 안 더한다(12-17 640판: 두 모임이 혼자보다 너무 앞서서) */
   ensureRel(s, id); joinExt(s, id, gi, known ? clamp(P3B.fan.rel0 + (s.rel[id].aff || 0) / 4, 40, 85) : P3B.fan.rel0);
   log(s, `${jo(c.name, "이", "가")} ${nm} 회원이 됐다.`, "work");
-  if (!known) { const sc = meetScene(s, id, `${nm} 모임 날, 처음 보는 사람이 문을 열었다. 소문을 듣고 왔단다. ${fanWhy(s, id, g)} `); sc.title = `관심 회원 · ${c.name}`; sc.tag = "취미 개척"; return sc; }
+  if (!known) { const sc = meetScene(s, id, `${nm} 모임 날, ${(s.co?.hired || []).includes(id) ? "낯익은 얼굴이 문을 열었다. 회사에서 고개만 끄덕이던 사이다" : "처음 보는 사람이 문을 열었다"}. 소문을 듣고 왔단다. ${fanWhy(s, id, g)} `); sc.title = `관심 회원 · ${c.name}`; sc.tag = "취미 개척"; return sc; }
   return { kind: "event", tag: "취미 개척", who: id, title: `어? 여기서 보네 · ${c.name}`, text: `${nm} 모임 날, 문이 열리고 낯익은 얼굴이 들어왔다. ${jo(c.name, "이", "가")} 눈을 동그랗게 뜬다.\n\n"어? 여기 모임장이 그쪽이었어요? 소문 듣고 왔는데." ${fanWhy(s, id, g)}`,
     choices: [{ t: "반갑게 맞아 첫날 자리에 앉힌다", eff: { aff: 6, mental: 1 }, text: `"아는 사람이 여는 거면 믿고 다니죠." ${c.name}의 이름표가 단톡방 사진에 처음 찍혔다.` },
       { t: "\"처음 오셨어요? 참가비는 선불입니다\" 장난친다", check: { stat: "charm", dc: 40 }, ok: { text: `${jo(c.name, "이", "가")} 웃음을 터뜨렸다. "원조는 텃세도 원조네요." 그날 뒤풀이까지 남았다.`, eff: { aff: 9 } }, ng: { text: `${jo(c.name, "이", "가")} 진짜로 지갑을 꺼냈다. 한참 해명했다.`, eff: { aff: 2 } } },

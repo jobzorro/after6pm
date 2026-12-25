@@ -248,7 +248,7 @@ function mainStat(s) { const st = s.st || {}; return Object.keys(D.STATS).filter
 
 // ───────── 12-14 달마다(core.js endMonth 가 부른다): 미뤄 둔 아이템 · 세트 효과 알림 · 이정표 기념품 · 최종 아이템 ─────────
 // C = { age: 지금 나이(ageNow), top(k): 그 투잡이 끝 단계인가 }. 알림은 notes 한 줄, 최종 아이템은 장면 하나
-const Q_TAIL = { gear: " — 작업 공간 한쪽에 자리를 잡았다", memo: " — 서랍 정리를 하다 꺼내 잘 보이는 곳에 두었다" };
+const Q_TAIL = { gear: ". 작업 공간 한쪽에 자리를 잡았다", memo: ". 서랍 정리를 하다 꺼내 잘 보이는 곳에 두었다" };
 const MS = [ // 이정표 기념품(한 달에 하나까지). ok: 지금 받을 때인가 · t: 알림 뒤에 붙는 한 줄
   { id: "m_watch40", ok: (s, C) => (C.age || 0) >= 40, t: "마흔이 된 해, 손목시계 하나를 장만했다" },
   { id: "m_album10", ok: (s) => !!s.fam?.spouse && s.fam.marriedT != null && (s.t - s.fam.marriedT) >= 120, t: "결혼 10년. 사진을 모아 앨범 한 권을 만들었다" },

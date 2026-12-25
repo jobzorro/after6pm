@@ -594,9 +594,9 @@ function pickEvent(s, r) {
     add("e02", once("e02") && working(s) && w.ep >= 3 && W.lv <= 2, () => ({ t: "회사가 소재다", x: "오늘도 팀장이 보고서를 세 번 반려했다. 문득 떠올랐다. 팀장이 회귀해서 신입이 된다면? 메모장이 바빠졌다.",
       c: [{ t: "직장 현대판타지 에피소드로 쓴다", eff: { stat: { write: 0.6 }, wn_hit: w.g === "hyun" ? 18 : 10 }, text: "\"이거 우리 회사 얘기 아님?\" 댓글이 달리기 시작했다." },
         { t: "유행하는 무협 감성을 섞는다", eff: { wn_bank: -3, mental: -2, wn_hit: 8 }, text: "고증 자료를 찾느라 비축분을 까먹었다. 그래도 반응은 나쁘지 않다." }] }));
-    add("e03", once("e03") && w.ep >= 5 && w.fans >= 8, () => ({ t: "첫 댓글", x: "5화 아래에 첫 댓글이 달렸다. \"작가님 이거 대박 날 듯. 다음 화 언제요?\" 화면을 캡처해 바탕화면에 깔았다.",
+    add("e03", once("e03") && w.ep >= 5 && w.fans >= 8 && !W.firstPaid && !W.done /* 12-24 첫 댓글은 유료화·완결 전에만 */, () => ({ t: W.rpg?.pz?.p3 === undefined ? "첫 댓글" : "긴 댓글" /* 12-24 '다음 화 언제요'를 겪었으면 첫 댓글이라 하지 않는다 */, x: (W.rpg?.pz?.p3 === undefined ? "5화 아래에 첫 댓글이 달렸다. " : "5화 아래에 긴 댓글이 달렸다. ") + "\"작가님 이거 대박 날 듯. 다음 화 언제요?\" 화면을 캡처해 바탕화면에 깔았다.",
       c: [{ t: "정성 답글과 설정 비하인드 공개", eff: { mental: 5, wn_fans: 10 }, text: "그 독자가 친구 둘을 데려왔다." }, { t: "답글 대신 다음 화로 보답", eff: { wn_bank: 1, wn_ret: 2 }, text: "말 대신 원고. 연재 리듬이 단단해졌다." }] }));
-    add("e04", once("e04") && w.ep >= 6 && !w.title2, () => ({ t: "서술형 제목의 유혹", x: `노블리 랭킹 상위 제목이 전부 한 문장이다. "퇴근만 하면 돈이 쌓임" 같은 식이다. 내 제목은 '${w.n}'이다.`, onChoose: "wn_title",
+    add("e04", once("e04") && w.ep >= 6 && !w.title2, () => ({ t: "서술형 제목의 유혹", x: `노블리 랭킹 상위 제목이 전부 한 문장이다. "퇴근만 하면 돈이 쌓임" 같은 식이다. 내 제목은 ${jo(`'${w.n}'`, "이다", "다")}.`, onChoose: "wn_title",
       c: [{ t: "유행 서술형 제목으로 바꾼다", eff: { mental: -2 }, text: "조회수가 바로 뛰었다. 조금 부끄럽다." }, { t: "내 제목을 지킨다", eff: { mental: 3 }, text: "제목은 작가의 얼굴이다. 조회수는 그대로." }] }));
     // 중반(mid)
     add("e06", !isShort(w) && W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && w.ep >= 10, () => ({ t: "공모전 시즌", x: "노블리 공모전이 열렸다. 공모전 전용 순위판에 오르면 돈 한 푼 안 들이고 노출된다. 마감까지 25화가 필요하다.", onChoose: "wn_contest_ev",
@@ -673,7 +673,7 @@ const RUM = {
 const REVIEW = {
   top: ["완결까지 한 번도 쉬어 갈 틈이 없었다. 재주행 간다.", "이 작가 신작이면 일단 본다.", "마지막 화 보고 1화로 돌아갔다. 복선이 다 거기 있었다.", "{G}의 교과서. 다만 교과서보다 훨씬 재밌다."],
   good: ["중반이 살짝 늘어지지만 결말이 다 갚는다.", "{S} 좋아하면 무조건. 아니어도 한번쯤.", "퇴근길 100화, 덕분에 버텼습니다.", "{W} 하나 보고 끝까지 왔다. 후회 없음."],
-  mid: ["무난하게 읽힌다. 기억에는 덜 남는다.", "초반 30화는 좋았다.", "킬링타임용으로 추천.", "{P} 주인공이 끝까지 {P}였다. 좋은 뜻인지는 모르겠다."],
+  mid: ["무난하게 읽힌다. 기억에는 덜 남는다.", "초반 30화는 좋았다.", "킬링타임용으로 추천.", "주인공이 끝까지 {P} 그대로였다. 좋은 뜻인지는 모르겠다."],
   low: ["용두사미. 그래도 완결은 냈다.", "완결이 난 게 제일 큰 반전.", "작가도 중간에 길을 잃은 듯.", "{G}인 줄 알았는데 끝까지 뭔지 모르겠다."],
   drop: ["여기서 끝? 작가님 어디 가셨어요", "연중 딱지 붙은 지 오래. 가끔 생각난다.", "선작 목록 정리하다 발견. 여전히 {ep}화.", "돌아오세요. 기다리는 사람 셋은 있음."],
 };
@@ -811,7 +811,7 @@ export function makeConcept(s, g, sub, pro) {
   R.note.push(c); R.made++; R.sel = null;
   return { ok: true, msg: `컨셉 ${R.made}번째: '${conTitle(c)}' ${RPG.STAR(c.star)}`, c };
 }
-export function dropConcept(s, id) { const R = s.webnovel?.rpg, i = R ? R.note.findIndex((x) => x.id === +id) : -1; if (i < 0) return { ok: false, msg: "그 컨셉이 노트에 없어요" }; const c = R.note.splice(i, 1)[0]; return { ok: true, msg: `노트에서 '${conTitle(c)}'를 지웠다` }; }
+export function dropConcept(s, id) { const R = s.webnovel?.rpg, i = R ? R.note.findIndex((x) => x.id === +id) : -1; if (i < 0) return { ok: false, msg: "그 컨셉이 노트에 없어요" }; const c = R.note.splice(i, 1)[0]; return { ok: true, msg: `노트에서 ${jo(`'${conTitle(c)}'`, "을", "를")} 지웠다` }; }
 export function setPick(s, p) { const R = s.webnovel?.rpg; if (!R) return; R.sel = { ...(R.sel || {}), ...p }; } // 화면의 조각 고르기(저장됨, 난수 없음)
 // 시험 연재(⚡1): 컨셉 하나로 5화. 반응은 기획 완성도 미리보기(운 포함)로. 무반응 = 날림(장르 경험치 +20) · 미지근 = 남김 · 싹 = 별 +1
 const audOf = (g) => (GENRES[g].aud === "x" ? "m" : GENRES[g].aud);
@@ -832,7 +832,7 @@ function rpgMonth(s, r, w, up, notes, scenes) {
   const R = RR(s), F = RP.fame, W = s.webnovel;
   if (up > 0) R.fame = Math.min(F.max, Math.round((R.fame + up * F.ep + Math.min(F.fanMax, w.fans / F.fanDiv) + W.buzz * F.buzz) * 10) / 10);
   if (R.sprout === null && R.fame >= RP.sprout) { R.sprout = s.t; log(s, "웹소설: 독자 게시판에 필명이 처음 올라왔다", "work"); scenes.push(sproutScene(s, w)); }
-  if (w.cmb && w.ep >= RP.combo20 && R.combos[w.cmb] === undefined) { R.combos[w.cmb] = s.t; const C = RPG.COMBO[w.cmb]; notes.push(`웹소설 조합 도감: '${C.n}'(${GENRES[C.g].n} × #${SUBS[C.sub].n} × ${PROS[C.pro].n})이 적혔다`); log(s, `웹소설 명조합 '${C.n}'을 찾았다`, "work"); }
+  if (w.cmb && w.ep >= RP.combo20 && R.combos[w.cmb] === undefined) { R.combos[w.cmb] = s.t; const C = RPG.COMBO[w.cmb]; notes.push(`웹소설 조합 도감: '${C.n}'(${GENRES[C.g].n} × #${SUBS[C.sub].n} × ${jo(`${PROS[C.pro].n})`, "이", "가")} 적혔다`); log(s, `웹소설 명조합 ${jo(`'${C.n}'`, "을", "를")} 찾았다`, "work"); }
   if (R.c1 === null && w.mgmt) R.c1 = s.t;
   if (up > 0) notes.push(...wxp(s, w, up * RPG.WN_G.xp.ep).map((x) => `웹소설 ${x}`)); // 12-14 묶음 2: 연재 1화 = 그 장르 경험치 +1
 }
@@ -1069,7 +1069,7 @@ function boomTick(s, r, notes) {
   if (R.bmN === null || R.bmN === undefined) { R.bmN = s.t + gap(); return; }
   if (s.t < R.bmN) return;
   const L = M.boom.filter((x) => x !== R.bmL && GENRES[x]), g = L[Math.floor(u("g") * L.length)]; R.bm = { g, t0: s.t }; R.bmC = (R.bmC || 0) + 1;
-  notes.push(`웹소설: 독자 게시판이 ${gN(g)} 이야기로 덮였다. 랭킹 열 개 중 넷이 ${gN(g)}다`); log(s, `웹소설: ${gN(g)} 붐이 일었다`, "work");
+  notes.push(`웹소설: 독자 게시판이 ${gN(g)} 이야기로 덮였다. 랭킹 열 개 중 넷이 ${jo(gN(g), "이다", "다")}`); log(s, `웹소설: ${gN(g)} 붐이 일었다`, "work");
 }
 function rpgTick(s, r, notes, scenes) {
   const R = RR(s), G = RPG.WN_G; boomTick(s, r, notes);
@@ -1275,7 +1275,7 @@ const OUT_HEAVY = [
   { id: "junior", grp: "work", ok: (s) => working(s), x: () => `탕비실에서 후배가 속삭였다. "선배님, 저 '{T}' 선작했어요. 어제 {W} 나오는 장면에서 끊으시면 어떡해요. 잠을 못 잤잖아요." 사내에 독자가 있었다.` },
   { id: "mom", grp: "fam", ok: parOn, x: () => `어머니 전화. "얘, 네가 쓴 거라며. 엄마 20화까지 봤다. 근데 그 {W} 말이다. 왜 그러니? 사람이 좀 다정해야지." 어머니가 {G} 소설을 20화까지 읽으셨다.` },
   { id: "dad", grp: "fam", ok: parOn, x: () => `아버지가 가족 단톡방에 링크를 올렸다. '{T}'. 한참 뒤에 한 줄. "아빠는 '{S}' 뜻을 검색해 봤다. …건강 챙겨라." 그 뒤로 단톡방이 조용하다.` },
-  { id: "kin", grp: "fam", x: () => `명절 밥상. 사촌이 휴대폰을 들었다. "이거 우리 집안사람이 쓴 거래. '{T}'." 큰아버지가 돋보기를 꺼냈다. "{G}? 어디 소리 내서 읽어 봐라."` },
+  { id: "kin", grp: "fam", x: () => `명절 밥상. 사촌이 휴대폰을 들었다. {지문}"이거 우리 집안사람이 쓴 거래. '{T}'." 큰아버지가 돋보기를 꺼냈다. "{G}? 어디 소리 내서 읽어 봐라."` }, // 12-24 사촌 말은 바탕 글로
   { id: "lover", grp: "love", who: "lover", ok: (s, P) => !!P.lover, x: (N) => `${jo(N, "이", "가")} 휴대폰을 내밀었다. 내 작품 화면이다. "이 '{W}', 혹시 나야? 말버릇이 똑같은데. 그리고 #{S}는 뭐야?"` },
   { id: "spouse", grp: "love", who: "sp", ok: (s, P) => !!P.sp, x: (N) => `${jo(N, "이", "가")} 빨래를 개다 말고 물었다. "통장에 '노블리 정산'이 찍히던데. 검색해 보니까 '{T}'… 장르가 {G}. 우리 얘기 좀 할까?"` },
   { id: "friend", grp: "fr", who: "fr", x: (N) => `${N ? `${N}에게서` : "친구에게서"} 메시지가 왔다. "야 ㅋㅋㅋ 이거 너지? '{T}'. 필명이 네 게임 아이디잖아. #{S} 태그 뭐냐 ㅋㅋㅋㅋ"` },
@@ -1520,7 +1520,7 @@ export default {
     else if (wk && !wk.mgmt && wk.ep >= 40 && wk.fans >= 80 && (!rpgOn(s) || (W.rpg.fame >= RP.mgmt.fame && wk.fans >= RP.mgmt.fans && sproutReady(s))) /* 12-14 RPG: 인지도 40 + 독자 200명 + 싹 장면 뒤 3달 */ && (s.t - (wk.mgmtNo || -99)) >= 4 && (wk.mgmtNo ? r.chance(0.5) : true)) { const hb = dealHabit(W), mt = fill(pickH(MGMT_X, `${wk.n}:${wk.ep}:mg`), wk).replace(/\{ep\}/g, wk.ep); ev = { kind: "event", tag: "웹소설", title: "매니지먼트의 쪽지", onChoose: "wn_mgmt", text: `${mt} 분배는 작가 7, 회사 3. ${hb ? `계약 방식은 지난 두 작품처럼 ${jo(DEAL_N[hb], "으로", "로")} 하면 된다고 한다.` : "독점 여부와 선인세는 계약 뒤에 따로 정하자고 한다."}`,
       choices: [{ t: hb ? `계약한다 · 계약 방식은 지난번처럼(${DEAL_N[hb]})` : "계약한다", eff: {}, text: "표지와 홍보를 회사가 맡는다. 51화부터 유료 연재." }, { t: "더 큰 곳의 연락을 기다린다", eff: {}, text: "답장을 미뤘다. 쪽지함이 조용하다." }, ...(hb ? [{ t: "계약한다 · 이번엔 계약 방식을 다시 정한다", eff: {}, text: "\"이번 작품은 조건을 다시 보고 싶어요.\" 담당자가 표를 새로 짜 오겠다고 했다." }] : [])] }; wk.mgmtNo = s.t; }
     else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { const hb = wk.dAsk ? null : dealHabit(W); if (hb) dealAuto(s, hb, notes); else { wk.deal = "ask"; ev = dealScene(s); } } // 12-21 지난번처럼(셋째 작품부터)
-    else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; ev = { kind: "event", tag: "웹소설", title: "첫 정산서", onChoose: "wn_e08", text: `유료화 첫 달 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
+    else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; const late = s.t > W.firstPaid + 2; /* 12-24 늦게 뜨면 이번 달 정산서 */ ev = { kind: "event", tag: "웹소설", title: late ? "정산서" : "첫 정산서", onChoose: "wn_e08", text: `${late ? "이번 달" : "유료화 첫 달"} 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
       choices: [{ t: "AI 집필 도구를 결제한다 (월 5만)", eff: {}, text: "초안 속도가 확 빨라졌다. 대신 AI 티 나는 문장은 다 갈아엎어야 한다." }, { t: "표지 일러스트를 새로 맡긴다 (15만)", eff: { wn_cost: 15 }, text: "새 표지가 걸리자 신규 독자가 눈에 띄게 늘었다." }] }; }
     else if (wk && need > 0 && up < need && working(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${jo(Math.round(wk.fans), "이", "가")} 됐다.`,
       choices: [{ t: "비축분 10화를 만들 때까지 휴재 공지", eff: { wn_fans: -4, wn_tired: -15 }, text: "\"충전하고 오겠습니다.\" 공지에 응원 댓글이 붙었다. 다음 달은 휴재." }, { t: "새벽 3시에 억지로 한 화 올린다", eff: { hp: -12, wn_bank: 1, wn_ret: -2 }, text: "오타가 열두 개. 그래도 올렸다." }] }; }

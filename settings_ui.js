@@ -49,8 +49,6 @@ export function settingsWin(ctx, slots) {
       ${row("🛍️", "상점", "", (ctx.owned?.("noAds") ? pill("광고 없애기") : ctx.qa ? pill("QA", "p") : "") + chev, 'data-st="shop"')}
     </div>
     <div class="st-sec">소식 · 도움</div><div class="st-grp">
-      ${row("📣", "업데이트 소식", `${esc(ctx.version || "")} · 바뀐 것 모아 보기`, pill("준비 중", "dim"), 'data-st="news"')}
-      ${row("📘", "투잡 도감", "투잡을 한눈에 견주어 보기", pill("준비 중", "dim"), 'data-st="guide"')}
       ${row("🎬", "이야기 다시 보기", "시작 스토리 · 본가 이벤트 · 연금", chev, 'data-st="story"')}
       ${ctx.guideAgain ? row("🧭", "안내 다시 보기", "화면 안내 · 살아남는 규칙", chev, 'data-st="guide2"') : ""}
       ${row("🐞", "오류 신고 모드", "켜면 화면 구석에 🐞 단추", tg(bugOn()), 'data-st="bug"')}
@@ -72,8 +70,8 @@ export function settingsWin(ctx, slots) {
       ${row("📊", "홈 능력치 간략히", "육각형을 작은 아이콘으로 접어 홈을 한 화면에", tg(LS("a6_stat_mini") === "1"), 'data-st="statmini"')}
     </div>
     <div class="st-sec">계정</div><div class="st-grp">
-      ${(() => { const u = ST.who(); return row("👤", "로그인 · 저장 지키기", u ? `로그인됨${u.nick ? " · " + esc(u.nick) : ""} · 기기를 바꿔도 이어 해요` : `<span class="st-g">로그인하면 기기를 바꿔도 이어 해요</span>`, chev, 'data-st="login"'); })()}
-      ${S ? row("📋", "인생 코드 복사", "로그인 없이 백업 · 앱을 지우기 전에", chev, 'data-st="bkcopy"') : row("📥", "인생 코드로 불러오기", empty ? `${empty.slot}번 칸으로 불러와요` : "불러오려면 빈 칸이 하나 있어야 해요", chev, 'data-st="bkload"')}
+      ${(() => { const u = ST.who(); if (!u && !ST.hasApi()) return ""; /* 12-24 묶음 1: 로그인이 붙기 전에는 권하지 않는다 */ return row("👤", "로그인 · 저장 지키기", u ? `로그인됨${u.nick ? " · " + esc(u.nick) : ""} · 기기를 바꿔도 이어 해요` : `<span class="st-g">로그인하면 기기를 바꿔도 이어 해요</span>`, chev, 'data-st="login"'); })()}
+      ${S ? row("📋", "인생 코드 복사", ST.hasApi() ? "로그인 없이 백업 · 앱을 지우기 전에" : "저장은 이 기기에만 남아요 · 다른 기기로 옮길 때 붙여 넣어요", chev, 'data-st="bkcopy"') : row("📥", "인생 코드로 불러오기", empty ? `${empty.slot}번 칸으로 불러와요` : "불러오려면 빈 칸이 하나 있어야 해요", chev, 'data-st="bkload"')}
     </div>
     <div class="st-foot">현실을 바탕으로 만든 <b>픽션 게임</b>입니다. 나오는 회사·상표는 이름을 바꿨고, 시세·수익은 게임 안에서만 쓰이며 <b>투자 조언이 아닙니다</b>. 게임 속 돈은 현금으로 바꿀 수 없습니다.<br>After 6PM <b>${esc(ctx.version || "")}</b> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <span data-st="terms" role="button" tabindex="0">이용약관</span></div>
     <button class="st-close" data-close>닫기</button></div>`;
@@ -94,8 +92,6 @@ export function settingsWin(ctx, slots) {
       if (k === "newlife") { if (S) return ctx.newLife(); if (empty) { closeWin(); return ctx.startWizard(empty.slot); } return toast([], "빈 칸이 없어요. 칸 하나를 지우거나 상점에서 저장 칸을 늘려요"); }
       if (k === "restart") return toast([], restartUsed(() => {}) ? "다시 살기는 계정당 한 번이에요. 이미 썼어요. 이어 가기는 늘 돼요" : "1회차 3년 결산 갈림길에서 '돌아간다'를 고르면 써요. 계정당 한 번");
       if (k === "shop") return ctx.shop();
-      if (k === "news") return toast([], `업데이트 소식 화면은 준비 중이에요 · 지금 ${ctx.version || ""}`);
-      if (k === "guide") return toast([], "투잡 도감은 준비 중이에요");
       if (k === "guide2" && ctx.guideAgain) return ctx.guideAgain(); // 12-17
       if (k === "story") {
         let M = null; try { M = await import("./story_ui.js"); } catch (err) { M = null; }
@@ -144,7 +140,7 @@ async function copyCode(ctx, anchor) {
   catch (e) { const ta = document.createElement("textarea"); ta.value = code; ta.rows = 3; ta.className = "st-code"; anchor.after(ta); ta.select(); ctx.toast([], "길게 눌러 복사해 주세요"); }
 }
 function loadWin(ctx, empty) {
-  ctx.openWin(`<h2>인생 코드로 불러오기 <button class="x" data-close>✕</button></h2><div class="tiny muted">로그인하지 않으면 이 기기에만 저장돼요. 다른 기기에서 복사해 둔 인생 코드를 붙여 넣으면 <b>${empty.slot}번 칸</b>으로 불러와요.</div>
+  ctx.openWin(`<h2>인생 코드로 불러오기 <button class="x" data-close>✕</button></h2><div class="tiny muted">저장은 이 기기에만 남아요. 다른 기기에서 복사해 둔 인생 코드를 붙여 넣으면 <b>${empty.slot}번 칸</b>으로 불러와요.</div>
     <textarea class="st-code" data-bkin rows="4" placeholder="인생 코드를 붙여 넣으세요"></textarea><button class="btn gold" style="width:100%;margin-top:8px" data-bkgo>${empty.slot}번 칸으로 불러오기</button>`, (w) => {
     w.querySelector("[data-bkgo]").onclick = () => {
       let s = null; try { s = ctx.E.load(B64.de(w.querySelector("[data-bkin]").value.trim())); } catch (e) { s = null; }

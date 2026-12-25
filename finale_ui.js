@@ -266,7 +266,7 @@ export function dexHtml(c) {
   const modH = jobs.map((j) => { const L = A.filter((x) => x.kind === "mod" && x.job === j); return `<div class="rowj">${esc(j === "co" ? "회사" : c.D.SIDEJOBS[j]?.n || j)}${L.length === 3 && L.every((x) => got[x.id]) ? " · 🏅 마스터" : ""}</div><div class="g">${L.map(btn).join("")}</div>`; }).join("");
   return `<div class="a6f-dx">
     <div class="eq" style="--a6f-c:${RCOL[r] || "#888"}"><div class="tiny muted">대표 칭호</div><div class="t">${em || en ? `<span style="opacity:.85">${esc(em?.name || "")}</span> <span style="color:${RCOL[en?.rar || 1]}">${esc(en?.name || "")}</span>` : "아직 없어요 · 인생 하나를 끝까지 살면 받아요"}</div>${ef ? `<div class="f" style="color:${RCOL[ef.rar]}">◆ ${esc(ef.name)}</div>` : ""}<div class="tiny muted" style="margin-top:4px">아래에서 모은 조각을 누르면 대표 칭호가 바뀌어요</div>${em || en ? `<button class="btn sm" style="margin-top:8px" data-tshare>칭호 카드 저장</button>` : ""}</div>
-    <div class="small muted">모은 칭호 <b>${nGot}</b> / ${A.length} · ${c.loggedIn ? "아이디에 저장돼요" : "이 기기에 저장돼요(로그인하고 플레이하면 아이디에)"}</div><div class="sets">${sets}</div>
+    <div class="small muted">모은 칭호 <b>${nGot}</b> / ${A.length} · ${c.loggedIn ? "아이디에 저장돼요" : "이 기기에 저장돼요"}</div><div class="sets">${sets}</div>
     <h4>명사 · 인생 엔딩</h4><div class="g">${A.filter((x) => x.kind === "noun").map(btn).join("")}</div>
     <h4>특별 칭호</h4><div class="g">${A.filter((x) => x.kind === "feat").sort((a, b) => b.rar - a.rar).map(btn).join("")}</div>
     <h4>수식어 · 투잡</h4>${modH}</div>`;

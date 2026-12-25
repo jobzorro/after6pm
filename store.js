@@ -21,10 +21,12 @@ export async function init() {
   else if (API) {
     try { const r = await fetch(API + "/me", { credentials: "include" }); if (r.ok) { const j = await r.json(); if (j && j.id) { user = { id: String(j.id), nick: String(j.nick || "") }; mode = "server"; } } } catch (e) {}
   }
+  try { navigator.storage?.persist?.()?.catch?.(() => {}); } catch (e) {} // 12-24 브라우저가 저장을 멋대로 지우지 않게 부탁한다(거절해도 그대로 된다)
   if (typeof window !== "undefined") window.addEventListener("pagehide", () => flush(true));
   return { mode, user };
 }
 export const who = () => user; // { id, nick } 또는 null
+export const hasApi = () => !!API; // 12-24 저장 서버가 붙었나(안 붙었으면 화면에서 로그인을 권하지 않는다)
 export const isServer = () => mode === "server";
 
 async function call(method, path, body, keepalive) {

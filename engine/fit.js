@@ -57,7 +57,9 @@ export const frozen = (s, id) => ON && (s.startAge || 27) + s.t / 12 >= 35 && YO
 // 12-14 이미 아는 학생·취준생도 해가 지나면 졸업한다: 시작하고 GROW_Y 해가 지나면 직업 글·인사말을 졸업 뒤 꼴로("시각디자인과 4학년 · 42세"가 남던 것). 회사 사람(인턴 등)은 회사 규칙을 따른다
 export const GROW_Y = 4;
 export const grown = (s, c) => ON && !!c && !coWorker(c) && YOUNG.test(c.job || "") && (s?.t || 0) / 12 >= GROW_Y;
-export function jobAged(s, c) { const j = String(c?.job || ""); if (!grown(s, c)) return j; const m = /([가-힣]+?과)\s*\d학년/.exec(j) || /\(([가-힣]+?과) 졸업\)/.exec(j); return m ? `회사원 · ${m[1]} 출신` : "회사원"; }
+// 12-24 채용형 인턴도 해가 지나면 직함이 오른다
+const grownIntern = (s, c) => { if (!/인턴/.test(c?.job || "") || !coWorker(c)) return null; const m = s?.rel?.[c.id]?.met; if (m == null) return null; const d = (s.t || 0) - m; return d >= 60 ? "대리" : d >= 12 ? "사원" : null; };
+export function jobAged(s, c) { const gi = grownIntern(s, c); if (gi) return gi; const j = String(c?.job || ""); if (!grown(s, c)) return j; const m = /([가-힣]+?과)\s*\d학년/.exec(j) || /\(([가-힣]+?과) 졸업\)/.exec(j); return m ? `회사원 · ${m[1]} 출신` : "회사원"; }
 // 글 갈래: {co:회사 다닐 때|나온 뒤} · {sj:투잡 있을 때|없을 때} · {pa:부모님 계실 때|안 계실 때} · {sp:기혼|미혼} · {wi:겨울|다른 철}
 export function fork(s, t) {
   if (typeof t !== "string" || t.indexOf("{") < 0) return t;
@@ -65,7 +67,7 @@ export function fork(s, t) {
 }
 export const mateOf = (s, id) => CT.isNowMate(s, id);
 // 인물 소개 줄의 직함: 옛 회사 사람에게 '우리 팀·우리 회사'를 붙이지 않는다
-export function jobNow(s, c) { if (!coWorker(c)) return jobAged(s, c); /* 12-14 */ if (CT.isNowMate(s, c.id)) return c.job; return "옛 회사 " + String(c.job || "사람").replace(/^(우리 회사|우리 팀|회사)\s*/, ""); }
+export function jobNow(s, c) { if (!coWorker(c)) return jobAged(s, c); /* 12-14 */ if (CT.isNowMate(s, c.id)) return grownIntern(s, c) || c.job; return "옛 회사 " + String(grownIntern(s, c) || c.job || "사람").replace(/^(우리 회사|우리 팀|회사)\s*/, ""); }
 const sideOn = (s) => (s.sj?.active || []).length > 0;
 const SIDE_RE = /투잡|부업/;
 const chTxt = (ch) => (ch.msg || []).join(" ");

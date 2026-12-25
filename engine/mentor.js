@@ -9,7 +9,7 @@
 // onChoose: "ms_q"(스승 턴) · "sn_q"(선배 턴) · "ms_side"(투잡 인연). 봇: botPick(s, sc, rnd). 난수는 r 만.
 import { SEN_Q2 } from "./senior_q.js";
 import * as D from "./defs.js";
-import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
+import * as FIT from "./fit.js"; import * as HL from "./heroine.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, log, gainStat, ensureRel, addAff, giveBrk, helloOf, unlWait } from "./core.js";
 import * as SJ from "./sj.js";
 import * as GEN from "../gen/data.js"; // 12-03 스승의 편지 추가 줄(extras.json letter)
@@ -340,12 +340,12 @@ export function sideMonth(s, r, scenes, test) { // test: 시험(sim/qa/t_space12
   if (!test && (s.t - M.sideT < SIDE_P.gap || scenes.some((x) => x.kind === "event") || !r.chance(SIDE_P.p))) return;
   const act = s.sj.active || []; if (!act.length) return;
   const cand = [];
-  for (const c of Object.values(CHAR)) for (const sd of c.side || []) if (act.includes(sd.job) && !c.mentor && !s.rel[c.id]?.spouse && !s.rel[c.id]?.lover && !s.rel[c.id]?.affair && s.rel[c.id]?.exT == null && s.rel[c.id]?.gone == null /* 12-14 연인·바람·전 연인·떠난 사람은 새 인연으로 소개하지 않는다 */ && (!FIT.isCoWorker(c.id) || s.rel[c.id]) /* 12-13 모르는 옛 회사 사람은 빼고 */ && !FIT.frozen(s, c.id) && FIT.canMeet(s, c.id) && !(s.rel[c.id]?.sideDone || []).includes(sd.job)) cand.push([c, sd]);
+  for (const c of Object.values(CHAR)) for (const sd of c.side || []) if (act.includes(sd.job) && !c.mentor && !s.rel[c.id]?.spouse && !s.rel[c.id]?.lover && !s.rel[c.id]?.affair && s.rel[c.id]?.exT == null && s.rel[c.id]?.gone == null /* 12-14 연인·바람·전 연인·떠난 사람은 새 인연으로 소개하지 않는다 */ && (!FIT.isCoWorker(c.id) || s.rel[c.id]) /* 12-13 모르는 옛 회사 사람은 빼고 */ && !FIT.frozen(s, c.id) && FIT.canMeet(s, c.id) && !HL.isHidden(s, c.id) && !(s.rel[c.id]?.sideDone || []).includes(sd.job)) cand.push([c, sd]);
   if (!cand.length) return;
   const [c, sd] = r.pick(cand); M.sideT = s.t;
   const known = (s.rel[c.id]?.aff || 0) >= 10, jb = FIT.jobNow(s, c), head = /[()]/.test(jb) ? `${c.name} · ${jb}` : `${c.name}(${jb})`; // 12-14 이미 아는 사이면 결과 글을 바꾼다 · 직업 글에 괄호가 있으면 겹치지 않게
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요."; // 11-23 새 역할(side)에 딸린 대사를 먼저. 없으면 인사말(3단계부터 hello3). 옛 조력자 대사(helper.line)는 다른 투잡 얘기라 쓰지 않는다
-  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
+  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${sd.role}\n\n{${c.id}}"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
     choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: {} }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: {} } }, { t: "인사만 하고 다음을 기약한다", eff: {}, text: "\"다음에 꼭 얘기해요.\"" }], sideAff: SIDE_AFF /* 12-23 호감은 ms_side 가 관계를 만든 뒤에 올린다 */ });
 }
 
@@ -392,7 +392,7 @@ export function botPick(s, sc, rnd) {
 export const banOf = (job) => M_BAN.has(job);
 export function veteranMeet(s, r, job, yrs) {
   const id = MENTOR_OF[job], c = id && CHAR[id], M = msState(s); if (!c || !D.SIDEJOBS[job] || M.cur || s.rel?.[id]?.spouse || s.rel?.[id]?.gone != null) return null;
-  const m = M.met[job]; if (m && m.g !== "C") return null;
+  if (M.met[job]) return null; // 12-24 질문을 마친 스승(기록 있음)은 다시 1/4부터 시작하지 않는다
   const ban = M_BAN.has(job);
   return startMentor(s, r, job, `${yrs}년 차의 연락은 쉽게 닿았다. ${c.name}. 이 바닥에서 그 이름을 모르는 사람이 없다. 마주 앉자마자 ${jo(c.name, "이", "가")} 말했다. ${ban ? '"기초는 건너뛰자. 바로 본론."' : '"기초는 건너뛰죠. 바로 본론으로 가요."'}`);
 }

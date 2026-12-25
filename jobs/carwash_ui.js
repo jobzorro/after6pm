@@ -238,9 +238,9 @@ export default {
     const lead = (l) => `<div class="cw-b"><div class="cw-nm">${esc(l.n)}</div>
       <div>${l.tier ? `<span class="cw-tg y">${X.TIERS[l.tier].short || X.TIERS[l.tier].n}</span>` : ""}<span class="cw-tg ${l.zone ? "r" : "g"}">${l.zone ? "동선 밖" : "동선 안"}</span><span class="cw-tg">${l.tier ? `자리 ${l.cap}대` : `주차 ${l.cap}대 규모`}</span><span class="cw-tg ${l.drain ? "g" : "y"}">${l.drain ? "배수 가능" : "물 회수"}</span><span class="cw-tg">찾아간 횟수 ${l.tries}/${B.lead.tries}</span></div>
       <div class="cw-btns">${l.talkT === S.t ? `<span class="tiny muted">이번 달은 다녀왔어요. 다음 달에 다시 가요.</span>` : `<button class="btn sm gold" data-act="cw_talk" data-arg="${l.id}">관리사무소 설득 ⚡1 · ${Math.round(talkP(S, l) * 100)}%</button>`}</div></div>`;
-    const gates = gateOpen(C) ? `<div class="card" style="margin-top:10px"><h3>본업화 관문 <small>${gs < 0 ? "모두 통과" : `${gateDone(C)}/4 통과`}</small></h3><div class="tiny muted">혼자 닦는 대수에는 한계가 있어요. 관문 넷을 풀면 차량 관리 회사가 돼요(법인 계약·직원·작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.</div>
+    const gates = gateOpen(C) ? `<div class="card" style="margin-top:10px"><h3>전업 준비 네 가지 <small>${gs < 0 ? "모두 마침" : `${gateDone(C)}/4`}</small></h3><div class="tiny muted">혼자 닦는 대수에는 한계가 있어요. 네 가지를 다 마치면 차량 관리 회사가 돼요(법인 계약·직원·작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.</div>
       <div class="cw-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
-      ${gs >= 0 ? `<div class="tiny" style="margin-top:6px"><b>${GATES[gs][1]}</b> · ${esc(GATES[gs][2])}${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gate", undefined, `${GATES[gs][1]} 관문 풀기`)}</div>` : ""}</div>`
+      ${gs >= 0 ? `<div class="tiny" style="margin-top:6px"><b>${GATES[gs][1]}</b> · ${esc(GATES[gs][2])}${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gate", undefined, `${GATES[gs][1]} 준비하기`)}</div>` : ""}</div>`
       : `<div class="card" style="margin-top:10px;padding:8px 12px"><div class="tiny muted">지금 거점 ${C.bases.length}곳·정기 ${custAll(C)}명·누적 ${C.washes.toLocaleString()}대예요. 법인 입찰은 실적이 있어야 해요.</div></div>`;
     const crew = !co && (C.lv >= 2 || C.staff) ? `<div class="card" style="margin-top:10px"><h3>같이 도는 사람 <small>주말 알바 ${C.staff}/${staffCap(S)}명</small></h3>
       <div class="tiny muted">내가 못 돈 회차를 대신 돌아요(한 명에 한 달 ${B.crew.per}대까지, 한 대에 ${man1(B.crew.pay * P)}). 한 명마다 거점을 한 곳 더 맡을 수 있어요. 두 명에 한 번은 챙겨야 해요.</div>
@@ -282,7 +282,7 @@ export default {
           <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">내 대수</div><div class="v ${C.cars >= cap ? "bad" : ""}">${C.cars}/${cap}</div></div><div><div class="k">돌기</div><div class="v ${C.runs >= rc ? "bad" : ""}">${C.runs}/${rc}번</div></div><div><div class="k">남은 회차</div><div class="v ${owed ? "bad" : "good"}">${owed}건</div></div></div>
           <div class="cw-wx">${wx.map((w, i) => `<div class="${w}"><b>${WX_IC[w]}</b>${i + 1}주 ${WX_N[w]}</div>`).join("")}</div>
           <div class="cw-one">${season(S) ? `<b class="gold">${season(S)}</b> · ` : ""}맑은 주 <b>${dry}</b>주에만 돌아요. 못 돈 회차는 밀려요${back ? `(밀린 <b class="bad">${back}건</b>)` : ""}.</div>
-          ${more("한 달에 몇 대까지 닦나", `한 달 대수 상한은 체력에 걸려요${ak < 1 ? `(나이로 ${Math.round((1 - ak) * 100)}% 줄었어요)` : ""}${gating(S) ? ". 관문을 푸는 동안에는 줄어 있어요" : ""}. 맑은 주 하나에 ${rc && dry ? Math.round(rc / dry) : B.runs.emp}번 돌 수 있어요. 비·결빙 주에는 못 해요.`)}</div>
+          ${more("한 달에 몇 대까지 닦나", `한 달 대수 상한은 체력에 걸려요${ak < 1 ? `(나이로 ${Math.round((1 - ak) * 100)}% 줄었어요)` : ""}${gating(S) ? ". 전업을 준비하는 동안에는 줄어 있어요" : ""}. 맑은 주 하나에 ${rc && dry ? Math.round(rc / dry) : B.runs.emp}번 돌 수 있어요. 비·결빙 주에는 못 해요.`)}</div>
         ${rxSec}
         <div class="sec">내 거점${g >= 3 ? ` <span class="muted small">· 정기 ${custAll(C)}명</span>` : ""}</div>
         <div class="cw-list">${C.bases.length ? C.bases.slice().sort((a, b) => (b.hold ? -1 : b.owed) - (a.hold ? -1 : a.owed)).map(base).join("") : `<div class="cw-one">지금은 승인받은 건물이 없어요. 아래 봐 둔 건물의 관리사무소부터 가 봐요.</div>`}</div>`;
@@ -302,11 +302,11 @@ export default {
           <div class="acts">${C.staff ? A("cw_care") : ""}${A("cw_hire", undefined, "주말 알바 구하기")}${C.staff ? A("cw_hire", "out", "한 명 내보내기") : ""}</div>
           ${more("돈과 챙기기", `한 명에 한 달 ${B.crew.per}대까지, 한 대에 ${man1(B.crew.pay * P)}을 줘요. 두 명에 한 번은 챙겨야 해요. 안 챙기면 그만두거나 사고가 나요.`)}</div>` : "";
       // 5) 본업화 관문(3단계부터)
-      const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" data-aim="gate" style="margin-top:10px"${at("gate")}><h3>본업화 관문${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
+      const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" data-aim="gate" style="margin-top:10px"${at("gate")}><h3>전업 준비 네 가지${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
           <div class="cw-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
-          ${gateOpen(C) ? (gs >= 0 ? `<div class="cw-one"><b>${GATES[gs][1]}</b>${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts">${A("cw_gate", undefined, `${GATES[gs][1]} 관문 풀기`)}</div>` : "")
-            : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">${C.washes >= B.gate.washes ? `누적 대수는 채웠어요. 이번 달 거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명을 다시 채우면 풀 수 있어요(지금 ${C.bases.length}곳·${C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0)}명).` : "누적 대수를 채우면 첫 관문을 풀 수 있어요. 법인 입찰은 실적이 있어야 해요."}</div>`}
-          ${more("관문을 풀면", `혼자 닦는 대수에는 한계가 있어요. 관문 넷을 풀면 차량 관리 회사가 돼요(법인 계약 · 직원 · 작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.${gs >= 0 ? ` 지금 관문: ${esc(GATES[gs][2])}.` : ""}`)}</div>` : "";
+          ${gateOpen(C) ? (gs >= 0 ? `<div class="cw-one"><b>${GATES[gs][1]}</b>${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts">${A("cw_gate", undefined, `${GATES[gs][1]} 준비하기`)}</div>` : "")
+            : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">${C.washes >= B.gate.washes ? `누적 대수는 채웠어요. 이번 달 거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명을 다시 채우면 풀 수 있어요(지금 ${C.bases.length}곳·${C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0)}명).` : "누적 대수를 채우면 첫 준비를 시작할 수 있어요. 법인 입찰은 실적이 있어야 해요."}</div>`}
+          ${more("다 마치면", `혼자 닦는 대수에는 한계가 있어요. 네 가지를 다 마치면 차량 관리 회사가 돼요(법인 계약 · 직원 · 작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.${gs >= 0 ? ` 지금 할 것: ${esc(GATES[gs][2])}.` : ""}`)}</div>` : "";
       // 6) 단가표(2단계부터. 이미 직접 정하던 판 · 고급 거점이 있는 판은 그대로 보인다)
       const priceS = !X.priceLock(S) ? `<div class="card cw-stg" style="margin-top:10px"${at("price")}><h3>단가표${nw("price")} <small>상품마다 내 값</small></h3>
           ${X.priceSvcs(S).map((t) => { const V = X.priceView(S, t); return `<div class="cw-b" style="margin-top:6px"><div class="cw-prow"><div class="cw-nm">${esc(X.SVC[t].n)} <b class="gold">${man1(V.won * P)}</b></div><button class="btn sm" data-cwprice="${t}">${V.auto ? "오토" : "직접"} · 바꾸기</button></div>
@@ -334,7 +334,7 @@ export default {
     }
     return `${boardHead("carwash")}${undTop}<div class="card"><h3>${co ? "차량 관리 회사" : "출장 세차"} <small>${lvName(C)}</small></h3>
       <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">거점</div><div class="v">${C.bases.length}/${baseMax(S)}</div></div><div><div class="k">정기 고객</div><div class="v">${custAll(C)}명</div></div><div><div class="k">이번 달 내 대수</div><div class="v ${C.cars >= cap ? "bad" : ""}">${C.cars}/${cap}</div></div></div>
-      <div class="tiny muted" style="margin-top:6px">차보다 <b class="gold">장소</b>가 먼저예요. 같은 건물에 세 대가 모이면 행동력 1에 세 대를 닦아요. 한 달 대수 상한은 체력에 걸려요${ak < 1 ? `(나이로 ${Math.round((1 - ak) * 100)}% 줄었어요)` : ""}${gating(S) ? " · 관문을 푸는 동안 줄어 있어요" : ""}.</div>
+      <div class="tiny muted" style="margin-top:6px">차보다 <b class="gold">장소</b>가 먼저예요. 같은 건물에 세 대가 모이면 행동력 1에 세 대를 닦아요. 한 달 대수 상한은 체력에 걸려요${ak < 1 ? `(나이로 ${Math.round((1 - ak) * 100)}% 줄었어요)` : ""}${gating(S) ? " · 전업을 준비하는 동안 줄어 있어요" : ""}.</div>
       ${map}${wxRow}</div>
     ${rxSec}
     <div class="sec">내 거점 <span class="${owed ? "bad" : "muted"} small">· 남은 회차 ${owed}건${back ? ` · 밀린 ${back}건` : ""}</span></div>

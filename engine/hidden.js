@@ -13,6 +13,7 @@ import * as D from "./defs.js";
 import { CHAR, jo, log, addMoney, ensureRel } from "./core.js";
 import * as SJ from "./sj.js";
 import { MENTOR_OF } from "./mentor.js";
+import { atWork } from "./leave.js"; // 12-24
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const pi = (s) => s.pi || 1;
@@ -171,7 +172,7 @@ export function hiddenMonth(s, r, notes, scenes) {
     if (x.seen === undefined && since >= HID_P.after && s.t >= (x.hintNo ?? -1) && hintOk(s, job, f) && r.chance(ready || rows.filter((c) => c.ok).length >= 2 ? HID_P.hintReady : HID_P.hint)) { scenes.push(hintScene(s, job, f)); continue; }
     // 인연·타이밍 장면(치킨 협의회·바이브 사내 도입)
     const T = HID[job].time;
-    if (T && x.seen !== undefined && !timeDone(job, f) && s.t >= (f.timeT ?? -1) && timeReady(s, job) && r.chance(HID_P.time)) scenes.push({ kind: "event", tag: "히든 길", title: T.title, text: T.text, onChoose: "hd_time", hd: job,
+    if (T && x.seen !== undefined && !timeDone(job, f) && !(job === "vibe" && !atWork(s)) /* 12-24 휴직 중엔 사내 회의에 못 간다 */ && s.t >= (f.timeT ?? -1) && timeReady(s, job) && r.chance(HID_P.time)) scenes.push({ kind: "event", tag: "히든 길", title: T.title, text: T.text, onChoose: "hd_time", hd: job,
       choices: [{ t: "앞에 나선다", check: { stat: T.st, dc: T.dc }, ok: { text: T.ok, eff: { mental: 2 } }, ng: { text: T.ng, eff: { mental: -2 } } }, { t: "이번엔 뒤에서 지켜본다", eff: {}, text: "다음 기회를 기다리기로 했다." }] });
   }
 }
@@ -211,7 +212,7 @@ function openPath(s, r, job, scenes, notes) {
   notes.push(`히든 길 개방! ${JN(job)} · ${d.n}`);
   const mid = MENTOR_OF[job], who = mid && s.rel[mid] && CHAR[mid] ? mid : d.hint.who && s.rel[d.hint.who] ? d.hint.who : null;
   scenes.push({ kind: "story", tag: "히든 길", once: "big", title: `히든 길 개방 · ${d.n}`, who, expr: "smile", cine: "hid_" + job, hid: job,
-    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n${CHAR[mid].name}: "${job === "pioneer" ? "문 열었네. 이제 진짜 시작이야." : "문 열었네요. 이제 진짜 시작이에요."}"` /* 12-18 취미 개척 스승 황보철은 반말 */ : who ? `\n\n${CHAR[who].name}: "축하해요. 잘될 줄 알았어요."` : ""}` /* 12-13 그림 인물이 말없이 서 있지 않게 */, choices: [{ t: "계속", eff: {}, text: "" }] });
+    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n{${mid}}"${job === "pioneer" ? "문 열었네. 이제 진짜 시작이야." : "문 열었네요. 이제 진짜 시작이에요."}"` /* 12-18 취미 개척 스승 황보철은 반말 */ : who ? `\n\n{${who}}"축하해요. 잘될 줄 알았어요."` : ""}` /* 12-13 그림 인물이 말없이 서 있지 않게 */, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 
 // ───────── 선택 처리(core.js SCENE_FN) ─────────

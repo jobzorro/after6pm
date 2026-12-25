@@ -65,7 +65,7 @@ const READ = {
     const B = S.buying, A = BY.BY_BAL, pi = SYN.pi(S), m = B.mode || 1;
     if (m === 1) return G(BY.LV_N[2], [I("비교 글", Math.min(B.postN || 0, A.postNeed), A.postNeed, "편"), I("등록", B.regN || 0, 3), I("운전자금", Math.min(Math.round((B.wc || 0) + BY.tied(B)), Math.round(A.wc0 * pi)), Math.round(A.wc0 * pi), "만")]);
     if (m === 2) return G(BY.LV_N[3], [I("누적 주문", B.done || 0, A.m3.need, "건"), I("별점", Math.round(num(B.rating) * 100) / 100, A.m3.star), I("준비", ["imp", "wh", "cert"].filter((k) => B.up?.[k]).length, 3)]);
-    if (m === 3) return G(BY.LV_N[4], [I("본업화 관문", BY.GATES.filter(([k]) => B.g?.[k]).length, BY.GATES.length)]);
+    if (m === 3) return G(BY.LV_N[4], [I("전업 준비 네 가지", BY.GATES.filter(([k]) => B.g?.[k]).length, BY.GATES.length)]);
     return END;
   },
 };

@@ -169,6 +169,7 @@ export function rivalMonth(s, r, notes, scenes) {
       if (amt > 0) { if (net < 0) { s.cash -= amt; addMoney(s, "exp", "라이벌 경쟁", amt); } else { s.cash += amt; addMoney(s, "inc", "라이벌 반사이익", amt); } }
       V.hit[job] = { t: s.t, net, amt };
     } else V.hit[job] = { t: s.t, net, amt: 0 };
+    for (const x of V.list) if (x.job === job) befriend(s, x, notes, (sc) => scenes.push(sc)); // 12-24
     // 실력은 해마다 조금씩 오른다
     if (s.cal === 12) for (const x of V.list) if (x.job === job && x.st !== "gone") x.sk = clamp(x.sk + r.int(1, 3), 0, 130);
     // 자연스레 떠나는 라이벌
@@ -701,11 +702,14 @@ function applyX(s, x, X, out) {
     if (X.st === "gone") { out.push(`라이벌 ${x.n} 떠남`); log(s, `라이벌 ${I(x.n)} 떠났다.`, "work"); }
     if (X.st === "ally") { out.push(`${W_(x.n)} 협업 (이익 +${pct(ALLY_BONUS)})`); log(s, `라이벌 ${W_(x.n)} 손잡았다.`, "work"); }
   }
-  if (x.st === "on" && !x.fr && x.rel >= 50) {
-    x.fr = true; out.push(`${U(x.n)} 이제 친구 같은 라이벌 (압박 절반)`); log(s, `라이벌 ${W_(x.n)} 친구가 됐다.`, "love");
-    const ck = cine("rival_friend"); if (ck) s.sceneQ.unshift(story(`라이벌, 친구가 되다`, `${W_(callOf(x))}는 이제 경쟁보다 수다가 길다. 같은 걸 겪는 사람은 생각보다 적다.`, ck));
-  }
+  befriend(s, x, out, (sc) => s.sceneQ.unshift(sc));
   if (X.end) { const ck = cine(X.end); if (ck) s.sceneQ.unshift(story(END_T[X.end] || "라이벌", `${x.n} · ${w.sh}`, ck)); }
+}
+// 12-24 친구가 되는 것은 라이벌이 나온 지 여섯 달 뒤부터(전에는 '라이벌 등장'과 같은 달에 '친구가 되다'가 붙었다). 그 전에 가까워졌으면 rivalMonth 가 때가 된 달에 낸다
+function befriend(s, x, out, put) {
+  if (!(x.st === "on" && !x.fr && x.rel >= 50 && s.t - (x.t ?? -99) >= 6)) return;
+  x.fr = true; out.push(`${U(x.n)} 이제 친구 같은 라이벌 (압박 절반)`); log(s, `라이벌 ${W_(x.n)} 친구가 됐다.`, "love");
+  const ck = cine("rival_friend"); if (ck) put(story(`라이벌, 친구가 되다`, `${W_(callOf(x))}는 이제 경쟁보다 수다가 길다. 같은 걸 겪는 사람은 생각보다 적다.`, ck));
 }
 const END_T = { rival_close: "라이벌이 떠난 거리", rival_team: "어제의 적, 오늘의 동료", rival_win: "정면 승부, 승리", rival_lose: "정면 승부, 패배", rival_war: "가격 전쟁", rival_copy: "베낀 간판", rival_friend: "라이벌, 친구가 되다", rival_appear: "라이벌 등장" };
 function pickX(sc, i, okv) { const ch = sc?.choices?.[i]; if (!ch) return null; return ch.check ? (okv ? ch.ok?.x : ch.ng?.x) : ch.x; }

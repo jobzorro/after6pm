@@ -146,7 +146,7 @@ function mkCard(M, kind, urgOK) {
   let job = M.job, req = fitReq(), loc = pick(LOC_OK), tag = pick(NEUTRAL), trapSay = "", why = "멘티와 딱 맞는 공고";
   if (rnd() < 0.3) tag = `#${pick(M.str)} 우대`;
   if (kind === "big") { job = pick(M.rel); why = "대기업은 비슷한 직무도 일단 지원!"; }
-  if (kind === "badJob") { job = pick(others); why = `희망 직무(${M.job})와 달라요`; }
+  if (kind === "badJob") { job = pick(others); why = `희망 직무(${M.job})하고 달라요`; }
   if (kind === "badCar") { req = badReq(); why = `경력 조건이 안 맞아요(${req})`; }
   if (kind === "badLoc") { loc = pick(LOC_BAD); why = `근무지가 너무 멀어요(${loc})`; }
   if (kind === "trap") { const t = pick(TRAPS); tag = t[0]; trapSay = t[1]; why = `수상한 문구: ${t[0].replace(/#/g, " ").trim()}`; }

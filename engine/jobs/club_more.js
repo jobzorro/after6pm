@@ -84,9 +84,10 @@ function sponScene(s) {
 }
 const PAL = { wine: "강 건너 치즈 모임", book: "옆 동네 글쓰기 모임", board: "대학가 퍼즐 모임", run: "강 건너 러닝 크루", band: "옆 건물 합창단", photo: "옆 동네 스케치 모임", travel: "주말 캠핑 모임", soccer: "상대편 응원 모임" };
 function jointScene(s, again) {
-  const C = s.club, n = PAL[C.kind] || "옆 동네 모임"; if (!again) (y1(s).ask ||= {}).jt = s.t; else C.pal.t = s.t;
-  return { kind: "event", tag: "취미 모임", title: again ? "작년 그 모임에서 온 연락" : "옆 모임과 공동 행사", bg: "studio", onChoose: "cl_y1", y1: again ? "again" : "jt", best: [],
-    text: again ? `"작년에 저희 졌잖아요. 올해 한 번 더 해요." ${n} 모임장이 먼저 연락했다. 이긴 기억이 없는데 진 쪽은 기억한다.` : `${n}에서 연락이 왔다. "저희랑 한번 같이 하실래요?" 양쪽을 합치면 처음 보는 얼굴이 절반이다. 누구를 어디에 앉히느냐가 그날을 정한다.`,
+  const C = s.club, n = PAL[C.kind] || "옆 동네 모임"; if (!again) (y1(s).ask ||= {}).jt = s.t;
+  const far = again && s.t - (C.pal.ht ?? C.pal.t) > 24; if (again) C.pal.t = s.t; // 12-24 두 해 넘은 일은 '작년'이라 하지 않는다(ht = 마지막으로 같이 연 달)
+  return { kind: "event", tag: "취미 모임", title: again ? `${far ? "예전" : "작년"} 그 모임에서 온 연락` : "옆 모임과 공동 행사", bg: "studio", onChoose: "cl_y1", y1: again ? "again" : "jt", best: [],
+    text: again ? `"${far ? "그때" : "작년에"} 저희 졌잖아요. ${far ? "이번에" : "올해"} 한 번 더 해요." ${n} 모임장이 먼저 연락했다. 이긴 기억이 없는데 진 쪽은 기억한다.` : `${n}에서 연락이 왔다. "저희랑 한번 같이 하실래요?" 양쪽을 합치면 처음 보는 얼굴이 절반이다. 누구를 어디에 앉히느냐가 그날을 정한다.`,
     choices: [{ t: "같이 연다", key: "go", eff: { hp: -4 }, text: "처음엔 두 줄로 갈라져 앉더니, 끝날 때는 단톡방이 하나 더 생겼다." }, { t: "이번에는 우리끼리 한다", key: "no", eff: {}, text: "\"다음에 꼭이요.\" 인사말이 아니라 달력에 적는 소리가 들렸다." }] };
 }
 const NAMES = { wine: ["코르크는 내가 딴다", "오늘까지만 마시는 사람들", "라벨 보고 고릅니다"], book: ["밑줄 긋는 사람들", "3장까지는 읽었습니다", "뒤풀이가 본문"], board: ["규칙은 오면 알려 드림", "한 판만 더", "주사위 탓"], run: ["어제도 뛴다고 했다", "천천히 뛰는 게 빠르다", "3km부터 진심"], band: ["박자는 마음속에", "합주실 옆방 죄송", "앙코르는 우리가 외침"], photo: ["초점은 나갔지만", "눈 감은 사진 보관소", "한 장만 더"], travel: ["짐은 내가 쌀게", "계획은 가서 세움", "다음엔 진짜 바다"], soccer: ["우리가 보면 진다", "심판 빼고 다 친구", "연장전은 우리 집"] };
@@ -124,7 +125,7 @@ export const CHOOSE = {
   cl_y1(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key, P = pi(s), out = []; if (!C?.kind) return out; const Y = y1(s), sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); };
     if (sc.y1 === "sp") { if (k === "no") return out; Y.sp = 1; C.spon = { t: s.t, k }; C.cum += Math.round(Y1.cash * P); if (k === "cafe") { C.promo = (C.promo || 0) + 1; out.push("다음 달 새 회원 +"); } else if (k === "pub") { sat(5); out.push("석 달 동안 뒤풀이 값 절반"); } else { const c = Math.round(10 * P); s.cash += c; C.cum += c; addMoney(s, "inc", "모임 회비", c); out.push(`이름을 넣은 값 +${won(c)}`); sat(-2); } return out; }
     if (sc.y1 === "nm") { C.nm = k; sat(5); log(s, `모임 단톡방 이름을 '${jo(k + "'", "으로", "로")} 정했다.`, "work"); return out; }
-    if (k !== "go") return out; const again = sc.y1 === "again"; if (!again) { Y.jt = 1; C.pal = { n: 1, t: s.t }; } else C.pal.n = (C.pal.n || 1) + 1;
+    if (k !== "go") return out; const again = sc.y1 === "again"; if (!again) { Y.jt = 1; C.pal = { n: 1, t: s.t, ht: s.t }; } else { C.pal.n = (C.pal.n || 1) + 1; C.pal.ht = s.t; }
     const c = Math.max(5, Math.round(C.members * CL.feeOf(s) * 0.3)); s.cash += c; C.cum += c; addMoney(s, "inc", "모임 회비", c); out.push(`참가비 +${won(c)}`);
     const b = C.members; C.members = Math.min(Math.max(CL.capOf(s), b), b + (again ? 1 : 2)); C.peak = Math.max(C.peak || 0, C.members); if (C.members > b) out.push(`회원 +${C.members - b}명`); sat(3); out.push(...CL.mgEffect(s)); return out; },
 };

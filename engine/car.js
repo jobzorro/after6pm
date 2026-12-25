@@ -165,13 +165,20 @@ export function erEff(s, e, M) {
 }
 export const erText = (s, t) => (!ON ? t : carOn(s) ? `${J.kid?.er?.car || ""} ${t}`.trim() : lifeW(s) > 0 ? `${J.kid?.er?.none || ""} ${t}`.trim() : t);
 
+// 12-24 출산 날 병원 가는 길: '새벽 진통'이 '아이가 태어났다' 뒤에 따로 뜨던 것 → 출산 장면 앞머리에 붙인다(kids.js birth). 여자 주인공 글은 따로. 효과는 예전 장면과 같다
+export function labor(s, nm, first) {
+  const L = J.kid?.labor; if (!ON || !L || !s) return null; ens(s); const have = carOn(s); if (!have && !(lifeW(s) > 0)) return null;
+  const F = s.me?.gender === "F" ? "F" : "", sp = have && CBY[curId(s)]?.seats <= 2.5, fill = (t) => String(t || "").split("{spi}").join(jo(nm, "이", "가")).split("{spul}").join(jo(nm, "을", "를"));
+  const eff = have ? (sp ? { family: 8, mental: 2 } : { mental: 3, family: 5 }) : { cash: -Math.round(5 * pi(s)), cashAs: "택시비", mental: -2, family: 3 };
+  return { text: fill(first ? `${L["text" + F]} ${L[(have ? (sp ? "sports" : "car") : "none") + F]}` : L.text2), eff };
+}
 // 달마다(items.monthItems → core.js endMonth). C.pay(이름, 만원) 지출 · C.inc(이름, 만원) 수입
 export function month(s, notes, scenes, C = {}) {
   if (!ON || !s) return; ens(s); const id = curId(s), c = id && CBY[id], P = pi(s), E = (s.car.ev = s.car.ev || {}), pay = C.pay || ((n, v) => { s.cash -= v; }), inc = C.inc || ((n, v) => { s.cash += v; });
   const fill = (t) => String(t || "").replace(/\{carul\}/g, c ? jo(c.n, "을", "를") : "차를").replace(/\{car\}/g, c ? c.n : "차");
   let sc = 0; const scene = (x) => { if (sc || scenes.some((y) => y?.tag === "차" || y?.tag === "아이·차")) return false; sc = 1; scenes.push(x); return true; };
   // 1) 12월: 다음 해 보험료를 미리(살 때 그해 몫은 냈다)
-  if (s.cal === 12) { const v = insOf(s); if (v) { pay("자동차 보험", v); notes.push(`내년 자동차 보험 1년 치 ${v.toLocaleString()}만`); if ((s.age ?? 27) >= 30 && !s.car.ins30 && curId(s)) { s.car.ins30 = 1; if (J.ins?.age30) notes.push(J.ins.age30); } else if ((s.age ?? 27) >= 30) s.car.ins30 = 1; } s.car.sur = 1; } // 할증은 한 해 고지에만
+  if (s.cal === 12) { const v = insOf(s); if (v) { pay("자동차 보험", v); notes.push(`내년 자동차 보험 1년 치 ${v.toLocaleString()}만`); if ((s.age ?? 27) >= 30 && !s.car.ins30 && curId(s)) { s.car.ins30 = 1; if (J.ins?.age30) notes.push(J.ins.age30); } else if ((s.age ?? 27) >= 30) s.car.ins30 = 1; } s.car.surN = Math.max(0, (s.car.surN || 0) - 1); if (!s.car.surN) s.car.sur = 1; } // 12-24 할증은 세 번 고지까지(예전 저장은 한 번)
   // 2) 트레일러 대여(쉬는 달, 끌 수 있는 차 뒤에 달았을 때)
   if (towOn(s) && hu(s, "rent") < 0.5) { const bnb = (s.sj?.active || []).includes("airbnb"), v = Math.round((CBY[trId(s)].rent || 0) * P * (bnb ? 1.5 : 1)); if (v) { inc("트레일러 대여", v); if (bnb && !s.car.abT && J.ev?.more?.trailerBnb) { s.car.abT = s.t; notes.push(`${J.ev.more.trailerBnb} +${v.toLocaleString()}만`); } } } // 12-15 에어씨앤씨 하는 판은 숙소처럼 1.5배
   // 3) 낀 차 사건
@@ -183,7 +190,7 @@ export function month(s, notes, scenes, C = {}) {
       if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "old", age }, title: o.title, text: fill(o.text).replace("{km}", String(Math.round(age * 1.4))).replace("{y}", y == null ? "" : String(y)).replace("{age}", String(age)),
         choices: [{ t: o.swap, swap: 1, eff: {}, text: o.swapT }, { t: o.keep, eff: { mental: 2 }, text: firstCar ? `${o.keepT} ${o.keepFirst}` : o.keepT }] })) s.car.ask = a; }
     // 접촉 사고(2~3년에 한 번 꼴)
-    if ((s.t ?? 0) - (E.crash ?? -99) >= 18 && hu(s, "crash") < 0.03 && X.crash) { const k = X.crash, v = r10(60 * P * repX * (c.safe || 1));
+    if ((s.t ?? 0) - (E.crash ?? -99) >= 18 && hu(s, "crash") < 0.03 && X.crash) { const k = X.crash, v = r10(25 * P * repX * (c.safe || 1));
       if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "crash", v }, title: k.title, text: fill(k.text) + (c.safe ? ` ${k.safe}` : ""),
         choices: [{ t: k.ins, eff: { mental: -1 }, text: k.insT }, { t: `${k.own}(${v.toLocaleString()}만)`, eff: { cash: -v, cashAs: "차 수리", mental: -1 }, text: k.ownT }] })) E.crash = s.t; }
     // 주차 딱지
@@ -212,8 +219,6 @@ export function month(s, notes, scenes, C = {}) {
   const K = J.kid || {}, kids = s.fam?.kids || [], lock = RD.rankLock(s), have = carOn(s), w = lifeW(s);
   for (const k of kids) {
     const am = (s.t ?? 0) - k.born;
-    if (am === 0 && !(s.car.kl || []).includes(k.born) && K.labor && (have || w > 0)) { const L = K.labor, sp = have && c.seats <= 2.5;
-      if (scene({ kind: "event", tag: "아이·차", title: L.title, text: L.text, choices: [{ t: L.go, eff: have ? (sp ? { family: 8, mental: 2 } : { mental: 3, family: 5 }) : { cash: -Math.round(5 * P), cashAs: "택시비", mental: -2, family: 3 }, text: have ? (sp ? L.sports : L.car) : L.none }] })) (s.car.kl = s.car.kl || []).push(k.born); }
     if (am === 1 && s.car.ks !== k.born && have && K.seat) { s.car.ks = k.born; const S2 = K.seat;
       if (c.seats <= 2.5) scene({ kind: "event", tag: "아이·차", onChoose: "car_ch", car: { k: "seat" }, title: S2.title, text: `${S2.text} ${fill(S2.no)}`, choices: [{ t: S2.keep, eff: { family: -4 }, text: S2.keepT }, { t: S2.swap, swap: 1, eff: {}, text: S2.swapT }] });
       else if (c.seats <= 4 || c.id === "j_off") notes.push(`${S2.text} ${S2.tight}`); else { s.fam.happy = cl((s.fam.happy || 0) + 3); notes.push(`${S2.text} ${S2.ok} 가족 +3`); } }
@@ -238,7 +243,7 @@ export function month(s, notes, scenes, C = {}) {
 // 장면 선택(core.js SCENE_FN.car_ch): 사고 보험 → 다음 해 보험료 ×1.1 · 바꾼다 → 상점을 연다(s.car.shop). 새 차를 사면 지금 차는 보상 판매(90%), 안 사면 그대로 탄다
 export function choose(s, i, sc) {
   ens(s); const k = sc?.car?.k, ch = sc?.choices?.[i] || {}, out = { lines: [], cash: 0 };
-  if (k === "crash" && i === 0) s.car.sur = INS.sur; // 보험 처리 → 다음 해 고지 ×1.1, 그 뒤 풀림
+  if (k === "crash" && i === 0) { s.car.sur = INS.sur; s.car.surN = 3; } // 12-24 보험 처리 → 세 해 고지 ×1.1, 그 뒤 풀림
   if (ch.swap && curId(s)) s.car.shop = 1; // 12-15 QA: 여기서 90%로 팔면 그냥 팔기(85%)보다 싸게 빠지는 구멍
   return out;
 }
@@ -260,4 +265,4 @@ export function botBuy(s, nw, spend, buyFn, avail = s.cash) {
   const need = priceOf(s, id, age) - (cur ? tradeOf(s, id) : 0); if ((avail || 0) < need + spend * 6) return null;
   return buyFn(id, age);
 }
-export function botPick(s, sc) { const k = sc?.car?.k; if (k === "crash") return (sc.car.v || 0) > 100 * pi(s) ? 0 : 1; if (k === "old" || k === "seat") { const sw = sc.choices.findIndex((c) => c.swap); return (s.cash || 0) + (s.invest || 0) > 3000 * pi(s) + 6 * 300 ? sw : 1 - sw; } return 0; }
+export function botPick(s, sc) { const k = sc?.car?.k; if (k === "crash") return (sc.car.v || 0) > 40 * pi(s) ? 0 : 1; if (k === "old" || k === "seat") { const sw = sc.choices.findIndex((c) => c.swap); return (s.cash || 0) + (s.invest || 0) > 3000 * pi(s) + 6 * 300 ? sw : 1 - sw; } return 0; }

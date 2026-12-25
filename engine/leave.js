@@ -26,6 +26,7 @@ const cidOf = (s) => s.co?.cid || "first";
 // 휴직 기록(시작 전·중). 회사를 옮기거나 나왔으면 없는 것으로 본다
 export const box = (s) => { const L = s?.co?.leave; return D.BABY_LEAVE_ON && L && typeof L === "object" && working(s) && (L.cid || "first") === cidOf(s) ? L : null; };
 export const on = (s) => { const L = box(s); return !!L && s.t >= L.from && s.t < L.to; };
+export const atWork = (s) => working(s) && !on(s); // 12-24 지금 회사에 나가고 있나(휴직 중이면 아니다). 투잡 글의 "회의 중 · 점심시간" 갈래가 쓴다
 export const lockWhy = (s, id) => (LEAVE.lock.includes(id) && on(s) ? "휴직 중이에요" : null);
 export const monthsFor = (s) => (D.RANKS[s.co?.rank]?.exec ? LEAVE.exec : LEAVE.months[s.co?.type] ?? LEAVE.def);
 // 휴직 m 달째(1부터)에 들어오는 돈

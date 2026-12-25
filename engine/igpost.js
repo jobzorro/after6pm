@@ -4,6 +4,7 @@
 // 고르는 난수는 엔진 난수(r)를 쓰지 않고 hashStr(판 씨앗 + ":ig:" + 달 + 번호) 만 쓴다 → 봇 숫자가 흔들리지 않는다.
 import * as GEN from "../gen/data.js";
 import { hashStr as fnv } from "./rng.js";
+import { atWork } from "./leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 // FNV 값의 아래 자리가 고르지 않아(같은 댓글이 자꾸 뽑힘) 한 번 더 섞는다(murmur3 마무리)
 const hashStr = (str) => { let h = fnv(str); h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
 
@@ -15,7 +16,7 @@ const pickOf = (L, h) => (L && L.length ? L[h % L.length] : null);
 const isReel = (p) => String(p || "").startsWith("reel_"); // 12-10 릴스 첫 장면 그림(reel_<주제>_<n>)
 const topicOf = (p) => String(p || "").replace(/^reel_/, "").split("_")[0];
 const numOf = (p) => +String(p || "").replace(/^reel_/, "").split("_")[1] || 0;
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 
 // 12-10 대표 "연애 컷으로 해줘": 연인·배우자 글에 그 사람의 연애 개인 컷(img/lv/<id>_<컷>.webp, 1인칭)을 띄운다
 const LV_IG = { lover: ["date", "night"], spouse: ["date", "night", "wed"] };

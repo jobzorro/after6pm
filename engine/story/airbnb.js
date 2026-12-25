@@ -7,10 +7,11 @@ import * as D from "../defs.js";
 import { addMoney, won, jo } from "../core.js";
 import * as SYN from "../syn.js";
 import * as AB from "../abnb.js";
+import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const act = (s, k) => !!s.sj?.active?.includes(k);
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 const live = (s) => (s.ab?.units || []).filter((u) => !u.banned);
 const totStays = (s) => (s.ab?.units || []).reduce((a, u) => a + (u.stays || 0), 0);
 const maxRating = (s) => Math.max(0, ...(s.ab?.units || []).map((u) => u.rating || 0));
@@ -64,7 +65,7 @@ export function evList(s) { // export: 시험(sim/qa/t_space1223.mjs)
     { id: "s03", ph: 0, u: newest, ok: () => newest.photo < 80, t: "어떻게 보이느냐", x: `같은 방인데 사진 열 장이 열 개의 방처럼 보인다. 어떤 구도는 넓고 어떤 구도는 감옥 같다. ${newest.name} 예약은 사진 첫 장에서 결정된다.`,
       c: [{ t: "주말 하루를 통째로 촬영·보정에 쓴다", eff: { hp: -6, stat: { sense: 0.8 }, abs_photo: 12 }, text: "광각 렌즈, 오전 10시, 침대 모서리 45도. 첫 장을 바꾸자 조회수가 두 배가 됐다." },
           { t: "휴대폰으로 대충 찍어 올린다", eff: { abs_photo: -3 }, text: "저녁 형광등 아래 사진. 방이 실제보다 좁아 보인다." }] },
-    { id: "s04", ph: 0, u: best, ok: () => st >= 1, t: "첫 게스트의 질문", x: "첫 예약 게스트가 메시지를 보냈다. \"Is there a place for breakfast nearby?\" 질문에 대답만 하지 말고 대화를 하라고, 호스트 카페에서 읽은 적이 있다.",
+    { id: "s04", ph: 0, u: best, ok: () => st >= 1, t: "게스트의 질문" /* 12-24 첫 손님 화보보다 늦게 올 수 있어 '첫'을 뺐다 */, x: "게스트가 메시지를 보냈다. \"Is there a place for breakfast nearby?\" 질문에 대답만 하지 말고 대화를 하라고, 호스트 카페에서 읽은 적이 있다.",
       c: [{ t: "단골 국밥집과 산책 코스를 지도로 정리해 보낸다", eff: { hp: -3, stat: { talk: 0.5, lang: 0.5 }, abs_star: 0.06 }, text: "\"The gukbap was the best part of our trip!\" 첫 리뷰에 국밥집 이름이 적혔다." },
           { t: "\"Yes, there is.\" 짧게 답한다", check: { stat: "charm", dc: 50 }, ok: { text: "운이 좋았다. 게스트가 알아서 맛집을 찾았고 별 다섯 개를 남겼다.", eff: { abs_star: 0.02 } }, ng: { text: "첫 리뷰: \"Host was not very helpful.\" 별 넷.", eff: { abs_star: -0.05 } } }] },
     // ── 중반: 예약률 50% ──
@@ -104,7 +105,7 @@ export function evList(s) { // export: 시험(sim/qa/t_space1223.mjs)
     { id: "s11", ph: 2, u: oldest, ok: () => us.length === 1 && oldest.months >= 12 && (X.goodM || 0) >= 6, on: true, t: "두 번째 숙소", x: `${jo(oldest.name, "이", "가")} 1년째 안정적이다. 숙소가 몰린 동네 말고, 관광객이 덜 몰린 옆 구에 괜찮은 매물이 나왔다는 연락이 왔다. 몰려 있다는 건, 다른 곳엔 빈자리가 있다는 뜻이기도 하다.`,
       c: [{ t: "덜 붐비는 동네 매물을 보러 간다", eff: { hp: -4, stat: { num: 0.5 } }, text: "중개사가 매물 3개를 보여 줬다. 보증금을 조금 깎아 주겠단다(에어씨앤씨 화면 매물 목록)." },
           { t: "1호 숙소 퀄리티를 올린다", eff: { cash: -Math.round(Math.min(150 * pi, P * 0.3)), abs_photo: 8, abs_star: 0.05, item: "ab_bed" }, text: "매트리스와 커튼을 바꿨다. 리뷰에 \"bed was like a cloud\"가 달렸다." }] },
-    { id: "s12", ph: 2, u: best, ok: () => us.length >= 2 && company(s) && us.every((u) => u.months >= 10), on: true, t: "숙소 둘, 사직서 하나", x: "숙소 수익이 1년째 안정적으로 들어온다. 성수기마다 청소 일정 조율하느라 본업 회의에 집중을 못 한다. 팀장이 묻는다. \"요즘 무슨 일 있어요? 자꾸 핸드폰 보던데.\"",
+    { id: "s12", ph: 2, u: best, bg: "meeting", ok: () => us.length >= 2 && atWork(s) /* 12-24 휴직 중이 아닐 때 */ && us.every((u) => u.months >= 10), on: true, t: "숙소 둘, 사직서 하나", x: "숙소 수익이 1년째 안정적으로 들어온다. 성수기마다 청소 일정 조율하느라 본업 회의에 집중을 못 한다. 팀장이 묻는다. \"요즘 무슨 일 있어요? 자꾸 핸드폰 보던데.\"",
       c: [{ t: "\"집안일이 좀 있어서요\" 둘러대고 회의에 집중한다", check: { stat: "talk", dc: 50 }, ok: { text: "\"그래요, 힘내요.\" 그날부터 회의 중엔 휴대폰을 엎어 뒀다.", eff: { eye: -3 } }, ng: { text: "그날 오후에도 알림이 세 번 울렸다. 팀장이 고개를 저었다.", eff: { eye: 6, mental: -3 } } },
           { t: "성수기 석 달만 청소·응대 대행을 쓴다", eff: { cash: -p20, hp: 6, eye: -3 }, text: "\"체크인 안내는 제가 할게요.\" 저녁이 돌아왔다. 대행비 영수증을 보니 한 달 이익의 5분의 1이 사라졌다." }] },
     { id: "s20", ph: 2, u: oldest, ok: () => oldest.months >= 24, rep: true, t: "샤워헤드부터 장판까지", x: `${Math.floor(oldest.months / 12)}년째, 집이 늙기 시작했다. ${oldest.name} 샤워헤드가 새고, 장판이 들뜨고, 벽지 모서리에 곰팡이가 피었다. 수리 견적서 맨 아래 숫자가 한 달 이익의 3분의 1이다.`,
@@ -166,7 +167,7 @@ function pickEvent(s, r) {
   if (!e) return null;
   if (!X.seen.includes(e.id)) X.seen.push(e.id);
   X.evT = s.t; X.evN++; X.lastU = e.u?.id || null; s._absEv = { id: e.id, u: e.u?.id || null };
-  return { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, onChoose: "abs_ev", choices: e.c };
+  return { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, ...(e.bg ? { bg: e.bg } : {}), onChoose: "abs_ev", choices: e.c };
 }
 
 const unitOf = (s) => { const id = s._absEv?.u || s.sx?.airbnb?.lastU; return s.ab.units.find((u) => u.id === id) || null; };

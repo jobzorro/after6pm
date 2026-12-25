@@ -8,10 +8,11 @@ import * as D from "../defs.js";
 import { addMoney, log, won, jo } from "../core.js";
 import * as SYN from "../syn.js";
 import * as UC from "../ucafe.js";
+import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const on = (s, k) => !!s.sj?.active?.includes(k);
-const company = (s) => !!s.co && !(s.co.quit || s.co.fired);
+const company = (s) => atWork(s);
 const TAG = "무인카페";
 
 const DEF = () => ({
@@ -216,6 +217,17 @@ function pickEvent(s, r, scenes) {
   return { kind: "event", tag: TAG, title: e.t, text: e.x, onChoose: "ucs_ev", ucsId: e.id, ucsSid: e.sid || null, ucsPrice: e.price || 0, choices: e.c };
 }
 
+// 12-24 개업 화보(defs uc_open)를 문 연 달에 바로, 그달 다른 무인카페 장면보다 앞에 낸다. 전에는 붐비는 달에 밀려 '생각보다 안 되네'·옆 건물 공사보다 늦게 나왔다
+//   난수는 checkPerks 가 쓰던 한 번(줄 고르기)을 여기서 대신 쓴다
+function openCine(s, r, scenes) {
+  if (!s.uc.stores.length || s.moments?.uc_open !== undefined) return;
+  const m = D.MOMENTS.find((x) => x.key === "uc_open"); if (!m) return;
+  (s.moments = s.moments || {}).uc_open = s.t;
+  const sc = { kind: "story", title: m.title, text: r.pick(m.lines), cine: m.key, who: null, now: true, choices: [{ t: "계속", eff: {}, text: "" }] };
+  const i = scenes.findIndex((x) => x.tag === TAG);
+  if (i < 0) scenes.push(sc); else scenes.splice(i, 0, sc);
+}
+
 // ───────── 이야기 쪽 매달 처리(원래 엔진 month 다음) ─────────
 function month(s, r, notes, scenes) {
   const X = s.sx.ucafe, U = s.uc, pi = SYN.pi(s);
@@ -240,7 +252,9 @@ function month(s, r, notes, scenes) {
     if (X.run3 >= 3 && X.reviews >= 30) X.f2 = true;
     if (black && X.f2) X.f3 = true; // 흑자 사장님은 동네 단골 다음
     if (n >= 2) X.f4 = true;
-    if (n >= 2 && sumRev >= 1000 * pi) X.f5 = true;
+    // 12-24 '무인 체인 오너'는 '2호점' 화보가 나온 달보다 뒤에. 조건은 먼저 채웠으면 적어 둔다(f5w)
+    if (!X.f5 && n >= 2 && sumRev >= 1000 * pi) X.f5w = true;
+    if (X.f5w && (s.moments?.ucs_lv4 ?? s.t) < s.t) X.f5 = true;
     if ((U.hist[U.hist.length - 1] || 0) > 0) X.blackM++;
 
     // 이야기로 생긴 것들(선택의 결과)
@@ -263,6 +277,7 @@ function month(s, r, notes, scenes) {
     }
   }
   const ev = pickEvent(s, r, scenes); if (ev) scenes.push(ev);
+  openCine(s, r, scenes); // 12-24 개업 화보는 문 연 달에 먼저
   UC.stageTick(s, notes, scenes); // 12-16 보드 단계화: 위에서 잰 화보 조건(f2~f5)으로 단계가 올랐으면 해금 장면(같은 달 화보 ucs_lv2~5 와 합친다). 스위치가 꺼져 있으면 아무 일도 안 한다
 }
 

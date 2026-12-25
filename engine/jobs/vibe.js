@@ -1147,8 +1147,17 @@ function aiPriceScene(s) {
       ...(liveApps(s).some((A) => onAir(A) && !PAYS[A.pay]?.fixP) ? [{ t: "앱 가격을 올려 메운다 (값 +0.5만, 사용자 −5%)", eff: {}, text: "공지에 '서비스 품질 유지를 위해'라고 썼다. 몇 명은 떠났다.", key: "raise" }] : []),
     ] };
 }
-// 만들기 끝에 생긴 장면 요청(V.ask: 심사 거절 · 출시 판정)을 장면으로
-function askScene(s, r) { const V = s.vibe, q = V.ask; V.ask = null; if (!q) return null; const A = (V.apps || []).find((x) => x.id === q.id); if (!A) return null; return q.k === "store" ? storeScene(s, A) : launch(s, r, A); }
+// 12-24 '내 앱 출시' 화보는 첫 출시 판정 장면 앞에 낸다(전에는 달 끝에 붙어 '쪽박'·'1호 유료 고객' 뒤에 나왔다). 1호 유료 고객(extras x10)을 이미 겪었으면 적어 두기만 한다
+//   난수는 checkPerks 가 쓰던 한 번(줄 고르기)을 여기서 대신 쓴다
+function firstCine(s, r) {
+  const m = D.MOMENTS.find((x) => x.key === "vb_app"); if (!m || s.moments?.vb_app !== undefined || !m.test(s)) return null;
+  (s.moments = s.moments || {}).vb_app = s.t;
+  const text = r.pick(m.lines);
+  return s.xr?.done?.x10 !== undefined ? null : { kind: "story", title: m.title, text, cine: m.key, who: null, now: true, choices: [{ t: "계속", eff: {}, text: "" }] };
+}
+const launchAll = (s, r, A) => { const sc = launch(s, r, A), c = firstCine(s, r); return c ? [c, sc] : [sc]; };
+// 만들기 끝에 생긴 장면 요청(V.ask: 심사 거절 · 출시 판정)을 장면으로(목록으로 준다)
+function askScene(s, r) { const V = s.vibe, q = V.ask; V.ask = null; if (!q) return null; const A = (V.apps || []).find((x) => x.id === q.id); if (!A) return null; return q.k === "store" ? [storeScene(s, A)] : launchAll(s, r, A); }
 const pickKey = (sc, i) => sc?.choices?.[i]?.key;
 const scApp = (s, sc) => { const id = sc?.vbId ?? s._vbX?.id; s._vbX = null; return (s.vibe.apps || []).find((x) => x.id === id) || null; };
 function storeScene(s, A) {
@@ -1273,7 +1282,7 @@ export default {
       const lines = [`${p.nm} ${Math.min(p.done, p.need)}/${p.need}`];
       if (VR.VB_RPG_ON && V.rpg && !p.own) lines.push(...gxpAdd(s, p.f, VR.VB_RPG.xp.build)); // 12-15 분야 RPG: 만들기 1칸
       if (p.done >= p.need) deliver(s, r, p, lines);
-      if (V.ask) { const k = V.ask.k, sc = askScene(s, r); if (sc) return { lines, msg: k === "store" ? "앱 장터에 올리고 사흘을 기다렸다." : (V.apps || []).find((x) => x.id === V.ask?.id)?.web ? "주소를 열었다. 이제 사람들이 정한다." : (BM.upMsg((V.apps || []).find((x) => x.id === V.ask?.id)) || "앱 장터에 올렸다. 이제 사람들이 정한다."), scene: sc }; }
+      if (V.ask) { const k = V.ask.k, L = askScene(s, r), sc = L?.[0]; if (L?.[1]) (s.sceneQ = s.sceneQ || []).unshift(L[1]); if (sc) return { lines, msg: k === "store" ? "앱 장터에 올리고 사흘을 기다렸다." : (V.apps || []).find((x) => x.id === V.ask?.id)?.web ? "주소를 열었다. 이제 사람들이 정한다." : (BM.upMsg((V.apps || []).find((x) => x.id === V.ask?.id)) || "앱 장터에 올렸다. 이제 사람들이 정한다."), scene: sc }; }
       const msg = r.pick(["\"예약 버튼을 화면 아래에 크게. 색은 가게 간판처럼.\" 코디가 타자를 친다.", "코디가 300줄을 썼다. 나는 그중 세 줄을 고쳤다. 그 세 줄이 제일 오래 걸렸다.", employed(s) ? "퇴근 지하철에서 프롬프트를 다듬고, 집에 오자마자 실행." : "지하철에서 프롬프트를 다듬고, 집에 오자마자 실행.", "\"로그인 안 한 사람은 못 보게 해 줘.\" 이번엔 보안까지 말로 챙겼다."]);
       if (first) { V.seen.push("e01"); V.seenT.e01 = s.t; return { lines, msg, scene: firstSite() }; }
       if (firstPaid && p.ch !== "friend") { const sc = vbEvent(s, r, "e04"); if (sc) return { lines, msg, scene: sc }; }
@@ -1326,9 +1335,9 @@ export default {
     // 12-01 유행: 2~3년마다 문제 하나가 뜬다
     if (!V.trend || s.t >= V.trend.until) { const L = Object.keys(PROBS).filter((k) => k !== V.trend?.k && k !== "quiz"), k = r.pick(L), first = !V.trend; V.trend = { k, until: s.t + r.int(VB_APP.trendLen[0], VB_APP.trendLen[1]) }; if (!first && V.lv >= 3) notes.push(`요즘 유행: ${PROBS[k].n} 앱. 이 문제로 내면 대박 확률이 오른다(따라 만든 앱도 빨리 붙는다)`); }
     // 11-22 앱 재심사 대기 → 끝나면 출시 판정
-    for (const A of liveApps(s)) if (A.hold > 0) { if (A.hold >= 99) A.hold = VB_F30.store.holdM; A.hold--; if (A.hold <= 0) { trN(s, "rs"); notes.push(`재심사 통과! ${jo(`'${A.nm}'`, "이", "가")} 앱 장터에 올라갔다`); scenes.push(launch(s, r, A)); } else notes.push(`'${A.nm}' 재심사 대기(${A.hold}달)`); }
+    for (const A of liveApps(s)) if (A.hold > 0) { if (A.hold >= 99) A.hold = VB_F30.store.holdM; A.hold--; if (A.hold <= 0) { trN(s, "rs"); notes.push(`재심사 통과! ${jo(`'${A.nm}'`, "이", "가")} 앱 장터에 올라갔다`); scenes.push(...launchAll(s, r, A)); } else notes.push(`'${A.nm}' 재심사 대기(${A.hold}달)`); }
     // 0) 하청 개발자: 진행 중 일 2칸
-    if (V.agent) { let left = 2 * speed(s); for (const p of V.projects.slice()) { if (left <= 0) break; if (p.lock) continue; const u = Math.min(left, p.need - p.done); p.done += u; left -= u; V.aiUse = (V.aiUse || 0) + u; if (p.done >= p.need - 0.01) { const ls = []; deliver(s, r, p, ls); notes.push(`하청 개발자: ${ls.join(" · ")}`); if (V.ask) { const sc = askScene(s, r); if (sc) scenes.push(sc); } } } const tA = topApp(s); if (left > 0 && tA) tA.buzz = Math.min(60, tA.buzz + 5 * left); }
+    if (V.agent) { let left = 2 * speed(s); for (const p of V.projects.slice()) { if (left <= 0) break; if (p.lock) continue; const u = Math.min(left, p.need - p.done); p.done += u; left -= u; V.aiUse = (V.aiUse || 0) + u; if (p.done >= p.need - 0.01) { const ls = []; deliver(s, r, p, ls); notes.push(`하청 개발자: ${ls.join(" · ")}`); if (V.ask) { const L = askScene(s, r); if (L) scenes.push(...L); } } } const tA = topApp(s); if (left > 0 && tA) tA.buzz = Math.min(60, tA.buzz + 5 * left); }
     const need = fixNeed(s), q = V.agent || need <= 0 ? 1 : clamp(V.fx / need, 0, 1);
     // 1) 진행 중 외주: 마감·수정 요청
     for (const p of V.projects.slice()) {
@@ -1553,7 +1562,7 @@ export default {
         else if (i === 1) { p.due += 1; p.need += 1; out.push("마감 +1달", "작업 +1"); }
         else { V.projects = V.projects.filter((x) => x !== p); V.rep = clamp(V.rep - 1, 0, 100); out.push(`${p.nm} 정리(착수금은 그대로)`, "개발 평판 −1"); }
       }
-      if (ev === "e10" && i === 0 && !canStartApp(s)) { const A = newApp(s, { who: "biz", prob: "report", pay: "sub", total: VB_APP.mid + 10 }); A.web = true; out.push(`내 앱 출시: '${A.nm}'(보고서 자동화 구독)`); s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(launch(s, r, A)); } // 12-01 앱 공방: 앱 하나를 만든다(직장인 × 자동 보고서 × 월 구독, 웹이라 심사 없음)
+      if (ev === "e10" && i === 0 && !canStartApp(s)) { const A = newApp(s, { who: "biz", prob: "report", pay: "sub", total: VB_APP.mid + 10 }); A.web = true; out.push(`내 앱 출시: '${A.nm}'(보고서 자동화 구독)`); s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(...launchAll(s, r, A)); } // 12-01 앱 공방: 앱 하나를 만든다(직장인 × 자동 보고서 × 월 구독, 웹이라 심사 없음)
       if (ev === "e11" && i === 0) { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app) || topApp(s); if (A) { const x = sellApp(s, A.id, offerK(s)); if (x.ok) { const amt = Math.max(100, x.amt); if (amt > x.amt) { s.cash += amt - x.amt; addMoney(s, "inc", "바이브코딩 앱 매각", amt - x.amt); V.soldAmt += amt - x.amt; } out.push(`매각 대금 +${won(amt)}`); } } }
       if (ev === "e15") { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app && onAir(x)) || topApp(s); if (A) { if (i === 0) { A.focus = true; V.bigFree = 4; A.users = Math.round(A.users * 0.9); out.push(`'${A.nm}' 특화: 한동안 이탈, 이후 사용자 한도 +20%`); } else { A.price = Math.max(1, Math.round(A.price / 2 * 10) / 10); A.users = Math.round(A.users * 0.97); out.push(`'${A.nm}' 값 ${A.price}만으로`); } } }
       return out;
@@ -1576,7 +1585,7 @@ export default {
     vb_store(s, r, i, ok, sc) {
       const A = scApp(s, sc), S3 = VB_F30.store; if (!A) return [];
       if (i === 0) { A.hold = S3.holdM; return [`재심사 ${S3.holdM}달 뒤 출시`]; } // 달 마감에서 한 달씩 줄고 0 이 되면 출시 판정
-      if (i === 1) { A.web = true; if (A.ch === "store") A.ch = "web"; A.hold = 0; /* QA 12-20: 장터 비용을 안 내게 */ s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(launch(s, r, A)); return ["웹으로 바로 출시", `사용자 한도 ×${S3.webCap} · 앞으로 심사 없음`]; }
+      if (i === 1) { A.web = true; if (A.ch === "store") A.ch = "web"; A.hold = 0; /* QA 12-20: 장터 비용을 안 내게 */ s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(...launchAll(s, r, A)); return ["웹으로 바로 출시", `사용자 한도 ×${S3.webCap} · 앞으로 심사 없음`]; }
       A.hold = 1; A.noPay = true; return ["1달 뒤 출시", `바깥 결제: 해지율 +${(S3.noPayChurn * 100).toFixed(1)}%p`];
     },
     // ── 12-01 앱 공방 장면 ──

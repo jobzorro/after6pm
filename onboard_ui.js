@@ -200,7 +200,10 @@ export function cuePaint(S, E, ui, root, busy, save) { // 화면을 그린 뒤 �
   if (!S.obCue[k]) { S.obCue[k] = 1; live.k = k; live.until = Date.now() + CUE_MS; live.seed = S.seed; save(); setTimeout(() => { if (Date.now() >= live.until - 50) document.querySelectorAll(".ob-cueb").forEach((x) => x.remove()); }, CUE_MS); }
   if (live.k !== k || live.seed !== S.seed || Date.now() >= live.until) return;
   const b = document.createElement("span"); b.className = "ob-cueb"; b.setAttribute("role", "status"); b.textContent = hit.p.say; const el = hit.L[Math.floor((hit.L.length - 1) / 2)]; el.appendChild(b); el.classList.add("ob-cuet");
-  const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, dx = r.left < 8 ? 8 - r.left : r.right > vw - 8 ? vw - 8 - r.right : 0; if (dx) { b.style.marginLeft = `${Math.round(dx)}px`; b.style.setProperty("--ax", `${-Math.round(dx)}px`); }
+  const nx = hit.p.nav ? root.querySelector("[data-end]") : null, r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  if (nx) { const n = nx.getBoundingClientRect(); if (n.top < r.bottom && n.bottom > r.top) { const up = Math.ceil(r.bottom - n.top + 6); b.style.marginBottom = `${up}px`; } } // 12-24 묶음 1: '다음 달' 단추를 덮지 않게 그 위로 올린다
+  let lo = 8, hi = vw - 8; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX === "visible") continue; const q = a.getBoundingClientRect(); lo = Math.max(lo, q.left + 6); hi = Math.min(hi, q.right - 6); } // 회사 그림처럼 테두리에서 잘리는 칸 안에서는 그 칸 안으로 민다
+  const dx = r.left < lo ? lo - r.left : r.right > hi ? hi - r.right : 0; if (dx) { b.style.marginLeft = `${Math.round(dx)}px`; b.style.setProperty("--ax", `${-Math.round(dx)}px`); }
   requestAnimationFrame(() => { const v = el.closest(".os-mapv"); if (v && b.getBoundingClientRect().top < v.getBoundingClientRect().top + 4) b.classList.add("dn"); }); // 지도 위쪽 핀(회사)은 말풍선을 아래로
 }
 

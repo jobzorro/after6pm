@@ -20,7 +20,7 @@ export const FIELDS = {
   travel: { n: "여행", ic: "✈", tags: { day: "국내 당일치기", abroad: "해외", hotel: "호텔", camp: "캠핑", solo: "혼자 여행" } },
   pet: { n: "반려동물", ic: "🐾", tags: { walk: "산책", cat: "고양이", oops: "사고뭉치", treat: "건강·간식", adopt: "입양" } },
   fashion: { n: "패션·뷰티", ic: "👗", tags: { ootd: "데일리룩", makeup: "메이크업", skin: "스킨케어", vlook: "빈티지 룩", tpo: "TPO룩" } },
-  kids: { n: "육아", ic: "🧸", tags: { kday: "육아 일상", kitem: "육아템", outing: "나들이", baby: "이유식", dad: "아빠 육아" } },
+  kids: { n: "육아", ic: "🧸", tags: { kday: "육아 일상", kitem: "육아템", outing: "나들이", baby: "이유식", dad: "부모 육아" } },
 };
 // 꼬리표 키 = "분야.꼬리표"
 export const TAGS = {}; for (const [f, F] of Object.entries(FIELDS)) for (const [k, n] of Object.entries(F.tags)) TAGS[`${f}.${k}`] = { f, n };

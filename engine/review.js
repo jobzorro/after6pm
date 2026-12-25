@@ -35,7 +35,7 @@ export function priceFeel(myP, ref, el) { const diff = myP / ref - 1, occ = Math
 export function warScene(o) {
   const unit = o.job === "pr" ? "1건" : "1박", K = D.PRICE_K.war;
   return { kind: "event", tag: o.job === "pr" ? "파티룸" : "에어씨앤씨", title: "가격 전쟁", onChoose: o.job + "_war",
-    text: `${o.where}의 '${o.who}'가 ${unit} 가격을 ${Math.round(o.cut * 100)}% 내렸다. 옆 가게들도 하나둘 따라 내린다. 앱 목록 맨 위가 전부 '특가'로 바뀌었다. 내 ${o.list.map((x) => `${x.name} ${x.price}만`).join(", ")}.`,
+    text: `${o.where}의 '${o.who}' 쪽이 ${unit} 가격을 ${Math.round(o.cut * 100)}% 내렸다. 옆 가게들도 하나둘 따라 내린다. 앱 목록 맨 위가 전부 '특가'로 바뀌었다. 내 ${o.list.map((x) => `${x.name} ${x.price}만`).join(", ")}.`,
     choices: [
       { t: `전쟁 기간만 따라 내린다 (−${Math.round(K.follow * 100)}%, 끝나면 원래대로)`, eff: {}, text: "가격표를 고쳤다. 남는 건 줄어도 빈방은 막는다." },
       { t: "버틴다: 후기·청소로 승부", eff: {}, text: "가격은 그대로. 대신 답글 하나, 수건 한 장 더 신경 썼다." },

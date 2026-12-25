@@ -80,7 +80,7 @@ export default {
     const app = V.lv < 2 && !VBSU.appsOf(S).length ? "" : `${VBSU.appsCard(c)}${VBSU.drawerCard(c)}`;
     // 도메인(11-26): 예고 전에는 안 보인다. 6년 차 뒤 고르기·이해도 막대·오르는 길·지금 단가
     const dm = V.dom || { pre: 0, on: 0, picks: [], u: {} }, DC = VB.VB_CH.dom;
-    const domCard = !dm.pre ? "" : !dm.on ? `<div class="card"><div class="row"><b class="grow">도메인</b><span class="tag">예고</span></div>
+    const domCard = !dm.pre ? "" : !dm.on ? `<div class="card"><div class="row"><b class="grow">도메인</b><span class="tag">소식</span></div>
       <div class="tiny muted" style="margin-top:4px">발주처가 "업계를 아는 사람"을 찾기 시작했어요. 아직 수치는 그대로예요. 6년 차쯤 내 분야를 정해야 할 때가 와요.</div></div>`
       : `<div class="card"><div class="row"><b class="grow">도메인 <small>${dm.picks.length}/${DC.max}</small></b><span class="tiny muted">손님 풀 ${Math.round(VB.domReach(S) * 100)}%</span></div>
       <div class="tiny muted" style="margin-top:4px">분야 밖 문의는 크게 줄었어요. 고른 분야의 일은 이해도가 찰수록 제값을 받아요(이해도 100 = 단가 100%). 유지보수와 앱도 이해도를 따라가요.</div>

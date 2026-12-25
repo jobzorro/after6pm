@@ -1,5 +1,5 @@
 // 갈림길 화면(11-26 대표 결정 · 12-03 3년으로). 첫 판 결산(새 게임 3년·30세, 예전 저장 만 5년)에서 멈춘 첫 인생이 여기로 온다.
-// 12-03 3년 결산: 역량·자산·인연 막대(상위 n%) → 종합 "1회차 플레이어 중 상위 n%" → 등급(순위를 먼저, 등급은 뒤에). 다시 살기(돌아간다)는 계정당 한 번(store.js restartUsed · markRestart).
+// 12-03 3년 결산: 역량·자산·인연 막대(상위 n%) → 종합 "기준 인생 100개 중 상위 n%"(12-24: 봇 100판이 기준이라 사실대로) → 등급(순위를 먼저, 등급은 뒤에). 다시 살기(돌아간다)는 계정당 한 번(store.js restartUsed · markRestart).
 // - 이어 간다: 특성 하나 고르기(4장 · 다시 돌리기 1 · 되돌리기 1 · 투잡별 영향 전부 공개) → 자물쇠 해금 연출 → 같은 인생으로 50세까지
 // - 돌아간다: 보상 하나 + 기억 하나 고르기 → 결말 화면 → 2회차(시작할 때 해금 연출)
 // 규칙은 engine/round.js · engine/core.js(forkContinue·forkBack·addTrait). 여기는 화면만 그린다. 클래스 이름은 fk- 로 시작(사이트 공통 CSS와 안 겹치게)
@@ -201,7 +201,7 @@ function traitPick(c, o) {
     <div class="fk-cards">${T.hand.map(card).join("")}</div>
     <div class="fk-row"><button class="fk-btn" data-re ${T.re ? "" : "disabled"}>다시 돌리기 (${T.re}번 남음)</button><button class="fk-btn" data-un ${T.un && T.prev ? "" : "disabled"}>되돌리기 (${T.un}번 남음)</button></div>
     <button class="fk-btn gold" data-ok ${T.sel ? "" : "disabled"}>${c.esc(o.ok)}</button>
-    <div class="fk-note">${T.sel ? `“${c.esc(c.D.TRAITS.find((x) => x.id === T.sel).n)}”를 골랐어요. 확정하면 못 바꿔요` : "카드를 눌러 고르세요. 숨겨 두던 투잡별 영향까지 전부 보여 드려요"}${o.back ? ` <button data-bk>뒤로</button>` : ""}</div></div>`;
+    <div class="fk-note">${T.sel ? `“${c.esc(c.D.TRAITS.find((x) => x.id === T.sel).n)}” 특성을 골랐어요. 확정하면 못 바꿔요` : "카드를 눌러 고르세요. 숨겨 두던 투잡별 영향까지 전부 보여 드려요"}${o.back ? ` <button data-bk>뒤로</button>` : ""}</div></div>`;
   window.scrollTo(0, 0);
   const re = () => traitPick(c, o), $ = (q) => c.$app.querySelector(q);
   c.$app.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { const y = window.scrollY; T.sel = b.dataset.t; re(); window.scrollTo(0, y); });
@@ -250,7 +250,7 @@ export function render(c) {
   const rk = rankOf(c, S), nw = Math.round(rk?.raw?.nw ?? c.E.netWorth(S)) /* 12-19 위 순위 줄과 같은 숫자 */, g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
   const AX = [["cap", "역량", (v) => `능력치 높은 셋의 합 ${v}`], ["nw", "자산", (v) => `순자산 ${c.won(v)}`], ["ppl", "인연", (v) => `호감 10 이상 ${v}명`]];
   const board = rk ? `<div class="fk-rank">${AX.map(([k, n, f], i) => `<div class="fk-rk"><span class="k">${n}</span><div class="bar"><i style="width:${Math.max(3, rk.sc[k])}%;animation-delay:${0.15 + i * 0.2}s"></i></div><b>상위 ${rk.top[k]}%</b><span class="raw">${c.esc(f(rk.raw[k]))}</span></div>`).join("")}
-      <div class="fk-tot">1회차 플레이어 중<br><b>상위 ${rk.top.tot}%</b></div>
+      <div class="fk-tot">기준 인생 100개 중<br><b>상위 ${rk.top.tot}%</b></div>
       <div class="fk-grade"><span class="fk-sub">등급</span><b>${g}</b>${S.gradeUp && rk.g !== "S" ? `<span class="fk-sub">(순위 등급 ${rk.g} · S등급 보상으로 바꿈)</span>` : ""}</div></div>
     <div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div></div>`
     : `<div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">5년 등급</div><div class="v">${g}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div><div><div class="k">인연</div><div class="v">${Object.keys(S.rel || {}).length}명</div></div></div>

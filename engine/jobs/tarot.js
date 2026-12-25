@@ -11,11 +11,12 @@ import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에
 import * as TRR from "../tr_rpg.js"; // 12-15 상담 주제 RPG(숨김 스위치 TR_RPG_ON, 기본 꺼짐). 끄면 아래 rpg 줄은 모두 건너뛴다
 import * as TREE from "../tree.js"; // 12-15 주제 RPG 묶음 5-2: 공통 스킬 트리 틀(찍기·반쯤 칸·효과 합)
 import * as TT from "../tr_tree.js"; // 12-15 묶음 5-2: 타로 트리 데이터
+import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const r1 = (x) => Math.round(x * 10) / 10;
 const act = (s, k) => !!s.sj?.active?.includes(k);
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 export const rpgOn = (s) => TRR.TR_RPG_ON && !!s?.tarot?.rpg; // 12-15 상담 주제 RPG
 // 12-15 묶음 5-2: 스킬 트리 효과(찍은 칸의 같은 키 합). 끈 판·트리 없는 판은 0 이라 모든 식이 그대로다. 키마다 읽는 곳은 한 곳(tr_tree.js KEYS)
 export const tx = (s, k) => { const T = TRR.TR_RPG_ON ? s?.tarot?.rpg?.tr : null; return T ? TREE.fx(TT.TR_TREE, T, k) : 0; };
@@ -172,7 +173,7 @@ export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계로 맞
 function evList(s) {
   const T = s.tarot, pi = SYN.pi(s), u = Math.max(1, unitPrice(s)), boothRev = Math.round(10 * 4 * pi * 0.8);
   return [
-    { id: "e01", ph: "early", ok: () => T.months <= 2, t: "첫 덱 개봉", x: "3만 2천 원짜리 덱을 샀다. 78장. 메이저 아르카나 22장 이름만 외우는 데 일주일이 걸렸다. 탑 카드가 자꾸 나온다.",
+    { id: "e01", ph: "early", ok: () => T.months <= 2 && T.lv < 2 /* 12-24 노트를 다 채운 뒤에는 첫 덱 이야기를 내지 않는다 */, t: "첫 덱 개봉", x: "3만 2천 원짜리 덱을 샀다. 78장. 메이저 아르카나 22장 이름만 외우는 데 일주일이 걸렸다. 탑 카드가 자꾸 나온다.",
       c: [{ t: "매일 한 장 뽑아 연습 노트에 기록", eff: { hp: -4, tr_notes: 6, stat: { sense: 1 } }, text: "노트 첫 장에 '탑: 무너져야 다시 짓는다'라고 적었다." },
           { t: "무료 영상 강의를 몰아 본다", eff: { ap: -1, tr_notes: 3, stat: { sense: 0.5 } }, text: "주말이 통째로 사라졌다. 뜻은 외웠는데 손이 안 따라간다." }] },
     { id: "e02", ph: "early", ok: () => T.lv === 2, t: "3명 무료 리딩", x: "인별에 '선착순 3명 무료 리딩'을 올렸다. 10분 만에 DM이 14개 왔다. 전부 \"그 사람 마음이 궁금해요\"다.",
@@ -250,7 +251,7 @@ function pickEvent(s, r) {
   if (!e) return null;
   if (!T.seen.includes(e.id)) T.seen.push(e.id);
   T.evT = s.t; s._trEv = { id: e.id, ...(e.k ? { k: e.k } : {}) }; // k: 선택지가 그때그때 빠지는 장면(e16)의 단추 순서
-  return { kind: "event", tag: "타로", title: e.t, text: e.x, ...(e.on ? { onChoose: "tr_ev" } : {}), ...(["e05", "e15"].includes(e.id) ? { now: true } : {}), choices: e.c }; // now: 글에 달이 박힌 장면(12월 31일 밤·2월의 정적)은 다음 달로 미루지 않는다(11-25. 미뤄져서 6월에 '2월의 정적'이 뜨던 것)
+  return { kind: "event", tag: "타로", title: e.t, text: e.x, ...(e.on ? { onChoose: "tr_ev" } : {}), ...(["e01", "e05", "e15"].includes(e.id) ? { now: true } : {}) /* 12-24 첫 덱 개봉은 시작한 달에 */, choices: e.c }; // now: 글에 달이 박힌 장면(12월 31일 밤·2월의 정적)은 다음 달로 미루지 않는다(11-25. 미뤄져서 6월에 '2월의 정적'이 뜨던 것)
 }
 
 // ───────── 12-21 재미 손질: 이번 달 기억에 남는 손님(RPG 없이도, 대표 "추천대로 다 간다") ─────────
@@ -329,7 +330,7 @@ const GC = [
     back: "그 신혼부부다. \"그 집에서 잘 살아요.\" 이번엔 둘 다 웃는 얼굴로 '아기 운'을 물었다." },
   { id: "g13", n: "복직 한 달 전", k: "career", who: "번아웃으로 휴직 중이라는 손님", say: "복직이 다음 달인데, 돌아가면 또 무너질 것 같아요.", card: "소드 4",
     f: ["\"돌아가세요. 이번엔 다릅니다.\" 단정한다", "복직 첫 주에 손님이 문자를 보냈다. \"생각보다 괜찮아요. 그 말 붙잡고 왔어요.\"", "복직 둘째 주, 손님이 다시 휴직했다는 소식이 왔다. 그 말을 한 게 오래 걸렸다."],
-    b: ["쉬는 기사 카드로 '돌아가는 방법'을 같이 짠다", "\"돌아가되, 처음 한 달은 야근 없이요.\" 손님이 팀장에게 보낼 문장을 같이 다듬었다."],
+    b: ["쉬는 기사 카드로 '돌아가는 방법'을 같이 짠다", "{나}\"돌아가되, 처음 한 달은 야근 없이요.\" 손님이 팀장에게 보낼 문장을 같이 다듬었다."] /* 12-24 말풍선 주인 */,
     t: ["line", "\"이건 상담 선생님과 꼭 같이 보세요\" 선을 긋는다", "\"카드는 거들 뿐이에요. 상담은 따로 받으셨으면 해요.\" 손님이 다음 주 상담 예약을 잡았다고 했다."],
     back: "휴직했던 손님이다. \"반년 버텼어요. 이번엔 진짜 이직 보려고요.\" 말투가 단단해졌다." },
   { id: "g14", n: "열 살 차이", k: "love", who: "열 살 많은 사람을 만난다는 손님", say: "부모님이 반대해요. 제가 고집을 부리는 걸까요?", card: "황제",
@@ -444,8 +445,8 @@ function gcScene(s, r) {
   const third = g.t[0] === "more" ? { t: `${g.t[1]}`, check: { stat: "talk", dc: D.more }, ok: { text: g.t[2], eff: { ...GC_FX.more.ok } }, ng: { text: g.t[3] || g.t[2], eff: { ...GC_FX.more.ng } } }
     : { t: `${g.t[1]} (${g.t[0] === "line" ? "멘탈 +3" : "멘탈 −5 · 단골 +1"})`, eff: { ...GC_FX[g.t[0]] }, text: g.t[2] };
   const again = G.r > 0 ? `${GC_AGAIN[(G.s.length + G.r) % GC_AGAIN.length]} ` : "";
-  return { kind: "story", tag: "타로", title: `이달의 손님 · ${g.n}`, onChoose: "tr_gc", gc: { id: g.id, k: ["firm", "bal", g.t[0]] }, bg: "tarot",
-    text: `${again}${g.who}. "${g.say}" 펼친 카드는 '${g.card}'.${st ? ` 평소 말투는 '${st}'.` : ""}`,
+  return { kind: "story", tag: "타로", title: `이달의 손님 · ${g.n}`, onChoose: "tr_gc", gc: { id: g.id, k: ["firm", "bal", g.t[0]] }, bg: "tarot", noLead: true,
+    text: `${again}${g.who}. {지문}"${g.say}" 펼친 카드는 '${g.card}'.${st ? ` 평소 말투는 '${st}'.` : ""}`,
     choices: [
       { t: g.f[0], check: { stat: "sense", dc: D.firm }, ok: { text: g.f[1], eff: { ...GC_FX.firm.ok } }, ng: { text: g.f[2], eff: { ...GC_FX.firm.ng } } },
       { t: `${g.b[0]} (후기 +2)`, eff: { ...GC_FX.bal }, text: g.b[1] },
@@ -453,7 +454,7 @@ function gcScene(s, r) {
     ] };
 }
 function gcBackScene(s, g) {
-  return { kind: "story", tag: "타로", title: `다시 온 손님 · ${g.n}`, onChoose: "tr_gc", gc: { id: g.id, back: 1 }, bg: "tarot",
+  return { kind: "story", tag: "타로", title: `다시 온 손님 · ${g.n}`, onChoose: "tr_gc", gc: { id: g.id, back: 1 }, bg: "tarot", noLead: true,
     text: g.back,
     choices: [{ t: "반갑게 맞고 이번 질문을 펼친다 (단골 +1)", eff: { tr_reg: 1, mental: 2 }, text: "\"그때 그 카드 기억나요?\" 손님이 먼저 물었다. 둘 다 기억하고 있었다." },
       { t: "지난번 리딩 기록부터 꺼내 같이 본다 (후기 +2)", eff: { tr_rev: 2, stat: { sense: 0.3 } }, text: "노트에 그날 적어 둔 세 줄을 읽어 줬다. 손님이 \"이걸 다 적어 두셨어요?\" 하고 놀랐다." }] };
@@ -679,6 +680,9 @@ export default {
     const T = s.tarot; if (T.started < 0) { T.started = s.t; const c = Math.round(3 * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "타로 비용", c); }
     stageOf(s); // 12-01 단계 기록 시작(스위치가 꺼져 있으면 아무 일도 안 한다)
     T.bSeen = s.burnouts || 0; T.queue = Math.max(T.queue, T.lv >= 2 ? 3 : 0);
+    // 12-24 '첫 덱 개봉'은 카드를 산 달에 바로(달 끝까지 두면 노트를 먼저 채워 '노트 스무 장'보다 늦거나 빠졌다)
+    const e = evList(s).find((x) => x.id === "e01");
+    if (e && e.ok() && !T.seen.includes("e01")) { T.seen.push("e01"); T.evT = s.t; (s.sceneQ = s.sceneQ || []).push({ kind: "event", tag: "타로", title: e.t, text: e.x, choices: e.c, now: true }); }
   },
   onStop(s) {
     const T = s.tarot; T.agent = false;
@@ -836,7 +840,7 @@ export default {
   migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) { if (T.rpg || TRR.TR_OPEN.now) rpgOf(s, T); else if (T.endT === undefined && (T.months || 0) >= 60 && (T.lv || 1) >= 3 && !stageNext(s).next) T.endT = s.t - TRR.TR_OPEN.gap; /* 12-22 꺼진 v4.90 까지의 판: 끝 단계를 오래 지킨 사람은 다시 두 해를 기다리지 않는다 */ } else if (T.rpg) dropRpgScenes(s); }, // 12-15 주제 RPG: 켜면 예전 저장을 주제로 채우고, 끄면 남은 RPG 장면만 치운다(rpg 칸은 그대로 둔다)
   milestones: [
     { key: "tr_lv2", title: "노트 스무 장", test: (s) => s.tarot?.lv >= 2, lines: ["연습 노트 스무 장. 탑 카드 옆에 '다시 짓는다'고 적었다.", "이제 남의 카드를 펼칠 차례다. \"선착순 3명 무료 리딩.\""] },
-    { key: "tr_lv3", title: "첫 손님의 후기", test: (s) => s.tarot?.lv >= 3, lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기 열 개. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
+    { key: "tr_lv3", title: "첫 손님의 후기", test: (s) => s.tarot?.lv >= 3 && (s.tarot.paid || 0) >= 1 && (s.moments?.tr_paid ?? s.t) < s.t /* 12-24 후기 장면은 '5,000원의 무게'가 나온 다음 달부터 */, lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기 열 개. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
     { key: "tr_paid", title: "5,000원의 무게", test: (s) => s.tarot?.paid >= 1, lines: ["알림: 결제 5,000원.", "커피 한 잔 값인데 손이 떨렸다. 누군가 내 말을 돈 내고 듣는다."] },
     { key: "tr_lv4", title: "단골이 생겼다", test: (s) => s.tarot?.lv >= 4, lines: ["매주 같은 시간에 같은 이름이 들어온다.", "\"선생님, 이번 주도요.\" 카드보다 그 사람 근황이 먼저 궁금하다."] },
     { key: "tr_lv5", title: "내 분야", test: (s) => s.tarot?.lv >= 5, lines: ["한 달 매출 150만. 프로필 첫 줄을 바꿨다.", "1,200명 중 한 명이 아니라, 이 고민엔 이 사람."] },
@@ -1055,7 +1059,7 @@ function wallScene(s, k, I) {
   const ng = [`손님이 고개를 끄덕이는데 눈은 딴 데를 봤다. 같은 '${TN(k)}' 질문에 같은 문장이 또 나왔다. 상담이 끝나고 덱을 섞다 말았다.`, /* 12-21 재미 손질: 벽마다 다른 실패 글(네 RPG 같은 뼈대였다) */
     "맞혔다는 후기보다 빗나갔다는 후기가 먼저 눈에 들어왔다. 다음 손님 앞에서 카드 이름이 잠깐 생각나지 않았다.",
     `예약 칸은 찼는데 내 리딩이 남의 리딩처럼 들렸다. 상담실 불을 끄고 한참 앉아 있었다.`][Math.min(2, n)];
-  return { kind: "event", tag: "타로", title: `${TN(k)} · ${I.name}`, onChoose: "tr_rpg", trRpg: "wall", trF: k, trW: n, best: [TRR.chkP(s.st, st2, dc) > TRR.chkP(s.st, "talk", dc) ? 1 : 0], // 추천은 확률이 높은 판정 쪽
+  return { kind: "event", tag: "타로", title: `${TN(k)} · ${I.name}`, onChoose: "tr_rpg", bg: "tarot", noLead: true, trRpg: "wall", trF: k, trW: n, best: [TRR.chkP(s.st, st2, dc) > TRR.chkP(s.st, "talk", dc) ? 1 : 0], // 추천은 확률이 높은 판정 쪽
     text: `${F(X.x)}\n\n모아 둔 재료: ${I.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}`,
     choices: [
       { t: "손님에게 먼저 말을 건넨다", check: { stat: "talk", dc }, ok: { text: F(X.okN), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },

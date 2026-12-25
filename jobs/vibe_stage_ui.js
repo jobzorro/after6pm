@@ -329,7 +329,7 @@ export function page(c) {
 
   // 5) 도메인(시간으로 열린다: 3년 차 예고, 6년 차 본 사건). 이해도는 여기 한 곳에만(공통 카드의 도메인 막대는 숨김)
   const dm = V.dom || { pre: 0, on: 0, picks: [], u: {} }, DC = VB.VB_CH.dom;
-  const domCard = !dm.pre ? "" : !dm.on ? card("", "도메인 <span class=\"tag\">예고</span>", "", `<div class="a6vb-one">발주처가 "업계를 아는 사람"을 찾기 시작했어요. 6년 차쯤 내 분야를 정해야 할 때가 와요.</div>`)
+  const domCard = !dm.pre ? "" : !dm.on ? card("", "도메인 <span class=\"tag\">소식</span>", "", `<div class="a6vb-one">발주처가 "업계를 아는 사람"을 찾기 시작했어요.</div>`)
     : card("", `도메인 <small>${dm.picks.length}/${DC.max}</small>`, `손님 풀 ${Math.round(VB.domReach(S) * 100)}%`,
       `<div class="a6vb-one">고른 분야의 일은 이해도가 찰수록 제값을 받아요(100 = 단가 100%).</div>
       ${UF.top ? `<div class="tiny muted" style="margin-top:4px" data-vbund="out">${UTAG} 도메인 밖 문의가 덜 줄어요(−${Math.round(DC.outCut * 100)}% → −${Math.round(VB.domOutCut(S) * 100)}%)</div>` : ""}

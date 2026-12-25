@@ -6,10 +6,11 @@
 import * as D from "../defs.js";
 import { addMoney, won } from "../core.js";
 import * as SYN from "../syn.js";
+import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const act = (s, k) => !!s.sj?.active?.includes(k);
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 const SAT_K = 30000; // engine/insta.js 의 SAT_K 와 같은 값(그 파일의 포화 곡선을 그대로 따른다)
 const sat = (f, kx = 1) => { const K = SAT_K * (kx || 1); return K / (K + Math.max(0, f)); };
 const F_CAP = 3000; // 이야기 이벤트 하나로 늘 수 있는 팔로워 상한

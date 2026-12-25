@@ -131,8 +131,8 @@ export const STG_ON = D.CW_STAGE_ON;
 const STG_U = {
   1: { t: "첫 승인이 났다. 이제 닦을 건물이 있다.", L: [["이번 달 세차", "맑은 주에 거점을 돌고, 그 건물에서 정기 고객을 모아요", "main"], ["장비와 계약", "약품·타월 정비, 작업 전 사진, 배상 보험", "gear"]] },
   2: { t: "건물 두 곳을 돈다. 주말이 모자라기 시작했다.", L: [["단가표", "상품마다 값을 직접 정할 수 있어요", "price"], ["같이 도는 사람", "주말 알바를 구하면 거점을 한 곳 더 맡아요", "crew"], ["용품 가방", "고급 거점의 차는 가방에 든 용품으로 처방을 짜요", "bag"]] },
-  3: { t: "동네에서 세차 하면 내 이름이 나온다. 혼자 닦는 대수에는 끝이 보인다.", L: [["본업화 관문", "관문 넷을 풀면 차량 관리 회사가 돼요", "gate"]] },
-  4: { t: "관문 넷을 다 풀었다. 이제 닦는 사람이 아니라 맡기는 사람이다.", L: [["법인 계약과 직원", "입찰로 법인 차량을 따서 달마다 맡아요. 직원을 뽑고 작업 차량으로 대수를 늘려요", "corp"]] }, // 12-05 화면 칸 이름(법인 계약과 직원)과 같게 한 줄로 // 11-30 QA: 3단계 보드의 🔒 이름과 같게
+  3: { t: "동네에서 세차 하면 내 이름이 나온다. 혼자 닦는 대수에는 끝이 보인다.", L: [["전업 준비 네 가지", "네 가지를 다 마치면 차량 관리 회사가 돼요", "gate"]] },
+  4: { t: "네 가지를 다 마쳤다. 이제 닦는 사람이 아니라 맡기는 사람이다.", L: [["법인 계약과 직원", "입찰로 법인 차량을 따서 달마다 맡아요. 직원을 뽑고 작업 차량으로 대수를 늘려요", "corp"]] }, // 12-05 화면 칸 이름(법인 계약과 직원)과 같게 한 줄로 // 11-30 QA: 3단계 보드의 🔒 이름과 같게
 };
 const STG_CINE = { 1: "cw_first", 3: "cw_three", 4: "cw_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
 const stgNow = (s) => { const C = s.carwash; return isCo(s) ? 4 : Math.max(C.lv || 0, C.bases.length ? 1 : 0); };
@@ -162,7 +162,7 @@ export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)
   const N = g === 0 ? { name: LV_N[1], items: [it("승인받은 거점", n, 1)] }
     : g === 1 ? { name: LV_N[2], items: [it("거점", n, L[1][0]), it(cuN, cu, L[1][1])] }
     : g === 2 ? { name: LV_N[3], items: [it("거점", n, L[2][0]), it(cuN, cu, L[2][1])] }
-    : g === 3 ? { name: LV_N[4], items: [it("본업화 관문", gateDone(C), 4)] } : null;
+    : g === 3 ? { name: LV_N[4], items: [it("전업 준비 네 가지", gateDone(C), 4)] } : null;
   if (N) N.locks = STG_U[g + 1].L.map((x) => x[0]); // 11-30 QA: 🔒 이름은 해금 장면에 나오는 열린 칸 이름 그대로
   const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
   return { g, name: LV_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
@@ -418,7 +418,7 @@ function ev(s, r, id, b) {
     t = wxOf(s).includes("ice") ? "3주째 못 나갔다" : "3주 연속 비"; x = `${season(s) ? `${season(s)}. 세 주를` : "이번 달은 세 주를"} 내리 못 나갔다. 정기 고객 ${n}명의 ${back}회차가 밀렸다. "이번 달은 언제 오세요?" 문자가 쌓인다.`;
     c = [{ t: "평일 밤에 몰아서 한다", eff: { hp: -10, ...(out(s) ? {} : { eye: 6 }) }, text: out(s) ? "해가 지고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 나흘째 아침에는 못 일어났다." : "퇴근하고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 다음 날 회의에서 졸았다." },
       { t: `밀린 회차를 환불한다(−${won(refund)})`, eff: {}, text: "밀린 회차 값만큼 돌려주고 사과 문자를 보냈다. 답장은 대부분 짧았다. \"괜찮아요. 다음 달에 봬요.\"" },
-      { t: "다음 달로 넘긴다", eff: {}, text: "\"날씨 때문에 다음 달에 몰아서 해 드릴게요.\" 답이 없는 고객이 몇 있다." }];
+      { t: "다음 달로 넘긴다", eff: {}, text: "{나}\"날씨 때문에 다음 달에 몰아서 해 드릴게요.\" 답이 없는 고객이 몇 있다." }];
     keys.push("night", "refund", "push");
   }
   s._cwEv = { id, b: b?.id, keys };
@@ -441,7 +441,7 @@ export default {
     cw_deal: { n: "보험·처리업체 계약/해지", ap: 1, hp: 1, desc: "배상 보험과 폐수 처리업체. 달마다 돈이 나가요" },
     cw_hire: { n: "사람 구하기/내보내기", ap: 1, hp: 2, desc: "구하면 내가 못 돈 회차를 대신 돌고 거점을 한 곳 더 맡아요(한 명마다 챙길 일이 늘어요). 내보내면 맡을 수 있는 거점이 줄고, 회사 직원이면 마지막 월급이 나가요. 접으려면 먼저 내보내야 해요" },
     cw_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "같이 돌며 가르치고, 사고를 되짚어요. 알바는 두 명에 한 번, 회사가 되면 차량 한 대(세 명)에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
-    cw_gate: { n: "본업화 관문 풀기", ap: 1, hp: 3, desc: "사업장·신고 → 법인 입찰 → 직원·차량 → 보험 한도. 거점 세 곳·정기 스무 명·누적 2,000대부터 열려요" },
+    cw_gate: { n: "전업 준비하기", ap: 1, hp: 3, desc: "사업장·신고 → 법인 입찰 → 직원·차량 → 보험 한도. 거점 세 곳·정기 스무 명·누적 2,000대부터 열려요" },
     cw_bid: { n: "법인 계약 입찰", ap: 1, hp: 3, desc: "법인 차량 관리 계약을 하나 더 따요(말빨·숫자 판정). 낮 미팅이라 회사를 다니는 동안은 불리해요", stat: { num: 0.3, talk: 0.2 } },
     cw_van: { n: "작업 차량 늘리기", ap: 1, hp: 2, desc: "차량 한 대에 직원 세 명, 법인 계약 두 건을 더 맡을 수 있어요" },
     cw_buy: { n: "용품 사기", ap: 0, hp: 0, desc: "가방에 넣을 용품을 사요. 용품마다 값·한 대 재료비·걸리는 시간·무게가 달라요" },
@@ -468,7 +468,7 @@ export default {
     if (id === "cw_care") return !C.staff ? "같이 일하는 사람이 없어요" : C.care >= careNeed(C) ? "이번 달은 다 챙겼어요" : null;
     if (id === "cw_gate") {
       if (!gateOpen(C)) return `거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명·누적 ${G.washes}대가 되면 열려요(지금 ${C.bases.length}곳·${custAll(C)}명·${C.washes}대)`;
-      const k = GATES[gateStep(C)]?.[0]; if (!k) return "관문을 모두 풀었어요";
+      const k = GATES[gateStep(C)]?.[0]; if (!k) return "준비를 모두 마쳤어요";
       if (k === "site") { if (C.siteT != null) return "신고 결과를 기다리는 중이에요"; const pc = siteCost(s), need = pc.dep + pc.fit; if (s.cash + creditRoom(s) * 0.6 + 1500 < need) return `사업장에 ${won(need)}이 들어요(보증금 + 폐수 처리 시설)`; }
       if (k === "bid" && understanding(s).v < UND.bid) return `법인 입찰은 업의 이해도 ${UND.bid}점부터예요(지금 ${understanding(s).v}점. 처방을 맞추거나 더 오래 하면 올라요)`;
       if (k === "bid" && C.bidT === s.t) return "이번 달 입찰은 끝났어요. 다음 달에 다시";
@@ -534,10 +534,10 @@ export default {
       const k = GATES[gateStep(C)][0];
       if (k === "site") { const { dep, fit } = siteCost(s), tot = dep + fit; borrow(tot, "세차 거점 개업"); C.place = true; C.dep = dep; C.invest = (C.invest || 0) + tot; C.siteT = s.t + G.mo; C.waste = 1; C.dump = 0; log(s, `세차 사업장을 구했다. ${won(tot)}`, "work");
         return { lines: ["사업장을 구하고 폐수 처리 시설 신고를 넣었어요", `보증금 ${won(dep)} · 시설 ${won(fit)}`, `신고를 마칠 때까지 시간이 걸려요 · 월세 ${won(Math.round(G.rent * P))}이 나가기 시작해요`, "서류와 입찰 준비로 내 세차 건수가 줄어요"], msg: "바닥에 물이 모이는 자리를 내고 처리 설비를 들였다. 서류 봉투를 들고 담당 창구에서 번호표를 뽑았다." }; }
-      if (k === "bid") { C.bidT = s.t; if (r.chance(bidP(s))) { const c = newCorp(s, r); C.g.bid = true; log(s, `법인 차량 관리 계약을 땄다. ${c.n}`, "work"); return { lines: ["관문 2/4 통과 · 법인 입찰", `${c.n} 월 ${c.cars}대`, "직원과 차량을 갖추면 계약이 시작돼요"], msg: "단가표와 작업 일정표, 사고 났을 때의 처리 순서를 한 묶음으로 냈다. 담당자가 마지막 장을 오래 봤다." }; }
+      if (k === "bid") { C.bidT = s.t; if (r.chance(bidP(s))) { const c = newCorp(s, r); C.g.bid = true; log(s, `법인 차량 관리 계약을 땄다. ${c.n}`, "work"); return { lines: ["전업 준비 2/4 · 법인 입찰", `${c.n} 월 ${c.cars}대`, "직원과 차량을 갖추면 계약이 시작돼요"], msg: "단가표와 작업 일정표, 사고 났을 때의 처리 순서를 한 묶음으로 냈다. 담당자가 마지막 장을 오래 봤다." }; }
         C.bidN++; return { lines: ["입찰에서 떨어졌어요", "다음 달에 다시 넣을 수 있어요(경험이 쌓여요)"], msg: "단가는 우리가 낮았다. \"직원 수가 적어서요.\" 떨어진 이유를 받아 적었다." }; }
-      if (k === "crew") { const add = Math.max(0, 2 - C.staff), tot = Math.round((G.van + G.hire * add) * P); borrow(tot, "세차 작업차"); C.staff = Math.max(2, C.staff); C.vans = 1; C.care = careNeed(C); C.invest = (C.invest || 0) + Math.round(G.van * P); C.g.crew = true; return { lines: ["관문 3/4 통과 · 직원 두 명과 작업 차량", `비용 −${won(tot)}`, `월급 1인 ${won(Math.round(B.co.wage * P))}`], msg: "물탱크와 발전기를 실은 차가 왔다. 옆면에 상호를 붙였다." }; }
-      if (k === "ins") { C.ins = 2; C.g.ins = true; C.proT = s.t; C.lv = 4; C.care = Math.max(C.care, careNeed(C)); log(s, "배상 보험 한도를 올렸다. 이제 차량 관리 회사다.", "work"); return { lines: ["관문 4/4 통과 · 보험 한도", "차량 관리 회사가 됐어요", "법인 계약이 시작돼요 · 입찰과 차량 늘리기가 열려요"], msg: "법인 담당자가 보험 증권 사본을 받고서야 차 키 상자를 넘겨줬다." }; }
+      if (k === "crew") { const add = Math.max(0, 2 - C.staff), tot = Math.round((G.van + G.hire * add) * P); borrow(tot, "세차 작업차"); C.staff = Math.max(2, C.staff); C.vans = 1; C.care = careNeed(C); C.invest = (C.invest || 0) + Math.round(G.van * P); C.g.crew = true; return { lines: ["전업 준비 3/4 · 직원 두 명과 작업 차량", `비용 −${won(tot)}`, `월급 1인 ${won(Math.round(B.co.wage * P))}`], msg: "물탱크와 발전기를 실은 차가 왔다. 옆면에 상호를 붙였다." }; }
+      if (k === "ins") { C.ins = 2; C.g.ins = true; C.proT = s.t; C.lv = 4; C.care = Math.max(C.care, careNeed(C)); log(s, "배상 보험 한도를 올렸다. 이제 차량 관리 회사다.", "work"); return { lines: ["전업 준비 4/4 · 보험 한도", "차량 관리 회사가 됐어요", "법인 계약이 시작돼요 · 입찰과 차량 늘리기가 열려요"], msg: "법인 담당자가 보험 증권 사본을 받고서야 차 키 상자를 넘겨줬다." }; }
     }
     if (id === "cw_bid") { C.bidT = s.t; if (r.chance(bidP(s) * boost)) { const c = newCorp(s, r); C.bidN = Math.max(0, C.bidN - 1); return { lines: [`법인 계약 +1: ${c.n}`, `월 ${c.cars}대 · 계약 ${C.corps.length}/${corpMax(s)}건`], msg: "지난 계약의 작업 기록을 그대로 들고 갔다. 숫자가 말을 대신했다." }; } C.bidN++; return { lines: ["입찰에서 떨어졌어요"], msg: "큰 업체가 단가를 더 낮췄다. 다음 공고를 적어 뒀다." }; }
     if (id === "cw_van") { const need = Math.round(G.van * P); borrow(need, "세차 작업차"); C.vans++; C.invest = (C.invest || 0) + need; log(s, `작업 차량 ${C.vans}호를 들였다. ${won(need)}`, "work"); return { lines: [`작업 차량 ${C.vans}대`, `직원 ${staffCap(s)}명 · 법인 계약 ${corpMax(s)}건까지`], msg: C.vans >= 3 ? `${C.vans}호 차에 번호를 붙였다. 이제 내 차가 지나가도 누가 탔는지 멀리서는 모르겠다.` /* 12-23 세 번째 차에도 "두 번째 차" 라고 하던 것 */ : "두 번째 차는 다른 구로 보낸다. 이제 내가 못 가는 곳에서도 일이 돈다." }; }
@@ -557,7 +557,7 @@ export default {
       const V = priceView(s, t); lines.push(`${nm} 단가 ${w(old)} → ${w(p)}`, `시세의 ${V.ratio}% · 문의 ${V.ask}`); if (lost) lines.push(`값을 올리자 정기 고객 ${lost}명이 끊었어요`);
       return { lines, msg: p > old ? "단가표의 숫자를 고쳐 적었다. 보내기 전에 한 번 더 봤다." : "값을 내렸다. 내린 만큼 더 닦아야 한다." }; }
     if (id === "cw_study") { const v = (arg && C.vips.find((x) => x.id === arg)) || waits(C).find((x) => viewOf(C, x).nHid > 0), S0 = specOf(v); learn(C, v, [...S0.need, ...S0.fine, ...S0.ban]); C.cdex[v.c] = 1; C.studyN++;
-      return { lines: [`${carName(v.m, v.g)}의 숙제를 알아냈어요`, ...(S0.need.length ? [`숙제: ${S0.need.map(tagN).join(" · ")}`] : []), ...(S0.fine.length ? [`세부: ${S0.fine.map(tagN).join(" · ")}`] : []), ...(S0.ban.length ? [`금기: ${S0.ban.map(tagN).join(" · ")}`] : []), `${CUSTS[v.c].n}이 싫어하는 것: ${CUSTS[v.c].hate}`], msg: r.pick(["동호회 게시판의 세차 글을 끝까지 읽었다. 댓글에 답이 있었다.", "같은 차를 타는 사람에게 커피를 샀다. 닦다가 망한 이야기를 세 개 들었다.", "취급 설명서의 '외장 관리' 장을 찾아 읽었다. 하지 말라는 것부터 적었다."]) }; }
+      return { lines: [`${carName(v.m, v.g)}의 숙제를 알아냈어요`, ...(S0.need.length ? [`숙제: ${S0.need.map(tagN).join(" · ")}`] : []), ...(S0.fine.length ? [`세부: ${S0.fine.map(tagN).join(" · ")}`] : []), ...(S0.ban.length ? [`금기: ${S0.ban.map(tagN).join(" · ")}`] : []), `${jo(CUSTS[v.c].n, "이", "가")} 싫어하는 것: ${CUSTS[v.c].hate}`], msg: r.pick(["동호회 게시판의 세차 글을 끝까지 읽었다. 댓글에 답이 있었다.", "같은 차를 타는 사람에게 커피를 샀다. 닦다가 망한 이야기를 세 개 들었다.", "취급 설명서의 '외장 관리' 장을 찾아 읽었다. 하지 말라는 것부터 적었다."]) }; }
     if (id === "cw_rx") {
       const [vid, rs, qs] = String(arg || "").split(":"), v = C.vips.find((x) => x.id === vid && x.st === "wait") || waits(C)[0], rx = rs != null ? rs.split(",") : suggest(s, v), b = baseOf(C, v), R = B.rx, J = judge(v, rx), KL = CLASSES[MODEL[v.m].cls], U = CUSTS[v.c], nm = vipName(v), key = `${v.m}.${v.g}`, lines = [];
       v.q = v.k ? 1 : MARKET.quote[qs == null || qs === "" ? 1 : +qs] || 1; const tr = svcI(v), xq = v.k ? 0 : priceX(s, tr, b, U.px || 1, v.q), ld = loadOf(v, J.min + svcOf(v).min), full = vipPx(C, v, J.grade === "S" ? "S" : "A") * P * qual(s) * K * boost * (v.k ? 1 : rateOf(C, tr) * (1 + noteK(C) * R.note.px) * wxK(s, b)), gone = () => { C.vips = C.vips.filter((x) => x !== v); syncBase(C, b); };
@@ -695,7 +695,7 @@ export default {
     // 집에서 버리면 단속
     if (C.dump && needWaste(C) && !C.waste && r.chance(B.dump.p)) { const f = Math.round(B.dump.fine * P); cost += f; C.fines = (C.fines || 0) + 1; const b = C.bases.find((y) => !y.drain); let lostN = ""; if (b && r.chance(0.5)) { dropBase(C, b, true); lostN = ` ${b.n} 관리사무소가 승인을 거뒀어요.`; } notes.push(`출장 세차: 회수한 물을 집 하수구에 버리다 단속에 걸렸어요. 과태료를 냈어요(−${won(f)}).${lostN}`); log(s, "세차 폐수를 집에서 버리다 단속에 걸렸다.", "work"); }
     // 신고 처리
-    if (C.siteT != null && s.t >= C.siteT) { C.siteT = null; C.g.site = true; notes.push("출장 세차: 폐수 처리 시설 신고를 마쳤어요. 관문 1/4 통과. 이제 법인 입찰에 나갈 수 있어요."); log(s, "세차 사업장 신고를 마쳤다.", "work"); }
+    if (C.siteT != null && s.t >= C.siteT) { C.siteT = null; C.g.site = true; notes.push("출장 세차: 폐수 처리 시설 신고를 마쳤어요. 전업 준비 1/4. 이제 법인 입찰에 나갈 수 있어요."); log(s, "세차 사업장 신고를 마쳤다.", "work"); }
     if (rev) earn(s, C, rev); const out1 = cost + fix; if (out1) { s.cash -= out1; addMoney(s, "exp", "세차 비용", out1); } profit += rev - out1;
     // 사건
     const live = C.bases.filter((b) => b.cust > 0 && !b.hold), busy = () => scenes.some((x) => x.kind === "event");
@@ -727,10 +727,10 @@ export default {
     if (C.staff && C.care < careNeed(C)) t.push({ lv: 2, text: `출장 세차: 사람 챙기기 ${C.care}/${careNeed(C)}`, at: "cw_care" });
     if (C.leads.some((L) => L.talkT !== s.t) && C.bases.length < baseMax(s)) t.push({ lv: 1, text: "출장 세차: 봐 둔 건물의 관리사무소에 가 봐요", at: `cw_talk:${C.leads.find((L) => L.talkT !== s.t).id}` });
     if (needWaste(C) && !C.waste) t.push({ lv: 1, text: "출장 세차: 회수한 물을 맡길 처리업체가 없어요", at: "cw_deal:waste" });
-    if (gateOpen(C) && gateStep(C) >= 0 && C.siteT == null) t.push({ lv: 0, text: `출장 세차: 본업화 관문 ${gateDone(C)}/4 통과 · 다음은 ${GATES[gateStep(C)][1]}`, at: ["cw_gate", `[data-aim="gate"]`] });
+    if (gateOpen(C) && gateStep(C) >= 0 && C.siteT == null) t.push({ lv: 0, text: `출장 세차: 전업 준비 ${gateDone(C)}/4 · 다음은 ${GATES[gateStep(C)][1]}`, at: ["cw_gate", `[data-aim="gate"]`] });
     return t;
   },
-  onStart(s) { const C = s.carwash; if (C) ensure2(C); if (C && !C.undBase && !C.months) C.undBase = Math.max(0, Math.round(UNDBASE || s?.ng?.und?.carwash || 0)); /* 11-28 init 때는 s.ng 가 아직 없어 시작할 때 전생 점수를 읽는다 */ if (C && !C.bases.length && !C.leads.length) { C.leads.push({ id: "L" + (++C.seq), n: s.house?.type === "own" || s.house?.type === "aunt" || (s.fam?.kids || []).length ? "내가 사는 아파트 지하 주차장" : "내가 사는 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, dc: 25, tries: 0, x: 48, y: 46 }); C.mT = s.t; } }, // 시작하면 내가 사는 건물이 첫 후보
+  onStart(s) { const C = s.carwash; if (C) ensure2(C); if (C && !C.undBase && !C.months) C.undBase = Math.max(0, Math.round(UNDBASE || s?.ng?.und?.carwash || 0)); /* 11-28 init 때는 s.ng 가 아직 없어 시작할 때 전생 점수를 읽는다 */ if (C && !C.bases.length && !C.leads.length) { C.leads.push({ id: "L" + (++C.seq), n: s.house?.type === "own" || s.house?.type === "aunt" || (s.fam?.kids || []).length ? "우리 동네 아파트 지하 주차장" : "우리 동네 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, dc: 25, tries: 0, x: 48, y: 46 }); C.mT = s.t; } }, // 시작하면 내가 사는 건물이 첫 후보
   stopWhy: (s) => (s.carwash?.staff ? "같이 일하는 사람이 있어요. 보드에서 먼저 내보내야 접을 수 있어요" : null),
   onStop(s) { const C = s.carwash; if (C) { if (C.place && C.dep) { s.cash += C.dep; addMoney(s, "inc", "보증금 회수", C.dep); } Object.assign(C, { bases: [], leads: [], corps: [], vips: [], keeper: 0, staff: 0, vans: 0, waste: 0, ins: 0, dump: 0, place: false, siteT: null, dep: 0, invest: 0, lv: 0, g: { site: false, bid: false, crew: false, ins: false } }); } },
   migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; T.bases = T.bases || []; T.leads = T.leads || []; T.corps = T.corps || []; T.g = T.g || { site: false, bid: false, crew: false, ins: false }; for (const c of T.corps) if (c.end == null) c.end = s.t + CW_BAL.co.term;

@@ -77,6 +77,7 @@ export function nameFor(s, key) {
   const N = NM(), U = usedNames(), S0 = surList(), live = new Set((s.cs?.mt?.L || []).map((m) => m.n)); for (const z of zOf(s.cs?.mt)) live.add(String(z).split("|", 2)[1]);
   for (const c of s.cs?.c2?.inbox || []) if (c.nm) live.add(c.nm);
   for (const q of s.cs?.queue || []) if (q.nm) live.add(q.nm);
+  for (const o of s.cs?.outcomes || []) if (o?.nm) live.add(o.nm); // 12-24 결과를 기다리는 손님과 이름이 겹치던 것
   let out = null;
   for (let k = 0; k < 24; k++) { const h = hsh(s, `nm:${key}:${k}`), g = h & 1 ? "f" : "m", L = (g === "f" ? N.f : N.m) || ["하윤"], gv = L[(h >>> 1) % L.length], n = S0[(h >>> 13) % S0.length] + gv; out = { n, g }; if (!U.has(n) && !U.has(gv) && !live.has(n)) return out; }
   return out;
@@ -331,7 +332,8 @@ export function backSq(s, b, c, mode) { if (!ready()) return; const M = of(s); i
 // 장부에 없는 예전 고객이 돌아왔다(스위치를 켜기 전의 예약): 그 사람 한 줄을 지어 올린다
 export function ghost(s) { const M = of(s), nm = nameFor(s, "g" + s.t + ":" + M.seq), m = { id: ++M.seq, n: nm.n, g: nm.g, k: "c2", f: "total", tr: "std", pk: "lib", co: ["aff", "midm", "retail"][hsh(s, `gc:${M.seq}`) % 3], j: ["sales", "plan", "mkt", "hr"][hsh(s, `gj:${M.seq}`) % 4], t0: s.t - 52, t: s.t - 48, r: 1, bl: "vague" }; m.si = sitPick(s, "g" + m.id, "vague", "lib"); m.w = [m.co, m.j]; M.L.push(m); return m; }
 const findCase = (s, cid) => { const c2 = s.cs.c2; if (!c2 || !cid) return [null, ""]; const a = (c2.inbox || []).find((c) => c.id === cid); if (a) return [a, "in"]; const b = c2.cases.find((c) => c.id === cid); return b ? [b, "on"] : [null, ""]; };
-const SC = (ev, title, text, choices, mt, bg) => ({ kind: "event", tag: "컨설팅", title, text, onChoose: "cs_ev", ev, mt, bg: bg || "cowork", best: [], choices: choices.map(([t, tx]) => ({ t, eff: {}, text: tx || "" })) });
+const BYC = (t) => String(t || "").replace(/"[^"\n]+"/g, (q, i, all) => (all[i - 1] === "}" || /^(?:이?다|를|을)(?![가-힣])/.test(all.slice(i + q.length)) ? q : "{고객}" + q)); // 12-24 메시지 속 말은 전부 멘티 말: 글에 나온 "팀장님"·"헤드헌터"가 말한 사람으로 잡히지 않게
+const SC = (ev, title, text, choices, mt, bg) => ({ kind: "event", tag: "컨설팅", title, text: BYC(text), onChoose: "cs_ev", ev, mt, bg: bg || "cowork", best: [], choices: choices.map(([t, tx]) => ({ t, eff: {}, text: tx || "" })) });
 function refScene(s, q, H) {
   const [c, at] = findCase(s, q.cid), a = peek(s, q.by), L = TX().ref || []; if (!c || !a || !L.length) return null;
   const X = L[c.rli ?? 0] || L[0], sit = (TX().sit || [])[c.si], v = { who: a.n, ago: agoOf(s, a.rt || a.t), where: whereOf(a, true), yr: `${yrsOf(s, a.rt || a.t) + 1}년 차`, new: c.nm, newjob: c.f === "public" ? "공기업" : c.sub || JOBN(c.job), newsit: sit?.tag || "서류에서 계속 떨어짐" };

@@ -424,7 +424,7 @@ function recallScene(s, h, why) {
 }
 function haggleScene(s, r, h) {
   const up = r.range(D.AB_NAME.haggleUp[0], D.AB_NAME.haggleUp[1]); s._abName = { id: h.id, kind: h.kind, up };
-  return { kind: "event", tag: "에어씨앤씨", title: "\"용돈 좀 더 줘\"", onChoose: "ab_haggle", who: CHAR[h.id] ? h.id : undefined, text: `${nameLabel(h)}: "너 숙소 잘된다며? 내 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘." 지금 월 ${won(feeOf(s, h))}.`, choices: [
+  return { kind: "event", tag: "에어씨앤씨", title: "\"용돈 좀 더 줘\"", onChoose: "ab_haggle", who: CHAR[h.id] ? h.id : undefined, text: `${nameLabel(h)}: ${CHAR[h.id] ? "" : "{지문}"}"너 숙소 잘된다며? 내 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘." 지금 월 ${won(feeOf(s, h))}.`, choices: [
     { t: `올려 준다 (월 ${won(Math.round(feeOf(s, h) * (1 + up)))})`, eff: {}, text: "\"역시 의리!\"" },
     { t: "반만 올리자고 설득한다 (말빨 판정)", check: { stat: "talk", dc: 52 }, ok: { text: "\"그래, 그 정도면 됐다.\"", eff: {} }, ng: { text: "\"너 그렇게 안 봤는데.\" 분위기가 싸해졌다.", eff: {} } },
     { t: "거절한다", eff: {}, text: "\"알았어.\" 답장이 차갑다." },
@@ -432,7 +432,7 @@ function haggleScene(s, r, h) {
 }
 function inspScene(s, r, h) {
   const fine = Math.round(r.int(D.AB_NAME.insp.fine[0], D.AB_NAME.insp.fine[1]) * SYN.pi(s)); s._abName = { id: h.id, kind: h.kind, fine };
-  return { kind: "event", tag: "에어씨앤씨", title: "실거주 점검", onChoose: "ab_insp", who: CHAR[h.id] ? h.id : undefined, text: `구청에서 '${nameLabel(h)}' 명의 숙소에 실거주 확인 전화가 왔다. "등록하신 분이 실제로 사시는 게 맞나요? 내일 방문하겠습니다." 명의 대여가 걸리면 과태료 ${won(fine)}에 영업정지, 명의자도 곤란해진다.`, choices: [
+  return { kind: "event", tag: "에어씨앤씨", title: "실거주 점검", onChoose: "ab_insp", who: CHAR[h.id] ? h.id : undefined, text: `구청에서 '${nameLabel(h)}' 명의 숙소에 실거주 확인 전화가 왔다. {주민센터 직원}"등록하신 분이 실제로 사시는 게 맞나요? 내일 방문하겠습니다." 명의 대여가 걸리면 과태료 ${won(fine)}에 영업정지, 명의자도 곤란해진다.`, choices: [
     { t: "명의자에게 급히 연락해 맞춰 둔다 (말빨 판정)", check: { stat: "talk", dc: 55 }, ok: { text: "명의자가 그날 숙소에 와서 차를 마셨다. 무사히 넘어갔다.", eff: {} }, ng: { text: "말이 엇갈렸다. 담당자가 수첩에 뭔가를 적었다.", eff: {} } },
     { t: "인정하고 그 숙소를 미등록으로 돌린다", eff: {}, text: "솔직하게 말했다. 과태료는 절반으로 줄었다." },
   ] };
@@ -511,7 +511,7 @@ function raceScene(s, u) {
 function longScene(s, u) {
   const 엘쥐 = AB_F30.long;
   return { kind: "event", tag: "에어씨앤씨", title: "한 달 살기 문의", onChoose: "ab_long", f30: { id: u.id },
-    text: `비수기, ${u.name} 달력이 비어 간다. "한 달 살기 되나요? 재택하는 프리랜서예요." 장기 손님은 1박 값이 ${Math.round(엘쥐.price * 100)}%쯤이지만 달력이 꾸준히 차고, 청소·후기·이웃 민원이 줄어요. 단기는 비싸게 받지만 손님이 자주 바뀌어요.`,
+    text: `비수기, ${u.name} 달력이 비어 간다. "한 달 살기 되나요? 재택하는 프리랜서예요." 장기 손님은 1박 값이 ${Math.round(엘쥐.price * 100)}%쯤이지만 달력이 꾸준히 차고, 청소·후기·이웃 민원이 준다. 단기는 비싸게 받지만 손님이 자주 바뀐다.`,
     choices: [
       { t: "단기만 받는다 (지금대로)", eff: {}, text: "정중히 거절했다. 주말 손님을 기다린다." },
       { t: "30%는 한 달 살기로 채운다", eff: {}, text: "프리랜서 손님이 들어왔다. 조용하고, 분리수거를 나보다 잘한다." },
@@ -581,7 +581,7 @@ export const AB_CHOOSE = {
     if (k === "me" || k === "team") { const u = A.units.find((x) => x.house); if (k === "me" && u) { u.reg = "legal"; return [`${u.name} 내 명의로 합법 등록`]; } if (k === "me") { A.law.path = "hold"; return ["등록 요건이 안 되는 집이라 내 명의로도 안 돼요", "미등록 그대로 버텨요. 법 시행 뒤 단속이 세져요"]; } /* 12-01: 등록 안 되는 집인데 '명의 모으기 시작'이 뜨던 것 */ return [`명의 모으기 시작: ${legalSlots(s)}/${A.units.length} (유예 ${A.law.deadline - s.t}달)`, "달마다 한 명씩 부탁 장면이 와요. 보드에서 직접 부탁할 수도 있어요"]; }
     if (k === "parents") { const n = Math.min(2, A.units.length - 1); for (let j = 0; j < n; j++) A.names.push({ id: "parents" + j, kind: "parents", label: j ? "어머니 주소" : "아버지 주소", t0: s.t, mult: 1, owed: 0, debt: 0 }); log(s, "부모님 주소로 숙소 명의를 맞췄다.", "work"); return [`부모님 주소 명의 ${n}개`, `매달 용돈 ${won(feeTotal(s))}`, "실거주 점검에 걸리면 가족이 곤란해져요"]; }
     if (k === "shrink") { const keep = [...A.units].sort((a, b) => avg(b) - avg(a))[0]; const out = []; for (const u of [...A.units]) if (u !== keep) out.push(close(s, u.id).msg); if (keep.house) keep.reg = "legal"; A.law.phase = 2; return [...out, `${keep.name} 하나만 남김${keep.house ? "(합법 등록)" : ""}`]; }
-    return ["미등록 그대로 버틴다. 법 시행 뒤 단속이 세져요"];
+    return ["미등록 그대로 버틴다. 법 시행 뒤 단속이 세진다"];
   },
   ab_ask(s, r, i) {
     const o = s._abAsk; s._abAsk = null; if (!o || i === 2) return [];

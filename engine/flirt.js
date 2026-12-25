@@ -34,7 +34,7 @@ const EV = [
   ["kidsleep", "spouse", (s) => s.fam.kids.length > 0, "아이가 잠든 밤 10시", "blush", (n) => `"애 잔다." ${jo(n, "이", "가")} 속삭였다. 노트북에는 이번 달 장부가 열려 있다. 시계는 10시 정각.`,
     [{ t: "노트북을 덮는다", eff: { family: 8, mental: 6, aff: 5, item: "m_ring" }, text: "정산은 내일 해도 된다. 오늘은 아니다." }, { t: "\"30분만, 이것만 끝내고.\"", eff: { family: -5 }, text: "30분 뒤 안방엔 코 고는 소리만 남았다." }],
     { text: (n) => `"애 자요." ${jo(n, "이", "가")} 속삭였다. 노트북에는 이번 달 장부가 열려 있다. 시계는 10시 정각.`, c: [null, { t: "\"30분만요, 이것만 끝내고요.\"" }] }],
-  ["anniv_night", "spouse", (s) => s.t - (s.fam.marriedT ?? s.t) >= 12, "기념일 밤의 와인", "blush", (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지. 알지?"`,
+  ["anniv_night", "spouse", (s) => s.t - (s.fam.marriedT ?? s.t) >= 12 && (s.t - s.fam.marriedT) % 12 === 0 /* 12-24 결혼한 달에만 */, "기념일 밤의 와인", "blush", (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지. 알지?"`,
     [{ t: "휴대폰을 서랍에 넣는다", eff: { family: 10, mental: 6, aff: 6, cash: -15 }, text: "다음 날 아침, 서랍 속 휴대폰에 부재중 0통. 세상은 멀쩡했다." }, { t: "알림만 한 번 확인한다", eff: { family: -4 }, text: "\"…방금 그거 확인했지?\" 잔이 내려갔다." }],
     { text: (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지예요. 알죠?"`, c: [null, { text: "\"…방금 그거 확인했죠?\" 잔이 내려갔다." }] }],
   ["shower", "spouse", null, "샤워실 문틈", "smile", (n) => `씻으려는데 ${jo(n, "이", "가")} 문틈으로 고개를 내밀었다. "물 아껴야지. 요즘 관리비 장난 아니던데."`,
@@ -70,6 +70,6 @@ export function flirtMonth(s, r, scenes) {
   const [id, who, , title, expr, text, choices, jon] = e;
   const target = who === "spouse" ? sp : who === "lover" ? r.pick(lovers) : (sp || r.pick(lovers));
   s.flags["fl_" + id] = s.t; s.flags.flT = s.t;
-  const J = jon && jonOf(target) ? jon : null; // 12-05 말투 벌: 존댓말 인물이면 존댓말 벌로 덮는다(없는 칸은 반말 벌 그대로)
-  scenes.push({ kind: "event", tag: "19금", who: target, expr, title: J?.title || title, text: (J?.text || text)(nm(target), s), choices: J?.c ? choices.map((c, i) => (J.c[i] ? { ...c, ...J.c[i] } : c)) : choices });
+  const J = jon && jonOf(target, s) ? jon : null; // 12-05 말투 벌: 존댓말 인물이면 존댓말 벌로 덮는다(없는 칸은 반말 벌 그대로)
+  scenes.push({ kind: "event", tag: "19금", ...(who !== "spouse" && !s.fam.spouse ? { when: { req: ["!married"] } } : {}) /* 12-24 미뤄 둔 연애 장면은 결혼한 뒤에 꺼내지 않는다 */, ...(id === "anniv_night" ? { now: true } : {}), who: target, expr, title: J?.title || title, text: (J?.text || text)(nm(target), s), choices: J?.c ? choices.map((c, i) => (J.c[i] ? { ...c, ...J.c[i] } : c)) : choices });
 }

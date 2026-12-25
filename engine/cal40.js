@@ -17,6 +17,7 @@ import * as GEN from "../gen/data.js";
 import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, won, fireInfo } from "./core.js";
 import * as RD from "./round.js";
+import { atWork } from "./leave.js"; // 12-24
 import * as D from "./defs.js";
 import * as CT from "./coteam.js";
 import * as MVJ from "./move.js";
@@ -78,6 +79,7 @@ function fillT(s, t, V) {
   for (const [k, v] of Object.entries(V || {})) if (v != null) x = x.split("{" + k + "}").join(String(v));
   return x;
 }
+const OWN_BG = { gym: "gym", cafe: "cafe", pub: "pub", realty: "realty", library: "library", officest: "alley", alley: "alley" }; // 12-24 단골 가게 이름과 배경을 맞춘다
 function mkScene(s, y, grp, v, o = {}) {
   const V = o.V || {}, G = T()[grp] || {};
   return { kind: "event", tag: o.tag || G.tag || "40대", title: fillT(s, v.title, V), text: fillT(s, v.text, V), bg: o.bg || G.bg || "street", onChoose: "c40", pace: o.pace || "keep", stem: o.stem || "etc", yrk: y,
@@ -87,7 +89,7 @@ function mkScene(s, y, grp, v, o = {}) {
 const done = (code, sc) => ({ code, sc });
 const byOut = (s, grp) => ((out(s) ? (T()[grp] || {}).out : (T()[grp] || {}).work) || []).filter((v) => vReq(s, v));
 const WAVE_SKIP = new Set(["public", "startup"]); // 12-08 QA: 구조조정 '물결'은 공기업·스타트업 재직자에게 띄우지 않는다(대체 칸으로)
-function plainBig(s, y, grp, stem) { if (/^wave/.test(grp) && !out(s) && WAVE_SKIP.has(s.co?.type)) return null; const p = vPick(s, grp + (out(s) ? ".out" : ".work"), byOut(s, grp)); if (!p) return null; p.use(); return done(grp, mkScene(s, y, grp, p.v, { stem, V: { yrs: Math.max(1, Math.round(s.co?.years || 0)) } })); }
+function plainBig(s, y, grp, stem) { if (!out(s) && !atWork(s)) return null; /* 12-24 육아휴직 중엔 회사 사건을 쉰다 */ if (/^wave/.test(grp) && !out(s) && WAVE_SKIP.has(s.co?.type)) return null; const p = vPick(s, grp + (out(s) ? ".out" : ".work"), byOut(s, grp)); if (!p) return null; p.use(); return done(grp, mkScene(s, y, grp, p.v, { stem, V: { yrs: Math.max(1, Math.round(stay(s) / 12)) } })); }
 // 넣을 것이 없을 때: 히든 길 → 단골 장부 → 없음
 const fb = (s, y) => hintBig(s, y) || shopBig(s, y) || "none";
 const BIG = {
@@ -115,10 +117,10 @@ function offerBig(s, y) {
 // 16년 차: 단골 장부 10년. 주인이 있는 단골 장소(단골 이상)면 '넘길까' · 아니면 오래 다닌 곳 · 그것도 없으면 문 닫는 국숫집
 function shopBig(s, y) {
   const G = T().shop || {}, own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 2 && !PL.gone(s, k) && tenYr(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
-  if (own) { const p = vPick(s, "shop.own", G.own); if (p) { p.use(); return done("shop", mkScene(s, y, "shop", p.v, { spk: OWNER[own], pk: own, V: { place: PL.nameOf(own) } })); } }
+  if (own) { const p = vPick(s, "shop.own", G.own); if (p) { p.use(); return done("shop", mkScene(s, y, "shop", p.v, { spk: OWNER[own], pk: own, bg: OWN_BG[own], V: { place: PL.nameOf(own) } })); } }
   const pl = PL.KEYS.filter((k) => (s.reg?.[k]?.n || 0) > 0 && tenYr(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   const L = (G.plain || []).filter((v) => v.need !== "place" || pl), p = vPick(s, "shop.plain", L); if (!p) return null; p.use();
-  return done("shop", mkScene(s, y, "shop", p.v, { V: { place: pl ? PL.nameOf(pl) : "" } }));
+  return done("shop", mkScene(s, y, "shop", p.v, { bg: pl ? OWN_BG[pl] : undefined, V: { place: pl ? PL.nameOf(pl) : "" } }));
 }
 // 18년 차(아이 없는 판은 20년 차에 한 번 더): 히든 길 낌새를 본 길 → 조건 하나 공개(실제 제안) · 없으면 하고 있는 투잡 협업 제안
 function hintBig(s, y) {
@@ -132,12 +134,13 @@ function hintBig(s, y) {
 }
 function retireBig(s, y) {
   const L = byOut(s, "retire"), p = vPick(s, "retire" + (out(s) ? ".out" : ".work"), L); if (!p) return null; p.use();
-  return done("retire", mkScene(s, y, "retire", p.v, { stem: out(s) ? "etc" : "co", V: { yrs: Math.max(1, Math.round(s.co?.years || 0)) } }));
+  const sv = !out(s) && stay(s) < 36 && p.v.text ? { ...p.v, text: p.v.text.replace("나는 지금 {yrs}년째다.", "나는 회사를 옮긴 지 3년이 안 됐다.") } : p.v; /* 12-24 */
+  return done("retire", mkScene(s, y, "retire", sv, { stem: out(s) ? "etc" : "co", V: { yrs: Math.max(1, Math.round(stay(s) / 12)) } }));
 }
 // 23년 차 큰일: 45세에 고른 목표별 마지막 승부(못 골랐으면 파이어 · 파이어한 판은 더 큰 파이어)
 function lastBig(s, y) {
   let k = s.g45?.k || (s.fireAt ? "more" : "fire"); if (k === "fam" && !s.fam?.spouse && !(s.fam?.kids || []).length) k = "fire"; /* 12-13 혼자인 판에 가족 결산을 안 띄운다 */ const G = T().last || {}, L = (G[k] || G.fire).filter((v) => vReq(s, v)), p = vPick(s, "last", L); if (!p) return null; p.use();
-  const gi = G45.info(s) || G45.infoOf(s, k);
+  const gi = (k === s.g45?.k && G45.info(s)) || G45.infoOf(s, k); /* 12-24 혼자라 목표를 바꿨으면 바꾼 목표의 숫자 */
   return done("last", mkScene(s, y, "last", p.v, { k: "last", stem: "etc", V: { goal: won(Math.round(gi.goal || 0)), pct: gi.pct, prep: gi.prep ?? 0, need: gi.need ?? "", fm: gi.fm ?? 0, rank: D.RANKS[s.co?.rank]?.n || "" } }));
 }
 function closeScene(s, y) {
@@ -145,8 +148,8 @@ function closeScene(s, y) {
   return mkScene(s, y, "close", p.v, { k: "close", pace: "soft" });
 }
 // 작은 일: 쓸 수 있는 종류 가운데 덜 쓴 것 → 해시. 종류마다 두 벌, 한 판에 벌마다 한 번
-const REQ = { emp: (s) => !out(s), out: (s) => out(s), eat: (s) => ["pub", "cafe"].includes(OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0]), long: (s) => stay(s) >= 36, gone24: (s) => out(s) && gone(s) >= 24 }; // 12-13 eat 먹는 가게 · long 지금 회사 3년+ · gone24 나온 지 2년+
-const stay = (s) => (out(s) ? 0 : (s.co?.years || 0) * 12), gone = (s) => (s.co?.exitT != null ? s.t - s.co.exitT : s.moments?.quit != null ? s.t - s.moments.quit : 99);
+const REQ = { emp: (s) => atWork(s), out: (s) => out(s), eat: (s) => ["pub", "cafe"].includes(OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0]), long: (s) => stay(s) >= 36, gone24: (s) => out(s) && gone(s) >= 24 }; // 12-13 eat 먹는 가게 · long 지금 회사 3년+ · gone24 나온 지 2년+
+const stay = (s) => (out(s) ? 0 : s.co?.newT != null ? s.t - s.co.newT : (s.co?.years || 0) * 12), /* 12-24 이 회사 근속(총 경력이 아니다) */ gone = (s) => (s.co?.exitT != null ? s.t - s.co.exitT : s.moments?.quit != null ? s.t - s.moments.quit : 99);
 const vReq = (s, v) => (!v.req || REQ[v.req]?.(s) !== false) && (!v.cal || v.cal.includes(s.cal)) && (!v.age || ((s.startAge || 27) + s.t / 12 >= v.age[0] && (s.startAge || 27) + s.t / 12 < v.age[1] + 1));
 function smallScene(s, y) {
   const S = T().small || {}, C = st(s);
@@ -163,7 +166,7 @@ function smallScene(s, y) {
   const who = g.need === "mate" ? mates[hn(`${s.seed}|c40m|${y}`) % mates.length] : null;
   const V = { place: own ? PL.nameOf(own) : "", sj: act.length ? JN(act[0]) : "", n: who ? CHAR[who].name : "", rank: D.RANKS[s.co?.rank]?.n || "" };
   p.use();
-  return mkScene(s, y, "small", p.v, { k, tag: g.tag, bg: g.bg, pace: "soft", stem: g.tag === "회사" ? "co" : g.tag === "투잡" ? "sj" : g.tag === "옛 동료" ? "ppl" : "etc", ...(who ? { who } : g.need === "owner" ? { spk: OWNER[own] } : g.spk ? { spk: g.spk } : {}), V });
+  return mkScene(s, y, "small", p.v, { k, tag: g.tag, bg: g.need === "owner" ? OWN_BG[own] || g.bg : p.v.bg || g.bg, pace: "soft", stem: g.tag === "회사" ? "co" : g.tag === "투잡" ? "sj" : g.tag === "옛 동료" ? "ppl" : "etc", ...(who ? { who } : g.need === "owner" ? { spk: OWNER[own] } : g.spk ? { spk: g.spk } : {}), V });
 }
 
 // ───────── 고른 뒤(core.js SCENE_FN.c40) ─────────

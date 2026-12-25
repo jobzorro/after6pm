@@ -9,6 +9,7 @@ import { CHAR, jo, log, addAff, applyEff, workNeed, quitCompany, netWorth, clien
 import * as CT from "./coteam.js";
 import * as MVJ from "./move.js";
 import * as SJ from "./sj.js";
+import { on as lvOn } from "./leave.js"; // 12-24
 import { hashStr } from "./rng.js";
 
 // ───────── 손잡이 ─────────
@@ -56,6 +57,8 @@ function sc(s, T, V = {}, extra = {}) {
   const bid = extra.alCid ? CT.bossOf({ ...s, co: { ...s.co, cid: extra.alCid } }) : CT.bossOf(s); // 옛 동료 장면의 {boss}는 그 옛 회사 팀장
   if ((PAR_BOSS.has(T.k) && CHAR[bid]?.gender === "F") || (PAR_WHO.has(T.k) && CHAR[extra.who]?.gender === "F")) T = momOf(T); // 12-14
   if (CHAR[extra.who]?.gender === "F" && JSON.stringify(T).includes("넥타이")) T = JSON.parse(JSON.stringify(T).replace(/넥타이가 비뚤다/g, "옷깃이 비뚤다").replace(/넥타이를 반쯤 푼/g, "재킷을 벗어 든").replace(/넥타이/g, "사원증 줄")); // 12-14 여성 옛 동료에게 넥타이 묘사
+  if (T.k === "al_guest_cs_2" && extra.alCid !== "first") T = JSON.parse(JSON.stringify(T).replace(" 크레용으로 회사를 그리던 그 딸이다.", "")); // 12-24 크레용 그림은 첫 회사 팀장 이야기
+  T = CT.bossWord(T, CHAR[bid]); // 12-24 지점장·부장·처장·대표를 팀장이라 부르던 것
   return CT.moveScene(s, T, { co: V.co ?? s.co?.name, boss: CHAR[bid]?.name || "팀장", place: (s.sj?.active || []).map((j) => D.SIDEJOBS[j]?.n).filter(Boolean)[0] || D.SIDEJOBS[s.fullJob]?.n || "투잡", ...V }, extra.onChoose || "al_x", { tag: extra.tag || "옛 동료", pace: "keep", ...extra });
 }
 // 까톡 꼴(keep.chat) → 장면(까톡 창 연결 전까지는 장면으로 띄운다)
@@ -92,7 +95,7 @@ function byeList(s) {
 function byeScene(s, id, full) {
   const c = CHAR[id], B = A().bye || {}, by = B.by?.[id];
   const T = by || B.common?.[roleOf(c)] || B.common?.other; if (!T) return null;
-  const line = CT.TX(id).bye || "", x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, tag: "송별" });
+  const line = CT.TX(id).bye || "", x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, tag: "송별", bg: "desk" });
   const tail = [];
   if ((s.rel[id].aff || 0) >= AL.tier.deep && B.deep?.length) tail.push(CT.fill(s, pickH(s, `deep|${id}`, B.deep), { n: c.name }));
   if (full && B.full?.length) tail.push(CT.fill(s, pickH(s, `full|${id}`, B.full), { n: c.name }));
@@ -112,11 +115,11 @@ export function month(s, notes, scenes) {
       { const ct = MVJ.mvOf(s).counter; if (ct != null && !full && s.t - ct < AL.counterM) { s.co.boss = Math.max(0, (s.co.boss || 0) - AL.counterBoss); m.again = 1; notes.push(`붙잡았는데 또 떠난다 · 팀장 호감 −${AL.counterBoss} · 평판 조회 한 칸 나쁘게`); } } // 12-06 QA: 카운터오퍼로 남고 2년 안에 다시 떠나면
       if (ALS) { ALS.leave++; ALS.bossV.push(Math.round(s.co.boss || 0)); const b = bossBranch(s); ALS.br[b] = (ALS.br[b] || 0) + 1; ALS.why[m.why] = (ALS.why[m.why] || 0) + 1; }
       const { L, solo } = byeList(s);
-      if (solo) { const x = sc(s, A().bye?.solo, { n: CHAR[solo].name }, { onChoose: "al_bye", who: solo, tag: "송별" }); if (x) scenes.push(x); }
+      if (solo) { const x = sc(s, A().bye?.solo, { n: CHAR[solo].name }, { onChoose: "al_bye", who: solo, tag: "송별", bg: "desk" }); if (x) scenes.push(x); }
       for (const id of L) { const x = byeScene(s, id, full); if (x) scenes.push(x); }
       const k = bossBranch(s), T = A().boss?.[full ? "full" : "move"]?.[k], bid = CT.bossOf(s);
       const line = bid === "c101" ? A().boss?.c101?.[k] : CT.TX(bid).boss3?.[k];
-      const x = sc(s, T, { n: CHAR[bid]?.name || "팀장", line: line || "" }, { onChoose: "al_boss", who: bid, tag: "송별", alk: k, best: [] });
+      const x = sc(s, T, { n: CHAR[bid]?.name || "팀장", line: line ? `"${String(line).replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_boss", who: bid, tag: "송별", bg: "meeting", alk: k, best: [] });
       if (x) { if (k === "hold" && full && !permitOk(s)) x.choices = x.choices.filter((c) => c.key !== "permit"); scenes.push(x); }
       notes.push(m.at > s.t ? "인수인계 중 · 다음 달 말 퇴사" : "인수인계 마지막 달");
     }
@@ -137,12 +140,12 @@ function finish(s, notes, scenes) {
   s.co.ref = { k: r, boss: CT.CO_MOVE.ref[r] ?? 0, t: s.t };
   meta(s).party = CT.teamNow(s).filter((id) => s.rel[id] && !s.rel[id].spouse);
   notes.push(CT.fill(s, A().hand?.[m.hand ? "clean" : "loose"] || ""));
-  const P = A().party?.[s.co.type]; if (P && working(s)) { const x = sc(s, P, {}, { onChoose: "al_party", tag: "송별회" }); if (x) scenes.push(x); }
-  if (m.boomOk) { book(s); s.flags.boom = s.flags.boom || {}; s.flags.boom[s.co.cid || "first"] = s.t; const B = sc(s, A().exit?.boom_open, {}, { onChoose: "al_x" }); if (B) scenes.push(B); }
+  const P = A().party?.[s.co.type]; if (P && working(s)) { const x = sc(s, P, {}, { onChoose: "al_party", tag: "송별회", now: true }); if (x) scenes.push(x); }
+  if (m.boomOk) { book(s); s.flags.boom = s.flags.boom || {}; s.flags.boom[s.co.cid || "first"] = s.t; const B = sc(s, A().exit?.boom_open, {}, { onChoose: "al_x", now: true }); if (B) scenes.push(B); }
   if (full) {
     const res = quitCompany(s, { quiet: 1 }); if (!res.ok) { delete s.co.move; notes.push(res.msg); return; }
     s.fullJob = m.job; s.moments = s.moments || {}; s.moments.quit = s.t; onLeave(s, s.co.cid || "first", CT.teamNow({ ...s, co: { ...s.co, quit: false } }));
-    const F = sc(s, A().exit?.full_team, {}, { onChoose: "al_x" }); if (F) scenes.push(F);
+    const F = sc(s, A().exit?.full_team, {}, { onChoose: "al_x", now: true }); if (F) scenes.push(F);
     log(s, `${jo(D.SIDEJOBS[m.job]?.n || "투잡", "을", "를")} 본잡으로. 회사를 나왔다.`, "work"); delete s.co.move; return;
   }
   const to = m.to; delete s.co.move;
@@ -270,7 +273,7 @@ function x0Month(s, scenes) {
   const M = meta(s); if ((s.co?.cid || "first") === "first" && working(s)) return;
   const left = (s.cos?.hist || [])[0]?.to; if (left == null || s.t - left < AL.x0.from || s.t - (M.x0.t ?? -99) < AL.x0.gap) return;
   const k = ["x01", "x02", "x03"].find((x) => !M.x0[x]); if (!k) return;
-  const x = sc(s, A().x0?.[k], { co: cidName(s, "first") }, { onChoose: "al_x", spk: k, tag: "옛 회사" }); if (x) { scenes.push(x); M.x0[k] = s.t; M.x0.t = s.t; }
+  const x = sc(s, A().x0?.[k], { co: cidName(s, "first") }, { onChoose: "al_x", spk: k, tag: "옛 회사", bg: { x01: "riverside", x02: "cafe", x03: "dinner" }[k] }); if (x) { scenes.push(x); M.x0[k] = s.t; M.x0.t = s.t; }
 }
 // 옛 동료 사건을 고른 뒤(SCENE_FN.al_ev)
 export function chooseEv(s, r, i, okv, scn) {
@@ -300,6 +303,7 @@ function rumorMonth(s, notes, scenes) {
   const R = (s.rum = s.rum && typeof s.rum === "object" ? s.rum : {}); if (s.cal === 12 || s.t - (R._t ?? -99) < AL.rum.gap || (R._n || 0) >= AL.rum.max) return;
   const cids = [...new Set(ppl(s).map((id) => book(s)[id].cid))].filter((cid) => cid !== s.co?.cid || !working(s));
   if (!cids.length) return;
+  if (working(s) && lvOn(s)) return; // 12-24 휴직 중엔 회식 자리·사무실 소문이 없다
   if (working(s)) { // 이직만 한 판: 회사 커리어 소문(승진·S) 1·2단계만, 옛 회사 하나에 두 번까지 · 투잡이 잘되면 겸업 조마조마
     const ev = s.co.lastEval, career = ev && ev.year === s.year && (ev.promo || ev.g === "S") && s.co.cid !== "first";
     const side = level(s) >= 1 && (s.sj?.active || []).length;
@@ -307,7 +311,7 @@ function rumorMonth(s, notes, scenes) {
       const n = R["j" + cid] || 0; if (n >= 2) continue;
       const pool = (A().rumor?.job || []).filter((x, i) => (career ? i < 3 && i !== 2 : side ? i >= 3 : false));
       const T = pickH(s, `rj|${cid}|${s.t}`, pool); if (!T) continue;
-      const who = teller(s, cid); if (!who) continue;
+      const who = (T.k === "al_rumor_job_5" /* 12-24 지금 회사 회식이면 지금 동료가 말한다 */ && CT.teamNow(s).filter((q) => q !== CT.bossOf(s) && s.rel[q] && !s.rel[q].spouse && !s.rel[q].lover).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0]) || teller(s, cid); if (!who) continue;
       const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid }); if (!x) continue;
       scenes.push(x); R["j" + cid] = n + 1; R._t = s.t; R._n = (R._n || 0) + 1; return;
     }
@@ -365,7 +369,7 @@ export function advisorPay(s) { const a = s.flags?.advisor; if (!a || s.t >= a.u
 // kind: early_mate · early_boss(선퇴사) · fired_box(해고·희망퇴직) · fired_sorry(권고사직) · early_retire(희망퇴직 손 든 날) · quit_team(환승 퇴사)
 export function exitScenes(s, kind) {
   const out = [], mates = CT.teamNow({ ...s, co: { ...s.co, quit: false, fired: false } }).filter((id) => s.rel[id] && !s.rel[id].spouse).sort((a, b) => s.rel[b].aff - s.rel[a].aff), top = mates[0];
-  const add = (k, who) => { const x = sc(s, A().exit?.[k], { n: who ? CHAR[who].name : "" }, { onChoose: k === "early_boss" ? "al_early" : "al_x", who: who || undefined, tag: "퇴사" }); if (x) out.push(x); };
+  const add = (k, who) => { const x = sc(s, A().exit?.[k], { n: who ? CHAR[who].name : "" }, { onChoose: k === "early_boss" ? "al_early" : "al_x", who: who || undefined, tag: "퇴사", now: true /* 12-24 나간 달에 */ }); if (x) out.push(x); };
   if (kind === "early") { if (top) add("early_mate", top); add("early_boss", CT.bossOf(s)); }
   else if (kind === "fired") { if (top) add("fired_box", top); }
   else if (kind === "sorry") { add("fired_sorry", CT.bossOf(s)); if (top) add("fired_box", top); }

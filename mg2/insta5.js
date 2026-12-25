@@ -153,7 +153,7 @@ export const GAME = {
         SFX.snap(); vib([20, 30, 20]); F.float(el, "낚시 경고!", "bad");
         say(`${WHY.b}.${st.bait === BAIT_MAX ? " <b>경고 세 칸</b>: 남은 판 점수가 반이에요." : ""}`, "warn");
       } else {
-        if (x) { st.plain++; F.miss(el); say(`${WHY.p}.`, "ng"); } else { st.time++; F.miss(gBtn); tone(260, 0.12, "triangle", 0.08, -60); say(`시간 초과! ${LW}을 못 정했어요.`, "ng"); }
+        if (x) { st.plain++; F.miss(el); say(`${WHY.p}.`, "ng"); } else { st.time++; F.miss(gBtn); tone(260, 0.12, "triangle", 0.08, -60); say(`시간 초과! ${LW}, 못 정했어요.`, "ng"); }
       }
       hud(); i++;
       later(i >= N ? end : next, auto ? 200 : x && x.k === "g" ? 900 : 1500);
@@ -171,7 +171,7 @@ export const GAME = {
     const next = () => {
       const d = i / (N - 1), hard = i >= 3; T = (T0 - (T0 - T1) * d) * ezf;
       F.sc.textContent = `${i + 1}/${N}판`;
-      say(i === 0 ? `사람을 멈춰 세우는 <b>${LW}</b>을 톡!` : hard && i === 3 ? "이제 밋밋한 줄이 그럴듯해요. <b>숫자·장면</b>을 찾아요." : i === N - 1 ? "마지막 판!" : `사람을 멈춰 세우는 <b>${LW}</b>을 톡!`);
+      say(i === 0 ? `사람을 멈춰 세우는 <b>${LW}</b>, 톡!` : hard && i === 3 ? "이제 밋밋한 줄이 그럴듯해요. <b>숫자·장면</b>을 찾아요." : i === N - 1 ? "마지막 판!" : `사람을 멈춰 세우는 <b>${LW}</b>, 톡!`);
       show(D[i], linesOf(D[i], hard));
       tm = timer(T, F.bar, () => tap(-1));
       if (auto) later(() => { const gi = cur.findIndex((y) => y.k === "g"), bi = cur.findIndex((y) => y.k === "b"); tap(auto === "good" ? gi : bi); }, 260);

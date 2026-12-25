@@ -78,7 +78,7 @@ function prSwap(s, id, k) {
   if (!o) return { ok: false, msg: "없는 컨셉이에요" }; if (o.cur) return { ok: false, msg: "지금 쓰는 컨셉이에요" }; if (o.lock) return { ok: false, msg: o.lock }; if (s.cash < o.cost) return { ok: false, msg: `바꾸기 값 ${won(o.cost)}이 모자라요` };
   const st0 = Math.round((rm.stale || 0) * 100), r = J.pr.setConcept(s, id, k); if (!r.ok) return { ok: false, msg: r.msg || "바꾸지 못했어요" };
   log(s, `${rm.name} 컨셉 바꾸기: ${o.n}(${won(o.cost)})`, "work");
-  return { ok: true, msg: `${rm.name}: '${o.n}'으로 바꿨다(${won(o.cost)})${st0 ? ` · 식상함 −${st0}% → −${Math.round((rm.stale || 0) * 100)}%` : ""}` };
+  return { ok: true, msg: `${rm.name}: '${o.n}' 컨셉으로 바꿨다(${won(o.cost)})${st0 ? ` · 식상함 −${st0}% → −${Math.round((rm.stale || 0) * 100)}%` : ""}` };
 }
 function prSell(s, id) {
   const rm = find(s, "pr", id); if (!rm) return { ok: false, msg: "지점이 없어요" };

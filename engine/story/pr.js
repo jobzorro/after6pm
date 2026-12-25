@@ -8,10 +8,11 @@
 import * as SYN from "../syn.js";
 import { addMoney, won, CHAR, jo, clientOk } from "../core.js";
 import * as PR from "../pr.js"; // 정리(양도·폐업)·매물·손절 진단은 원래 엔진 함수를 쓴다(함수 안에서만 부름)
+import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const act = (s, k) => !!s.sj?.active?.includes(k);
-const company = (s) => !(s.co?.quit || s.co?.fired);
+const company = (s) => atWork(s);
 const openRooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open");
 const TAG = "파티룸";
 const TAKEOVER = true; // false 로 바꾸면 기획 16장은 원래 jobEvent 가 다시 띄우고, 이 파일의 j01~j16 은 안 뜬다
@@ -175,8 +176,8 @@ function evList(s) {
       x: "생일파티가 끝난 자리. 50리터 봉투 일곱 개에 음식물·캔·풍선이 뒤섞여 있다. 수거일에 건물 관리인이 전화했다. \"분리수거 안 하면 다음부터 안 가져갑니다.\"",
       c: [{ t: "'미분리 시 청소비 2만 원' 규칙을 이용 안내에 넣는다", eff: { prs_rating: -0.03, mental: 3 }, text: "몇몇은 투덜댔다. 대신 일요일 밤이 돌아왔다." },
           { t: "일요일 밤마다 직접 분리해서 내놓는다", eff: { hp: -8, prs_rating: 0.02, prs_fix: 1 }, text: "고무장갑 너머로 미지근한 콜라가 스몄다. 관리인이 처음으로 웃었다." }] },
-    { id: "m05", ph: "mid", ok: () => lv >= 2 && open.length >= 1, room: first, t: "두고 간 반지",
-      x: "어젯밤 프러포즈 대관 팀이 나간 자리, 소파 틈에서 반지 케이스가 나왔다. 열어 보니 반짝인다. 연락하니 \"오늘 부모님 상견례인데…\" 목소리가 떨린다.",
+    { id: "m05", ph: "mid", ok: () => lv >= 2 && open.length >= 1, room: first, t: "두고 간 반지", nl: 1,
+      x: "어젯밤 프러포즈 대관 팀이 나간 자리, 소파 틈에서 반지 케이스가 나왔다. 열어 보니 반짝인다. 연락하니 {지문}\"오늘 부모님 상견례인데…\" 목소리가 떨린다.",
       c: [{ t: `퀵으로 바로 보내 준다 (${won(m(u, 0.04))})`, eff: { prs_cash: -m(u, 0.04), prs_buzz: 8, prs_rating: 0.03 }, text: "\"사장님 덕분에 살았어요.\" 그날 밤 인별에 우리 공간 사진이 올라왔다." },
           { t: "보관해 두고 찾으러 오라고 한다", eff: { prs_buzz: 1 }, text: "저녁에 숨이 턱까지 찬 손님이 왔다. 고맙다는 말은 짧았다." }] },
     { id: "n04", ph: "mid", rep: true, ok: () => lv >= 2 && open.length >= 1, room: first, t: "6시 퇴실, 지금 6시 40분",
@@ -276,7 +277,7 @@ function pickEvent(s, r) {
   if (!X.seen.includes(e.id)) X.seen.push(e.id);
   X.evT = s.t; X.story = (X.story || 0) + 1;
   s._prsEv = { id: e.id, room: e.room?.id || null };
-  return { kind: "event", tag: TAG, title: e.t, text: e.x, onChoose: "prs_ev", ...(e.who ? { who: e.who } : {}), choices: e.c };
+  return { kind: "event", tag: TAG, title: e.t, text: e.x, onChoose: "prs_ev", ...(e.nl ? { noLead: true, bg: "partyroom" } : {}), ...(e.who ? { who: e.who } : {}), choices: e.c };
 }
 
 // 장면이 가리키는 지점(없으면 운영 중인 모든 지점)

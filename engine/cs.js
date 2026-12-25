@@ -784,6 +784,7 @@ export function csEvChoose(s, i, ok) {
 }
 export const vodPay = (s) => { if (!s.cs?.vod) return 0; VOD.ens(s); return VOD.pay(s).sum; }; // 받는 돈과 화면에 적는 돈이 같게
 export function passive(s) { return vodPay(s); }
+export function idle(s) { if (s.cs?.vod) VOD.month(s); return 0; } // 12-24 컨설팅을 접은 달: 찍어 둔 VOD 만 팔린다
 export function todos(s) {
   const cs = s.cs, t = [];
   if (D.CSDESK_ON && cs.open && cs.dk?.adAsk) t.push({ lv: 1, text: "컨설팅 광고 방식을 정해 주세요", go: "cs", at: "[data-adopen]" });
@@ -993,7 +994,7 @@ function c2Latch(s, notes, scenes) {
 export function c2Cap(s, tier, full) { const fl = full ?? BIG.isFull(s), half = full === undefined && fl && !c2FullOk(s), CP = D.CS_HANDS_ON ? B2.stgCap[deskStage(s) >= 4 ? 4 : 3] : B2.cap, E0 = D.CS_LECT2_ON && deskStage(s) >= 4 ? B2.full2.emp[tier] : CP.emp[tier], F0 = D.CS_LECT2_ON && deskStage(s) >= 4 ? B2.full2.cap[tier] : CP.full[tier]; return (fl ? (half ? Math.round(E0 + (F0 - E0) * B2.fullHalf) : F0) : E0) + (tier === "mini" && s.wv?.cs?.path === "b" ? B2.pathB : 0); }
 // 강의·출강(11-28): 제안이 건별로 온다(단건 · 연속 · 대형). 값과 드는 행동력을 보고 갈지 정한다. 거절해도 벌점은 없다
 const c2LectOn = () => !!B2.lect.on;
-const c2LectBigScene = (o) => ({ kind: "story", tag: "컨설팅", title: "대형 토크콘서트", text: `대형 토크콘서트 무대에 서 달라는 연락이 왔다. 강의료 ${won(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까요?`, bg: "consult", onChoose: "cs_ev", ev: "c2_lectbig", lid: o.t, choices: [{ t: "간다 (행동력 2)", eff: {}, text: "" }, { t: "거절", eff: {}, text: "" }] });
+const c2LectBigScene = (o) => ({ kind: "story", tag: "컨설팅", title: "대형 토크콘서트", text: `대형 토크콘서트 무대에 서 달라는 연락이 왔다. 강의료 ${won(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까?`, bg: "consult", onChoose: "cs_ev", ev: "c2_lectbig", lid: o.t, choices: [{ t: "간다 (행동력 2)", eff: {}, text: "" }, { t: "거절", eff: {}, text: "" }] });
 function c2LectBigChoose(s, i) { const L0 = c2of(s).lect || [], k = L0.findIndex((o) => o.k === "big" && o.t === s.pending?.lid); if (k < 0) return ["제안 기한이 지났어요"];
   if (i === 1) return [c2LectDo(s, k, false).msg]; if ((s.ap || 0) < L0[k].ap) return ["지금은 행동력이 모자라요", "제안은 컨설팅 화면 카드에 남겨 뒀어요(기한 안에 답하기)"]; return [c2LectDo(s, k, true).msg]; }
 function c2LectMonth(s, r, notes, scenes) {
@@ -1088,7 +1089,7 @@ export function missLine(S, wonF) { // 놓친 손님 줄(전략 고객 칸 · �
 }
 export function lectCard(S, esc, wonF) { if (D.CS_LECT2_ON) return lect2Card(S, esc, wonF) + lectLine(S); return (c2LectHtml(S, esc, wonF) || `<div class="a6cs-one">지금은 들어온 강의 제안이 없어요. 강의와 그룹 스터디를 할수록 더 자주 와요.</div>`) + lectLine(S); }
 function c2LectHtml(S, esc, wonF) { const L0 = c2of(S).lect || []; if (!c2LectOn() || !L0.length) return "";
-  return `<div style="margin-top:8px"><b>강의 제안</b> <span class="tiny muted">값을 보고 골라요. 거절해도 불이익은 없어요.</span>${L0.map((o, i) => `<div class="tiny" style="margin-top:6px">${esc(o.k === "big" ? `대형 토크콘서트. ${wonF(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까요?` : o.k === "series" ? `${o.org}의 ${o.n}회 연속 강의. ${o.n}번이나 가야 해서 행동력이 2 든다. 강의료는 회당 ${o.fee % o.n ? "약 " : ""}${wonF(Math.round(o.fee / o.n))} × ${o.n}회. 할까요?` : `${o.org}에서 특강 요청이 왔다. 강의료 ${wonF(o.fee)}. 갈까요?`)}${o.k === "series" ? ` <span class="muted" style="font-size:.9em">모두 ${wonF(o.fee)}</span>` : ""}<div class="row wrap" style="gap:4px;margin-top:3px"><button class="btn sm gold" data-cspol="c2:lect:${i}:1">${o.k === "series" ? "한다" : "간다"} ⚡${o.ap}</button><button class="btn sm" data-cspol="c2:lect:${i}:0">거절</button><span class="tag">${Math.max(1, B2.lect.keep + 1 - (S.t - o.t))}달 안에 답하기</span></div></div>`).join("")}</div>`; }
+  return `<div style="margin-top:8px"><b>강의 제안</b> <span class="tiny muted">값을 보고 골라요. 거절해도 불이익은 없어요.</span>${L0.map((o, i) => `<div class="tiny" style="margin-top:6px">${esc(o.k === "big" ? `대형 토크콘서트. ${wonF(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까?` : o.k === "series" ? `${o.org}의 ${o.n}회 연속 강의. ${o.n}번이나 가야 해서 행동력이 2 든다. 강의료는 회당 ${o.fee % o.n ? "약 " : ""}${wonF(Math.round(o.fee / o.n))} × ${o.n}회. 할까?` : `${o.org}에서 특강 요청이 왔다. 강의료 ${wonF(o.fee)}. 갈까?`)}${o.k === "series" ? ` <span class="muted" style="font-size:.9em">모두 ${wonF(o.fee)}</span>` : ""}<div class="row wrap" style="gap:4px;margin-top:3px"><button class="btn sm gold" data-cspol="c2:lect:${i}:1">${o.k === "series" ? "한다" : "간다"} ⚡${o.ap}</button><button class="btn sm" data-cspol="c2:lect:${i}:0">거절</button><span class="tag">${Math.max(1, B2.lect.keep + 1 - (S.t - o.t))}달 안에 답하기</span></div></div>`).join("")}</div>`; }
 // 채널 넓히기(11-28): 새 채널을 열고(돈·행동력·준비 달) 식지 않게 돌본다. 채널 수와 상태가 본업 문의의 천장을 정한다
 const c2Ch = (s) => { const c2 = c2of(s); return (c2.ch = c2.ch || {}); };
 const c2ChLive = (s, id) => { const x = c2of(s).ch?.[id]; return x && s.t >= x.on ? x.heat : 0; };
@@ -1394,7 +1395,7 @@ function c2Diag(s, c) {
   const T = C2D.TEMPERS[c.tmp], soft = (c.plan.mind || []).some((id) => C2CARD[id]?.tags.includes("soft"));
   if (T.taboo && cds.some((x) => x.tags.includes(T.taboo)) && !soft) {
     const back = c2Refund(s, c, B2.fail.leave); s.cs.reviews = Math.max(0, s.cs.reviews - B2.fail.rev); c2of(s).st.left++; if (MT.ON) MT.onResult(s, c, -2, { pen: B2.fail.rev }); c2Drop(s, c); s.mental = Math.max(0, s.mental - 3);
-    log(s, `${c2Who(c)}이 상담 도중 떠났다.`, "work");
+    log(s, `${jo(c2Who(c), "이", "가")} 상담 도중 떠났다.`, "work");
     return { ok: true, gone: 1, msg: `"그런 말 들으려고 온 게 아니에요." ${T.n}이었어요. 고객이 떠났어요. 환불 −${won(back)} · 후기 −${B2.fail.rev}` };
   }
   const out = []; let n = 0;
