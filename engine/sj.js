@@ -1,5 +1,6 @@
 // 투잡 탐색 + 취미. 투잡은 처음부터 정해져 있지 않다. 너튜브·리포트·세미나·회사 소문·취미에서 '발견'하고, 두 개까지 고른다.
 import * as D from "./defs.js";
+import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 한마디
 import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; import * as HL from "./heroine.js"; import * as WL from "./wedline.js"; // 12-06 지금 회사 사람
 import * as RD from "./round.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
@@ -742,7 +743,7 @@ function shockScene(s, job) {
   const E = ENTRY[job], j = D.SIDEJOBS[job], N = need(s, job);
   const why = N.ok ? "" : ` 솔직히 ${N.n}도 아직 ${jo(N.cur, "이라", "라")} 기준(${E.need})에 못 미친다.`;
   const mk = E.tips.find((x) => x.k === "mkt") || E.tips[0], ql = E.tips.find((x) => x.k !== "mkt") || E.tips[0];
-  return { kind: "event", tag: "코치", title: `${j.n}, 생각보다 안 되네`, text: `${E.shock}${why}\n\n투잡연구소 코치: "처음엔 다 이래요. 손님은 아직 나를 몰라요. 노출, 후기, 가격 중 하나부터 잡아요. 셋 다 하려면 아무것도 안 돼요."`, onChoose: "sj_disc", coach: { job, type: "shock" }, choices: [
+  return { kind: "event", tag: "코치", title: `${j.n}, 생각보다 안 되네`, text: `${TST.shock(s, job)}${E.shock}${why}\n\n투잡연구소 코치: "처음엔 다 이래요. 손님은 아직 나를 몰라요. 노출, 후기, 가격 중 하나부터 잡아요. 셋 다 하려면 아무것도 안 돼요."`, onChoose: "sj_disc", coach: { job, type: "shock" }, choices: [
     { t: "노출부터: 마케팅·홍보를 늘린다", eff: { mental: 1 }, text: `코치: "좋아요. ${mk.t}"` },
     { t: "후기·품질부터 다진다", eff: { mental: 1 }, text: `코치: "좋아요. ${ql.t}"` },
     ...(E.disc ? [{ t: `첫 손님 할인(3달, 월 ${E.disc}만)`, eff: {}, text: "코치: \"할인은 첫 후기를 빨리 모으는 도구예요. 3달 뒤엔 꼭 원래 가격으로 돌아가요. 싸게 오래 하면 싼 가게가 돼요.\"" }] : []),
@@ -753,13 +754,14 @@ function seniorScene(s, job) {
   const E = ENTRY[job], j = D.SIDEJOBS[job], p = rp(s, job), st = Math.min(2, p.sen);
   const who = E.who && s.cast?.includes(E.who) ? E.who : null;
   if (who) ensureRel(s, who);
+  const bm = who === "c094" || who === "c049"; // 12-25 QA: 반말하는 선배 둘
   const nm = who ? `${CHAR[who].name}(${E.whoN})` : E.whoN;
   const tg = who ? `{${who}}` : "{지문}"; // 12-05 따옴표 앞 꼬리표로 말하는 사람을 못 박는다(소개 글의 '인사팀' 같은 낱말에 다른 조연 얼굴이 붙었다). 인물이 없으면 바탕 글로
-  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}"막혔죠? 다들 그때 연락해요." 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}"이제 다음 단계 얘기할 때네요."`][st];
+  const intro = [TST.hello(s, job) || `${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}"${bm ? "막혔지? 다들 그때 연락해." : "막혔죠? 다들 그때 연락해요."}" 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}"${bm ? "이제 다음 단계 얘기할 때네." : "이제 다음 단계 얘기할 때네요."}"`][st];
   const stH = E.help[0];
   return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3`, ...(who ? { who } : {}), text: `${intro}\n\n${tg}${senOf(s, job, st).t}`, onChoose: "sj_disc", coach: { job, type: "senior", st }, choices: [
     { t: "꼼꼼히 받아 적는다", eff: { mental: 1, ...(who ? { aff: 3 } : {}) }, text: "수첩 한 페이지가 꽉 찼다. 투잡 탐색의 '선배 메모'에 남겼다." },
-    { t: "날카롭게 되묻는다(말빨)", check: { stat: "talk", dc: 40 }, ok: { text: `선배가 웃었다. "그걸 묻는 사람은 잘돼요." ${E.ask}`, eff: { flag: "sj_ok", ...(who ? { aff: 5 } : {}) } }, ng: { text: "질문이 너무 뭉뚱그려졌다. 선배는 \"해 보면 알아요\"라고만 했다.", eff: who ? { aff: 1 } : {} } },
+    { t: "날카롭게 되묻는다(말빨)", check: { stat: "talk", dc: 40 }, ok: { text: `선배가 웃었다. "${bm ? "그걸 묻는 사람은 잘돼." : "그걸 묻는 사람은 잘돼요."}" ${E.ask}`, eff: { flag: "sj_ok", ...(who ? { aff: 5 } : {}) } }, ng: { text: "질문이 너무 뭉뚱그려졌다. 선배는 \"" + (bm ? "해 보면 알아" : "해 보면 알아요") + "\"라고만 했다.", eff: who ? { aff: 1 } : {} } },
     { t: "주말에 일을 거들어 본다(스태미너 −10)", eff: { hp: -10, mental: -2, stat: { [stH]: 1.5 }, ...(who ? { aff: 6 } : {}) }, text: E.help[1] },
   ] };
 }

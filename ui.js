@@ -67,6 +67,7 @@ import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js"; // 라이벌 칸(v4.25
 import * as CMR from "./engine/jobs/club_more.js"; // 12-23 모임 첫해 · 2기
 import * as ODU from "./order_ui.js"; // 12-23 이번 달 특별 주문 · 늘 하던 대로
 import * as TXMG from "./tax_mg_ui.js"; // 12-23 5월 영수증 고르기
+import * as TSTU from "./taste_ui.js"; // 12-25 투잡 하루 맛보기
 import * as CMG from "./jobs/club_mg_ui.js"; // 12-16 취미 모임 큰 모임 미니게임 창
 import * as MGPU from "./mg_phase.js"; // 12-19 미니게임 페이즈: 사건에 붙는 판 시작 창 · 처음 해 보는 일 꼬리표(스위치 D.MG_PHASE_ON)
 import * as SGU from "./saga_ui.js"; // 12-08 중심 줄기 카드(보드 머리 라이벌 칸 위) · 50세 엔딩 줄기 한 줄
@@ -374,6 +375,7 @@ async function obAfter() {
   ui.obBusy = true;
   try {
     if (S.storyQ?.length && await playStoryQ()) { render(); if (S.pending) return showScene(); }
+    { const sc = E.tasteScene(S); if (sc) { E.openScene(S, sc); save(); return showScene(); } } // 12-25 본가 이야기 뒤 하루 맛보기(4개월 차 한 번)
     if (ui.q7 != null && !$modal.innerHTML && !S.pending) { const a = ui.q7; ui.q7 = null; try { FX.play("ok"); } catch (e) {} await OBU.firstCard(obx(), a); } // 12-05 2차(A-11) 퀘스트 ⑦ 첫 흑자 달: 작은 축하 창
     if (OBU.unlockDue(S)) {
       if (OBU.unlockHold(S)) { // 12-05 2차(A-12) 13개월 차 카드: 12월 마감 줄 끝에 바로 붙이지 않고, 1월 홈이 보인 뒤 한 박자(1.2초) 쉬고 따로 띄운다. 불러온 판은 바로
@@ -2371,6 +2373,7 @@ function showScene() {
     ${sc.tbl ? tblHtml(sc.tbl) : ""}${pre}${KU.nameBox(sc)}<div class="choices">${((H) => sc.choices.map((c, i) => { const short = (x) => x.cost > 0 && S.cash < x.cost, spare = short(c) && sc.choices.every(short) && i === sc.choices.reduce((a, x, j) => (x.cost < sc.choices[a].cost ? j : a), 0) /* 12-22 전부 돈이 모자라면 제일 싼 것은 연다(멈춤 방지). 모자란 돈은 core.js 가 투자금에서 빼거나 마이너스로 남긴다 */, lock = !!c.lock && sc.choices.some((x, j) => j !== i && !x.lock && !short(x)) /* 12-05 2차: 엔진이 lock 을 붙인 선택지(치킨 '통장 경보'의 가족에게 세 번째)는 흐리게 + 안 눌리게. 틀은 아래 '현금이 모자라요'와 같다. 다른 선택지가 하나도 안 눌리는 장면이면 잠그지 않는다(막히지 않게) */, poor = (short(c) && !spare) || lock; /* 11-30 돈이 드는 선택지(구매대행 돈 들여 차별화): 현금이 모자라면 흐리게 + 이유 한 줄 */ return `<button data-ch="${i}" class="${H[i] && !poor ? "a6rec" : ""}" ${poor ? "disabled" : ""}><span>${H[i] && !poor ? `<i class="a6rec-t ${/모 아니면 도/.test(H[i]) ? "g" : ""}">${H[i]}</i>` : ""}${esc(XR.plain(c.t))}${spare ? '<br><small class="muted">돈이 모자라요. 투자금에서 빼거나 마이너스로 남아요</small>' : ""}${lock ? `<br><small class="muted">${typeof c.lock === "string" ? esc(c.lock) : "지금은 고를 수 없어요"}</small>` : poor ? `<br><small class="bad">현금이 모자라요 · 지금 ${won(Math.max(0, Math.floor(S.cash)))}</small>` : ""}</span>${c.pct != null ? `<span class="pct">${D.STATS[c.check.stat]} ${c.pct}%</span>` : ""}</button>`; }).join(""))(hintsOf(sc))}</div>${S.t < E.HINT_T && hintsOf(sc).some(Boolean) ? `<div class="tiny muted" style="margin-top:4px;text-align:center">처음 2년 동안은 좋은 선택지에 추천 표시가 붙어요</div>` : ""}</div>`, (el) => el.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
     if (b.disabled) return; // 12-05 2차: 잠긴·돈 모자란 선택지는 어떤 경로로 눌려도 넘어가지 않는다
     if (!b._mg && MGPU.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, meta, setMeta, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; /* 12-19 사건에 붙는 미니게임(재계약 · 재입찰 · 논란 · 완결): 시작 창부터 */
+    if (!b._mg && TSTU.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, record: mgRecord, stat: SJ.ENTRY[sc.job]?.st, go: () => { b._mg = 1; b.onclick(); } })) return; // 12-25 하루 맛보기
     if (!b._mg && TXMG.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; // 12-23
     if (!b._mg && CMG.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, meta, setMeta, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; // 12-16 큰 모임을 여는 선택이면 자리 배정 창부터(끝나면 이어서 고른다)
     if (sc.kidName && sc.choices[+b.dataset.ch]?.custom) { const v = (el.querySelector("[data-a6kname]")?.value || "").trim(); if (!KU.nameOk(v)) return toast([], "이름은 한글 1~4자로 써 주세요"); if (S.fam.kids.some((k) => k.name === v && k.id !== sc.kidName.id)) return toast([], "형제와 다른 이름으로 지어 주세요"); S._kidName = v; } // 12-08 아이 이름 직접 짓기

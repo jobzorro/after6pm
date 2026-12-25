@@ -3,20 +3,20 @@
 //   1) 위에서 아래로: 지붕 → 유리 → 옆면 → 아랫단 → 휠. 위가 남았는데 아래를 누르면 물이 흘러 순서 실수.
 //   2) 타월은 따로: 도장은 도장 타월, 휠은 휠 타월. 휠 타월로 도장을 닦으면 흠집. 도장 타월로 휠을 닦으면 그 타월이 더러워진다.
 //   3) 도장 타월은 여섯 번 쓰면 간다(타월 갈기). 더러운 타월로 닦으면 흠집.
-// 점수 = 닦은 곳 50% + 흠집 없이 30% + 순서 20%. 그림 파일 없음(차는 CSS 로 그린다).
+// 점수 = 닦은 곳 50% + 흠집 없이 30% + 순서 20%. 차는 사진 세 장(web/img/mg/cw_*.webp, 2:3 세로, 12-25 대표 "진짜 차로"). 사진을 못 받으면 같은 자리에 CSS 차를 그린다(.nop).
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
 const PER = [18, 21, 24], HIT = 20, FRESH = 6, SWAP = 0.5; // 차마다 시간(초. 11-28 QA: 30초는 헐거워 보통 솜씨로 2~5초 남게 줄임), 얼룩을 잡는 반지름(px), 도장 타월 한 장으로 닦는 횟수, 타월 가는 시간(초)
 const ZN = ["지붕", "유리", "옆면", "아랫단", "휠"];
-// 구역 자리(차 상자 기준 %): 지붕·유리·옆면·아랫단. 휠은 두 개의 원
-const ZB = [{ l: 30, t: 3, w: 38, h: 17 }, { l: 22, t: 20, w: 54, h: 18 }, { l: 4, t: 38, w: 92, h: 25 }, { l: 12, t: 63, w: 76, h: 11 }];
-const WH = [[24, 80], [76, 80]];
+// 구역 자리: 사진 원본(1024×1536) 픽셀. zb = 지붕 · 유리 · 옆면 · 아랫단 [x, y, 너비, 높이], wh = 바퀴 가운데 [x, y], r = 바퀴 반지름, xs · ys = 구역마다 얼룩 자리(이웃 구역 얼룩과 엇갈리게 놓았다)
+const PX = 10.24, PY = 15.36;
 const CARS = [
-  { n: "경차", own: "302호", c: "#f0c85a", g: "#bfe3ff", sp: [2, 2, 3, 2, 2] },
-  { n: "세단", own: "1104호", c: "#a9bfe0", g: "#cfe9ff", sp: [3, 2, 4, 2, 2] },
-  { n: "수입 SUV", own: "2001호", c: "#3a4150", g: "#9fc4e8", sp: [3, 3, 4, 3, 2] },
+  { n: "경차", own: "302호", img: "cw_mini", c: "#a9dcc8", g: "#54615f", sp: [2, 2, 3, 2, 2], zb: [[400, 506, 470, 30], [250, 540, 600, 140], [50, 690, 920, 180], [270, 880, 500, 44]], wh: [[163, 902], [873, 902]], r: 88, xs: [[545, 745], [455, 690], [330, 600, 860], [400, 640]], ys: [522, 610, 765, 900] },
+  { n: "세단", own: "1104호", img: "cw_sedan", c: "#e9ebee", g: "#4b5257", sp: [3, 2, 4, 2, 2], zb: [[425, 586, 350, 26], [330, 612, 450, 84], [40, 700, 940, 130], [285, 844, 435, 38]], wh: [[200, 843], [805, 843]], r: 72, xs: [[470, 600, 730], [530, 665], [130, 390, 630, 900], [400, 610]], ys: [599, 658, 748, 862] },
+  { n: "수입 SUV", own: "2001호", img: "cw_suv", c: "#1c2f63", g: "#3c4650", sp: [3, 3, 4, 3, 2], zb: [[450, 516, 440, 28], [320, 546, 580, 92], [20, 648, 980, 150], [295, 808, 410, 38]], wh: [[172, 825], [822, 825]], r: 88, xs: [[530, 670, 800], [455, 605, 855], [100, 370, 610, 940], [365, 500, 635]], ys: [530, 596, 712, 829] },
 ];
+const PIC = (k) => `img/mg/${k}.webp`;
 const GOODM = ["\"작업 전 사진까지 보내 주셨네요. 다음 달도 같은 주에 부탁드려요.\"", "\"유리에 물자국이 하나도 없네요. 옆집에도 말해 둘게요.\"", "\"휠이 새 차 같아요. 토요일 아침에 이걸 다 하셨다고요?\""];
 const BADM = ["\"보닛에 잔흠집이 보이는데요… 원래 있던 건가요?\"", "\"아랫단에 물자국이 남았네요. 다음에는 신경 써 주세요.\"", "\"한 대는 덜 닦인 것 같아요. 시간이 모자라셨나 봐요.\""];
 
@@ -29,28 +29,28 @@ export const GAME = {
   ],
   steps: () => [["⬇️", "위에서 아래로"], ["🧽", "타월은 따로"], ["✨", "흠집 없이"]],
   css: `
-.mg-carwash1 .cw-st{background:linear-gradient(#1b222b 0 62%,#2b323c 62% 100%)!important;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-.mg-carwash1 .cw-pil{position:absolute;top:0;bottom:38%;width:9%;background:linear-gradient(90deg,#39424e,#4a5563 50%,#39424e);border-bottom:6px solid #f2c94c}
-.mg-carwash1 .cw-pil.a{left:3%}.mg-carwash1 .cw-pil.b{right:3%}
-.mg-carwash1 .cw-lamp{position:absolute;top:0;left:30%;right:30%;height:5px;background:#fff8d6;box-shadow:0 0 24px 8px #fff8d655;border-radius:0 0 4px 4px}
+.mg-carwash1 .cw-st{background:linear-gradient(#3a3d40 0 50%,#6b7073 50% 100%)!important;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .mg-carwash1 .cw-tag{position:absolute;left:8px;top:8px;z-index:6;background:#000a;color:#f2efe6;border-radius:9px;padding:4px 9px;font-size:12px;font-weight:800;pointer-events:none}
 .mg-carwash1 .cw-tag b{color:#6fc3ff}
-.mg-carwash1 .cw-car{position:absolute;left:6%;right:6%;top:50%;aspect-ratio:1.5;transform:translateY(-54%);transition:transform .45s ease,opacity .3s}
-.mg-carwash1 .cw-car.out{transform:translate(120%,-54%);opacity:0}.mg-carwash1 .cw-car.in{transform:translate(-120%,-54%);opacity:0;transition:none}
-.mg-carwash1 .cw-z{position:absolute;background:var(--c);box-shadow:inset 0 -4px 0 #0003,inset 0 3px 0 #fff3}
-.mg-carwash1 .cw-z.z0{border-radius:46% 46% 4px 4px/90% 90% 4px 4px}
-.mg-carwash1 .cw-z.z1{background:var(--g);border-radius:18px 18px 2px 2px;box-shadow:inset 0 0 0 4px var(--c),inset 12px 0 0 -4px #fff6}
-.mg-carwash1 .cw-z.z2{border-radius:22px 26px 6px 6px}
-.mg-carwash1 .cw-z.z3{background:#20242b;border-radius:2px 2px 8px 8px;box-shadow:inset 0 3px 0 #0005}
-.mg-carwash1 .cw-wh{position:absolute;width:21%;aspect-ratio:1;margin:-10.5% 0 0 -10.5%;border-radius:50%;background:radial-gradient(circle,#cfd6de 0 26%,#6b7480 27% 38%,#15181c 39% 100%);box-shadow:0 3px 0 #0006;z-index:2}
-.mg-carwash1 .cw-z.cur,.mg-carwash1 .cw-wh.cur{outline:2px dashed #ffffffaa;outline-offset:2px}
-.mg-carwash1 .cw-z.shine::after,.mg-carwash1 .cw-wh.shine::after{content:"✨";position:absolute;right:4px;top:-6px;font-size:14px;animation:cwtw .8s ease-out}
+.mg-carwash1 .cw-car{position:absolute;left:0;right:0;top:50%;aspect-ratio:2/3;transform:translateY(-49%);transition:transform .45s ease,opacity .3s}
+.mg-carwash1 .cw-car.out{transform:translate(100%,-49%);opacity:0}.mg-carwash1 .cw-car.in{transform:translate(-100%,-49%);opacity:0;transition:none}
+.mg-carwash1 .cw-ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;filter:saturate(calc(.62 + .4*var(--q,0))) brightness(calc(.78 + .24*var(--q,0)));transition:filter .4s}
+.mg-carwash1 .cw-z,.mg-carwash1 .cw-wh{position:absolute;border-radius:12px}
+.mg-carwash1 .cw-wh{aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);z-index:2}
+.mg-carwash1 .cw-z.cur,.mg-carwash1 .cw-wh.cur{outline:2px dashed #fffc;outline-offset:3px;background:#fff1}
+.mg-carwash1 .nop .cw-ph{display:none}.mg-carwash1 .nop .cw-z{background:var(--c)}.mg-carwash1 .nop .cw-z.z1{background:var(--g)}.mg-carwash1 .nop .cw-z.z3{background:#20242b}
+.mg-carwash1 .nop .cw-wh{background:radial-gradient(circle,#cfd6de 0 26%,#6b7480 27% 38%,#15181c 39% 100%)}
+.mg-carwash1 .cw-z.shine::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,#fff0 30%,#fffb 50%,#fff0 70%) no-repeat -120% 0/60% 100%;animation:cwgl .7s ease-out forwards}
+.mg-carwash1 .cw-z.shine::after,.mg-carwash1 .cw-wh.shine::after{content:"✨";position:absolute;right:4px;top:-6px;font-size:14px;animation:cwtw .8s ease-out forwards}
 .mg-carwash1 .cw-scr{position:absolute;width:26px;height:2px;background:#fff;opacity:.85;transform:rotate(-24deg);box-shadow:5px 5px 0 #fff9;z-index:3;pointer-events:none}
-.mg-carwash1 .cw-sp{position:absolute;z-index:4;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:46% 54% 50% 50%;background:radial-gradient(circle at 40% 35%,#9a8468,#6b5a45 70%);border:2px solid #3d3226;box-shadow:0 2px 0 #0005;cursor:pointer}
-.mg-carwash1 .cw-sp::after{content:"";position:absolute;inset:-4px}
-.mg-carwash1 .cw-sp.w{background:radial-gradient(circle at 40% 35%,#a0a6ae,#4a4e55 70%);border-color:#ffb347}
+.mg-carwash1 .cw-sp{position:absolute;z-index:4;width:36px;height:36px;margin:-18px 0 0 -18px;background:url(data:image/webp;base64,UklGRqgFAABXRUJQVlA4WAoAAAAQAAAAVwAAVwAAQUxQSPwDAAABoIVt29nY+pZt27Zt27ZtG9u2bdveezyr7Wo4bYppU6VIp0n9H89q2vzN9klETAD8e/6bZhWM1CpYRJONtMnsE7hGmuSMxj1FmmQLS/wHmvSIxUaBRteH/xqOvTJemz50+N2MRrSfvWPLlBG7P9MV3Ldh9YM2CSX52dpwSGckCYI2W61mhja5Ewh5r2rCiALGarfZnUIwKPB2u0dKSo7DmnCGtHkEwR+OpZKyKHh8IdHLHe2pAa2/MblFSY6lEUIoJVeJYsDNfbJr1mCAYwT5ZB4NN1gDcaQ0FY/4nSbjBw+tnGMwmY15tJjiZZRtNMBztOHpTd+R1OtYrVRUb/oTliDKPhH22ln9+i69AGs9QzTIUHPCVcLiT+cApSWfjdgPmBMcewQA6s9ZvuLY14wjhHJcxdPncNtPGtsDwPlyI8la3RLKdUIwXcMNFm0FgGMk53D5QjGU+7DtGeygf4d2J2hHQIqnkZpJ/gdFG5xem3p1V515nXGE00jtAK3IixCqVG3I/bfoylAaqS5bmihYIyOE/KqNedHI+eIIQ/c9Cs6GEEK8aq1vEpUiwlFkFXQ2+8NuUH826ZSwSNgWZcKW4GNYINeT2P3uwkQgu+JWwkfxEJllmA0kHBE8wuxmzE4abf4EFiFmchZl5aPV6X5ZX+EMpXHw/ApZGvRLcvGILtOQ3W8QJqeIQcK2Kos9hguQw2EUq6/WoN+0Vfvueo80exLqBRlQ/rVBB7lsQNA6AGjW6wxT8cPrH5ZW8JJqccepLKaXN8sJwCyoPtEuSj6OYTi3rJq/YmQWKjd8QEIICXabM5BQq8puaIVRr3lWhBCSBV9AQionXdTRBvi0X3e3NYUQSoSr5JRaYfPajs3q18Wlx5aHjAJCaTkSTSG1PY8BdBw5ohUm0Gfqpk+cgt8fklSTLZsABkwbBBg3f5e1OtzBqFreoqk1G/QfDFgPLCdYq1tMqiNZD3YDaFoXL1j4kZ62esJJNVIeekcLyMN+N3W01R2IxHOWFDjDIcjPPeUEa3X6xHhuZA9HFM3LE4DRl/Q05/BFsonHEzHRZTL+tA/yeNRzt2nOKSqSBd7J8/aK2y/vgrye99i3pbQ9mM4U4c0UQZKE/tVt7RUdx695lxGLrxqtQvxOERf76IpZy/aePbawHSgu/AO3lgAAHVe8ZfbGqsk+7v2BAADNu9QB5WMB8wbtqgHUOW7yyalERKhk7m1bDRpBftesfSeAJ81uv+C2m4i35nZs0aH/2BF5prS+jjGbWdKo++LwqrU7jxxZWlcroNe7t7578sm3Xjw2d/yM5WuXDwINbTZ88uhuteDf0ha/aEtBYab6GjOrINNf7AKtOl24QaP+twpWUDgghgEAABANAJ0BKlgAWAA+lUCZSKWxIiEvGHmyIBKJZwZwLwB/ZpT/yoP9msHETw/c+NALhJ8pfDTua/qEcNzmXpv4nmoG4bnvA+B1ikw5kOFepzdQ+gFvIn87OU6EBXQ9lw4dGED3IKy6dJdBtFEkP6IQJ56AAP7tmCEb8G5G30c/dJ+p/gvtgn5USkjLIWiZ5eOSBF5+JGRrmvp7lYHz/lt+3P4sn4ZH3v6jR+OUCHhjYrwTN3MB/wroutNRpm13Y6W6qCkYBhG1SuRDEnadHPNNscXOhVYg+QMHDpiPXqVruov2+hzanMC0ggeHRZr7A4OwoZ6NiuA3uXeXcuj7hiSD1GYPnnh3dDP30y64W16izhkIfKQmVm08v+sbCVXal26rr4Fn1f5F9W0yssbOFY5Kv+fNOmCZ3QStrSBse84QapHDL0MA94g8PlDXddBsnD6jlbvNbhI1/kh3iyOAa9Gq1qxUNiNYLIFvwxAO0hTZqfXJOaJMBPBuwZ0mkmQL9fZin7MNAAAAAA==) center/contain no-repeat;filter:drop-shadow(0 0 .7px #fff9) drop-shadow(0 1px 1px #0007);cursor:pointer}
+.mg-carwash1 .cw-sp:nth-of-type(3n){background-image:url(data:image/webp;base64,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)}
+.mg-carwash1 .cw-sp:nth-of-type(3n+1){background-image:url(data:image/webp;base64,UklGRrwFAABXRUJQVlA4WAoAAAAQAAAAVwAAVwAAQUxQSOwDAAABoEZt2xlJeqfP2Obatm3btm3btr07tm2zJqmw4qQ6KbsrXfX9rnTX99VX691zImIC4G/s7nUc8vTRTeJU2TJf79QiUVnTHOQMQqWELY3pQEyWEvc3g9G6j2rzxiFBmo+Q2QxAzgWgNB8kFVDFaAqXa+lqTaaDMVrcgSZ5q51FqGhdHNRUj5AsK7ILNOOr7msBvH1p67orYB6yfh1Vg1h+Bi5Yt5amfqIbU/ar47Ctm4LovtHIF52r69jMhprBAUoyrUOdx2/d3AzgfTnyST1/IJ9mm5XjjiXWFWDMqacOajSp2O6RGXXsVQ8+8tzYbdvmvnjOsEbaoxWhvEigx2uLNm1nw0JE1RSZD71/amcGHk/m9laEChF8RzCiqhtW1Euk06mEa4jbPziug22aId5LApRMwQvjanlbjiZz+UKpHQX6OdeQw8tuqemjpPNueBSJ4yWF3xXXT0YG1etn47a87WgA6KdlS3HhQhIAAwH3ZVYbwljNt/JXAgCELVcPHYFt4wYgeIvjI7xZ9fwaeJNdeDHgHrt1M56euxx/7zQtiXC32xcHkF1/F54xzzBq3Ef44180AO6jGDOPSOYlam5Tcoior99CyywPEba/G0FHfzlPypl+Sl8qHrOqhCrWjCsO6AowYJ9GYzxEuKCNvXAXgP1ZicG1ehWek6Q0qaT04SEAcDyv8bhWvY/nE6ONlMs9NRgAYEX4U1yYd+ZiiHDFYW8CGq+L5ElVHeZCKt4xyqQq9tZDaRgxwa6Q8o1vulIw+upN0SqpvHINNPpFt9/25A+ih0gn+D0bbcTTX34zPaxnSFXsed0aDa58ZSwb8XxSWeUJqH9VL0JXfxaSnTwiHReuqu/o1avIXDKOkaxUlVTV5R/fpS7SvSaHRCNWQqTbHO7Xi4c31tEbmYiTbieW0Zhf7zxpny6NdMrPIckmV3a4b26/+JQDujbQqP1PfJfVYkVSnnBtLxg6qis0cA8A+JA3E21kMpGLgMpe83nNK5Eo2xOA0p0/DknRAoGEeDYtAGPuCJt5bAVjItDc7zM9i8mPi7tTBXCnnsdSzpgM0LphXQDMsIv1VNpy6ZjFP0vNxgVBd/JOttKZaikbd3SJ/RWo7QbBJ33L6W46XyxXa8qFtGeKM2/ZCSjdnRXm7BrQdYcTHpgvqFbUS2YLhXwm6VnSitOB1r6yG7fY02sAoNcxr2xjBVmzXc9zo4bMfn0gNbOdkp+SX+4AYPjlL349nxEimq4rArP0RXoWOsVyQry0E9B370NOue+3UJjnmHUv33zhGGp2kKKtyqvQ6RYAuPDjWcvmPL8/QG+gd8Scqb2h/i7nXH3BQfA/rFZQOCCqAQAAkA4AnQEqWABYAD6RPJJIJaOhoTR3qnCwEglnBnAvEv9VlP/KAv1Wv3Dsofy1v/3cWVHVnIlsozGSw9KZ4KJRYh3GTx+wMU87Q3VdZk1vLJBk7/qkIgOVYaZMWBdCznuLzLBnfMkwZd+3zcfCqdhQQrdBdtbQfI3f3e3+CWAA/u3Yorfr1S25aN7pP1QIATv9IocXUrcfXrhS2IwioJGGcYCDAUUJkuWhmAo0WOmvTppzQPbYSBTXIEUR0kgBEykXhVcOr8IrUxGY8fXTweNn3xilpo9NvNQc6U3PXFYB+sDiM9Jv9JkFyvFFo3wrkRTrI/KW/9/RBnlllQiA+vnIDMWMvdjJQuBbUYailhUvMXl4hUsHK1zgmvnv/j79cYd+2e3tFbM4KEP7zjqjMC7cSbvxsOSatFLMMTsvm0OcY2S/nzXuLUbym7cfn8TO16X3Lv1qpe+RaYtCj5PmJNPH3nLo4fS29tXDhXGsEM93sqC8M9daGvgMK5HISECihv/JabgyiG0kVDnqWbSmc0GHZhTgKoMnMtu/dwqs+BdKTdCx1v7G0eAAAAAA)}
+.mg-carwash1 .cw-sp::after{content:"";position:absolute;inset:-2px}
+.mg-carwash1 .cw-sp.w{background-image:url(data:image/webp;base64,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);filter:drop-shadow(0 0 1.5px #ffb347) drop-shadow(0 0 1px #ffb347)}
 .mg-carwash1 .cw-sp.off{animation:cwwipe .28s ease-out forwards;pointer-events:none}
 .mg-carwash1 .cw-drip{position:absolute;z-index:3;width:5px;border-radius:3px;background:#9fd4ff;opacity:.85;animation:cwdrip .7s ease-in forwards;pointer-events:none}
+.mg-carwash1 .mg-msg{top:42px}
 .mg-carwash1 .cw-ban{position:absolute;left:50%;top:22%;z-index:12;transform:translate(-50%,-50%);opacity:0;font-weight:900;font-size:25px;white-space:nowrap;pointer-events:none;color:#fff;text-align:center;text-shadow:0 0 2px #000,0 3px 0 #0008}
 .mg-carwash1 .cw-ban.on{animation:cwban 1.3s ease-out forwards}
 .mg-carwash1 .cw-ban small{display:block;font-size:13px;margin-top:2px}
@@ -72,6 +72,7 @@ export const GAME = {
 .mg-carwash1 .mg-foot .mg-btn{flex:1;min-height:44px;font-size:12.5px;line-height:1.25;padding:5px 4px;word-break:keep-all}
 .mg-carwash1 .mg-foot .mg-btn small{display:block;font-size:10.5px;font-weight:700;opacity:.85}
 .mg-carwash1 .mg-foot .mg-btn.bad{box-shadow:0 0 0 2px #ff5a6a inset;animation:cwbad .5s infinite alternate}
+@keyframes cwgl{to{background-position:220% 0}}
 @keyframes cwwipe{to{transform:scale(1.7);opacity:0}}
 @keyframes cwdrip{from{height:6px;opacity:.9}to{height:44px;opacity:0}}
 @keyframes cwban{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
@@ -79,13 +80,13 @@ export const GAME = {
 @keyframes cwhand{from{transform:translateY(0)}to{transform:translateY(7px)}}
 @keyframes cwtw{from{transform:scale(.4);opacity:0}40%{transform:scale(1.3);opacity:1}to{transform:scale(1);opacity:0}}
 @keyframes cwbad{from{opacity:1}to{opacity:.65}}
-@media (prefers-reduced-motion:reduce){.mg-carwash1 .cw-car{transition:none}.mg-carwash1 .cw-hand,.mg-carwash1 .mg-foot .mg-btn.bad{animation:none}}
+@media (prefers-reduced-motion:reduce){.mg-carwash1 .cw-car,.mg-carwash1 .cw-ph{transition:none}.mg-carwash1 .cw-z.shine::before{animation:none}.mg-carwash1 .cw-hand,.mg-carwash1 .mg-foot .mg-btn.bad{animation:none}}
 `,
   run(host, ez, finish, skill, opts = {}) {
     const T = () => PER[ci] * ez, dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "carwash1", "토요일 아침 세 대", "cw-st", "",
       `<button class="mg-btn on" data-tw="p">도장 타월<small></small></button><button class="mg-btn" data-tw="w">휠 타월<small>휠만 닦아요</small></button><button class="mg-btn" data-tw="x">타월 갈기<small>새 도장 타월</small></button>`);
-    F.stage.insertAdjacentHTML("beforeend", `<div class="cw-pil a"></div><div class="cw-pil b"></div><div class="cw-lamp"></div><div class="cw-tag"></div><div class="cw-car"></div><div class="cw-ban"></div>
+    F.stage.insertAdjacentHTML("beforeend", `<div class="cw-car"></div><div class="cw-tag"></div><div class="cw-ban"></div>
       <div class="cw-tut off"><div class="cw-tc"><em>리허설</em><p></p><div class="cw-tb"></div></div></div><div class="cw-hand">👆</div>`);
     const st = F.stage, $ = (q) => st.querySelector(q);
     const carEl = $(".cw-car"), tag = $(".cw-tag"), ban = $(".cw-ban"), tutEl = $(".cw-tut"), tutP = $(".cw-tc p"), tutB = $(".cw-tb"), hand = $(".cw-hand");
@@ -94,6 +95,7 @@ export const GAME = {
     let ph = "tut", tutN = 0, ci = 0, t = 0, phT = 0, lock = 0, done = false, raf = 0, last = 0;
     let tool = "p", pUse = 0, pBad = false, spots = [], frz = false; // frz: 시험용 시계 멈춤(__mgdbg 로만 켠다)
     const S = { tot: CARS.reduce((a, c) => a + c.sp.reduce((x, y) => x + y, 0), 0), wiped: 0, scr: 0, ord: 0, cars: 0 };
+    const noPic = {}; CARS.forEach((c) => { const im = new Image(); im.onerror = () => { noPic[c.img] = 1; }; im.src = PIC(c.img); }); // 다음 차 사진도 미리 받는다
     const banner = (h) => { ban.innerHTML = h; ban.classList.remove("on"); void ban.offsetWidth; ban.classList.add("on"); };
     const left = (z) => spots.filter((p) => p.z === z && !p.done).length;
     const curZ = () => { for (let z = 0; z < 5; z++) if (left(z)) return z; return -1; };
@@ -101,22 +103,22 @@ export const GAME = {
     function buildCar(i) {
       const C = CARS[i]; spots = [];
       carEl.style.setProperty("--c", C.c); carEl.style.setProperty("--g", C.g);
-      let h = ZB.map((b, z) => `<div class="cw-z z${z}" style="left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%"></div>`).join("") + WH.map(([x, y]) => `<div class="cw-wh" style="left:${x}%;top:${y}%"></div>`).join("");
+      const at = (x, y) => `left:${(x / PX).toFixed(2)}%;top:${(y / PY).toFixed(2)}%`;
+      carEl.classList.toggle("nop", !!noPic[C.img]);
+      let h = `<img class="cw-ph" alt="" draggable="false" src="${PIC(C.img)}">` + C.zb.map((b, z) => `<div class="cw-z z${z}" style="${at(b[0], b[1])};width:${(b[2] / PX).toFixed(2)}%;height:${(b[3] / PY).toFixed(2)}%"></div>`).join("") + C.wh.map(([x, y]) => `<div class="cw-wh" style="${at(x, y)};width:${(C.r * 2 / PX).toFixed(2)}%"></div>`).join("");
       C.sp.forEach((n, z) => {
         for (let k = 0; k < n; k++) {
-          let x, y;
-          if (z === 4) [x, y] = WH[k % 2];
-          else if (z === 3) { x = 37 + 26 * (k + 0.5) / n; y = ZB[3].t + ZB[3].h * 0.5; } // 아랫단 얼룩은 두 휠 사이에만(휠과 겹치지 않게)
-          else { const b = ZB[z]; x = b.l + b.w * clamp((k + 0.5) / n + (rnd() - 0.5) * 0.12, 0.12, 0.88); y = b.t + b.h * (0.35 + rnd() * 0.3); }
-          spots.push({ z, x, y, done: false });
+          const [x, y] = z === 4 ? C.wh[k % 2] : [C.xs[z][k] + (rnd() - 0.5) * (z === 2 ? 44 : 16), C.ys[z] + (rnd() - 0.5) * (z === 2 ? 34 : 6)];
+          spots.push({ z, x: x / PX, y: y / PY, done: false });
         }
       });
       h += spots.map((p, k) => `<i class="cw-sp${p.z === 4 ? " w" : ""}" data-k="${k}" style="left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%"></i>`).join("");
-      carEl.innerHTML = h; spots.forEach((p, k) => { p.el = carEl.querySelector(`[data-k="${k}"]`); });
+      carEl.innerHTML = h; carEl.querySelector(".cw-ph").onerror = () => { noPic[C.img] = 1; carEl.classList.add("nop"); }; spots.forEach((p, k) => { p.el = carEl.querySelector(`[data-k="${k}"]`); });
       updHud();
     }
     function updHud() {
       const C = CARS[ci], z = curZ();
+      carEl.style.setProperty("--q", spots.length ? (spots.filter((p) => p.done).length / spots.length).toFixed(2) : 0); // 닦을수록 차가 밝아진다
       tag.innerHTML = `<b>${ci + 1}/3대</b> · ${C.own} ${C.n}${z >= 0 ? ` · 지금은 ${ZN[z]}` : ""}`;
       F.sc.textContent = `흠집 ${S.scr}`;
       F.bar.style.transform = `scaleX(${ph === "run" ? clamp(1 - t / T(), 0, 1) : 1})`;

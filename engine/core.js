@@ -45,7 +45,7 @@ import * as IT from "./items.js";
 import * as CAR from "./car.js"; // 12-15 자동차(사기·팔기·보험료·차 사건)
 import * as ABSTG from "./jobs/abnb_stage.js"; // 12-14 최종 아이템: 에어씨앤씨 끝 단계(goal_ui.js READ 와 같은 값)
 import * as RGN from "./regnew.js"; /* 12-20 새 동네 열림 장면 */ import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; // 12-23 묶음 4: 이번 달 특별 주문 · 늘 하던 대로
-import * as TX from "./taxpro.js"; /* 12-20 투잡 상식 · 세무사·노무사(TAXPRO_ON) */ import * as R34 from "./r34.js"; /* 12-20 3·4회차 특전(지난 장부 · 투자 일기). 맨 끝에 불러 다른 모듈의 평가 순서를 안 바꾼다 */ // 겸업 발각: 투잡마다 다른 경위(11-23)
+import * as TST from "./taste.js"; /* 12-25 투잡 하루 맛보기 */ import * as TX from "./taxpro.js"; /* 12-20 투잡 상식 · 세무사·노무사(TAXPRO_ON) */ import * as R34 from "./r34.js"; /* 12-20 3·4회차 특전(지난 장부 · 투자 일기). 맨 끝에 불러 다른 모듈의 평가 순서를 안 바꾼다 */ // 겸업 발각: 투잡마다 다른 경위(11-23)
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {}; // 처음 말 걸 때의 반응(인물별, 11-24)
@@ -430,7 +430,7 @@ export function monthStart(s) {
 export function qStory(s, k) { s.storyQ = Array.isArray(s.storyQ) ? s.storyQ : []; if (!s.storyQ.includes(k)) s.storyQ.push(k); }
 function obMonth(s) {
   const P = D.PARENTS; if (!P) return;
-  if (s.fam.sup == null && s.t >= P.from && s.t <= P.to) { s.fam.sup = { amt: P.sup[s.co.type] ?? 100, t: s.t }; qStory(s, "bonga"); log(s, `본가에 다녀왔다. 이번 달부터 부모님 생활비 ${won(s.fam.sup.amt)}을 보낸다.`, "life"); }
+  if (s.fam.sup == null && s.t >= P.from && s.t <= P.to) { s.fam.sup = { amt: P.sup[s.co.type] ?? 100, t: s.t }; qStory(s, "bonga"); if (D.TASTE_ON) TST.arm(s); /* 12-25 하루 맛보기 */ log(s, `본가에 다녀왔다. 이번 달부터 부모님 생활비 ${won(s.fam.sup.amt)}을 보낸다.`, "life"); }
   if (s.fam.pen == null && s.t >= P.penT) { s.fam.pen = s.t; if (s.flags?.parentGone == null) { s.cash += P.penCash; addMoney(s, "inc", "부모님이 모아 둔 돈", P.penCash); qStory(s, "pension"); log(s, `부모님 연금이 나오기 시작했다. 보낸 돈을 모아 둔 통장 ${won(P.penCash)}. 앞으로는 용돈 ${won(P.allow)}.`, "life"); } }
 }
 // 이야기 화면이 쓸 숫자(만원): 내 회사 부양비 · 월급 · 생활비(월세 빼고) · 월세 · 남는 돈(월급−생활비−월세−부양비). 부양비는 정해졌으면 그 값, 아니면 회사 종류 기본값
@@ -1414,6 +1414,7 @@ function shieldScene(s, id, spouse) {
     choices: T.choices.map((ch, i) => { const { perf, ...e } = ch.eff || {}; return { t: ch.t, eff: { ...e, eye: K.cut?.[i] ?? e.eye }, perf: perf || 0, text: fillMe(s, ch.text) }; }) }; // perf(회사 성과)는 applyEff 가 몰라 SCENE_FN.lv_shield 가 넣는다
 }
 // 사수 첫 장면(새 게임 첫 달에 한 번, data/wall.json first). 사수에게는 일반 '첫 만남' 장면이 뜨지 않는다
+export const tasteScene = (s) => TST.scene(s); // 12-25 투잡 하루 맛보기(화면: ui.js obAfter)
 export function sasuFirstScene(s) {
   const id = sasuOf(s), F = WALL.first?.[id], c = CHAR[id]; if (s.flags?.sasuFirst !== -1 || !F || !c || !s.rel[id]) return null;
   return { kind: "event", who: id, expr: "neutral", tag: "사수", bg: "desk", title: F.title || `사수 · ${c.name}`, text: fillMe(s, F.text), onChoose: "lv_sasu1", choices: (F.choices || []).map((ch) => ({ t: ch.t, eff: { ...(ch.eff || {}) }, text: fillMe(s, ch.text) })) };
@@ -1509,7 +1510,7 @@ export function choose(s, i) {
   s.pending = null;
   if (sc.who && sc.onChoose !== "talk_pick" && (okv === true || (res.eff?.aff || 0) >= 6) && r.chance(0.12)) { const k = ch.check?.stat && D.STATS[ch.check.stat] ? ch.check.stat : r.pick(["talk", "charm"]); lines.push(`잘 고른 한마디 · ${D.STATS[k]} +${gainStat(s, k, 1).toFixed(1)}`); } // v4.25: 잘 고르면 가끔 수치도
   if ((okv === true || (res.eff?.aff || 0) >= 8) && sc.kind !== "year") lines.push(...GC.luckyShard(s, 0.05)); // 좋은 선택: 가끔 카드 조각(v4.25)
-  if (sc.kind === "event" && !/^(sj_|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || "")) /* 12-08 중심 줄기 장면도 뺀다 */ { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
+  if (sc.kind === "event" && !/^(sj_|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || "")) /* 12-08 중심 줄기 장면도 뺀다 */ { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   try { PL.afterChoose(s); } catch (e) { console.warn(e); } // 12-06 단골 장부: 느낌표·말 걸기·장면 뒤에 오른 등급 장면을 이어 띄운다
   return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? MGP.label(s, okv) /* 12-19 미니게임으로 정한 판정이면 그 게임 이름으로 */ || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
 }
@@ -1715,6 +1716,7 @@ export function reqHas(s, k) {
   return s.flags[k] !== undefined;
 }
 const SCENE_FN = {
+  tst(s, r, i, okv, sc) { return TST.choose(s, i, sc, { addInt: (k, v) => SJ.addInt(s, k, v), log: (t) => log(s, t, "life"), know: (id) => { if (!s.cast.includes(id)) s.cast.push(id); ensureRel(s, id); } }); }, // 12-25 투잡 하루 맛보기
   fp(s, r, i, okv, sc) { return FP.choose(s, r, i, okv, sc); }, // 12-06 본업 첫 주 장면
   lv_way(s, r, i, okv, sc) { // 고백 방식 고르기(11-24): 맞는 방식이면 통하고, 어긋나면 흐지부지된다
     if (D.LOVE_TENSION_ON) return lvWayT(s, r, i, sc); // 12-02 긴장 묶음: 숨은 문턱 먼저
@@ -1978,6 +1980,7 @@ export function endMonth(s) {
   const r = R(s), M = s.month, notes = M.notes;
   const leftQ = (s.sceneQ || []).filter(Boolean).slice(-12); // 12-19 지난달 장면 줄이 남은 채 달이 넘어가면(영수증 화면에서 끄고 다시 연 경우) 새 줄이 덮어써 그달 사건이 사라졌다 → 새 줄 앞에 붙인다
   const scenes = []; UNLQ = { sc: scenes, L: [] }; // 11-30 QA 3번: 이달 해금 장면은 따로 모았다가 mergeUnlock 바로 앞에서 넣는다(pushUnl)
+  { const f = TST.due(s) ? TST.scene(s) : null; if (f) scenes.push(f); } // 12-25 하루 맛보기: 화면이 본가 이야기 뒤에 못 띄웠으면(봇·자동 진행) 달 장면 줄 맨 앞에
   if (s.t === 0) { const f = sasuFirstScene(s); if (f) scenes.push(f); } // 11-24 사수 첫 장면: 화면이 첫 달 머리에 못 띄웠으면(봇·자동 진행) 첫 달 장면 줄 맨 앞에 넣는다
   if (!s.yr0) yearMark(s); // 연말 결산 기준점(새 판 첫 달·옛 저장)
   // 1) 회사

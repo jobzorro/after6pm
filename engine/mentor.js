@@ -8,6 +8,7 @@
 // 상태: s.ms = { met:{job:{id,t,g,score,retry}}, cur:{kind,job,turn,score,qs,st}, ins, monT, sideT, letY }
 // onChoose: "ms_q"(스승 턴) · "sn_q"(선배 턴) · "ms_side"(투잡 인연). 봇: botPick(s, sc, rnd). 난수는 r 만.
 import { SEN_Q2 } from "./senior_q.js";
+import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 첫 인사
 import * as D from "./defs.js";
 import * as FIT from "./fit.js"; import * as HL from "./heroine.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, log, gainStat, ensureRel, addAff, giveBrk, helloOf, unlWait } from "./core.js";
@@ -247,7 +248,7 @@ function seniorTurn(s, r, job, turn, prevQ) {
   const nm = who ? `${CHAR[who].name}(${E.whoN})` : E.whoN;
   const ban = S_BAN.has(job);
   const tg = who ? `{${who}}` : "{지문}"; // 12-05 따옴표 앞 꼬리표로 말하는 사람을 못 박는다(소개 글의 '인사팀' 같은 낱말에 다른 조연 이름·얼굴이 붙었다). 인물이 없으면 바탕 글로
-  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}${ban ? '"막혔지? 다들 그때 연락해."' : '"막혔죠? 다들 그때 연락해요."'} 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}${ban ? '"이제 다음 단계 얘기할 때네."' : '"이제 다음 단계 얘기할 때네요."'}`][st];
+  const intro = [TST.hello(s, job) || `${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}${ban ? '"막혔지? 다들 그때 연락해."' : '"막혔죠? 다들 그때 연락해요."'} 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}${ban ? '"이제 다음 단계 얘기할 때네."' : '"이제 다음 단계 얘기할 때네요."'}`][st];
   const T = senQ(s, job, st)[turn], bye = turn === 1 ? SEN_Q2[job]?.bye?.[st] : null, mid = SEN_Q2[job]?.mid?.[st - 1];
   const outFix = (t) => (s.co?.quit || s.co?.fired ? String(t).replace(/^"회사 /, "\"전 회사 ").replace("그 순간 퇴사예요", "그 순간 소송이에요").replace("그럼 회사 얘기를", "그럼 그 회사 얘기를") : t); // 12-05 퇴사한 판: "회사 코드 복붙해도 되죠?" 같은 질문은 '전 회사'로
   const choices = shuffle3(r).map((k) => ({ t: outFix(T[k][0]), q: k, eff: { ...(who ? { aff: SN_GAIN.aff[k] } : {}), ...(k === 0 ? { mental: 1 } : {}) }, text: outFix(T[k][1]) + (bye ? `\n\n${say1(bye, tg)}` : "") }));

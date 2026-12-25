@@ -1403,6 +1403,7 @@ export const INV2 = {
 };
 export const TAXPRO_ON = _sw("TAXPRO", "taxpro"); // 12-20 투잡 상식 · 세무사·노무사(engine/taxpro.js · 글 taxpro_data.js): 누진 실효세율 · 신고 달 수수료 · 법인 · 숨긴 세금 장부와 세무조사 · 겸직 신고 · 4대보험. 기본 켬. 끄기: 봇 TAXPRO=0 · 주소 -taxprooff
 export const TAXDAY_ON = TAXPRO_ON && _sw("TAXDAY", "taxday"); // 12-23 묶음 4: 4월 국세청 안내문 · 5월에 고르기(영수증 고르기 mg2/tax1 · 세무사 · 그냥 낸다). 끄기: 봇 TAXDAY=0 · 주소 -taxdayoff
+export const TASTE_ON = _sw("TASTE", "taste"); // 12-25 투잡 하루 맛보기(4개월 차 토요일 하루, engine/taste.js · taste_ui.js). 끄기: 봇 TASTE=0 · 주소 -tasteoff
 export const CLUBMORE_ON = _sw("CLUBMORE", "clubmore"); // 12-23 묶음 4: 모임 2기 · 첫해 할 일 셋(engine/jobs/club_more.js). 끄기: 봇 CLUBMORE=0 · 주소 -clubmoreoff
 export const ORDER_ON = _sw("ORDER", "order"); // 12-23 묶음 4: 이번 달 특별 주문 · 늘 하던 대로(engine/order.js · 글 order_data.js). 끄기: 봇 ORDER=0 · 주소 -orderoff
 export const R34_ON = _sw("R34", "r34"); // 12-20 3·4회차 특전 보강(지난 장부 · 직접 뛴 돈 인정 + · 투자 일기 · 검소한 습관). 기본 켬. 끄기: 봇 R34=0 · 주소 -r34off. 값은 round.js RD.r34
