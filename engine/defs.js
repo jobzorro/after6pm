@@ -204,6 +204,7 @@ export const ACTIONS = {
   pr_setup: { n: "셀프 인테리어 작업", track: "일", ap: 1, hp: 8, desc: "셀프 공사 진행(3번 필요)" },
   pr_manage: { n: "파티룸 관리", sn: "파티룸 관리", track: "일", ap: 1, hp: 5, stat: { body: 0.2, charm: 0.1 }, desc: "청소·응대·비품. 필요량을 못 채우면 별점 하락" },
   pr_promo: { n: "홍보 사진 찍기", track: "일", ap: 1, hp: 3, desc: "이번 달 예약 +12%" },
+  pr_post: { n: "파티룸 인별 글", track: "일", ap: 1, hp: 2, desc: "글을 올려 팔로워를 모은다" },
   // 컨설팅
   cs_friend: { n: "지인 무료 첨삭", sn: "무료 첨삭", track: "일", ap: 1, hp: 4, desc: "첫 후기 만들기(진입 단계)" },
   cs_work: { n: "고객 첨삭·코칭", sn: "고객 첨삭", track: "일", ap: 1, hp: 5, mental: -2, desc: "대기 고객을 처리하고 돈을 받는다" },
@@ -1566,6 +1567,7 @@ export const PR_AD = [
   { n: "꾸준히", fee: 25, occ: 1, d: "플랫폼 광고를 매달" },
   { n: "공격적으로", fee: 40, occ: 1.06, d: "상위 노출까지" },
 ];
+export const PR_MKT_ON = _sw("PRMKT", "prmkt"); // 12-26 파티룸 홍보 개편(engine/prmkt.js). 끄기: 봇 PRMKT=0 · 주소 -prmktoff
 export const PR_AD_SELF = 0.9; // 광고 없이 그달 홍보 행동(인별·블로그 등)을 했을 때
 // 에어씨앤씨 명의: 시작 후 약 2년에 '법이 바뀐다'(합법 등록만, 1명 1채) → 유예 기간 안에 명의를 모으거나 줄이거나 버틴다
 // kinds: 명의를 빌린 사람 종류별 용돈(월, 만 원)·해마다 인상·밀릴 때 호감 하락·회수 위험·실거주 점검 확률
@@ -1624,3 +1626,5 @@ export const UC_SHELF = {
   agent: { k: 0.6, swaps: 2, months: [3, 6, 9, 12], every: 3 }, // 대행 중: 효과 60% · 철 바뀌는 달 매장마다 두 칸 · 부탁이 진열이면 석 달에 한 번 한 칸
   drift: 24, copy: { m: 8, v: 1 }, // 단골이 바뀌는 평균 달 · 옆 가게가 따라 놓으면 여덟 달 동안 점수 −1
 };
+
+if (PR_MKT_ON) { ACTIONS.pr_promo.n = "대표 사진 다시 찍기"; ACTIONS.pr_promo.desc = "우주공간 페이지의 대표 사진을 바꾼다"; }

@@ -80,7 +80,7 @@ export function fresh(s, notes) {
 }
 
 // ── 늘 하던 대로: 지난번에 일한 달의 행동 가운데 열두 번 넘게 해 본 것 ──
-const NOHAB = /^(pr_search|pr_visit|pr_landlord|pr_setup|pr_course|pr_teach|ab_search|ab_team|ab_ask|uc_search|cs_focus|cs_seminar|cs_lecture|cs_vod|cs_c2up|in_gong|in_shoot|wn_new|wn_contest|ch_prep|ch_survey|cl_open|cl_close|cl_fee|cl_sub|cw_scout|cw_deal|cw_hire|cw_gate|cw_bid|cw_van|cw_buy|cw_pack|cw_price|cw_rx|by_pick|by_fund|by_ad|by_hire|by_up|by_buy|by_smug|by_gate|ps_hire|ps_gate|ps_branch|ps_kit|ps_drop|pn_find|pn_make|pn_fee|pn_invest|pn_open2|pn_make2|pn_close2|pn_role|pn_pay|.*_(agent|mgr|cohost))$/;
+const NOHAB = /^(pr_promo|pr_search|pr_visit|pr_landlord|pr_setup|pr_course|pr_teach|ab_search|ab_team|ab_ask|uc_search|cs_focus|cs_seminar|cs_lecture|cs_vod|cs_c2up|in_gong|in_shoot|wn_new|wn_contest|ch_prep|ch_survey|cl_open|cl_close|cl_fee|cl_sub|cw_scout|cw_deal|cw_hire|cw_gate|cw_bid|cw_van|cw_buy|cw_pack|cw_price|cw_rx|by_pick|by_fund|by_ad|by_hire|by_up|by_buy|by_smug|by_gate|ps_hire|ps_gate|ps_branch|ps_kit|ps_drop|pn_find|pn_make|pn_fee|pn_invest|pn_open2|pn_make2|pn_close2|pn_role|pn_pay|.*_(agent|mgr|cohost))$/;
 export function habit(s, job) {
   if (!on() || !s.hab?.p?.[job] || resting(s, job)) return null; const L = s.hab.p[job].filter((x) => (s.hab.n[x[0]] || 0) >= OR.need && !NOHAB.test(x[0]) && !(x[0] === "cs_work" && D.CSDESK_ON) /* 첨삭은 책상에서 한다 */ && D.ACTIONS[x[0]]?.ap > 0);
   if (L.length < 2) return null; const did = (s.hab.t === s.t ? s.hab.m : []).filter((x) => X.jobOf(x[0]) === job).map((x) => x[0]), left = []; const c = {}; for (const id of did) c[id] = (c[id] || 0) + 1;

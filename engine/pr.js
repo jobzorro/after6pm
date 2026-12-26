@@ -10,6 +10,7 @@ import { JOBEV } from "../gen/data.js";
 import * as RD from "./round.js";
 export const PR_R1 = { occ: 1 /* 11-26 대표 결정: 1회차 보정을 없앤다(1.5 → 1). 대신 defs.js PR_YOUNG(새 방 가속)·PR_PKMKT(성수기 시세). 아래는 지난 기록.  11-25: 1.6 → 1.68 → 1.35 → 1.5(비용·마케팅비가 붙어 1회차 C 67%가 돼 대표 승인으로 올림). 대표 기준(24평 비수기 이익 50~150만)보다 1회차가 높아(비수기 가운데 115~158만, 위 25% 220~260만) 낮췄다. 봇 손잡이: 환경변수 PRR1 */ }; if (typeof process !== "undefined" && process.env?.PRR1) PR_R1.occ = +process.env.PRR1;
 const PR_KOCC = (typeof process !== "undefined" && +process.env?.PRK) || D.PR_K; // 예약률 상수(봇 손잡이: 환경변수 PRK)
+import * as MKT from "./prmkt.js"; // 12-26 홍보 개편: 우주공간 페이지 · 파티룸 인별 · 나눠 쓰는 광고비
 import * as PW from "./prwave.js"; // 11-23 컨셉 위기·컨셉 잠금·관리 이득
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
@@ -46,7 +47,7 @@ export const PR_MV = {
   move: { at: 54, drop: 0.3, minM: 36 }, // 알림: 문 연 지 54달, 또는 1년 평균 이익이 고점보다 30% 넘게 줄었을 때 한 번(고점은 새 방 가속이 끝난 3년 차부터 잰다)
 };
 export function init() { return { rooms: [], listings: [], sys: { cleanContract: false, smartlock: [], booking: false, manager: false }, known: {}, lv: 1, seq: 0, promo: {}, profitHist: [], evT: -99, bestMonth: 0, know: 0, courseT: -99, teachT: -1, clubT: -1, offerT: -99, sold: 0, soldSum: 0 }; }
-export const fill = (s) => { const p = s.pr; p.know = p.know || 0; p.courseT = p.courseT ?? -99; p.offerT = p.offerT ?? -99; p.sold = p.sold || 0; p.soldSum = p.soldSum || 0; for (const rm of p.rooms) { rm.buzz = rm.buzz || 0; rm.decor = rm.decor || { light: 1, seat: 1, wall: 1 }; fillSize(s, rm); fillStats(rm); } for (const L of p.listings || []) fillSize(s, L); };
+export const fill = (s) => { const p = s.pr; p.know = p.know || 0; p.courseT = p.courseT ?? -99; p.offerT = p.offerT ?? -99; p.sold = p.sold || 0; p.soldSum = p.soldSum || 0; for (const rm of p.rooms) { rm.buzz = rm.buzz || 0; rm.decor = rm.decor || { light: 1, seat: 1, wall: 1 }; fillSize(s, rm); fillStats(rm); } MKT.fill(s); for (const L of p.listings || []) fillSize(s, L); };
 // 11-26 보드 성적표: 방마다 평생 기록(hist 는 36달만 남아서 따로 센다). cum = 달마다 순익 합, books = 예약 건수 합,
 // bestM·worstM = 매출(res.rev)이 가장 높은·낮은 달 {t, v}. 옛 저장은 처음 한 번 hist 로 채운다(36달 넘은 것은 빠짐, 매출 없는 옛 기록은 지난달 매출만)
 const hProfit = (h) => (typeof h === "number" ? h : h?.profit || 0);
@@ -262,6 +263,7 @@ export function can(s, id, arg) {
   const pr = s.pr;
   if (id === "pr_search" && arg && !D.DISTRICTS[arg]) return "없는 지역이에요";
   if (id === "pr_search" || id === "pr_meetup" || id === "pr_decor") return null;
+  if (id === "pr_post") return !MKT.on() ? "없는 행동이에요" : MKT.canPost(s);
   if (id === "pr_course") return s.t - pr.courseT < 6 ? `다음 교육은 ${6 - (s.t - pr.courseT)}달 뒤` : pr.know >= 80 ? "배울 만큼 배웠어요" : null;
   if (id === "pr_teach") return pr.rooms.length < 3 || pr.know < 50 ? `지점 3곳·노하우 50부터(지금 ${pr.rooms.length}곳·${Math.round(pr.know)})` : pr.teachT === s.t ? "이번 달은 강의했어요" : null;
   if (id === "pr_club") return !SYN.on(s, "club") ? "파티룸과 이어진 취미 모임에 다녀야 해요(와인·보드게임·밴드·러닝·사진)" : pr.clubT === s.t ? "이번 달 행사를 열었어요" : null;
@@ -269,9 +271,10 @@ export function can(s, id, arg) {
   if (id === "pr_review") return pr.rooms.some((x) => x.status === "open") ? null : "운영 중인 지점이 없어요";
   if (["pr_visit", "pr_landlord", "pr_appcheck"].includes(id)) { const L = pr.listings.find((x) => x.id === arg); if (!L) return "매물을 먼저 고르세요"; const k = { pr_visit: "visit", pr_landlord: "meet", pr_appcheck: "app" }[id]; if (L.seen[k]) return "이미 확인했어요"; return null; }
   if (id === "pr_setup") { const rm = pr.rooms.find((x) => x.id === arg) || pr.rooms.find((x) => x.status === "setup" && x.self > 0); if (!rm || !(rm.self > 0)) return "셀프 공사 중인 지점이 없어요"; return null; }
-  if (id === "pr_manage" || id === "pr_promo") { const rm = pr.rooms.find((x) => x.id === arg) || pr.rooms.find((x) => x.status === "open"); if (!rm || rm.status !== "open") return "운영 중인 지점이 없어요"; return null; }
+  if (id === "pr_manage" || id === "pr_promo") { const rm = pr.rooms.find((x) => x.id === (prArg(arg)?.id ?? arg)) || pr.rooms.find((x) => x.status === "open"); if (!rm || rm.status !== "open") return "운영 중인 지점이 없어요"; return null; }
   return null;
 }
+const prArg = (a) => { if (a && typeof a === "object") return a; try { const o = JSON.parse(a); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }; // 대표 사진: {id, ph}
 export function act(s, r, id, arg, boost = 1) {
   const pr = s.pr;
   if (id === "pr_decor") {
@@ -284,6 +287,7 @@ export function act(s, r, id, arg, boost = 1) {
     if (rm.status === "open") rm.buzz = Math.min(100, (rm.buzz || 0) + Math.max(0, after - before) / 5);
     return { lines: [`${rm.name} 컨셉 궁합 ${before}% → ${after}%`, `비용 −${won(cost)}`], msg: after >= 80 ? "\"여기 완전 인별 각이다.\" 첫 손님이 사진부터 찍었다." : after >= 50 ? "나쁘지 않다. 한두 군데만 더 손보면 될 것 같다." : "뭔가 어수선하다. 컨셉이 안 보인다." };
   }
+  if (id === "pr_post") return MKT.post(s, r, MKT.POST[arg] ? arg : "party", boost);
   if (id === "pr_meetup") {
     const g = 5 * (1 - pr.know / 100) + 1; pr.know = Math.min(100, pr.know + g); const lines = [`운영 노하우 +${g.toFixed(1)} → ${Math.round(pr.know)}`];
     if (r.chance(0.3)) { const dk = r.pick(Object.keys(D.DISTRICTS).filter((k) => k !== "local")); const L = makeListing(s, r, dk); L.hid.landlord = "환영"; L.seen.landlord = L.seen.meet = true; L.key = Math.round(L.key * 0.5); pr.listings.push(L); lines.push(`${D.DISTRICTS[dk].n} 좋은 매물 정보(권리금 반값)`); }
@@ -353,8 +357,9 @@ export function act(s, r, id, arg, boost = 1) {
     gainStat(s, "hands", 0.6);
     return { lines: [rm.self ? `남은 공사 ${rm.self}번` : "셀프 공사 끝! 다음 달 오픈"], msg: "페인트 냄새와 먼지. 손바닥에 물집이 잡혔다." };
   }
-  const rm = pr.rooms.find((x) => x.id === arg) || pr.rooms.find((x) => x.status === "open");
+  const rm = pr.rooms.find((x) => x.id === (prArg(arg)?.id ?? arg)) || pr.rooms.find((x) => x.status === "open");
   if (id === "pr_manage") { rm.ap += 1 * boost; rm.unrep = Math.round((rm.unrep || 0) * (1 - D.PR_REVIEW.reply.manageCut)); /* v4.28 관리하면서 답글도 조금 */ gainStat(s, "hands", 0.3, "pr_manage"); return { lines: [`${rm.name} 관리 ${fmt(rm.ap)}/${fmt(needAp(s, rm))}`], msg: "청소기 돌리고 비품 채우고 리뷰에 답글." }; }
+  if (id === "pr_promo" && MKT.on()) { const o = prArg(arg), k = MKT.PHOTO[o?.ph] ? o.ph : MKT.bestPhoto(rm); MKT.setPage(rm, { ph: k }, s.t); rm.buzz = Math.min(100, (rm.buzz || 0) + 3); gainStat(s, "sense", 0.4, "pr_promo"); gainStat(s, "mkt", 0.3, "pr_promo"); return { lines: [`${rm.name} 대표 사진: ${MKT.PHOTO[k].n}`], msg: "자연광 오후 4시, 인생샷 각도를 찾았다." }; }
   if (id === "pr_promo") { rm.promo = Math.min(2, rm.promo + 1); rm.buzz = Math.min(100, (rm.buzz || 0) + 3); gainStat(s, "sense", 0.4, "pr_promo"); gainStat(s, "mkt", 0.3, "pr_promo"); return { lines: [`${rm.name} 이번 달 예약 +${rm.promo * 12 > 20 ? 20 : rm.promo * 12}%`], msg: "자연광 오후 4시, 인생샷 각도를 찾았다." }; }
   return null;
 }
@@ -506,7 +511,7 @@ export function cutAdvice(s, rm) {
   if (q < 0.85) fixes.push({ w: `관리가 ${Math.round(q * 100)}%만 채워졌어요`, a: s.pr.sys.cleanContract ? "관리 행동력 채우기" : "청소 업체 계약부터" });
   if (decorFilled(rm.decor) < 3) fixes.push({ w: "휑한 공간은 사진에서 걸러져요", a: "꾸미기로 빈 칸 채우기" });
   if (rm.rating < 4.3) fixes.push({ w: `별점 ${rm.rating.toFixed(2)}`, a: "청소·꾸미기로 별점 4.5 회복" });
-  if ((rm.buzz || 0) < 15) fixes.push({ w: "입소문이 거의 없어요", a: "리뷰 이벤트·홍보 사진" });
+  if ((rm.buzz || 0) < 15) fixes.push({ w: "입소문이 거의 없어요", a: MKT.on() ? "리뷰 이벤트·인별 글" : "리뷰 이벤트·홍보 사진" });
   const best = Object.entries(d.fit).filter(([k]) => !conceptOk(rm, k, s) && !PW.sunk(s, k)).sort((a, b) => b[1] - a[1])[0];
   if (best && (d.fit[rm.concept] ?? 0.8) < best[1] - 0.25) fixes.push({ w: `이 상권엔 '${D.CONCEPTS[best[0]].n}' 컨셉이 더 맞아요`, a: "컨셉 변경" });
   if (rm.walk > 10) walls.push(`역에서 ${rm.walk}분. 위치는 못 고쳐요`);
@@ -572,7 +577,7 @@ export function bedCallChoose(s, i) { // 구청 전화 선택: 0 = 지금 버린
   return [`침대 ${d.n}개 처분 −${won(d.haul)}`, `산 값 ${won(d.lost)}은 날렸다`];
 }
 export function month(s, r, notes, scenes) {
-  const pr = s.pr; let total = 0; fill(s); mktMonth(s, r, notes, scenes);
+  const pr = s.pr; let total = 0; fill(s); if (MKT.on()) MKT.lock(s); mktMonth(s, r, notes, scenes);
   UND.fxNote(s, "pr", pr, notes, [[UND.TH.숙련, "이제 매물만 봐도 방음과 건물주 성향이 짐작돼요. 상권 궁합도 조사 없이 보여요"], [UND.TH.장인, `권리금·월세 흥정이 통할 확률이 ${Math.round(PR_UND.nego * 100)}%p 올라요`]]);
   const open = pr.rooms.filter((x) => x.status === "open");
   pr.know = Math.min(40, pr.know + open.length * 0.15) > pr.know ? Math.min(40, pr.know + open.length * 0.15) : pr.know; // 운영하면서 조금씩 는다(40까지)
@@ -586,11 +591,12 @@ export function month(s, r, notes, scenes) {
       rm.rating = clamp(it.star + (rm.selfQ || 0) + mod(s, "star", 0) + helperPower(s, "pr_interior") * 0.12 - (rm.toilet === "out" ? 0.1 : 0) + (decorQ(s, rm) - 0.45) * 0.45 + DF.lift(s, rm) * DF.DECO.star, 3.4, 4.95);
       if (rm.cy) { rm.rating = clamp(Math.max(rm.rating, rm.cy.star || 0), 3.4, 4.95); rm.buzz = Math.max(rm.buzz || 0, rm.cy.buzz || 0); notes.push(`${rm.name}: ${rm.cy.name} 단골들이 새 자리 소식을 듣고 찾아왔다(후기 ${rm.cy.reviews}개·별점을 이어받았다)`); } // 11-27 넘긴 지점의 후기·단골
       notes.push(`${rm.name} 오픈! 첫 별점 ${rm.rating.toFixed(2)}`);
+      if (MKT.on()) scenes.push(...MKT.openScenes(s, rm)); // 12-26 우주공간에 올릴 사진·제목
       if (rm.ondolFail) notes.push(`${rm.name}: 온돌 시공을 하려다 바닥 구조 때문에 못 했다(확인 안 한 정보)`);
       s.cash -= rm.rent; addMoney(s, "exp", "파티룸 비용", rm.rent); total -= rm.rent;
       continue;
     }
-    if (rm.banned > 0) { rm.banned--; s.cash -= rm.rent; addMoney(s, "exp", "파티룸 비용", rm.rent); total -= rm.rent; rm.months++; rm.hist.push({ t: s.t, occ: 0, profit: -rm.rent, rating: rm.rating, rev: 0 }); rm.cum = (rm.cum || 0) - rm.rent; if (rm.hist.length > 36) rm.hist.shift(); notes.push(`${rm.name}: 영업정지 중(월세는 나감)${rm.banned ? ` · ${rm.banned}달 남음` : " · 다음 달 다시 연다"}`); continue; } // v4.29 미성년자 출입 적발
+    if (rm.banned > 0) { rm.banned--; rm.banT = s.t; /* 12-26 홍보: 이달은 쉰 방 */ s.cash -= rm.rent; addMoney(s, "exp", "파티룸 비용", rm.rent); total -= rm.rent; rm.months++; rm.hist.push({ t: s.t, occ: 0, profit: -rm.rent, rating: rm.rating, rev: 0 }); rm.cum = (rm.cum || 0) - rm.rent; if (rm.hist.length > 36) rm.hist.shift(); notes.push(`${rm.name}: 영업정지 중(월세는 나감)${rm.banned ? ` · ${rm.banned}달 남음` : " · 다음 달 다시 연다"}`); continue; } // v4.29 미성년자 출입 적발
     const res = settle(s, r, rm, { nAll, halo, open, B });
     rm.last = res; rm.months++;
     s.cash += res.rev; addMoney(s, "inc", "파티룸 매출", res.rev);
@@ -662,6 +668,7 @@ export function month(s, r, notes, scenes) {
   if (open.length && !scenes.length && r.chance(D.PR_REVIEW.evP)) { const rm = r.pick(open); if (pr.rooms.includes(rm)) { const sc = RVW.reviewEvent(s, r, "pr", rm, pr); if (sc) scenes.push(sc); } }
   // 사건 카드(문서 기반 16장)
   if (open.length && s.t - pr.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "partyroom"); if (ev) { pr.evT = s.t; scenes.push(ev); } }
+  if (MKT.on()) MKT.monthEnd(s, r, notes, scenes, { igJob: s.ins?.f || 0 }); // 12-26 홍보: 팔로워·체험단·사건
   DAYPR.month(s, r, notes, scenes); total += pr.dayM || 0; pr.dayM = 0; // 12-13 낮의 일(사건 장면 뒤 · 지난달 장면에서 받은 돈까지 이달 이익에)
   pr.profitHist.push(Math.round(total)); if (pr.profitHist.length > 24) pr.profitHist.shift();
   // 레벨
@@ -704,8 +711,9 @@ function settle(s, r, rm, ctx) {
   m *= rm.months === 0 ? rampStart : rm.months === 1 ? Math.max(0.7, rampStart) : rm.months === 2 ? 0.9 : 1;
   if (rm.months < D.PR_YOUNG.mo) m *= 1 + (D.PR_YOUNG.f - 1) * (rm.cy ? PR_MV.carry.young : 1) * (1 - rm.months / D.PR_YOUNG.mo); // 11-26 새 방 가속 · 11-27 옮겨 연 방은 오픈 효과가 덜하다(같은 브랜드의 새 지점)
   m *= SJ.ramp(s, "pr"); // 첫 투잡 초반 고생: 노출·후기가 쌓일수록 1로(sj.js ENTRY)
-  m *= 1 + Math.min(0.2, rm.promo * 0.12);
-  const adLv = s.pr.ad ?? 2, AD = D.PR_AD[adLv] || D.PR_AD[2]; m *= adLv === 0 && rm.promo > 0 ? D.PR_AD_SELF : AD.occ; // 11-25 마케팅비: 안 쓰면 손님이 준다(그달 홍보를 했으면 덜)
+  if (!MKT.on()) m *= 1 + Math.min(0.2, rm.promo * 0.12);
+  const MX = MKT.on() ? MKT.mult(s, rm) : null; if (MX) m *= MX.m; // 12-26 홍보 개편: 페이지 × 닿은 사람
+  const adLv = s.pr.ad ?? 2, AD = D.PR_AD[adLv] || D.PR_AD[2]; if (!MX) m *= adLv === 0 && rm.promo > 0 ? D.PR_AD_SELF : AD.occ; // 11-25 마케팅비: 안 쓰면 손님이 준다(그달 홍보를 했으면 덜)
   const sib = ctx.open.filter((x) => x !== rm && x.dk === rm.dk).length; m *= 1 + Math.min(0.15, sib * 0.06);
   m *= 1 + helperPower(s, "pr_photo") * 0.06;
   if (ctx.B?.occ) m *= 1 + ctx.B.occ; // 묶음 효과: 겹친 예약을 옆 지점으로 넘긴다
@@ -750,7 +758,7 @@ function settle(s, r, rm, ctx) {
   const UK = D.UTIL_K.pr; // v4.28 쓰는 만큼: 기본 + 예약당 전기·수도 + 겨울 온돌(예약당 크게)·여름 에어컨
   const util = Math.round((UK.base + (D.UTIL_K.season[s.cal] || 0) /* 11-25 여름·겨울 한철 냉난방 */ + bookings * (UK.per + (winter ? (rm.ondol ? UK.ondol : rm.heating === "냉난방기만" ? UK.air : UK.boiler) : [7, 8].includes(s.cal) ? UK.ac : 0))) * (rm.size / 22) * pi * (0.6 + 0.4 * sf));
   const mgmt = (rm.rent * 0.1 + util + bookings * (cleanUnit + D.SCALE.supply(nAll) * pi)) * knowCost(s) * (1 - (ctx.B?.cost || 0)) * PW.costMult(s, rm); // 묶음 효과: 공용 고정비 나눠 쓰기 · 11-23 같은 컨셉 지점끼리 비품·청소 묶음
-  const adFee = Math.round(AD.fee * pi); // 11-25 마케팅비(지점마다)
+  const adFee = MX ? MX.fee : Math.round(AD.fee * pi); // 11-25 마케팅비(지점마다)
   let cost = rm.rent + mgmt + adFee + rev * (D.PR_FEE + (s.era.fee ? 0.02 * mod(s, "feeShock", 1) : 0));
   cost *= mod(s, "prCost", 1) * clamp(1.02 - (s.st.num || 0) / 3000, 0.96, 1.02);
   const utilB = Math.round(util * knowCost(s) * (1 - (ctx.B?.cost || 0)) * mod(s, "prCost", 1)); // 장부 '전기·난방비'
@@ -759,7 +767,7 @@ function settle(s, r, rm, ctx) {
   const it = D.INTERIORS[rm.interior];
   const dq = decorQ(s, rm);
   let target = it.star + (rm.selfQ || 0) + mod(s, "star", 0) + knowStar(s) + (dq - 0.45) * 0.45 + { 좋음: 0.05, 보통: 0, 나쁨: -0.08 }[rm.hid.sound] - (rm.toilet === "out" ? 0.12 : 0) - (winter && !rm.ondol && rm.heating === "냉난방기만" ? 0.15 : 0) + helperPower(s, "pr_interior") * 0.05 + dl * DF.DECO.star;
-  target -= (1 - q) * 0.6;
+  target -= (1 - q) * 0.6; if (MX) target -= MX.over; // 12-26 보정이 센 사진
   if ((rm.unrep || 0) > D.PR_REVIEW.unrep.max) target -= D.PR_REVIEW.unrep.star; // v4.28 답글 밀림
   if (rm.replyT === s.t) target += D.PR_REVIEW.reply.star;
   if ([12, 1].includes(s.cal)) target += F.dec.pol[s.pr.decPol || "half"].star; // 환불 불가는 "돈만 받는다" 불만, 전액 환불은 너그럽다는 후기
@@ -780,7 +788,7 @@ function settle(s, r, rm, ctx) {
   if (rm.toilet === "out" && r.chance(0.15)) notes.push("\"화장실이 밖에 있어서 불편\" 리뷰");
   if (rm.parking === 0 && c.park >= 0.8 && r.chance(0.25)) notes.push("\"주차할 곳이 없어요\" 문의 취소");
   // 민원
-  const cp = c.noisy * (1 - d.noise) * { 좋음: 0.5, 보통: 1, 나쁨: 1.8 }[rm.hid.sound] * 0.35 * (rm.hid.access24 ? 1.1 : 0.9);
+  const cp = c.noisy * (1 - d.noise) * { 좋음: 0.5, 보통: 1, 나쁨: 1.8 }[rm.hid.sound] * 0.35 * (rm.hid.access24 ? 1.1 : 0.9) * (MX?.noise || 1);
   if (r.chance(cp)) {
     rm.complaints++; rm.rating = clamp(rm.rating - 0.05, 2.5, 5);
     const ll = rm.hid.landlord;
@@ -803,7 +811,7 @@ function settle(s, r, rm, ctx) {
   if (rm.months > 0 && rm.months % 24 === 0) { const g = rm.hid.landlord === "환영" ? PR_MV.rent.good : PR_MV.rent.up, pct = Math.round(r.range(g[0], g[1]) * 1000) / 10, up = SP.landLock(s) ? 1 : 1 + pct / 100; /* 11-27 재계약마다 +4~6%(환영 +3~4%). 전에는 5%·3% 고정 · 11-25 건물 장기 임대(hidden2 bd_land)면 그대로 */ { const was0 = rm.rent; rm.rent = Math.round(rm.rent * up); if (up > 1) MGP.event(s, "deal1", { job: "pr", id: rm.id, name: rm.name, was: was0, now: rm.rent, pct, lo: PR_MV.rent.good[0] * 100, months: rm.months }); /* 12-19 미니게임 페이즈: 재계약 자리에서 직접 흥정(결과는 지금 인상 범위 안) */ } notes.push(up > 1 ? `재계약, 월세 ${won(rm.rent)}(+${pct}%${rm.hid.landlord === "환영" ? " · 건물주가 조금만 올렸다" : ""}). 새 자리로 옮기면 그때 시세로 새 계약이다` : `재계약, 월세 ${won(rm.rent)} 그대로(건물 장기 임대)`); }
   if (isPeak(s.cal) && rev > 150 && !scenes.length && r.chance((s.cal === 12 ? 0.16 : 0.09) * (1 - (s.pr.know || 0) / 250) * (helpers(s, "pr_repair").length ? 0.6 : 1))) { const sc = crisis(s, r, rm, rev); if (sc) scenes.push(sc); }
   if (RVW.topOn(rm) && !rm.topOn) notes.push(`플랫폼 상위 노출! 후기 ${rm.reviews}개·별점 ${rm.rating.toFixed(2)} (예약 +${Math.round(D.PR_REVIEW.top.occ * 100)}%)`); else if (!RVW.topOn(rm) && rm.topOn) notes.push("상위 노출에서 밀려났다(후기 50개·별점 4.8)"); rm.topOn = RVW.topOn(rm);
-  return { occ, bookings, rev, cost, notes, scenes, need, q, ig, bl, util: Math.min(utilB, cost), ad: adFee, pay: RM.pay, disc: RM.disc, newRev: RM.add, big: Z.split ? bigN : 0, split: Z.split, pAvg: Math.round(pAvg * 10) / 10 };
+  return { occ, bookings, rev, cost, notes, scenes, need, q, ig, bl, util: Math.min(utilB, cost), ad: adFee, pay: RM.pay, disc: RM.disc, newRev: RM.add, big: Z.split ? bigN : 0, split: Z.split, pAvg: Math.round(pAvg * 10) / 10, ...(MX ? { fn: MKT.funnel(s, rm, MX, bookings) } : {}) };
 }
 // 11-25 월세 = 평당 값(상권 폭 × 층 × 역 거리 × 화장실, 5만~8만으로 자름) × 평수 × 물가. 32평까지는 160만을 안 넘고 15평부터는 80만 아래가 없다(defs PR_RENT)
 // 예전: 2층 기준 평당 10~19만 × 1층 2배 · 역 5분 안 서울 매물 최소 100만
@@ -976,6 +984,10 @@ export function todos(s) {
     if (rm.status === "setup" && rm.self > 0) t.push({ lv: 2, text: `${rm.name} 셀프 공사 ${rm.self}번 남음(월세 나가는 중)`, go: "pr", at: `pr_setup:${rm.id}`, pre: { prSel: rm.id } });
     if (rm.status === "open") { const n = needAp(s, rm); if (rm.ap < n) t.push({ lv: rm.ap < n * 0.6 ? 2 : 1, text: `${rm.name} 관리 ${fmt(rm.ap)}/${fmt(n)}`, go: "pr", at: [`[data-fk="pr-${rm.id}"] > :not(summary) [data-act="pr_manage"]`, `pr_manage:${rm.id}`], pre: { prSel: rm.id } }); if (rm.notice) t.push({ lv: 2, text: `${rm.name} 계약 해지 통보: ${rm.notice - s.t}개월 남음`, go: "pr", at: `[data-fk="pr-${rm.id}"] > summary`, pre: { prSel: rm.id } }); }
   }
+  if (MKT.on() && s.pr.mk) { // 12-26 홍보 할 일: 페이지에 새는 곳 · 이번 달 인별 글
+    for (const rm of s.pr.rooms) if (rm.status === "open" && rm.pg) { const T = MKT.tip(s, rm); if (T && ["ph", "ti", "gu"].includes(T.k)) { t.push({ lv: 1, text: `${rm.name} 우주공간 페이지: ${{ ph: "대표 사진", ti: "제목", gu: "안내" }[T.k]} 손보기`, go: "pr", at: `[data-mkpg="${rm.id}"]`, pre: { prSel: rm.id } }); break; } }
+    const g = s.pr.mk.ig; if (g.on && !(g.nT === s.t && g.n) && !(g.mgr && s.pr.sys.manager) && !MKT.canPost(s)) t.push({ lv: 0, text: "파티룸 인별에 이번 달 글이 없어요", go: "pr", at: ['.a6mk [data-act="pr_post"]', "pr_post"] });
+  }
   for (const rm of s.pr.rooms) if (rm.mvAsk && moveDue(s, rm) && !rm.notice) { const I = moveInfo(s, rm); t.push({ lv: 1, text: `${rm.name}: 이 자리 ${I.y}년 차. 옮길 때가 됐어요(지금 넘기면 약 ${won(I.total)})`, go: "pr", at: [`[data-a6b2="pr:${rm.id}"]`, `[data-fk="pr-${rm.id}"] > summary`], pre: { prSel: rm.id } }); } // 11-27
   const cyL = carryList(s); if (cyL.length) { const c0 = cyL[0]; t.push({ lv: 0, text: `${c0.name}의 가구·후기를 들고 갈 수 있어요: ${PR_MV.carry.mo - (s.t - c0.t)}달 안에 다른 동네에 새 지점 열기`, go: "pr", at: `[data-prflow="district"]` }); }
   // 손절·확장 코치(설정에서 투잡 코치를 끄면 안 보임)
@@ -1034,7 +1046,7 @@ export const STG_ON = D.PR_STAGE_ON;
 export const STG_N = ["", "첫 파티룸", "단골 생긴 방", "2호점 사장", "공간 사업가"];
 export const STG_REQ = { rt: 4.3, mo: 6 };
 const STG_U = {
-  2: { t: "단골이 생겼다. 이제 가격과 후기를 직접 만질 때다.", L: [["운영 설정", "마케팅비 · 동네 가격표(12월 값) · 후기 관리", "ops"]] },
+  2: { t: "단골이 생겼다. 이제 가격과 후기를 직접 만질 때다.", L: MKT.on() ? [["홍보", "인별 광고 · 체험단에도 돈을 나눠 쓸 수 있어요", "mk"], ["운영 설정", "동네 가격표(12월 값) · 후기 관리", "ops"]] : [["운영 설정", "마케팅비 · 동네 가격표(12월 값) · 후기 관리", "ops"]] },
   3: { t: "방이 둘. 한 방에서 넘친 예약이 옆 방으로 간다.", L: [["규모의 경제", "청소·비품 단가 할인, 통합 예약관리", "scale"], ["모두 관리", "모자란 지점을 한 번에 관리", "all"]] },
   4: { t: "세 곳. 이제 방이 아니라 사업을 굴린다.", L: [["운영 매니저", "월급을 주고 관리를 맡긴다", "scale"], ["엑시트·창업 컨설팅·강의", "노하우 카드에서", "know"]] },
 };
@@ -1149,6 +1161,7 @@ export function f30Scene(s, r, what) { // 시험용: 장면을 바로 만든다
   return what === "dec" ? decScene(s) : what === "depoask" ? depoAskScene(s, rm, 60) : what === "depo" ? depoScene(s, rm) : minorScene(s, rm, rm.price || 20);
 }
 const F30_CHOOSE = {
+  pr_mk(s, r, i, ok, sc) { return MKT.choose(s, r, i, ok, sc, s.ins?.f || 0); }, // 12-26 홍보 개편 장면
   pr_move(s, r, i, ok, sc) { const rm = prRoom(s, sc); if (!rm) return []; if (i !== 1 || transferWhy(s, rm)) return ["보드 지점 카드에서 '지금 넘기면 받는 돈'을 달마다 볼 수 있어요"]; const dn = D.DISTRICTS[rm.dk].n; return [closeRoom(s, rm.id).msg, `${dn}에 다시 열면 들고 가기 혜택이 없어요(다른 동네에서만)`]; }, // 11-27
   pr_dec(s, r, i) { const k = ["half", "full", "none"][i] || "half"; s.pr.decPol = k; const P = PR_F30.dec.pol[k]; if (PR_DEC2.on) { const R = s.pr.decRun; s.pr.decRun = R && R.k === k ? { k, n: R.n + 1, f: 0 } : { k, n: 1, f: 0 }; } return [`12월 취소 규정: ${P.n}`, P.desc]; },
   pr_depoask(s, r, i) { if (i !== 1) return []; return [setDepo(s, true).msg, "보드 '운영 규칙'에서 바꿀 수 있어요"]; },
