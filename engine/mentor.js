@@ -7,6 +7,7 @@
 // ── 투잡 인연: 하는 투잡에 side 역할이 있는 인물(data side 필드)이 가끔 나타난다(말빨 판정 → 핵심 능력치·호감).
 // 상태: s.ms = { met:{job:{id,t,g,score,retry}}, cur:{kind,job,turn,score,qs,st}, ins, monT, sideT, letY }
 // onChoose: "ms_q"(스승 턴) · "sn_q"(선배 턴) · "ms_side"(투잡 인연). 봇: botPick(s, sc, rnd). 난수는 r 만.
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import { SEN_Q2 } from "./senior_q.js";
 import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 첫 인사
 import * as D from "./defs.js";
@@ -205,6 +206,7 @@ const Q_OUTJ = {
   },
 };
 const qOf = (s, job, turn) => {
+  if (job === "pioneer" && P5.solo(s)) return P5.sxAll(s, Q[job][turn]); // 12-25
   if (!(s.co?.quit || s.co?.fired)) return Q[job][turn];
   if (turn === 2) return Q_OUT[M_BAN.has(job) ? "ban" : "yo"];
   const P = Q_OUTJ[job]?.[turn]; if (!P) return Q[job][turn];
@@ -269,7 +271,7 @@ function finishMentor(s, r, job, out) {
   else if (g === "C") out.push(`"${M_BAN.has(job) ? "공부 더 하고 와." : "공부 더 하고 와요."}" 1년 뒤 한 번 더 기회`);
   log(s, `${c.name} 스승 등급 ${g}`, "work");
   const zl = job === "cs" ? "Zorro의 한마디" : `${c.name}의 한마디`;
-  s.sceneQ.unshift({ kind: "story", tag: "스승", who: id, expr: g === "C" ? "neutral" : "smile", title: zl, text: `"${((s.co?.quit || s.co?.fired) && WORD_OUT[job]) || WORD[job]}"\n\n${g === "C" ? "스승이 웃으며 일어섰다. 다음엔 숫자를 들고 오라고 했다." : `등급 ${g}. 스승이 명함 뒤에 한 줄을 적어 줬다.`}`, choices: [{ t: "계속", eff: {}, text: "" }] });
+  s.sceneQ.unshift({ kind: "story", tag: "스승", who: id, expr: g === "C" ? "neutral" : "smile", title: zl, text: `"${((s.co?.quit || s.co?.fired) && WORD_OUT[job]) || P5.sx(s, WORD[job])}"\n\n${g === "C" ? "스승이 웃으며 일어섰다. 다음엔 숫자를 들고 오라고 했다." : `등급 ${g}. 스승이 명함 뒤에 한 줄을 적어 줬다.`}`, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 function finishSenior(s, r, job, out) {
   const M = msState(s), cur = M.cur, E = SJ.ENTRY[job], p = SJ.rp(s, job); M.cur = null;
@@ -296,7 +298,7 @@ function turnGain(s, job, q, kind) {
 
 // 12-03 반복 줄이기: 첫 줄(LETTER) + extras.json letter 의 줄을 제자가 된 해부터 한 해에 한 줄씩 돌린다(5년 동안 같은 줄 없음)
 function letterOf(s, job, m) {
-  const L = [LETTER[job], ...((GEN.EXTRAS?.letter || {})[job] || [])].filter(Boolean); if (!L.length) return "";
+  const L = [P5.sx(s, LETTER[job]), ...((GEN.EXTRAS?.letter || {})[job] || [])].filter(Boolean); if (!L.length) return "";
   const y0 = Math.floor((m.masterT ?? m.t ?? 0) / 12), yi = Math.max(0, Math.floor(s.t / 12) - y0);
   return L[yi % L.length];
 }
@@ -346,7 +348,7 @@ export function sideMonth(s, r, scenes, test) { // test: 시험(sim/qa/t_space12
   const [c, sd] = r.pick(cand); M.sideT = s.t;
   const known = (s.rel[c.id]?.aff || 0) >= 10, jb = FIT.jobNow(s, c), head = /[()]/.test(jb) ? `${c.name} · ${jb}` : `${c.name}(${jb})`; // 12-14 이미 아는 사이면 결과 글을 바꾼다 · 직업 글에 괄호가 있으면 겹치지 않게
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요."; // 11-23 새 역할(side)에 딸린 대사를 먼저. 없으면 인사말(3단계부터 hello3). 옛 조력자 대사(helper.line)는 다른 투잡 얘기라 쓰지 않는다
-  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${sd.role}\n\n{${c.id}}"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
+  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${P5.sx(s, sd.role)}\n\n{${c.id}}"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
     choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: {} }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: {} } }, { t: "인사만 하고 다음을 기약한다", eff: {}, text: "\"다음에 꼭 얘기해요.\"" }], sideAff: SIDE_AFF /* 12-23 호감은 ms_side 가 관계를 만든 뒤에 올린다 */ });
 }
 

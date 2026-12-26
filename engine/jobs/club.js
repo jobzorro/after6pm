@@ -99,7 +99,7 @@ export function hbHome(s) { return HBPR_OFF || !s.pr?.rooms?.some((rm) => rm.sta
 
 // 12-01 모임을 접거나 멈출 때 한 모임에만 붙던 설정(부운영진 몫·선결제·회비 단계·연속 기록)을 지운다. 그래야 새로 연 모임이 옛 모임 것을 물려받지 않는다.
 // mine = 내가 접었다 → 최고 회원 수도 지워 '빈 방의 모임장'(멈춘 모임 엔딩)이 안 뜨게 한다. 회원이 다 나가 멈춘 것은 기록을 남긴다
-function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; for (const k of CMR.RESET) delete C[k]; /* 12-23 */ /* 12-16 분기 모임 차례는 새 모임에서 처음부터(사람 사건 본 것 기록 evS 는 남긴다) */ if (mine) C.peak = 0; }
+function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; for (const k of CMR.RESET) delete C[k]; if (D.PNW_ON && C.pnA) for (const k of ["red", "td", "rv", "sp", "lt"]) delete C.pnA[k]; /* 12-25 벽은 새 모임에서 처음부터 */ /* 12-23 */ /* 12-16 분기 모임 차례는 새 모임에서 처음부터(사람 사건 본 것 기록 evS 는 남긴다) */ if (mine) C.peak = 0; }
 // ───────── 12-01 보드 단계화(CB_STAGE_ON, 대표 "오케이") ─────────
 // 단계는 이미 있는 진행 지표(C.lv: 회원 8명 · 20명(+ 연 지 6달) · 20명 넘는 달 12달. 12-05~12-15 에는 24달)로 판정한다: 0 모임 전 → 1 소모임(모임을 만듦) → 2 정기 모임(8명) → 3 유료 커뮤니티(20명) → 4 동네 브랜드(20명+ 12달)
 // 한번 오른 단계는 내려가지 않는다(C.stg.sg. 회원이 빠지거나 모임을 접었다 다시 열어도). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸
@@ -316,7 +316,7 @@ export default {
     C.sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0) + FL.sat, 0, 100);
     // 새 회원: 모집 + 입소문(썰렁하면 입소문이 안 난다)
     const thin = C.members < B.thin, wom = thin ? 0 : C.members * B.wom * slw("wom") * (C.sat / 70);
-    let join = ((CL_SLOW.on ? CL_SLOW.base : 0.5) + C.promo * B.promo * slw("promo") * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * FL.join * (1 + 0.15 * r.normal());
+    let join = ((CL_SLOW.on ? CL_SLOW.base : 0.5) + C.promo * B.promo * slw("promo") * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * FL.join * CPN.joinK(s) /* 12-25 옆 건물 모임 · 부운영진 */ * (1 + 0.15 * r.normal());
     const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1) * mod(s, "clLeave", 1) * FL.leave;
     const leave = C.members * leaveR;
     const next = Math.round(C.members + Math.max(0, join) - leave) + FL.add;
@@ -340,6 +340,7 @@ export default {
     const alone = C.members === 0 && CPN.due(s); /* 12-23 QA: 다른 사건과 겹친 달에는 멈추지 않고 다음 달에 낸다 */ /* 12-22 마지막 회원이 나간 달: 모임을 멈추기 전에 '새판' 장면 */
     if (C.members === 0 && C.months >= 4 && !alone) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s)); // 12-22 "직접 만들어 볼 생각 없어요?"(그달엔 분기 모임·사람 사건을 내지 않는다)
+    else if (!scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CPN.after(s))) ; // 12-25 벽에서 버틴 뒤에 오는 일(옆 건물 모임 · 부운영진)
     else if (D.CLUBMORE_ON && !scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CMR.scene(s))) ; // 12-23 묶음 4: 2기 · 첫해(분기 모임보다 먼저)
     else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); } // 12-16 분기 모임(사람 사건보다 먼저. 그달엔 사람 사건을 내지 않는다)
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }

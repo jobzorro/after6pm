@@ -16,7 +16,8 @@ function css() {
 .a6cl-iv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.a6cl-iv button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:46px;padding:7px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;text-align:left}.a6cl-iv button b{font-size:14px}.a6cl-iv button span{font-size:12px;color:var(--muted)}.a6cl-iv button:disabled{opacity:.45}
 .a6cl-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6cl-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.a6cl-items b.ok{color:var(--green)}
-.a6cl-bars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px}.a6cl-bars i{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--green)}.a6cl-bars i.neg{background:var(--red)}`;
+.a6cl-bars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px}.a6cl-bars i{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--green)}.a6cl-bars i.neg{background:var(--red)}
+.a6cl-wall{margin-top:8px}.a6cl-wall .h{display:flex;justify-content:space-between;gap:8px;font-size:13px}.a6cl-wall .b{height:10px;border-radius:999px;background:var(--panel2);overflow:hidden;margin-top:3px}.a6cl-wall .b i{display:block;height:100%;border-radius:999px;background:var(--gold)}.a6cl-wall .b i.full{background:var(--red)}`;
   document.head.appendChild(st);
 }
 function demoBase(S) { // 시험용 모임(#auto18-club): 와인 모임 회원 14명
@@ -72,7 +73,7 @@ export default {
     if (CL.STG_ON) return staged(c, { K, L, cap, fee, v, dots, stage, omen, U, calCard, feeRow, kv, desc });
     return `${boardHead("club")}
     ${calCard(esc(CL.LV[C.lv].n))}
-    </div>
+    </div>${wallCard(c)}
     <div class="card"><div class="row"><b>회원 ${C.members}명</b><span class="grow"></span><span class="tiny muted">정원 ${cap}명${v === "mine" ? " · 내 파티룸" : ""}${U.open ? ` ${UTAG}` : ""}</span></div>
       <div class="a6cl-mem">${dots}</div><div class="tiny muted">${stage}${L ? ` · 지난달 +${L.joined} −${L.left}` : ""}</div>${omen}</div>
     <div class="card">${kv}
@@ -93,6 +94,14 @@ export default {
     if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -clul: 해금 장면
   },
 };
+// 12-25 처음부터 고른 모임의 벽 셋(club_pn.js walls): 자리 · 회비 · 내 저녁. 꽉 찬 막대는 글자로도 알린다
+function wallCard(c) {
+  const W = CPN.walls(c.S); if (!W) return "";
+  const { won } = c, B = CL.CL_BAL;
+  const row = (n, a, b, tx) => { const full = a >= b; return `<div class="a6cl-wall"><div class="h"><span><b>${n}</b></span><span>${tx}${full ? ' <b class="bad">· 꽉 참</b>' : ""}</span></div><div class="b"><i class="${full ? "full" : ""}" style="width:${Math.max(0, Math.min(100, (a / (b || 1)) * 100))}%"></i></div></div>`; };
+  return `<div class="card"><b>이 모임이 클 수 있는 만큼</b>${row("자리", W.cap[0], W.cap[1], `${W.cap[0]}/${W.cap[1]}명`)}${row("회비", W.fee[0], W.fee[1], `지금 ${won(W.fee[0])} · 끝 ${won(W.fee[1])}`)}${row("내 저녁", W.eve[0], W.eve[1], `이번 달 ${W.eve[0]}/${B.weeks}번`)}
+    <div class="small" style="margin-top:10px">다 채워도 한 달에 걷는 돈 <b class="gold">${won(W.best)}</b></div>${W.rv ? '<div class="small bad" style="margin-top:4px">옆 건물에 비슷한 모임이 있다</div>' : ""}${W.sp ? '<div class="small bad" style="margin-top:4px">부운영진이 자기 모임을 차렸다</div>' : ""}</div>`;
+}
 // 12-01 단계 보드. 단계가 오르면 그제서야 칸이 나온다. 이미 쓰고 있던 설정(바꾼 회비 · 부운영진)은 단계와 상관없이 보인다(예전 저장)
 function staged(c, P) {
   const { S, esc, won, boardHead, actRow, meter } = c, C = S.club, B = CL.CL_BAL, N = CL.stageNext(S), g = N.g, NX = N.next, L = P.L;
@@ -115,7 +124,7 @@ function staged(c, P) {
   const first = !CMR.on() || C.months > 13 ? "" : CMR.ivOpen(S) || dn.length ? `<div class="card a6cl-y1"><h3>모임 첫해</h3>${dn.length ? `<div class="chips">${dn.map((x) => `<span class="chip">✓ ${x[1]}</span>`).join("")}</div>` : ""}${CMR.ivOpen(S) ? `<div class="small" style="margin-top:4px"><b>"모임 한번 나와요"</b> · 온 사람 ${Y.in || 0}/${CMR.Y1.need}명</div><div class="tiny muted">그 취미를 좋아하는 사람이 잘 와요. 한 달에 두 명까지, 행동력은 안 들어요.</div>${ivs.length ? `<div class="a6cl-iv">${ivs.map(({ id, i }) => `<button data-clinv="${id}" ${i.left > 0 ? "" : "disabled"}><b>${esc(c.E.CHAR[id].name)}</b><span>${i.like ? "좋아할 듯" : i.p >= 0.5 ? "친해서 올 듯" : "글쎄"}</span></button>`).join("")}</div>` : `<div class="tiny muted" style="margin-top:4px">부를 만큼 친한 사람이 없어요. 지도에서 먼저 말을 걸어 봐요.</div>`}` : ""}</div>` : "";
   const g2c = C.g2 ? `<div class="card"><div class="row"><b>2기</b><span class="grow"></span><span class="tiny muted">반장 수고비 매달 ${won(CMR.g2Pay(S))}</span></div><div class="tiny muted">${esc(CMR.LEAD[C.g2.l].n)} · ${esc(CMR.LEAD[C.g2.l].d)}</div></div>` : "";
   const nextS = NX ? `<div class="card"><h3>다음 단계: ${esc(NX.name)} <small>지금 ${Math.max(1, g)}단계</small></h3>${meter(N.pct, 100, "var(--gold)")}<div class="a6cl-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div></div>` : "";
-  return `${boardHead("club")}${main}${first}${band}${g2c}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS || s2Card(S, "club", esc)}
+  return `${boardHead("club")}${main}${wallCard(c)}${first}${band}${g2c}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS || s2Card(S, "club", esc)}
     <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn sm danger" data-act="cl_close">모임 접기</button></div>`;
 }
 // 파티룸이 있으면: 모임방장 만나기(다른 모임 유치)

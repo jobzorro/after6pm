@@ -3,6 +3,7 @@
 // 선택지 효과는 작은 맞교환뿐이다(멘탈 ±4, 눈치 ±5, 다음 달 행동력 −1, 돈 −10만 안쪽). 전용 상태는 s.co.cgSeen 하나(없으면 빈 칸).
 // 쓰는 법(core.js 겸업 발각): scenes.push(caughtScene(s, r, co.warns) || story(...)). 난수는 r 만.
 
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js"; // 12-18 취미 개척 4묶음 스위치
 
 const talk = (dc, okT, okE, ngT, ngE) => ({ check: { stat: "talk", dc }, ok: { text: okT, eff: okE }, ng: { text: ngT, eff: ngE } });
@@ -168,7 +169,7 @@ export function caughtScene(s, r, stage, job, id) {
   const jobs = job ? [job] : caughtJobs(s); if (!jobs.length) return null;
   const co = s.co; if (!co.cgSeen) co.cgSeen = {}; // 옛 저장에는 없는 칸
   const k = jobs.length > 1 ? r.pick(jobs) : jobs[0]; if (!HOW[k]) return null;
-  const H = HOW[k];
+  const H = k === "pioneer" && P5.solo(s) ? { ...HOW[k], L: HOW[k].L.filter((e) => e.id === "pn_clip") } : HOW[k]; // 12-25 워크숍 사진·예약 문자는 가르치는 길에만
   let L = H.L.filter((e) => co.cgSeen[e.id] === undefined); if (!L.length) L = H.L; // 다 봤으면 처음부터
   const e = (id && H.L.find((x) => x.id === id)) || r.pick(L);
   co.cgSeen[e.id] = s.t;

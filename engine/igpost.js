@@ -2,6 +2,7 @@
 // 올릴 때 pick() 이 피드 칸에 번호만 남긴다: p 사진 · c 글 씨앗 · tn 그때의 톤 · x 양념(없으면 칸 없음).
 // 글·숫자·댓글은 view() 가 그 번호에서 다시 만든다(저장에 글 전체를 넣지 않는다).
 // 고르는 난수는 엔진 난수(r)를 쓰지 않고 hashStr(판 씨앗 + ":ig:" + 달 + 번호) 만 쓴다 → 봇 숫자가 흔들리지 않는다.
+import * as P5 from "./jobs/pioneer5.js"; // 12-26 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as GEN from "../gen/data.js";
 import { hashStr as fnv } from "./rng.js";
 import { atWork } from "./leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
@@ -173,7 +174,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
     else if (a < 7 && !v.lv) { cap = [pickOf(D.dawn, R("dw"))]; acc = "dawn"; } // 12-10 연애 컷 사진엔 새벽 넋두리를 안 붙인다
     else if (a < 10) { cap.push(pickOf(D.nof, R("nf"))); acc = "nof"; }
   }
-  cap = cap.filter(Boolean);
+  cap = cap.filter(Boolean).map((x) => P5.sx(s, x));
   // 해시태그: 소재 + 주제 묶음 + 톤. 블랙 1개 · 고급 2개 · 나머지 3~6개
   const isLv = !!(v.lv && lvOk(v.lv) && D.lvCap) || !!(v.me && meOk(v.me) && D.meCap); // 12-10 연애 컷 · 12-11 내 사진 글엔 주제(음식 등) 태그를 안 붙인다
   const pool = [...tags, ...((isAd || isHid || isLv) ? [] : D.tag?.[tp] || []), ...(T.tag || [])].filter((x, i, a) => x && a.indexOf(x) === i);

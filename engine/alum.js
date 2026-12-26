@@ -2,6 +2,7 @@
 //   2차 송별: 합격 → 인수인계 한 달(s.co.move) → 송별(B-2 최대 3명 + 사수) · 팀장 세 갈래(B-3) · 평판 조회 · 송별회 · 떠나는 길별(B-4) → 달 마감에 회사 전환
 //   3차 인연: 옛 동료 세 등급(깊은 인연 60+ · 가까운 동료 35~59 · 아는 사이) · 관계 내림 · 연차별 사건(C-2) · 투잡 손님(D) · 소문(G) · 옛 동료 무대(place.js oldMates) · 연말 한 줄
 // 난수: s.rs 를 안 쓴다(seed·달·열쇠 해시). 저장: s.alum{id:{cid,from,tier,aff0,last,promise,pDone,evT,jobs{},inv,boom}} · s.alum._ (판 전체: evT·chatT·x0·used) · s.rum{cid:단계, _t} · s.flags.boom{cid:달} · s.co.move · s.co.ref
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
@@ -53,7 +54,7 @@ const momOf = (T) => JSON.parse(JSON.stringify(T).replace(/아빠/g, "엄마").r
 const ageOf = (s, id) => (CHAR[id]?.age || 0) + Math.floor((s.t || 0) / 12);
 const parentOk = (s, id) => CHAR[id]?.single === false && ageOf(s, id) >= 33; // 아이가 있을 만한 사람(기혼 · 서른셋 이상)
 function sc(s, T, V = {}, extra = {}) {
-  if (!T) return null;
+  if (!T) return null; T = P5.sxAll(s, T); // 12-26
   const bid = extra.alCid ? CT.bossOf({ ...s, co: { ...s.co, cid: extra.alCid } }) : CT.bossOf(s); // 옛 동료 장면의 {boss}는 그 옛 회사 팀장
   if ((PAR_BOSS.has(T.k) && CHAR[bid]?.gender === "F") || (PAR_WHO.has(T.k) && CHAR[extra.who]?.gender === "F")) T = momOf(T); // 12-14
   if (CHAR[extra.who]?.gender === "F" && JSON.stringify(T).includes("넥타이")) T = JSON.parse(JSON.stringify(T).replace(/넥타이가 비뚤다/g, "옷깃이 비뚤다").replace(/넥타이를 반쯤 푼/g, "재킷을 벗어 든").replace(/넥타이/g, "사원증 줄")); // 12-14 여성 옛 동료에게 넥타이 묘사
@@ -65,7 +66,7 @@ function sc(s, T, V = {}, extra = {}) {
 function chatScene(s, C, id, V = {}) {
   if (!C) return null; const n = CHAR[id]?.name || "";
   const cid = book(s)[id]?.cid, bid = cid ? CT.bossOf({ ...s, co: { ...s.co, cid } }) : null;
-  const f = (t) => CT.fill(s, t, { n, boss: CHAR[bid]?.name || "팀장", ...V });
+  const f = (t) => CT.fill(s, P5.sx(s, t), { n, boss: CHAR[bid]?.name || "팀장", ...V });
   return { kind: "event", id: C.k, tag: "옛 동료 까톡", who: id, expr: "smile", title: `${n}의 까톡 · ${C.time || ""}`, text: (C.msg || []).map(f).join("\n"), onChoose: "al_chat", pace: "soft",
     choices: (C.opts || []).map((o) => ({ t: f(o.t), eff: { aff: o.q === 2 ? 3 : o.q === 1 ? 1 : -1 }, text: f(o.re) })) };
 }

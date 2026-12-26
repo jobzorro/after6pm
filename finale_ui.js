@@ -3,6 +3,7 @@
 // 1회차 3년 결산(갈림길)은 짧은 판: 3컷 → 대형 화보 → 짧은 크레딧 → 갈림길 화면.
 // ui.js 가 재료(c)를 넘긴다. 저장 형식은 읽기만 하고, 칭호 기록은 ui.js 가 engine/titles.js 로 한다.
 // 클래스는 모두 a6f- 로 시작(사이트 공통 CSS 와 겹치지 않게). CSS 도 이 파일이 넣는다.
+import * as P5 from "./engine/jobs/pioneer5.js"; // 12-26 취미 개척 길별 글
 import * as GEN from "./gen/data.js";
 import * as TT from "./engine/titles.js";
 
@@ -218,7 +219,7 @@ export function play(c, opt = {}) {
       const t = c.ttl, m = TT.byId(t.mainMod), n = TT.byId(t.mainNoun), r = Math.max(m?.rar || 1, n?.rar || 1), ft = t.mainFeat ? TT.byId(t.mainFeat) : null;
       const isNew = t.fresh.includes(t.mainMod) || t.fresh.includes(t.mainNoun), got = Object.keys(c.meta().titles?.got || {}).length, tot = TT.all().length;
       const others = t.feats.filter((x) => x !== t.mainFeat).length;
-      h = `<div class="a6f-tt" style="--a6f-c:${RCOL[r]};--a6f-g:${RGLOW[r]}"><div class="h">이번 인생의 칭호</div><div class="a6f-card">${isNew ? `<div class="new">NEW</div>` : ""}<div class="m">${c.esc(m?.name || "")}</div><div class="n">${c.esc(n?.name || "")}</div><div class="r">${TT.rarName(r)}</div></div>
+      h = `<div class="a6f-tt" style="--a6f-c:${RCOL[r]};--a6f-g:${RGLOW[r]}"><div class="h">이번 인생의 칭호</div><div class="a6f-card">${isNew ? `<div class="new">NEW</div>` : ""}<div class="m">${c.esc(P5.sx(c.S, m?.name || ""))}</div><div class="n">${c.esc(n?.name || "")}</div><div class="r">${TT.rarName(r)}</div></div>
         <div class="a6f-ft">${ft ? `특별 칭호 <i style="color:${RCOL[ft.rar]}">${c.esc(ft.name)}</i> (${TT.rarName(ft.rar)})${others ? ` 외 ${others}개` : ""}<br>` : ""}새로 모은 칭호 <i>${t.fresh.length}</i>개 · 칭호 도감 <i>${got}/${tot}</i><br><span style="opacity:.7">${c.loggedIn ? "아이디에 영원히 남아요 · 인생 앨범 → 칭호에서 봐요" : "이 기기에 남아요 · 로그인하고 플레이하면 아이디에 영원히 남아요"}</span></div><div class="a6f-tap" style="bottom:6%">눌러서 계속</div></div>`;
       try { c.fx(r >= 3 ? "win" : "ok"); } catch (x) {}
     }

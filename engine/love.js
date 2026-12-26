@@ -3,7 +3,7 @@
 // - 까톡은 행동력을 쓰지 않는다. 호감 50부터, 찾아가지 않아도 달 마감 때 온다.
 // - 조력자 사건은 그 사람의 분야 투잡을 하고 있을 때만 온다.
 import * as D from "./defs.js";
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as QR from "./qrule.js"; /* 12-26 */
 import * as SJ from "./sj.js";
 import * as RD from "./round.js";
 import * as HL from "./heroine.js"; // 11-25 까톡의 인생 조건·인생 단계 인사말
@@ -76,7 +76,7 @@ export function act(s, r, id, kind, arg) {
     if (x.aff < LV.drink.min) return { ok: false, msg: D.LOVE_TENSION_ON && isRomanceable(s, c) ? "아직 술 한잔할 사이가 아니에요(궁금해함 단계부터)" : `아직 술 한잔할 사이가 아니에요(호감 ${LV.drink.min})` }; // 12-02 연애 상대는 신호 단계로
     if (x.drinkT === s.t) return { ok: false, msg: "이번 달엔 이미 한잔했다" };
     const why = need(1, LV.drink.cash); if (why) return { ok: false, msg: why };
-    pay(1, LV.drink.cash); x.drinkT = s.t; if ((x.lover || x.spouse) && !D.LOVE_TENSION_ON) x.dateT = s.t; s.hp = clamp(s.hp - LV.drink.hp, 0, s.hpMax); s.mental = clamp(s.mental + 3, 0, 100); // 12-02 켜면 술 한잔·연락은 데이트로 치지 않는다(12-02 QA: 주석 뒤에 묻혔던 스태미너·멘탈 줄을 앞으로)
+    pay(1, LV.drink.cash); x.drinkT = s.t; if ((x.lover || x.spouse) && !D.LOVE_TENSION_ON) x.dateT = s.t; s.hp = clamp(s.hp - LV.drink.hp * QR.hpP(s), 0, s.hpMax); s.mental = clamp(s.mental + 3, 0, 100); // 12-02 켜면 술 한잔·연락은 데이트로 치지 않는다(12-02 QA: 주석 뒤에 묻혔던 스태미너·멘탈 줄을 앞으로)
     const g = addAff(s, id, LV.drink.aff), i = (x.drinkN = (x.drinkN || 0) + 1) % DRINK_LINE.length;
     return { ok: true, lines: [`호감 +${g}`, "멘탈 +3", `스태미너 −${LV.drink.hp}`], msg: DRINK_LINE[i](c.name) };
   }

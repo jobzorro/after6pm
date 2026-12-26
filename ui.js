@@ -1,4 +1,5 @@
 // After 6PM v4 · 화면. 엔진(engine/*.js)은 계산만, 여기서는 그리기와 클릭만.
+import * as P5 from "./engine/jobs/pioneer5.js"; // 12-26 취미 개척 길별 글
 import * as E from "./engine/core.js";
 import { SCENES as GEN_SCENES } from "./gen/data.js"; // 11-25 느낌표 카드의 능력치 칩(장면 선택지 효과)
 const SCN = Object.fromEntries(GEN_SCENES.map((x) => [x.id, x]));
@@ -65,7 +66,8 @@ import * as DK from "./deco_ui.js"; // 방 꾸미기(deco/deco.js 는 열 때 �
 import * as DF from "./engine/decofx.js"; // 12-01 파티룸 꾸미기 단추 하나로(감성 점수 표시)
 import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js"; // 라이벌 칸(v4.25)
 import * as CMR from "./engine/jobs/club_more.js"; // 12-23 모임 첫해 · 2기
-import * as ODU from "./order_ui.js"; // 12-23 이번 달 특별 주문 · 늘 하던 대로
+import * as RLU from "./shop_rule_ui.js"; // 12-25 우리 가게 규칙
+import * as F3 from "./engine/first3.js"; import * as F3U from "./first3_ui.js"; /* 12-26 첫 석 달 묶음 */ import * as QR from "./engine/qrule.js"; import * as QRU from "./qrule_ui.js"; /* 12-26 분기 규칙 */ import * as ODU from "./order_ui.js"; // 12-23 이번 달 특별 주문 · 늘 하던 대로
 import * as TXMG from "./tax_mg_ui.js"; // 12-23 5월 영수증 고르기
 import * as TSTU from "./taste_ui.js"; // 12-25 투잡 하루 맛보기
 import * as CMG from "./jobs/club_mg_ui.js"; // 12-16 취미 모임 큰 모임 미니게임 창
@@ -357,6 +359,7 @@ function doAct(id, arg) {
 }
 function talkTo(id) { const at = (ui.talkAt?.id === id ? ui.talkAt.sp : null) || E.PL.spotOfPerson(S, id); if (at) ui.lastSpot = atBg(at); const r = E.talkTo(S, id, at); if (r?.ok) OBU.note(S, "talk", id, E); return r; }
 // 12-13 사람을 누른 칸 → 장면 배경(취미 모임은 HOBBY_BG). 전에는 마지막에 한 행동의 장소를 써서 취미 모임에서 말을 걸어도 '내 자리'가 떴다
+const f3Ctx = () => ({ S, F3, esc, openWin, closeWin, save, render, toast, fx: (k) => FX.play(k), sasu: E.CHAR[E.sasuOf(S)]?.name || "사수" }), qrCtx = () => ({ S, QR, esc, openWin, closeWin, side: (id) => ORD_SIDE(id) }), ORD_SIDE = (id) => /^(pr_|cs_|in_|ab_|uc_)/.test(id) || !!REG.byAct(id); // 12-26
 const atBg = (sp) => (String(sp).startsWith("hb_") ? HOBBY_BG[sp.slice(3)] || "cafe" : sp); // 12-03 퀘스트 ① 사수와 점심
 // ── 12-03 온보딩 C: 이야기 대기열 · 새로 열림 카드 · 첫 달 안내 ──
 // 이야기(story_ui.js, 이야기 담당)는 열 때 받는다. 파일이 없거나 실패하면 조용히 넘어간다(이번 세션에는 다시 안 부른다)
@@ -384,6 +387,9 @@ async function obAfter() {
       }
       await OBU.unlockCard(obx());
     }
+    if (OBU.rulesDue(S) && !$modal.innerHTML && !S.pending) OBU.rulesCard(obx()); // 12-26 살아남는 규칙: 첫날에서 2개월 차로
+    if (F3.quizDue(S) && !$modal.innerHTML && !S.pending) { await F3U.quiz(f3Ctx()); save(); render(); } // 12-26 첫날 퇴근길: 퇴근 유형
+    if (QRU.due(S) && !$modal.innerHTML && !S.pending) { await QRU.open(qrCtx()); save(); render(); } // 12-26 이번 달 규칙(처음 보는 것만 창으로)
     if (OBU.tourDue(S) && !$modal.innerHTML && !S.pending) { render(); OBU.tour(obx()); }
   } finally { ui.obBusy = false; }
 }
@@ -421,7 +427,7 @@ function mgOffer(id, arg) {
   mgPrefetch(gk); // 설명을 읽는 동안 미니게임 파일을 받아 둔다
   const canSkip = plays >= MG_SKIP_AT, /* 세 번 해 보면 무료 건너뛰기. 그 전에는 건너뛰기권(돈 버는 자리) */ normalB = +(0.9 + Math.min(200, skill) / 200 * 0.25).toFixed(2);
   const finish = (boost, lines) => { S.mgT = S.mgT || {}; S.mgT[job] = S.t; { const n = mgCnt(); S.mgYr = S.year; S.mgN = n + 1; S.mgK = n ? [...(S.mgK || []), gk] : [gk]; /* 올해 한 게임(같은 게임은 1년에 한 번) */ } S.mgBoost = boost; closeWin(); const res = E.act(S, id, arg); if (!res.ok) { S.mgBoost = 0; return toast([], res.msg); } OBU.note(S, id, arg, E); res.lines = [...lines, ...(res.lines || [])]; afterRes(res); };
-  openWin(`<h2>${esc(G.n)} <span class="tag gold">${esc(MGPU.tag(S, gk)) || (S.cal >= 7 ? "하반기의 큰 일" : "상반기의 큰 일")}</span></h2><div class="small"><b class="gold">${esc(MGPU.head(S, job, gk) /* 12-19 새 게임의 큰 일 · 큰 일 글이 비어 있던 여섯 투잡 */ || MG_EV[job] || "큰 일이 왔다")}</b></div><div class="small muted">${esc(G.desc || "")}</div><div class="tiny muted" style="margin-top:4px">${esc(MGPU.note()) || "미니게임은 1년에 두 번, 큰 일이 왔을 때만 나와요. 잘하면 능력치가 오르고, 같이 일하는 사람의 믿음도 올라요."}</div>
+  openWin(`<h2>${esc(G.n)} <span class="tag gold">${esc(MGPU.tag(S, gk)) || (S.cal >= 7 ? "하반기의 큰 일" : "상반기의 큰 일")}</span></h2><div class="small"><b class="gold">${esc(MGPU.head(S, job, gk) /* 12-19 새 게임의 큰 일 · 큰 일 글이 비어 있던 여섯 투잡 */ || P5.sx(S, MG_EV[job]) || "큰 일이 왔다")}</b></div><div class="small muted">${esc(G.desc || "")}</div><div class="tiny muted" style="margin-top:4px">${esc(MGPU.note()) || "미니게임은 1년에 두 번, 큰 일이 왔을 때만 나와요. 잘하면 능력치가 오르고, 같이 일하는 사람의 믿음도 올라요."}</div>
     <div class="tiny muted" style="margin-top:6px">점수에 따라 이번 달 ${esc(D.ACTIONS[id].n)} 효과가 ×0.7~1.5. ${canSkip ? `건너뛰면 ${D.STATS[stat]} ${skill} 기준 보통 결과예요.` : `${MG_SKIP_AT}번 해 보면 건너뛰기가 생겨요(지금 ${plays}번).`} 하는 법은 시작 화면에서 알려 드려요.</div>
     <div class="row" style="margin-top:12px">${canSkip ? `<button class="btn grow" data-mgskip>건너뛰기 (보통 결과)</button>` : ""}<button class="btn gold grow" data-mgplay>미니게임 하기</button></div>${BMX.bmOn() ? (BMX.rankLocked("mgSkip", S) ? `<button class="btn" style="width:100%;margin-top:8px" disabled>🔒 ${esc(BMX.BM.slots.mgSkip.n)} · ${BMX.LOCK_BTN}</button>` /* 12-05 1회차 첫 3년(순위 판) 잠금 */ : `<button class="btn" style="width:100%;margin-top:8px" data-mgskipbest>${esc(BMX.label("mgSkip"))} · 안 하고 최고 결과</button>`) : ""}
     <button class="btn" style="width:100%;margin-top:8px" data-mgcancel data-close>취소 (이번엔 안 함)</button>`, (w) => {
@@ -583,8 +589,8 @@ function render() {
   S.tileSeen = S.tileSeen || {}; if (!S.tileSeen[ui.page] && PAGE_TIP[ui.page] && S.t < 12 && !(OBU.firstMonth(S) && ui.page === "home") && !(ui.page === "map" && S.ob && OBU.cueNow(S, E)) /* 12-23 길잡이가 켜진 동안 지도 첫 안내 창은 뒤로 */) ui.tip = ui.page; else if (ui.tip !== ui.page) ui.tip = null; // 첫 방문 한 줄 안내(v4.31): 그 화면을 떠나면 사라진다
   if (!(ui.page === "map" && S.ob && OBU.cueNow(S, E))) S.tileSeen[ui.page] = 1;
   const pages = { home: pgHome, map: pgMap, people: pgPeople, me: pgMe, sj: pgSJ, co: pgCo, hobby: pgHobby, family: pgFamily, pr: pgPR, cs: pgCS, insta: pgInsta, grad: pgGrad, airbnb: pgAirbnb, ucafe: pgUcafe, ...PLUG_PAGES };
-  $app.innerHTML = top() + pager() + `<div class="page ${ui.dir > 0 ? "inR" : ui.dir < 0 ? "inL" : ""}">${ui.tip === ui.page ? `<div class="coach tjx-tip"><b>${ic("info")}${esc(PAGE_N[ui.page] || "")} 처음이죠?</b><div class="small" style="margin-top:4px;line-height:1.6;padding-right:4px">${(ui.page === "sj" && S.ob ? PAGE_TIP.sjOb : "") || PAGE_TIP[ui.page]}</div><button class="x" data-tipx>알겠어요</button></div>` : ""}${ODU.head(odCtx(), ui.page) /* 12-23 묶음 4 */}${pages[ui.page]()}${["airbnb", "ucafe", "petsit", "carwash", "buying", "chicken", "tutoring"].includes(ui.page) ? GOAL.s2Card(S, ui.page, esc) : "" /* 12-21 2부 목표 다섯 투잡: 보드 맨 아래 칸(시작 전이면 빈칸) */}</div>` + nav();
-  ODU.bind(odCtx(), ui.page); // 12-23
+  $app.innerHTML = top() + pager() + `<div class="page ${ui.dir > 0 ? "inR" : ui.dir < 0 ? "inL" : ""}">${ui.tip === ui.page ? `<div class="coach tjx-tip"><b>${ic("info")}${esc(PAGE_N[ui.page] || "")} 처음이죠?</b><div class="small" style="margin-top:4px;line-height:1.6;padding-right:4px">${(ui.page === "sj" && S.ob ? PAGE_TIP.sjOb : "") || PAGE_TIP[ui.page]}</div><button class="x" data-tipx>알겠어요</button></div>` : ""}${S.sj?.active?.includes(ui.page) ? QRU.strip(qrCtx()) : ""}${ODU.head(odCtx(), ui.page) /* 12-23 묶음 4 */}${pages[ui.page]()}${RLU.card(S, ui.page, esc)}${["airbnb", "ucafe", "petsit", "carwash", "buying", "chicken", "tutoring"].includes(ui.page) ? GOAL.s2Card(S, ui.page, esc) : "" /* 12-21 2부 목표 다섯 투잡: 보드 맨 아래 칸(시작 전이면 빈칸) */}</div>` + nav();
+  ODU.bind(odCtx(), ui.page); RLU.bind(S, { save, render, toast }); // 12-23
   ui.dir = 0;
   if (openK.size) $app.querySelectorAll("details:not([data-fk])").forEach((d) => { if (openK.has(dk(ui.page, d))) d.open = true; });
   bind();
@@ -645,7 +651,7 @@ const notiLogs = () => (S.log || []).filter((l) => l.kind);
 const notiKey = (l) => (l ? l.t + "|" + l.text : "");
 function notiNew() { const L = notiLogs(), top = S.notiTop; if (top === undefined) return Math.min(L.length, 9); const i = L.findIndex((l) => notiKey(l) === top); return i < 0 ? Math.min(L.length, 40) : i; }
 function bellBtn() { const n = notiNew() + (S.sj?.tipNew?.length || 0); return `<button class="a6bell" data-noti aria-label="알림">${icB("bell")}${n ? `<i>${n > 9 ? "9+" : n}</i>` : ""}</button>`; }
-function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : SJ.tipsOf(S, job); if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
+function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : job === "pioneer" ? P5.sxAll(S, SJ.tipsOf(S, job)) : SJ.tipsOf(S, job); if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
 function tipsWin(job, first) {
   const j = D.SIDEJOBS[job]; if (!j || !SJ.TIPS[job]) return;
   openWin(`<h2>${esc(j.n)} · 조사 노트 <button class="x" data-close>✕</button></h2><div class="small muted">${first ? "지금까지 조사로 알게 된 것은 다음과 같다." : "시작할 때 정리해 둔 것."} 위쪽 종을 누르면 언제든 다시 볼 수 있어요.</div>${tipsHtml(job)}<div class="a6tip-foot">${esc((SJ.TIPS.common || "").replace("손님이 기대의 일부만 와요", job === "club" && D.CLUB1_ON ? "빈자리가 더 많아요" : "손님이 기대의 일부만 와요"))}</div><button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>${first ? "알겠다, 시작하자" : "닫기"}</button>`);
@@ -924,10 +930,10 @@ function pgHome() {
     if (id === "work_hard" && !m1) { const why = workIds().every((x) => tileWhy(x)); return `<button data-qgrp="work" class="${why ? "qno" : ""}" title="회사 업무">${icB(ACT_IC.work_hard)}<span class="os-an">회사 업무 ▾</span><em class="os-ap">${workIds().length}개</em></button>`; } // 12-13 대표 "성과 내기에 TF 지원도 추가, 이름도 회사 업무로"
     if (id === "@pplgrp") { const L3 = pplIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="ppl" class="${no ? "qno" : ""}" title="인맥 활동">${icB(ACT_IC.drink || "glass")}<span class="os-an">인맥 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; } // 12-13 대표 "인맥 활동으로 엮어서 동료 점심·한잔하기·소개팅 앱"
     if (id === "@sjgrp") { const L3 = sjIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="sj" class="${no ? "qno" : ""}" title="투잡 활동">${icB("spark")}<span class="os-an">투잡 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; } // 12-13 대표 "투잡 바로 하기를 투잡 활동으로, 누르면 2~3개"
-    const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.ap}</em>`}</button>`; };
+    const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.ap}</em>`}${QRU.chip(qrCtx(), id)}</button>`; };
   const lk = quick.length + locked.length <= 8 ? locked : [];
   const t0 = td[0];
-  return `${homeGoal()}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
+  return `${homeGoal()}${QRU.strip(qrCtx(), true)}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
     <i class="os-pan-hint" aria-hidden="true">↕</i><div class="os-pan" data-ospan><div class="os-bg" style="background-image:url(${bg})"></div>${heroB ? img(heroB, "body hero2", "나") : img(meSrc(myExpr()), "face hero", "나")}</div>
     <div class="when"><b>${S.year}년 ${S.cal}월</b><span>${E.ageNow(S)}세 · ${esc(job)}</span></div>
     <div class="side">${[!S.sj.active.length ? `<span>투잡 없음 · 회사원</span>` : "", SJ.isActive(S, "pr") ? `<span>파티룸 ${S.pr.rooms.length}곳 · Lv${S.pr.lv}${UNDU.homeTag(S, "pr")}</span>` : "", SJ.isActive(S, "cs") ? `<span>컨설팅 Lv${S.cs.lv}${S.cs.open ? "" : " 준비 중"}${UNDU.homeTag(S, "cs")}</span>` : "", ...REG.JOBS.filter((P) => UJ[P.key]?.side && SJ.isActive(S, P.key)).map((P) => { try { return `<span>${esc(UJ[P.key].side(S))}${UNDU.homeTag(S, P.key)}</span>`; } catch (e) { return ""; } }), S.fam.kids.length ? `<span>아이 ${S.fam.kids.length}명</span>` : "", ...S.hb.joined.map((h) => `<span>${esc(D.HOBBIES[h].n)}</span>`), ...(D.UND_ON ? ["insta", "airbnb", "ucafe"].filter((k) => SJ.isActive(S, k)).map((k) => `<span>${esc(D.SIDEJOBS[k].n.split(" ")[0])}${UNDU.homeTag(S, k)}</span>`) : [])].filter(Boolean).slice(0, 2).join("")}</div>
@@ -1194,7 +1200,7 @@ function actRow(id, arg, label, desc) { // 12-12 desc: 설명 글을 따로 준�
   if (SJ.slotLocked(S)) { label = noSlotTx(label); desc = noSlotTx(desc || D.ACTIONS[id]?.desc); } // 12-15 투잡 칸 잠금 중에는 '투잡 칸 +1'을 말하지 않는다(풀리기 전엔 칸이 안 늘어난다)
   if (!OBU.actOk(S, id)) return ""; // 12-03 새 규칙 판: 아직 안 열린 행동은 자물쇠 없이 숨긴다
   const a = D.ACTIONS[id]; const why = a.pick && arg === undefined ? E.canActBase(S, id) : E.canAct(S, id, arg); // 11-25 고르기 전에도 행동력·스태미너는 본다
-  return `<button class="actrow" data-act="${id}" ${arg !== undefined ? `data-arg="${esc(arg)}"` : ""} ${why ? `data-why="${esc(why)}" style="opacity:.5"` : ""}><div class="ic">${ic(ACT_IC[id])}</div><div class="grow"><div class="t">${esc(label || a.n)}</div><div class="d">${esc(why || desc || a.desc)}</div><div class="chips">${actChips(id)}</div></div><span class="ap">⚡${a.ap}</span></button>`;
+  return `<button class="actrow" data-act="${id}" ${arg !== undefined ? `data-arg="${esc(arg)}"` : ""} ${why ? `data-why="${esc(why)}" style="opacity:.5"` : ""}><div class="ic">${ic(ACT_IC[id])}</div><div class="grow"><div class="t">${esc(label || a.n)}${QRU.chip(qrCtx(), id)}</div><div class="d">${esc(why || desc || a.desc)}</div><div class="chips">${actChips(id)}</div></div><span class="ap">⚡${a.ap}</span></button>`;
 }
 // 12-15 투잡 칸 잠금 중 글 손질: 매니저·코호스트·위탁·하청·조교 설명의 '투잡 칸 +1' · '투잡 칸이 하나 줄어요'를 뺀다
 function noSlotTx(t) { return t == null ? t : String(t).replace(/\s*\(투잡 칸 \+1\)/g, "").replace(/, ?투잡 칸 \+1\)/g, ")").replace(/하고, 투잡 칸이 하나 줄어요/g, "해요").replace(/챙기고, 투잡 칸이 하나 줄어요/g, "챙겨요"); }
@@ -2367,10 +2373,11 @@ function showScene() {
   const pf = ui.preFx; ui.preFx = null;
   const pre = pf && (pf.msg || pf.lines.length) ? `<div class="prefx tjp">${pf.pic ? `<img class="a6pic-t" src="img/ig/${esc(pf.pic)}.webp" alt="">` : ""}${pf.msg ? `<div class="tjt-m">${esc(pf.msg)}</div>` : ""}${pf.lines.filter(Boolean).length ? `<div class="tjt-c">${pf.lines.filter(Boolean).map((l) => `<span class="${toastKind(String(l))}">${esc(l)}</span>`).join("")}</div>` : ""}</div>` : ""; // 11-27 방금 한 행동의 결과: 알림 카드와 같은 모양으로, 그림 아래·선택지 위에 둔다
   const expr = sc.expr || (sc.kind === "meet" ? "neutral" : sc.kind === "wedding" ? "blush" : sc.kind === "arc" ? (sc.stage === 3 ? "blush" : "smile") : "neutral");
-  openWin(`<div class="scene"${sc.unl ? ' style="word-break:keep-all"' : "" /* 11-30 세 투잡 해금 장면: 375폭에서 제목 · 열린 칸 글이 낱말 중간에서 줄이 바뀌지 않게 */}><h2>${esc(String(sc.title).replace(/^선배 찾아가기 · (.+?) (\d+\/\d+)(?: · (질문 \d+\/\d+))?$/,(m, j, a, b) => `${j} 선배 ${a}${b ? ` · ${b}` : ""}`))}${sc.tag ? ` <span class="tag gold">${esc(sc.tag)}</span>` : ""}</h2>
+  const f3h = sc.onChoose === "f3" ? F3U.scene(sc, f3Ctx()) : null; if (f3h) queueMicrotask(() => { if (S.pending === sc) F3U.bind($modal, sc, f3Ctx()); }); // 12-26 재판 방 · 영수증 · 편지는 제 모양으로 그린다(고르기는 아래 data-ch 그대로)
+  openWin(f3h ? `<div class="scene"><h2>${esc(sc.title)}${sc.tag ? ` <span class="tag gold">${esc(sc.tag)}</span>` : ""}</h2>${pre}${f3h}</div>` : `<div class="scene"${sc.unl ? ' style="word-break:keep-all"' : "" /* 11-30 세 투잡 해금 장면: 375폭에서 제목 · 열린 칸 글이 낱말 중간에서 줄이 바뀌지 않게 */}><h2>${esc(String(sc.title).replace(/^선배 찾아가기 · (.+?) (\d+\/\d+)(?: · (질문 \d+\/\d+))?$/,(m, j, a, b) => `${j} 선배 ${a}${b ? ` · ${b}` : ""}`))}${sc.tag ? ` <span class="tag gold">${esc(sc.tag)}</span>` : ""}</h2>
     ${who ? stageWho(lead, expr, "full", sceneBg(sc, lead), `<b>${esc(who.name)}</b><span>${esc(XR.EXTRA[lead] ? XR.EXTRA[lead].role || who.job : jobNow(lead, who.job))}</span>`) ?? `<div class="who${sc.mentor ? " big" : ""}"><div class="pic">${img(faceSrc(lead, expr))}</div><div><b>${esc(who.name)}</b><div class="tagline">${esc(jobNow(lead, who.job))} · ${esc(who.tagline || "")}</div></div></div>` : ""}
     ${KU.sceneHead(S, sc)}${sc.pic ? `<img class="a6pic-sc" src="img/ig/${esc(sc.pic)}.webp" alt="">` : ""}${talk ? dlgHtml(segs, expr) : `<div class="txt">${esc(XR.plain(sc.text))}</div>`}
-    ${sc.tbl ? tblHtml(sc.tbl) : ""}${pre}${KU.nameBox(sc)}<div class="choices">${((H) => sc.choices.map((c, i) => { const short = (x) => x.cost > 0 && S.cash < x.cost, spare = short(c) && sc.choices.every(short) && i === sc.choices.reduce((a, x, j) => (x.cost < sc.choices[a].cost ? j : a), 0) /* 12-22 전부 돈이 모자라면 제일 싼 것은 연다(멈춤 방지). 모자란 돈은 core.js 가 투자금에서 빼거나 마이너스로 남긴다 */, lock = !!c.lock && sc.choices.some((x, j) => j !== i && !x.lock && !short(x)) /* 12-05 2차: 엔진이 lock 을 붙인 선택지(치킨 '통장 경보'의 가족에게 세 번째)는 흐리게 + 안 눌리게. 틀은 아래 '현금이 모자라요'와 같다. 다른 선택지가 하나도 안 눌리는 장면이면 잠그지 않는다(막히지 않게) */, poor = (short(c) && !spare) || lock; /* 11-30 돈이 드는 선택지(구매대행 돈 들여 차별화): 현금이 모자라면 흐리게 + 이유 한 줄 */ return `<button data-ch="${i}" class="${H[i] && !poor ? "a6rec" : ""}" ${poor ? "disabled" : ""}><span>${H[i] && !poor ? `<i class="a6rec-t ${/모 아니면 도/.test(H[i]) ? "g" : ""}">${H[i]}</i>` : ""}${esc(XR.plain(c.t))}${spare ? '<br><small class="muted">돈이 모자라요. 투자금에서 빼거나 마이너스로 남아요</small>' : ""}${lock ? `<br><small class="muted">${typeof c.lock === "string" ? esc(c.lock) : "지금은 고를 수 없어요"}</small>` : poor ? `<br><small class="bad">현금이 모자라요 · 지금 ${won(Math.max(0, Math.floor(S.cash)))}</small>` : ""}</span>${c.pct != null ? `<span class="pct">${D.STATS[c.check.stat]} ${c.pct}%</span>` : ""}</button>`; }).join(""))(hintsOf(sc))}</div>${S.t < E.HINT_T && hintsOf(sc).some(Boolean) ? `<div class="tiny muted" style="margin-top:4px;text-align:center">처음 2년 동안은 좋은 선택지에 추천 표시가 붙어요</div>` : ""}</div>`, (el) => el.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
+    ${sc.tbl ? tblHtml(sc.tbl) : ""}${pre}${KU.nameBox(sc)}${RLU.hint(S, sc, esc)}<div class="choices">${((H) => sc.choices.map((c, i) => { const short = (x) => x.cost > 0 && S.cash < x.cost, spare = short(c) && sc.choices.every(short) && i === sc.choices.reduce((a, x, j) => (x.cost < sc.choices[a].cost ? j : a), 0) /* 12-22 전부 돈이 모자라면 제일 싼 것은 연다(멈춤 방지). 모자란 돈은 core.js 가 투자금에서 빼거나 마이너스로 남긴다 */, lock = !!c.lock && sc.choices.some((x, j) => j !== i && !x.lock && !short(x)) /* 12-05 2차: 엔진이 lock 을 붙인 선택지(치킨 '통장 경보'의 가족에게 세 번째)는 흐리게 + 안 눌리게. 틀은 아래 '현금이 모자라요'와 같다. 다른 선택지가 하나도 안 눌리는 장면이면 잠그지 않는다(막히지 않게) */, poor = (short(c) && !spare) || lock; /* 11-30 돈이 드는 선택지(구매대행 돈 들여 차별화): 현금이 모자라면 흐리게 + 이유 한 줄 */ return `<button data-ch="${i}" class="${H[i] && !poor ? "a6rec" : ""}" ${poor ? "disabled" : ""}><span>${H[i] && !poor ? `<i class="a6rec-t ${/모 아니면 도/.test(H[i]) ? "g" : ""}">${H[i]}</i>` : ""}${esc(XR.plain(c.t))}${c.sub && sc.onChoose === "pn_way" ? `<br><small class="muted">${esc(c.sub)}</small>` : ""}${spare ? '<br><small class="muted">돈이 모자라요. 투자금에서 빼거나 마이너스로 남아요</small>' : ""}${lock ? `<br><small class="muted">${typeof c.lock === "string" ? esc(c.lock) : "지금은 고를 수 없어요"}</small>` : poor ? `<br><small class="bad">현금이 모자라요 · 지금 ${won(Math.max(0, Math.floor(S.cash)))}</small>` : ""}</span>${c.pct != null ? `<span class="pct">${D.STATS[c.check.stat]} ${c.pct}%</span>` : ""}</button>`; }).join(""))(hintsOf(sc))}</div>${S.t < E.HINT_T && hintsOf(sc).some(Boolean) ? `<div class="tiny muted" style="margin-top:4px;text-align:center">처음 2년 동안은 좋은 선택지에 추천 표시가 붙어요</div>` : ""}</div>`, (el) => el.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
     if (b.disabled) return; // 12-05 2차: 잠긴·돈 모자란 선택지는 어떤 경로로 눌려도 넘어가지 않는다
     if (!b._mg && MGPU.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, meta, setMeta, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; /* 12-19 사건에 붙는 미니게임(재계약 · 재입찰 · 논란 · 완결): 시작 창부터 */
     if (!b._mg && TSTU.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, record: mgRecord, stat: SJ.ENTRY[sc.job]?.st, go: () => { b._mg = 1; b.onclick(); } })) return; // 12-25 하루 맛보기
@@ -2419,13 +2426,13 @@ function sjNo() {
 // 12-19 저장을 불러온 직후: 달 영수증·결과 창에서 끈 판은 장면 줄(S.sceneQ)이 남아 있다. 전에는 열려 있던 장면(S.pending)만 다시 띄워, 남은 줄이 다음 달 마감에 덮여 사라졌다
 function resumeChain() { if (S && (S.pending || S.sceneQ?.length)) continueChain(); else render(); }
 // 12-19 끝난 달(나이 결산·파이어·1회차 갈림길)에 아직 안 본 결산·이야기가 남았나. 남았으면 피날레·끝 화면·갈림길보다 먼저 보여 준다(THE END 뒤에 연말 결산이 뜨던 것)
-const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story");
+const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story" || !!x.f3); // 12-26 QA: 1회차 3년 결산 바로 앞에 온 서른 살 편지
 const endLeft = () => !!S && !S.over && !!S.ended && !FIN_ON && (endKeep(S.pending) || (S.sceneQ || []).some(endKeep));
 function continueChain() {
   if (S.car?.shop && !S.pending && !S.over && !S.ended) { S.car.shop = 0; save(); return CU.carShop(gcx(), continueChain); } // 12-15 '바꿀 때가 됐다'·카시트에서 바꾸기를 고르면 차 상점
   if (S.over && (S.pending || S.sceneQ?.length)) { S.pending = null; S.sceneQ = []; save(); } // 11-23 개인회생·번아웃으로 끝난 달에 줄 서 있던 장면은 버린다(끝 화면 위에 회사 장면이 뜨던 문제)
   if (S.ended && !S.over) { // 11-23 나이 결산·파이어로 끝난 달: 연말 결산과 큰 순간(이야기·화보)만 보여 주고, 그달의 잔사건은 버린다(끝 화면 위에 사건·카드 고르기가 뜨던 문제)
-    const keep = (x) => !!x && (x.kind === "year" || x.kind === "story"); const n0 = (S.pending ? 1 : 0) + (S.sceneQ?.length || 0);
+    const keep = endKeep; const n0 = (S.pending ? 1 : 0) + (S.sceneQ?.length || 0);
     if (S.pending && !keep(S.pending)) S.pending = null; S.sceneQ = (S.sceneQ || []).filter(keep);
     if (n0 !== (S.pending ? 1 : 0) + S.sceneQ.length) save();
   }
@@ -2460,7 +2467,7 @@ const etcLine = (rc, d) => rc.etc?.[d]?.length ? `<div class="tiny rc-sc">${rc.e
 function endMonthFlow(force) {
   if (S.pending) return showScene();
   if (S.ob && !ui.obBusy && !$modal.innerHTML && OBU.unlockDue(S) && OBU.unlockHold(S)) { ui.obHoldT = S.t; ui.obHoldAt = 0; return void obAfter(); } // 12-05 2차(A-12): 13개월 차 카드가 한 박자 쉬는 사이에 '다음 달'을 누르면 카드부터 보여 준다(카드를 건너뛰고 달이 넘어가지 않게)
-  if (!force && S.ap > 0 && STU.askNextOn()) return openWin(`<h2>행동력이 ${S.ap} 남았어요 <button class="x" data-close>✕</button></h2><div class="small muted">남은 행동력은 다음 달로 넘어가지 않아요. 쉬기라도 하면 스태미너가 차요.</div><div class="todo" style="margin-top:10px">${E.todos(S).slice(0, 4).map((t, i) => `<button class="l${t.lv}" data-nti="${i}" ${t.go ? "" : "disabled"}><span class="dot"></span><span class="grow">${esc(t.text)}</span>${t.go ? `<span class="muted">›</span>` : ""}</button>`).join("")}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-force>그래도 넘기기</button><button class="btn gold grow" data-close>더 하기</button></div>`, (el) => { const td = E.todos(S).slice(0, 4); el.querySelectorAll("[data-nti]").forEach((b) => b.onclick = () => { const t = td[+b.dataset.nti]; if (!t?.go) return; closeWin(); todoGo(t.go, t); }); el.querySelector("[data-force]").onclick = () => { closeWin(); endMonthFlow(true); }; }); // 12-24 묶음 1: 금색은 더 하기 · 할 일 줄을 누르면 그 자리로
+  if (!force && S.ap > 0 && STU.askNextOn()) return openWin(`<h2>행동력이 ${S.ap} 남았어요 <button class="x" data-close>✕</button></h2><div class="small muted">남은 행동력은 다음 달로 넘어가지 않아요. ${QR.held(S) ? "마지막 1은 사람 만나는 데 쓰는 달이에요. 지도에서 말을 걸거나 한잔해요." : "쉬기라도 하면 스태미너가 차요."}</div><div class="todo" style="margin-top:10px">${(QR.held(S) ? [] : E.todos(S)).slice(0, 4).map((t, i) => `<button class="l${t.lv}" data-nti="${i}" ${t.go ? "" : "disabled"}><span class="dot"></span><span class="grow">${esc(t.text)}</span>${t.go ? `<span class="muted">›</span>` : ""}</button>`).join("")}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-force>그래도 넘기기</button><button class="btn gold grow" data-close>더 하기</button></div>`, (el) => { const td = E.todos(S).slice(0, 4); el.querySelectorAll("[data-nti]").forEach((b) => b.onclick = () => { const t = td[+b.dataset.nti]; if (!t?.go) return; closeWin(); todoGo(t.go, t); }); el.querySelector("[data-force]").onclick = () => { closeWin(); endMonthFlow(true); }; }); // 12-24 묶음 1: 금색은 더 하기 · 할 일 줄을 누르면 그 자리로
   const prevYM = E.ymLabel(S); ui.lastSpot = null; // 12-23 달이 넘어가면 지난달에 간 곳은 배경으로 쓰지 않는다
   const rc = E.endMonth(S); if (!rc) return;
   const inc = Object.entries(rc.inc).filter(([, v]) => Math.round(v)), exp = Object.entries(rc.exp).filter(([, v]) => Math.round(v));
@@ -2656,6 +2663,7 @@ function bind() {
   q("[data-char]", (el) => charWin(el.dataset.char, el.closest("[data-spotbox]")?.dataset.spotbox));
   q("[data-ppl]", (el) => pplOpen(el.dataset.ppl));
   q("[data-todo]", (el) => todoGo(el.dataset.todo));
+  q("[data-qrw]", () => QRU.open(qrCtx())); // 12-26
   q("[data-ostodo]", () => todoWin()); // 12-04 홈 할 일 한 줄 → 목록 창
   q("[data-oshex]", () => hexWin()); // 12-04 홈 작은 육각형 → 능력치 창
   q("[data-bo]", () => { const n = S.burnouts || 0; toast([], n >= 2 ? "🔥 번아웃 2번 · 한 번 더 오면 이번 인생은 끝나요. 멘탈 30 밑이면 쉬기부터!" : n === 1 ? "🔥 번아웃 1번 · 두 번 남았어요. 멘탈 30 밑이면 위험해요" : "번아웃 0번 · 세 번 오면 이번 인생은 끝나요. 멘탈 30 밑이면 위험해요"); }); // 12-17 번아웃 칸
@@ -2928,7 +2936,7 @@ function ngGiftsToStart(w) {
   const fr = [...(g.friend || [])]; if (n0 >= 3 && !fr.length && (M0.pastFriends || []).length) fr.push(M0.pastFriends[0]); // 3회차 특전: 지난 판 인연 한 명
   if (r5?.memP && !fr.includes(r5.memP)) fr.push(r5.memP); // 갈림길 기억: 사람 한 명
   const kn = [...(g.know || [])]; if (r5?.memJ && !kn.includes(r5.memJ)) kn.push(r5.memJ); // 갈림길 기억: 투잡의 감
-  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, led: M0.led || null, invDy: M0.invDy || null /* 12-20 3회차 특전 지난 장부 · 투자 일기 */, psSp: M0.psSp || null /* 12-19 펫시팅 종 노트 */, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
+  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, f3b: M0.f3b || null /* 12-26 마흔에 쓴 답장 */, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, led: M0.led || null, invDy: M0.invDy || null /* 12-20 3회차 특전 지난 장부 · 투자 일기 */, psSp: M0.psSp || null /* 12-19 펫시팅 종 노트 */, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
 }
 function ngGiftsToStart_old(w) {
   const g = w.gifts || {};
@@ -3084,6 +3092,7 @@ function renderWiz() {
     S = E.newGame({ quest: true, seed: String(Date.now()), gender: w.gender, name: u?.nick || w.name || "", age: w.age, look: w.look, base: w.rolls[w.pick], major: w.major, company: w.company, companyName: w.companyName, job: w.job, traits: w.traits, carry: w.traits.includes(w.carry) ? null : w.carry || null, ng: ngGiftsToStart(w) });
     S.me.avatar = w.avatar || null; artPreload([S.me.avatar, ...(S.cast || [])].filter(Boolean));
     { const sp = ngSpent(w); if (sp) { m.ngPts = Math.max(0, (m.ngPts || 0) - sp); setMeta(m); } }
+    if (m.f3b) { m.f3b = null; setMeta(m); } /* 12-26 서랍의 답장은 한 번만 */
     if (m.r5 && !m.r5.used) { m.r5.used = 1; setMeta(m); } // 갈림길 보상은 한 번만
     ui.page = "home"; save(true); render();
     obIntro(); titleSaveNote(); // 12-03 시작 이야기 → 사수 첫 장면 → 화면 안내(2회차부터·예전 규칙은 시작 안내 창)
@@ -3227,6 +3236,7 @@ function renderEnding() {
     try { const L = R34.ledEnd(S, m.led); if (L) m.led = L; const dy = R34.diaryEnd(S, m.invDy); if (dy) m.invDy = dy; } catch (e) { console.warn(e); } /* 12-20 다음 회차 특전 재료: 제자·멘티·단골 몇 명 · 본 투자 사건 */
     if (CS.ptEndRec) { const pt = CS.ptEndRec(S); if (pt) m.csPt = pt; } // 이번 판에 컨설팅을 안 했으면 지난 기록을 그대로 둔다 // 12-10 컨설팅 고객 유형 노트: 다음 회차에 절반
     if (UND.jobs().length) m.und = UND.endRec(S); // 11-28 업의 이해도: 다음 회차에 투잡 하나를 골라 가져간다
+    if (S.f3?.back) m.f3b = S.f3.back; // 12-26
     UNDU.bestUpdate(m, S); // 11-28 투잡별 최고 이해도(이 기기 기록, 스위치 UND_ON)
     m.wvGone = [...new Set([...(m.wvGone || []), ...WV.goneOut(S)])]; // 11-25 간 길 기록(12-23 전에 시작한 3회차만 조건 −10에 쓴다. 새 판의 특전은 능력치)
     const rec = { name: S.me.name, nw: Math.round(f.nw), fireAt: S.fireAt || null, fireM: S.fireAtM || (S.fireAt ? S.fireAt * 12 : null), age, path: S.sj.active.map((k) => D.SIDEJOBS[k].n).join("·") || "회사원", full: BIG.isFull(S), t: Date.now(), kind, hid: [...HU.hidNames(S), ...H2U.names(S)] };
@@ -3313,9 +3323,9 @@ const END_JOB = {
   vibe: { n: "바이브코딩", kv: () => { const L = S.vibe?.appLog || []; return `Lv${S.vibe?.lv || 0} · 납품 ${S.vibe?.delivered || 0}${L.length ? ` · 낸 앱 ${L.length}개 · 대박 ${L.filter((x) => x.vd === "hit").length}개` : ""}`; }, // 12-01 앱 공방: 엔진 appLine(s) 과 같은 글(ui.js 에 vibe 엔진 import 를 늘리지 않으려고 이 줄 안에서 센다)
     epi: () => (endOn("vibe") && (S.vibe?.delivered || 0) > 0 ? `바이브코딩으로 만든 앱 ${S.vibe.delivered}개는 지금도 어딘가에서 돌아간다. 가끔 고쳐 달라는 연락이 온다.` : "바이브코딩 외주는 접었다. 그래도 불편한 게 보이면 직접 만들어 쓴다."),
     fin: () => `70세, ${endKid("손주", "조카네 아이")} 숙제 앱을 하루 만에 만들어 줬다.` },
-  pioneer: { n: "취미 개척", kv: () => { const T = S.pioneer || {}; return `${T.g ? `${T.g}단계 · ` : ""}수강생\u00A0${T.studs || 0}명`; }, // 12-19 취미 개척이 결산·피날레·칭호에서 빠지던 것(v4.80.0 에서 놓침)
-    epi: () => (endOn("pioneer") ? "내가 처음 연 취미 모임은 지금도 열린다. 처음 온 사람의 첫 시간은 여전히 내가 맡는다." : "취미 모임은 다음 사람에게 맡겼다. 공지 글 맨 아래에는 내가 쓴 첫 줄이 아직 남아 있다."),
-    fin: () => `70세, ${endKid("손주", "조카네 아이")}에게 그 취미의 첫 시간을 가르쳤다. 준비물은 예전 그대로였다.` },
+  pioneer: { n: "취미 개척", kv: () => { const T = S.pioneer || {}; return `${T.g ? `${T.g}단계 · ` : ""}${P5.sx(S, "수강생")}\u00A0${Math.floor(T.studs || 0).toLocaleString()}명`; }, // 12-19 취미 개척이 결산·피날레·칭호에서 빠지던 것(v4.80.0 에서 놓침)
+    epi: () => P5.sx(S, endOn("pioneer") ? "내가 처음 연 취미 모임은 지금도 열린다. 처음 온 사람의 첫 시간은 여전히 내가 맡는다." : "취미 모임은 다음 사람에게 맡겼다. 공지 글 맨 아래에는 내가 쓴 첫 줄이 아직 남아 있다."),
+    fin: () => `70세, ${endKid("손주", "조카네 아이")}${P5.sx(S, "에게 그 취미의 첫 시간을 가르쳤다. 준비물은 예전 그대로였다.")}` },
 };
 function epilogue() {
   const L = [], sp = S.fam.spouse && E.CHAR[S.fam.spouse], jobs = endJobs(), ended = new Set(REG.endsOf(S).map((e) => e.job));
@@ -3447,6 +3457,8 @@ function autoTest(n) {
   if (/-lvcut-(c\d+|t[bfmps][ab]\d\d)/.test(h)) lvCutDemo(h); if (/-codemo_[a-z]+/.test(h)) coDemo(h); /* 12-02 개인 컷 시험: #auto18-lvcut-c066-date(화보) · -album(앨범: date·night 본 판) · -wsc(장면에 붙은 컷) · -end(결혼한 판 엔딩). 여자 인물은 av=pM1 을 앞에(#auto18-av=pM1-lvcut-c001-album) */ /* 12-02 연애 1차 시험: #auto18-lvsome · -lvrival · -lvcool · -lvlate · -lvcrisis · -lvgate(-lvgateok) · -lvtemp · -lvask[번호] · -lvstory[번호]. 숫자 보기는 localStorage a6_love_num=1 */
   if (h.includes("hltest")) { const m = h.match(/hltest-(c\d+)-([A-Za-z0-9]+)/) || [], r = m[1] ? E.HL.demo(S, m[1], m[2]) : null; /* 11-25 히로인 시험: 장면 열쇠(RE·B1…·F·FS·EX·EXC) · 인생 사건(L1… 소식, LC1… 까톡) · visit(멀리 있는 연인 화면) */ if (r?.choices) { E.openScene(S, r); showScene(); } else if (r?.visit) { render(); charWin(m[1]); } else { render(); if (r?.note) toast([], r.note); else if (m[1] && E.CHAR[m[1]]) charWin(m[1]); } }
   if (h.includes("reltest")) { const m = h.match(/reltest-([a-z0-9]+)(?:-(c\d+))?/) || []; const r = E.relDemo(S, m[1], m[2], { male: h.includes("-relm") }); if (m[1] === "dashlock" && r) { render(); charWin(r); } else if (r) showScene(); else render(); } /* 인물 관계 시험(#auto18-reltest-first | talk-c101(역할 말투·업무 밖 말. 인물 id 를 바꿔 본다) | turn-c109(c070·c108, 남자판은 c104·c019·c107) | dash1 | dash2 | dash3 | dashlock(1회차 잠금 글) | shield | shieldsp(배우자판)). 자동 시험판은 여자 주인공이라 사수는 곽지헌이다. 끝에 -relm 을 붙이면 남자 주인공·윤가람 판으로 바꿔 본다 */
+  { const m = h.match(/-f3_(quiz|letter|trial|rcpt|m3|y30|y40)/); if (m) { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; ui.page = "home"; render(); if (m[1] === "quiz") F3U.quiz(f3Ctx()).then(() => { save(); render(); }); else { E.openScene(S, F3.demo(S, m[1])); showScene(); } } } /* 12-26 첫 석 달 묶음 시험: #auto3-f3_quiz · letter · trial · rcpt · m3 · y30 · y40 */
+  { const m = h.match(/-qr_([a-z]+)/); if (m && QR.RULES[m[1]]) { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.qr = { ...(S.qr || {}), t: S.t, id: m[1], top: ["work_hard"], did: ["work_hard"] }; ui.page = "home"; render(); QRU.open(qrCtx()).then(() => { save(); render(); }); } } /* 12-26 분기 규칙 시험: #auto18-pr-qr_usual */
   if (h.includes("chattest")) { const sc = LVX.chatDemo(S, h.includes("chattest-lover") ? "lover" : h.includes("chattest-spouse") ? "spouse" : "crush"); if (sc) { E.openScene(S, sc); showScene(); } } /* 까톡 시험 */
   { const m = h.match(/-saga_([A-Za-z0-9_]+)/); if (m) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.cash += 40000; const sc = E.SAGA.demo(S, m[1]); S.co.years = Math.max(S.co.years || 0, S.t / 12); if (/^end/.test(m[1])) { const ye = (E.RD?.endAgeOf?.(S) ?? 50) - S.startAge; S.t = ye * 12; S.age = S.startAge + ye; S.ended = "age"; render(); } else if (sc) { E.openScene(S, sc); render(); showScene(); } else { ui.page = S.saga?.job || "sj"; render(); } } } /* 12-08 중심 줄기 시험: #auto18-cs-saga_<R2~R5|M2~M6|X40|X47|45|late|card|end>[_갈래 suk·ally·far·buy·co·back·lover·side·late·solo·heir·indep·brk][_종류 face·senior·rookie·lover·old·mid·young·unmet·fun·lose] */
   // 12-08 묶음 C 끝 단계 2부 목표 시험: #auto18-<club|tarot|pr|cs>-s2_<goal|intro|ev1~ev6|fin|finlow|af1~af4|done|yr1~yr10[ok|low|quit|off]>[-run_<갈래>] (파티룸은 -prn3 을 같이 주면 방 셋). 그 투잡을 끝 단계로 맞추고 그 장면을 띄우거나(goal·done 은 보드)

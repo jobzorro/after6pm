@@ -9,6 +9,7 @@
 //   컨설팅 cs.js CS_HID(위기 동안 헤드헌터 소개 끊김·경력 단가 ↓). 인별·타로·웹소설·과외·바이브는 엔진 파일을 아직 안 건드려 cut·fix 그대로
 // 컨설팅 '경력 이직'은 원래 엔진(defs CS_CAREER_PASS·NICHES.career.req·SIDE_ADJ.cs_career·market.js sideCut)을 그대로 쓰고, 여기서는 문·낌새·기록만 맡는다.
 // 상태: s.hid = { j:{ job:{ seen, src, rev, open, until, pause, f:{} } }, cutNow:{job}, n }. onChoose "hd_hint"·"hd_time". 난수는 r 만.
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js";
 import { CHAR, jo, log, addMoney, ensureRel } from "./core.js";
 import * as SJ from "./sj.js";
@@ -116,7 +117,8 @@ function H(s) { if (!s.hid) s.hid = { j: {}, cutNow: {}, n: 0 }; return s.hid; }
 function J(s, job) { const h = H(s); return (h.j[job] = h.j[job] || { rev: 0, f: {} }); }
 export const isOpen = (s, job) => s.hid?.j?.[job]?.open !== undefined;
 export const openList = (s) => Object.keys(s.hid?.j || {}).filter((k) => isOpen(s, k));
-function condRows(s, job) { const d = HID[job], f = J(s, job).f; return d.c.map(([t, v, need, st]) => { const cur = v(s, f); return { t, cur, need, ok: cur >= need, st }; }); }
+const HC = (s, job) => (job === "pioneer" && P5.hidC(s)) || HID[job].c; // 12-25 취미 개척: 혼자 하는 길은 조건이 다르다(칸 수는 같다)
+function condRows(s, job) { const f = J(s, job).f; return HC(s, job).map(([t, v, need, st]) => { const cur = v(s, f); return { t, cur, need, ok: cur >= need, st }; }); }
 
 // 낌새를 봤다(보드에 한 줄이 생긴다). 처음이면 글 한 줄 돌려줌
 export function hidSee(s, job, src) { if (!HID[job]) return ""; const x = J(s, job); if (x.seen !== undefined) return ""; x.seen = s.t; x.src = src || ""; log(s, `히든 길 낌새: ${JN(job)}`, "work"); return `${JN(job)} 히든 길의 낌새를 느꼈다`; }
@@ -156,7 +158,7 @@ export function hiddenMonth(s, r, notes, scenes) {
         if (K && (!K.co || emp) && r.chance(K.p)) { // co: 회사를 다닐 때만 생기는 위기(그만두면 판정도 안 한다)
           x.pause = s.t + K.m; const c = Math.round((K.cost || 0) * pi(s)); if (c) { s.cash -= c; addMoney(s, "exp", "히든 길", c); }
           const ex = []; if (K.eye && emp && s.co) { s.co.eye = clamp((s.co.eye || 0) + K.eye, 0, 100); ex.push(`회사 눈치 +${K.eye}`); } if (K.mental) { s.mental = clamp(s.mental + K.mental, 0, 100); ex.push(`멘탈 ${K.mental < 0 ? "−" + -K.mental : "+" + K.mental}`); }
-          notes.push(`히든 길 위기 · ${K.t}${c ? ` (−${c}만)` : ""}${ex.length ? ` · ${ex.join(" · ")}` : ""} · ${K.m}달 보너스 멈춤`); log(s, `히든 길 위기: ${HID[job].n}`, "work");
+          notes.push(`히든 길 위기 · ${P5.sx(s, K.t)}${c ? ` (−${c}만)` : ""}${ex.length ? ` · ${ex.join(" · ")}` : ""} · ${K.m}달 보너스 멈춤`); log(s, `히든 길 위기: ${HID[job].n}`, "work");
         }
       }
       continue;
@@ -196,11 +198,11 @@ function prCycle(s, r, f, notes, rows) {
 function hintScene(s, job, f) {
   const d = HID[job], hw = d.hint.who && CHAR[d.hint.who] && !s.rel[d.hint.who]?.spouse ? d.hint.who : null;
   if (hw) { if (!s.cast.includes(hw)) s.cast.push(hw); ensureRel(s, hw); }
-  return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(hw ? { who: hw, expr: "smile" } : {}), text: d.hint.text(hw ? CHAR[hw].name : "아는 사람", s, f) /* 12-05 인물을 못 세울 때(배우자) 이름이 비어 ': "…"' 로 시작했다 */, onChoose: "hd_hint", hd: job,
+  return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(hw ? { who: hw, expr: "smile" } : {}), text: job === "pioneer" ? P5.sx(s, d.hint.text("{n}", s, f)).split("{n}").join(hw ? CHAR[hw].name : "아는 사람") : d.hint.text(hw ? CHAR[hw].name : "아는 사람", s, f) /* 12-05 인물을 못 세울 때(배우자) 이름이 비어 ': "…"' 로 시작했다 */, onChoose: "hd_hint", hd: job,
     choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(hw ? { aff: 3 } : {}) }, text: "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다." }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
 }
 function openPath(s, r, job, scenes, notes) {
-  const x = J(s, job), d = HID[job], R = HID_REW[job], h = H(s);
+  const x = J(s, job), d0 = HID[job], d = job === "pioneer" ? { ...d0, open: P5.sx(s, d0.open), rew: P5.sx(s, d0.rew), risk: P5.sx(s, d0.risk) } : d0, R = HID_REW[job], h = H(s);
   x.open = s.t; h.n = (h.n || 0) + 1; if (R.dur) x.until = s.t + R.dur;
   s.moments = s.moments || {}; s.moments["hid_" + job] = s.t;
   const lines = [];
@@ -244,5 +246,5 @@ export function hintFor(s, job) { if (!HID[job]) return null; const x = J(s, job
 export function revCand(s) {
   const L = Object.keys(HID).filter((job) => { const x = s.hid?.j?.[job]; return x && x.seen !== undefined && x.open === undefined && (x.rev || 0) < HID[job].c.length; });
   const A = L.length ? L : Object.keys(HID).filter((job) => SJ.isActive(s, job) && s.hid?.j?.[job]?.seen === undefined && s.hid?.j?.[job]?.open === undefined);
-  return A.map((job) => ({ k: job, n: HID[job].n, t: HID[job].c[s.hid?.j?.[job]?.rev || 0][0] }));
+  return A.map((job) => ({ k: job, n: HID[job].n, t: HC(s, job)[s.hid?.j?.[job]?.rev || 0][0] }));
 }

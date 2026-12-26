@@ -4,6 +4,7 @@
 // 화면 글: 예고 금지 · '당신' 금지 · 실제 사람·회사·브랜드 이름 금지. 일어난 일로만 쓴다
 import * as D from "../defs.js";
 import { jo } from "../core.js"; // 함수 안에서만 쓴다(순환 import)
+import * as P5 from "./pioneer5.js"; // 함수 안에서만 쓴다(12-25 길 넷)
 
 const T_ = (s) => s?.pioneer || null;
 const pg = (s) => T_(s)?.g || 0;
@@ -11,7 +12,7 @@ const g0 = (s) => T_(s)?.groups?.[0] || null;
 const NM = (s) => `「${g0(s)?.nm || "내 모임"}」`;
 const old = (s) => !!g0(s)?.old;
 const act = (s, k) => !!s?.sj?.active?.includes(k);
-const pnOn = (s) => act(s, "pioneer") && !!g0(s)?.made;
+const pnOn = (s) => act(s, "pioneer") && !!g0(s)?.made && !P5.solo(s); // 12-25 이 여섯은 사람을 모으는 길의 시너지다(혼자 하는 길은 pioneer5_ev.js SYN5)
 
 // 손잡이(봇 시험: PN4B='{"end":{"dict":{"studs":1200}}}'). 숫자는 봇으로 맞춘다(총괄 640판)
 export const P4B = {
@@ -25,10 +26,10 @@ export const MN4 = { mix: "취미 개척 섞기 보탬" };
 
 // ───────── 화보: 단계 넷(pioneer.js STG_CINE 와 같은 키 → 해금 장면과 한 장면으로 합쳐진다) ─────────
 export const MILES = [
-  { key: "pn_g2", title: "동네 고수", test: (s) => pg(s) >= 2, lines: (s) => [`{지문}"${NM(s).slice(1, -1)} 하면 누구예요?" 카페 사장님이 말없이 내 쪽을 가리켰다.`, "단톡방에 질문이 올라오면 다들 나를 태그한다. 처음 생긴 별명: 동네 고수."] },
-  { key: "pn_g3", title: "강사가 된 날", test: (s) => pg(s) >= 3, lines: (s) => ["돈을 내고 배우러 온 사람 여섯이 나만 본다. 준비한 말 첫 줄을 두 번 했다.", `처음으로 '선생님'이라고 불렸다. ${NM(s)} 모임장 말고, 선생님. 대답이 한 박자 늦었다.`] },
-  { key: "pn_g4", title: "그 분야 전문가", test: (s) => pg(s) >= 4, lines: (s) => ["작업실 한쪽에 키트 상자가 쌓였다. 다음 주엔 회사 워크숍이 둘이다.", `그 분야를 물으면 사람들이 내 이름을 댄다. ${NM(s)} 하면 나다.`] },
-  { key: "pn_g5", title: "1호 전문가", test: (s) => pg(s) >= 5, lines: (s) => ["업계 행사 무대. 명찰에 '1호'라고 적혀 있다. 객석 맨 앞줄에 첫 수강생이 앉아 있다.", `가방에 ${jo(NM(s), "을", "를")} 처음 적던 메모장을 넣어 왔다. 무대 뒤에서 한 번 펴 봤다.`] },
+  { key: "pn_g2", title: "동네 고수", test: (s) => !P5.solo(s) && pg(s) >= 2, lines: (s) => [`{지문}"${NM(s).slice(1, -1)} 하면 누구예요?" 카페 사장님이 말없이 내 쪽을 가리켰다.`, "단톡방에 질문이 올라오면 다들 나를 태그한다. 처음 생긴 별명: 동네 고수."] },
+  { key: "pn_g3", title: "강사가 된 날", test: (s) => !P5.solo(s) && pg(s) >= 3, lines: (s) => ["돈을 내고 배우러 온 사람 여섯이 나만 본다. 준비한 말 첫 줄을 두 번 했다.", `처음으로 '선생님'이라고 불렸다. ${NM(s)} 모임장 말고, 선생님. 대답이 한 박자 늦었다.`] },
+  { key: "pn_g4", title: "그 분야 전문가", test: (s) => !P5.solo(s) && pg(s) >= 4, lines: (s) => ["작업실 한쪽에 키트 상자가 쌓였다. 다음 주엔 회사 워크숍이 둘이다.", `그 분야를 물으면 사람들이 내 이름을 댄다. ${NM(s)} 하면 나다.`] },
+  { key: "pn_g5", title: "1호 전문가", test: (s) => pg(s) >= 5, lines: (s) => P5.g5Lines(s) || ["업계 행사 무대. 명찰에 '1호'라고 적혀 있다. 객석 맨 앞줄에 첫 수강생이 앉아 있다.", `가방에 ${jo(NM(s), "을", "를")} 처음 적던 메모장을 넣어 왔다. 무대 뒤에서 한 번 펴 봤다.`] },
 ];
 
 // ───────── 엔딩 넷(end: true · 키는 그림 키와 같다: pnend_*) ─────────
@@ -36,13 +37,13 @@ export const MILES = [
 const EN = () => P4B.end;
 export const ENDS = [
   { key: "pnend_one", end: true, kind: "good", title: "이 취미의 1호 전문가", epi: "내가 시작한 모임은 지금도 매주 열린다. 그 분야를 물으면 사람들은 아직 내 이름을 먼저 댄다.",
-    test: (s) => pg(s) >= EN().one.g,
+    test: (s) => !P5.solo(s) && pg(s) >= EN().one.g,
     lines: (s) => (old(s) ? [`다들 아는 취미에서 '그 사람'이 됐다. ${NM(s)} 하면 내 이름이 먼저 나온다.`, "저녁마다 열던 모임이 어느새 내 이름표가 됐다. 업계가 먼저 연락해 온다."] : [`교재도 사전도 없던 취미였다. ${NM(s)} 하면 이제 내 이름이 먼저 나온다.`, "처음 세 명 앞에서 떨던 날을 아직 기억한다. 지금은 업계가 먼저 연락해 온다."]) },
   { key: "pnend_star", end: true, kind: "good", title: "유명인이 다니는 클래스", epi: "유명인이 다니는 클래스라는 말이 붙은 뒤로도, 맨 뒷줄 한 자리는 늘 비워 둔다.",
-    test: (s) => { const T = T_(s); if (!T) return false; const E = EN().star; return (!!T.x4?.reg || (T.ce?.n || 0) >= E.ce) && pg(s) >= E.g && (T.studs || 0) >= E.studs; },
+    test: (s) => { const T = T_(s); if (!T || P5.solo(s)) return false; const E = EN().star; return (!!T.x4?.reg || (T.ce?.n || 0) >= E.ce) && pg(s) >= E.g && (T.studs || 0) >= E.studs; },
     lines: (s) => ["모자를 눌러쓴 수강생이 맨 뒷줄에 앉는다. 다들 알아보지만 아무도 아는 척하지 않는다. 그게 이 클래스의 규칙이다.", `${NM(s)} 신청 페이지가 열리면 몇 분 만에 마감된다. 후기 맨 위에 낯익은 얼굴이 있다.`] },
   { key: "pnend_dict", end: true, kind: "good", title: "취미가 사전에 실린 날", epi: "내가 이름 붙인 취미가 이제 사전에 있다. 뜻풀이 끝에 처음 시작한 사람 이야기는 없지만, 그래도 좋다.",
-    test: (s) => { const T = T_(s), E = EN().dict; if (!T || old(s)) return false; return pg(s) >= E.g && (T.bm?.passed || 0) >= E.bm && (T.studs || 0) >= E.studs && (T.fame || 0) >= E.fame; },
+    test: (s) => { const T = T_(s), E = EN().dict; if (!T || old(s) || P5.solo(s)) return false; return pg(s) >= E.g && (T.bm?.passed || 0) >= E.bm && (T.studs || 0) >= E.studs && (T.fame || 0) >= E.fame; },
     lines: (s) => [`${NM(s).slice(1, -1)}. 내가 카페 구석에서 붙인 이름이 새 낱말 목록에 올랐다.`, "유행은 지나갔다. 그런데 말은 남았다. 동네 말이던 게 모두의 말이 됐다."] },
   { key: "pnend_fade", end: true, kind: "bad", title: "혼자 남은 모임", epi: "마지막 모임 날 의자는 하나만 폈다. 공지 글은 지우지 않았다.",
     test: (s) => (T_(s)?.x4?.lowMax || 0) >= EN().fade.mo,
@@ -51,8 +52,8 @@ export const ENDS = [
 
 // ───────── 특전 둘 · 숨은 특성 둘(효과는 mod(s, "pn…") 로 pioneer.js 계산에 붙는다) ─────────
 export const PERKS = [
-  { id: "p_pn_origin", n: "원조의 이름값", line: "유행은 가도 원조는 남는다", pro: "취미 개척 이름값이 덜 식는다(−30%)", m: { pnDecay: 0.7 }, got: "취미 개척 그 분야 전문가 + 수강생 500명", test: (s) => pg(s) >= 4 && (T_(s)?.studs || 0) >= 500 },
-  { id: "p_pn_teach", n: "가르치는 손", line: "처음 온 사람의 손부터 본다", pro: "취미 개척 클래스 문의 +10%", m: { pnQ: 1.1 }, got: "취미 개척 수강생 1,200명", test: (s) => (T_(s)?.studs || 0) >= 1200 },
+  { id: "p_pn_origin", n: "원조의 이름값", line: "유행은 가도 원조는 남는다", pro: "취미 개척 이름값이 덜 식는다(−30%)", m: { pnDecay: 0.7 }, got: "취미 개척 그 분야 전문가 + 찾아온 사람 500명", test: (s) => pg(s) >= 4 && (T_(s)?.studs || 0) >= (P5.wk(s) === "care" ? 150 : 500) },
+  { id: "p_pn_teach", n: "가르치는 손", line: "처음 온 사람의 손부터 본다", pro: "취미 개척 클래스 문의 +10%", m: { pnQ: 1.1 }, got: "취미 개척 수강생 1,200명", test: (s) => !P5.solo(s) && (T_(s)?.studs || 0) >= 1200 },
 ];
 export const PERK_CINE = { p_pn_origin: "pn_g4", p_pn_teach: "pn_g3" };
 export const TRAITS = [
@@ -86,11 +87,14 @@ export const MIX = {
 };
 // 추천 짝이 아닌 투잡을 골랐을 때(또는 다니던 취미 길): 섞은 모습은 "「모임」과 ○○", 보탬 한 줄은 이것
 export const MIX_ANY = "모임 사람들이 첫 손님이 되어 줬다";
+export const MIX_ANY5 = "오래된 단골들이 첫 손님이 되어 줬다"; // 12-25 혼자 하는 길
 // 섞기 장면 글(새 취미 길 · 다니던 취미 길)
 export const MIX_TX = {
+  x5: (nm, y, full) => `${nm} ${y}년 차. 오늘 할 일을 화이트보드에 적다가 손이 멈췄다. 적는 순서까지 외우고 있었다.\n\n아무도 안 하던 일을 내가 만들었다. 이제 와서 그걸 물어보는 사람들이 있다. ${full ? "일을 더 벌일 자리는 없다. 그래도 이 취미 안에는 안 가 본 데가 남았다." : "그 사람들 중엔 개발자도, 가게 사장님도, 회사 인사팀도 있다. 다른 일을 하나 이어 보면 어떨까."}\n\n화이트보드 한쪽에 선을 하나 그었다. 하던 건 그대로 두고.`, // 12-25 혼자 하는 길 · 투잡 자리가 다 찬 판
   t: "이걸 다른 거랑 섞어볼까?",
   x: (nm, y, old) => `${nm} ${y}년 차. 작업실 화이트보드에 오늘도 다음 모임 순서를 적다가, 손이 멈췄다.\n\n${old ? "다니던 취미로 시작한 모임이 어느새 내 이름표가 됐다." : "아무도 안 하던 취미를 내가 만들었다."} 모임 사람 중엔 개발자도, 가게 사장님도, 회사 인사팀도 있다. 이 사람들과 다른 일을 하나 이어 보면 어떨까.\n\n화이트보드 한쪽에 선을 하나 그었다. 취미는 그대로 두고, 일을 하나 더.`,
   more: (nm) => `${nm} 사람들 얼굴을 하나씩 떠올리며, 메모장에 적어 둔 다른 일들을 훑었다.`,
+  no5: "선을 지웠다. 지금은 이 일 하나로 충분하다. 화이트보드에는 내일 할 일만 남았다.", // 12-26 혼자 하는 길
   no: "선을 지웠다. 지금은 이 모임 하나로 충분하다. 화이트보드에는 다음 모임 순서만 남았다.",
 };
 export const ON = () => !!D.PN4_ON;

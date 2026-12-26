@@ -13,6 +13,7 @@
 //   rv { id 인물 id|null, n 이름, shop, kind face|senior|rookie|lover, rx 라이벌 목록 id }, rk { id, n, shop } 신인, ms { id|null, n, age old|mid|young, met, need mentor|late|none },
 //   R { a 지난 막, br 갈래, h [{a, t 제목, br, at 달}], win true|false|"co" }, M { 같은 꼴, v5 retire|funeral|keys, pupil 첫 제자, grade good|mid|odd },
 //   pl { 열쇠(R2·M2·R3…·X40·X47·M6): 달 }, dn { 열쇠: 본 달 }, ht { R|M: 다음 낌새 달 }, hn { "R3": 쓴 낌새 수 }, hu [쓴 낌새 글 해시], e45 R|M|none(45세에 고른 결말 방향), q45 띄운 달 }
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -69,7 +70,7 @@ function mainJob(s) {
   return b;
 }
 const peopleOf = (role, job) => Object.entries(PEOPLE()).filter(([id, p]) => id.startsWith("c") && p && p.role === role && p.job === job && CHAR[id]).map(([id, p]) => ({ id, ...p }));
-function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "막내 사장", shop: job === "pioneer" && D.PN4_ON ? "새로 생긴 원데이 클래스" : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
+function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "막내 사장", shop: job === "pioneer" && D.PN4_ON ? (P5.solo(s) ? "새로 생긴 공방" : "새로 생긴 원데이 클래스") : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
 function pickRival(s, job, late) {
   // ① 라이벌이 연인·배우자가 된 판
   for (const [id, x] of Object.entries(s.rel || {})) if (x?.rival && (x.lover || x.spouse) && CHAR[id]) { const rx = (s.rv?.list || []).find((q) => q.who === id); return { id, n: CHAR[id].name, shop: rx?.n || PEOPLE()[id]?.shop || "", kind: "lover", rx: rx?.id || null }; }
@@ -150,7 +151,7 @@ function V(s) {
     rvShop: rv.shop || `${rv.n || "그 사람"}네 가게`, msCall: ms.id === "s001" && s.me?.gender === "M" ? "누나" : MS_CALL[ms.id] || PEOPLE()[ms.id]?.call || "선생님", job: JN(G.job), myShop: myShop || `내 ${JN(G.job)}`, age: String(Math.floor(s.age || 0)) };
 }
 export function fill(s, t) {
-  let x = String(t ?? ""); if (!x) return x; const P = V(s);
+  let x = P5.sx(s, String(t ?? "")); if (!x) return x; const P = V(s);
   for (const k of ["rv", "rk", "ms", "sn", "sp"]) {
     const [n, id] = P[k];
     x = x.replace(new RegExp(`\\{${k}\\}(?=["“'])`, "g"), id ? `{${id}}` : "{지문}"); // {rv}"…" = 그 사람이 한 말(말풍선). 얼굴 없는 사람(이름 없는 신인 등)은 바탕 글로(12-08 QA: 꼬리표 없는 따옴표가 무대 주인 말풍선이 되던 것)

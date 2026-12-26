@@ -1,12 +1,15 @@
 // 취미 개척 보드(12-17 1묶음). 발굴(카드 셋 · 다니던 취미) → 창조(이름 · 어디서·누구랑·분위기) → 등급 보드(입문자 → 1호 전문가).
 // 실력·이름값은 숫자를 숨기고 막대와 칸 이름만 보인다. 등급이 오르면 칸이 새로 나온다(club_ui.js 단계 보드 꼴). 클래스 이름은 a6pn- 로 시작한다(사이트 공통 CSS와 안 겹치게)
-// 시험 주소: #auto18-pioneer(-pnst0~5 그 등급 · -pnul 해금 장면부터 · -pnmake 이름 짓기 화면 · -pnhb_<취미> · -pnold 다니던 취미 길 · -pnev_<사건 id> 그 사건 장면 · 4묶음 -pnmix · -pnmixmore · -pnmixed)
+// 시험 주소: #auto18-pioneer(-pnst0~5 그 등급 · -pnul 해금 장면부터 · -pnmake 이름 짓기 화면 · -pnhb_<취미> · -pnold 다니던 취미 길 · -pnev_<사건 id> 그 사건 장면 · 4묶음 -pnmix · -pnmixmore · -pnmixed · 5묶음 -pnway_teach|make|log|care 그 길 · -pnst0-pnpick 취미만 고른 길 고르기)
 import * as PN from "../engine/jobs/pioneer.js";
 import * as P3U from "./pioneer3_ui.js"; /* 12-17 3묶음: 나만의 기술 · 첫 세 명 · 관심 회원 */
 import * as P4U from "./pioneer4_ui.js"; /* 12-18 4묶음: 섞은 일 카드 · 화보 배경 · 시험 주소 -pnmix */
 import { runAll } from "./petsit_ui.js"; /* 12-21 '한 번에' 단추(하나씩 누를 때와 같은 길) */
 import * as P2 from "../engine/jobs/pioneer2.js"; /* 12-21 두 번째 모임 한 달 횟수 */
 import * as P2U from "./pioneer2_ui.js"; /* 12-17 2묶음: 모임 탭 · 유행 · 비슷한 모임 · 유명인 · 운영진 · 두 번째 모임 */
+
+import * as P5 from "../engine/jobs/pioneer5.js"; /* 12-25 5묶음: 돈 버는 길 넷 */
+import * as P5U from "./pioneer5_ui.js";
 
 let MK = null, DEMO = false, UL = null; // MK: 창조 화면에서 고른 것(저장하지 않는다)
 function css() {
@@ -48,11 +51,12 @@ function demoApply(c) {
   S.storyQ = []; if (S.gc?.offers) S.gc.offers = []; /* 12-17 시험 주소: 시작 이야기·연말 카드 창이 보드를 덮지 않게 */
   const hk = (/-pnhb_([a-z]+)/.exec(h) || [])[1], old = /-pnold\b/.test(h);
   if (old) { for (const k of ["wine", "book"]) { S.hb.cnt[k] = Math.max(S.hb.cnt[k] || 0, 8); if (!S.hb.joined.includes(k) && S.hb.joined.length < 2) S.hb.joined.push(k); } }
-  if (/-pnst0\b/.test(h)) { T.groups[0] = { ...T.groups[0], hb: null, old: null, made: false, nm: "", way: null }; T.g = 0; T.stg = { sg: 0, sn: 0 }; T.cand = null; PN.cards(S); return; }
+  const way = (/-pnway_(teach|make|log|care)/.exec(h) || [])[1]; delete T.wy; /* 12-25 자동 진행 중에 고른 길은 지우고 주소대로 */
+  if (/-pnst0\b/.test(h)) { T.groups[0] = { ...T.groups[0], hb: null, old: null, made: false, nm: "", way: null }; T.g = 0; T.stg = { sg: 0, sn: 0 }; T.cand = null; PN.cards(S); if (/-pnpick\b/.test(h)) { const pk = (/-pnhb_([a-z]+)/.exec(h) || [])[1]; PN.demo(S, 0, false, pk && PN.HOBS[pk] ? pk : undefined); } return; }
   T.groups[0] = { ...T.groups[0], hb: null, old: null, made: false, nm: "", way: null, fans: 0, fresh: 0, meets: 0 }; T.g = 0; T.stg = { sg: 0, sn: 0 };
   const key = old ? "old:" + (PN.oldCards(S)[0] || "wine") : hk && PN.HOBS[hk] ? hk : null; if (key && !old && !PN.cards(S).includes(key)) T.cand = [key, ...PN.cards(S).filter((x) => x !== key)].slice(0, 3);
-  if (/-pnmake\b/.test(h)) { PN.demo(S, 0, false, key || undefined); return; }
-  const g = +((/-pnst([1-5])/.exec(h) || [])[1] || 3); UL = PN.demo(S, g, /-pnul\b/.test(h), key || undefined);
+  if (/-pnmake\b/.test(h)) { PN.demo(S, 0, false, key || undefined, way || "teach"); return; }
+  const g = +((/-pnst([1-5])/.exec(h) || [])[1] || 3); UL = PN.demo(S, g, /-pnul\b/.test(h), key || undefined, way);
   const sc2 = c.D.PN2_ON ? P2U.demo(c, h) : null; /* 2묶음 시험(-pnboom · -pncp · -pnce · -pnrole · -pntwo …). 사건 글의 운영진 이름이 채워지게 사건보다 먼저 */
   const sc3 = c.D.PN3_ON ? P3U.demo(c, h) : null; /* 3묶음 시험(-pnfan · -pnfanknown · -pnextrole · -pnf3 · -pnlove · -pnfate_* · -pntech) */
   if (sc3 && !UL) UL = sc3;
@@ -69,19 +73,20 @@ export function meetAll(c, arg) { const S = c.S, T = S.pioneer, cnt = () => (arg
 
 export default {
   key: "pioneer", ic: "spark", bg: "studio", sjBg: "studio", fullBg: "studio",
-  icons: { pn_up: "spark", pn_find: "search", pn_make: "pen", pn_meet: "users", pn_recruit: "mega", pn_practice: "wrench", pn_study: "book", pn_log: "cam", pn_fee: "coin", pn_class: "msg", pn_course: "book", pn_biz: "brief", pn_media: "video", pn_invest: "bld", pn_open2: "users", pn_make2: "pen", pn_close2: "users", pn_role: "users", pn_pay: "coin", pn_thanks: "msg" },
-  tile: (S) => { const g = PN.grp(S); return !g?.hb ? "취미 고르기 전" : !g.made ? "이름 짓기 전" : `${PN.GR[S.pioneer.g || 1]} · ${g.fans}명`; },
-  side: (S) => { const g = PN.grp(S); return g?.made ? `「${g.nm}」 ${PN.GR[S.pioneer.g || 1]}` : "취미 개척"; },
-  quick: (S) => { const g = PN.grp(S), T = S.pioneer; if (!g?.made) return null; if (T.meetM < PN.PN_BAL.meets) return "pn_meet"; return T.g >= 3 && T.Q >= 1 ? "pn_class" : "pn_practice"; },
+  icons: { pn_way: "door", pn_try: "spark", pn_work: "wrench", pn_up: "spark", pn_find: "search", pn_make: "pen", pn_meet: "users", pn_recruit: "mega", pn_practice: "wrench", pn_study: "book", pn_log: "cam", pn_fee: "coin", pn_class: "msg", pn_course: "book", pn_biz: "brief", pn_media: "video", pn_invest: "bld", pn_open2: "users", pn_make2: "pen", pn_close2: "users", pn_role: "users", pn_pay: "coin", pn_thanks: "msg" },
+  tile: (S) => { const g = PN.grp(S); return !g?.hb ? "취미 고르기 전" : P5.on() && P5.needWay(S) ? "길 고르기 전" : !g.made ? "이름 짓기 전" : P5.solo(S) ? `${P5.GR5(S, S.pioneer.g || 1)} · ${P5.W5(S).reg} ${Math.round(g.fans)}명` : `${P5.GR5(S, S.pioneer.g || 1)} · ${g.fans}명`; },
+  side: (S) => { const g = PN.grp(S); return g?.made ? `「${g.nm}」 ${P5.GR5(S, S.pioneer.g || 1)}` : "취미 개척"; },
+  quick: (S) => { const g = PN.grp(S), T = S.pioneer; if (!g?.made) return null; if (P5.solo(S)) return T.meetM < P5.worksOf(S) && !(P5.wk(S) === "care" && T.Q < 1) ? "pn_work" : "pn_practice"; if (T.meetM < PN.PN_BAL.meets) return "pn_meet"; return T.g >= 3 && T.Q >= 1 ? "pn_class" : "pn_practice"; },
   cine: { pn_p3: ["studio", "취미 개척"], pn_p10: ["studio", "취미 개척"], pn_p30: ["studio", "취미 개척"], pn_p100: ["studio", "취미 개척"], ...P4U.CINE }, /* 12-18 4묶음 화보: 단계 넷 · 유행 · 유명인 · 섞기 · 엔딩 넷 */
   auto(c) { DEMO = false; },
   page(c) {
-    css(); P2U.css(); P3U.css();
+    css(); P2U.css(); P3U.css(); P5U.css();
     if (typeof location !== "undefined" && /^#auto\d+.*[-_]pioneer\b/.test(location.hash || "") && !DEMO) { DEMO = true; demoApply(c); }
     const { S, esc, boardHead } = c, T = S.pioneer, g = PN.grp(S);
     if (!g?.hb) return boardHead("pioneer") + findCard(c);
-    if (!g.made) return boardHead("pioneer") + makeCard(c);
-    return board(c);
+    if (P5.on() && P5.needWay(S)) return P5U.head5(c) + P5U.wayCard(c); /* 12-25 길 고르기 */
+    if (!g.made) return (P5.solo(S) ? P5U.head5(c) + soloMake(c) : boardHead("pioneer") + makeCard(c));
+    return P5.solo(S) ? P5U.board(c, bar) : board(c);
   },
   bind(c) {
     if (typeof document === "undefined") return;
@@ -89,6 +94,7 @@ export default {
     const inp = document.querySelector("[data-pnname]"); if (inp) inp.addEventListener("input", () => { MK.nm = inp.value; const n = PN.cleanName(inp.value).length, w = document.querySelector("[data-pnlen]"); if (w) w.textContent = `${n}/12`; });
     c.q("[data-pnmake]", () => { const nm = PN.cleanName(MK.nm); if (nm.length < 2) return c.toast(["이름은 2~12자로 지어요"], ""); c.doAct("pn_make", `${MK.w}|${MK.p}|${MK.m}|${nm}`); });
     P2U.bind(c);
+    P5U.bind(c); /* 12-25 혼자 하는 길: 남은 일 한 번에 */
     c.q("[data-pnall]", (el) => meetAll(c, el.dataset.pnall || "")); /* 12-21 이번 달 모임 한 번에 */
     c.q("[data-pndisc]", () => { if (c.E.openScene) { c.E.openScene(c.S, PN.discScene(c.S)); c.render(); } });
     document.querySelectorAll("[data-pnnew]").forEach((el) => el.addEventListener("pointerdown", () => { PN.stageSeen(c.S, el.dataset.pnnew); el.querySelector(".a6pn-new")?.remove(); c.save(); }, { once: true }));
@@ -111,8 +117,14 @@ function findCard(c) {
   const { S, esc } = c, ks = PN.cards(S), olds = PN.oldCards(S);
   const card = (k) => { const H = PN.HOBS[k]; return `<button class="a6pn-card" data-act="pn_find" data-arg="${k}"><span class="a6pn-ic">${H.ic}</span><b>${esc(H.n)}</b> <span class="tag">${esc(H.tag)}</span><div class="small" style="margin-top:3px">"${esc(H.line)}"</div><div class="tiny" style="margin-top:3px;clear:both"><span class="good">강점</span> ${esc(H.pro)} · <span class="bad">약점</span> ${esc(H.con)}</div></button>`; };
   return `<div class="card"><h3>취미 개척 <small>무엇을 개척할까</small></h3><div class="small">${esc(PN.discText(S))}</div>
-    <div class="tiny muted" style="margin-top:6px">세상에 없던 취미를 내가 만든다. 처음엔 재료값도 안 나온다. 실력과 이름이 쌓이면 클래스·키트·워크숍이 붙는다.</div>${ks.map(card).join("")}
+    <div class="tiny muted" style="margin-top:6px">세상에 없던 취미를 내가 만든다. 처음엔 재료값도 안 나온다. ${c.D.PNW_ON ? "실력과 이름이 쌓이면 돈 나오는 줄이 하나씩 는다." : "실력과 이름이 쌓이면 클래스·키트·워크숍이 붙는다."}</div>${ks.map(card).join("")}
     ${olds.length ? `<div class="sec" style="margin-top:12px">다니던 취미로 하기</div><div class="tiny muted">다들 아는 취미라 사람은 덜 막막하다. 대신 값을 올리기 어렵다.</div>${olds.map((k) => `<button class="a6pn-old" data-act="pn_find" data-arg="old:${k}">🎟️ ${esc(c.D.HOBBIES[k].n)}</button>`).join("")}` : ""}</div>`;
+}
+// 혼자 하는 길 이름 짓기: 이름과 누구에게만 고른다(장소·분위기는 카페·가벼운 놀이로 채워 보낸다)
+function soloMake(c) {
+  const g = PN.grp(c.S), H = PN.hobOf(g), k = P5.wk(c.S);
+  if (!MK || MK.hb !== g.hb || MK.k !== k) MK = { hb: g.hb, k, w: "cafe", p: H.like?.p || "work", m: "play", nm: g.nm || "" };
+  return P5U.makeCard(c, MK);
 }
 // 창조: 이름 + 방식 셋 + 미리 보기
 function makeCard(c) {
@@ -167,5 +179,5 @@ function board(c) {
   const hist = T.months >= 6 ? `<div class="card"><b>최근 ${h.length}달 남은 돈</b><div class="a6pn-bars">${h.map((x) => `<i class="${x < 0 ? "neg" : ""}" style="height:${Math.max(4, Math.round(Math.abs(x) / hm * 100))}%"></i>`).join("")}</div></div>` : "";
   const NX = N.next, nextS = NX ? `<div class="card"><h3>다음 등급: ${esc(NX.name)} <small>지금 ${esc(PN.GR[G])}</small></h3>${meter(NX.pct, 100, "var(--gold)")}<div class="a6pn-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.ok ? "✓" : x.now || "…"}</b></span>`).join("")}</div></div>` : "";
   if (P2U.tabs(c) && P2U.tab() === 1) return `${boardHead("pioneer")}${P2U.tabs(c)}${P2U.board2({ ...c, meetAllBtn })}`; /* 12-21 두 번째 모임에도 한 번에 단추 */ /* 2묶음: 두 번째 모임 탭 */
-  return `${boardHead("pioneer")}${P2U.tabs(c)}${head}${P4U.mixCard(c)}${P2U.cardsTop(c)}${meet}${world(c)}${rc}${grow}${P3U.tech(c)}${ledger}${cls}${biz}${media}${hist}${P2U.cardsLow(c)}${P3U.people(c)}${nextS}`;
+  return `${boardHead("pioneer")}${P2U.tabs(c)}${head}${P4U.mixCard(c)}${P2U.cardsTop(c)}${meet}${P5U.expCard(c)}${P5U.mapCard(c)}${world(c)}${rc}${grow}${P3U.tech(c)}${ledger}${cls}${biz}${media}${hist}${P2U.cardsLow(c)}${P3U.people(c)}${nextS}`;
 }

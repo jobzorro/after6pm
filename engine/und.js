@@ -2,6 +2,7 @@
 // 1) 투잡 등록표(DEF): 키 · 이름 · 부제 · 켜짐 조건 · 하는 중인지 · 점수. 2) 공통 등급 사다리와 "업계 상위 ○%". 3) 회차 이월(끝난 인생의 이해도 가운데 투잡 하나를 골라 다음 회차로).
 // 세차·컨설팅·과외는 자기 스위치(CARWASH_ON · CS2_ON · TU2_ON)로 켜지고 점수는 각 엔진이 낸다. 나머지 투잡은 UND_ON 이 켜져야 쌓이고 보인다(1단계: 돈·확률에 닿지 않는다).
 // 눈금(모든 투잡 공통): 오토 봇 10년 차 가운데 값 ≈ 1,000점, 20년 차 1,500~2,000점.
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js";
 import * as CS from "./cs.js";
 import * as CW from "./jobs/carwash.js";
@@ -63,7 +64,7 @@ const NEW = {
 };
 // 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 칸이 없다): 모임을 연 달마다 회원 수만큼 + 가르친 수강생(누적) 몫. k 는 짧은 봇(2회차 40판, 12-18)으로 10년 차 가운데 약 1,000점이 되게 맞춘 값(3.3일 때 1,371점)
 if (D.PIONEER_ON && D.PN4_ON) NEW.pioneer = { n: "취미 개척", sub: "취미 이해", k: 1.95, tick: (s) => (s.pioneer?.groups?.[0]?.made ? 1 + last(s.pioneer, "fans") / 10 : 0), cum: (s) => (+s.pioneer?.studs || 0) / 5,
-  note: (s) => `${s.pioneer.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」 · ` : ""}회원 ${Math.round(s.pioneer.groups?.[0]?.fans || 0)}명 · 가르친 수강생 ${Math.floor(s.pioneer.studs || 0).toLocaleString()}명`, how: "모임을 연 달마다, 회원이 많을수록 쌓여요. 클래스에서 가르친 수강생도 다섯 명마다 한 달 몫이 더해져요." };
+  note: (s) => `${s.pioneer.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」 · ` : ""}${P5.solo(s) ? P5.W5(s).reg : "회원"} ${Math.round(s.pioneer.groups?.[0]?.fans || 0)}명 · ${P5.solo(s) ? P5.W5(s).ppl : "가르친 수강생"} ${Math.floor(s.pioneer.studs || 0).toLocaleString()}명`, how: "일을 한 달마다, 단골이 많을수록 쌓여요. 손을 거쳐 간 사람도 다섯 명마다 한 달 몫이 더해져요." };
 export const VIBE_DOM = 0.15;
 export const vibeDomSum = (s) => sum(Object.values(s.vibe?.dom?.u || {}), (v) => +v);
 // 바이브코딩 도메인 이해도(업종별): [{ k, n, v(0~100), on 지금 고른 분야인지 }]

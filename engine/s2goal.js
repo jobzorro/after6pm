@@ -20,6 +20,7 @@
 //   스위치: 봇 S2G2=0 · 주소 -s2g2off 이면 둘을 목록에서 뺀다. 치킨은 매장을 다 넘긴 동안 장면·달마다 돈이 멈춘다. 과외는 장부에 졸업한 지 1년 넘은 제자가 있으면 선생 한 명이 처음부터 있다(글 {제자}).
 //   새 저장 칸: s.s2g.tutoring.pn(선생이 된 제자 이름).
 //   12-23 대표 "타로 2부 원래대로 해줘": 타로 트리가 켜진 판도 끝 단계 뒤 1~3달에 바로 시작한다(12-22 에 갈래를 고른 지 48달 뒤로 미뤘던 것을 뺐다. 30대 초반이 비었다). 갈래를 고르는 달·직함이 오르는 달만 비킨다(hard).
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -111,10 +112,10 @@ function drip(s, k, G) { // N달마다 저절로 +1(시작 장면 뒤, 마무리
 // { k, name, desc, items [{ n, now, need, u, ok, t? }], pct, done, line } 또는 null(아직 시작 장면 전 · 스위치 꺼짐)
 export function goal(s, k) {
   if (!ON() || !s) return null; const X = def(k), G = s.s2g?.[k]; if (!X || !G || G.in == null) return null;
-  const items = (X.items || []).map((it) => { const need = needOf(s, it), v = valOf(s, G, it), ok = v >= need; return { n: it.n, now: Math.min(v, need), need, u: it.u || "", ok, ...(it.need === 1 && it.yes ? { t: ok ? it.yes : it.no } : {}) }; });
+  const items = (X.items || []).map((it) => { const need = needOf(s, it), v = valOf(s, G, it), ok = v >= need; return { n: P5.sx(s, it.n), now: Math.min(v, need), need, u: it.u || "", ok, ...(it.need === 1 && it.yes ? { t: ok ? it.yes : it.no } : {}) }; });
   const pct = items.length ? Math.round(items.reduce((a, x) => a + Math.min(1, x.need ? x.now / x.need : 1), 0) / items.length * 100) : 100;
   const wait = G.fin != null && [s.pending, ...(s.sceneQ || []), ...(s.sceneLater || [])].some((x) => x?.s2g?.k === k && x.s2g.ph === "fin"); /* 12-22 QA: 마무리 장면을 고르기 전엔 아직 진행 중으로(카드가 먼저 '내려놓은 목표'로 바뀌던 것) */
-  return { k, name: X.name, desc: X.desc || "", items, pct, done: G.fin != null && !wait, quit: !wait && quitOf(k, G), low: !!G.low, line: G.fin != null && !wait ? doneLine(s, k, G) : "" };
+  return { k, name: X.name, desc: P5.sx(s, X.desc || ""), items, pct, done: G.fin != null && !wait, quit: !wait && quitOf(k, G), low: !!G.low, line: G.fin != null && !wait ? doneLine(s, k, G) : "" };
 }
 const quitOf = (k, G) => { const X = def(k); return !!(G && G.fin != null && X?.run && Object.keys(X.run).length && !G.run); }; // 운영을 고르는 목표(pr·cs)에서 운영 없이 끝냄 = 내려놓음
 function doneLine(s, k, G) {
@@ -135,7 +136,7 @@ function tags(s, k, G) {
 const byOf = (G, T, by) => { for (const [f, v] of Object.entries(by || {})) if (G.f[f] || T.has(f)) return v; return null; };
 const KN = () => Object.fromEntries(Object.entries(CL.KINDS || {}).map(([k, v]) => [k, v.n]));
 function fillT(s, k, G, t, money) {
-  let x = String(t || "");
+  let x = P5.sx(s, String(t || "")); // 12-25 혼자 하는 길에 맞는 말로
   if (/\{다른\d\}/.test(x)) { const my = s.club?.kind, L = Object.keys(KN()).filter((q) => q !== my), o = hn(`${s.seed}|s2g|other`) % Math.max(1, L.length); for (let i = 1; i <= 3; i++) x = x.split(`{다른${i}}`).join(KN()[L[(o + (i === 1 && G?.f?.no1 ? 6 : (i - 1) * 2)) % L.length]] || "옆 모임"); } // 12-08 QA: 첫 DM을 사양한 판(no1)은 뒤 장면의 {다른1}을 다른 모임으로
   { const mn = KN()[s.club?.kind] || "우리 모임"; x = x.replace(/\{모임:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(mn, a, b)).split("{모임}").join(mn); } // 12-08 QA2: {모임:을/를} = 받침에 맞는 조사('러닝 크루를')
   x = x.split("{방}").join(String(s.pr?.rooms?.[0]?.name || "").replace(/^\d+호점\s*/, "") || "첫 방"); // 12-08 QA2: 방 이름의 'N호점'은 떼고 쓴다(2부 글은 '호점'을 쓰지 않는다. 지금 2부 글에는 {방}이 없다)

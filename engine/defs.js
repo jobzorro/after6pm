@@ -769,9 +769,11 @@ export const PIONEER_ON = typeof process !== "undefined" && process.env?.PIONEER
 export const PN2_ON = PIONEER_ON && _sw("PN2", "pn2"); /* 12-17 취미 개척 2묶음(engine/jobs/pioneer2.js · pioneer2_ev.js): 유행이 오는 해 · 따라 하는 사람 · 유명인 · 모임장 두 개 · 운영진(부모임장·총무·홍보 담당·강사 보조). 끄면 1묶음과 같다. 끄기: 봇 PN2=0 · 주소 -pn2off */
 export const PN3_ON = PN2_ON && _sw("PN3", "pn3"); /* 12-17 취미 개척 3묶음(engine/jobs/pioneer3.js · pioneer3_ev.js): 취미마다 관심 갖는 기존 인물 · 첫 세 명의 갈림 · 나만의 기술 · 연애 인물 서하늬(c162) · 라이벌·유명인 얼굴(c163~c166). 끄면 2묶음과 같다. 끄기: 봇 PN3=0 · 주소 -pn3off */
 export const PN4_ON = PN3_ON && _sw("PN4", "pn4"); /* 12-18 취미 개척 4묶음(engine/jobs/pioneer4.js · pioneer4_ev.js): 시너지 여섯 · 특전 둘 · 숨은 특성 둘 · 단계 화보 · 엔딩 넷 · 운영진 칸 · 10년 섞기 · 클래스 미니게임. 끄면 3묶음과 같다. 끄기: 봇 PN4=0 · 주소 -pn4off */
+export const PNW_ON = PN4_ON && _sw("PNW", "pnw"); /* 12-25 취미 개척 5묶음(engine/jobs/pioneer5.js · pioneer5_ev.js · pw/): 취미로 돈 버는 길 넷(가르친다·만든다·기록한다·봐 준다) · 달마다 실험 · 개척 지도 · 모임의 벽 셋(club_pn.js). 끄기: 봇 PNW=0 · 주소 -pnwoff */
 export const CLPN_ON = PN3_ON && _sw("CLPN", "clpn"); /* 12-22 취미 모임을 굴리다 취미 개척을 발견하는 길(engine/jobs/club_pn.js): 회원이 묻는 장면 → 모임 자리가 취미 개척으로 · 회원 셋이 첫 세 명. 기본 켬. 끄기: 봇 CLPN=0 · 주소 -clpnoff */
 export const CLUB1_ON = CLPN_ON && _sw("CLUB1", "club1"); /* 12-22 대표 "취미 모임을 처음부터, 취미 개척은 모임이 막혔을 때 시작하는 히든 투잡": 취미 모임은 처음부터 고르는 투잡이 되고(sj.js mainPlay), 취미 개척은 목록·소문·장소에 안 나온다. 모임이 적자일 때, 그때 안 열렸으면 지지부진하다 지칠 때쯤 장면이 온다(engine/jobs/club_pn.js). 기본 켬. 끄기: 봇 CLUB1=0 · 주소 -club1off */
 if (PN4_ON) MG_STAT.of.pioneer = "talk"; // 12-18 4묶음: 취미 개척 미니게임 대성공·실전 경험 능력치(클래스 = 말빨). 끄면 예전처럼 없음(달마다 실전 경험 능력치가 안 붙는다)
+if (PNW_ON) Object.assign(ACT_SN, { pn_way: "길 고르기", pn_try: "실험", pn_work: "내 일" }); // 12-26
 Object.assign(ACT_SN, { pn_find: "취미 고르기", pn_make: "취미 만들기", pn_meet: "모임 열기", pn_recruit: "사람 모으기", pn_practice: "연습", pn_study: "연구", pn_log: "기록", pn_fee: "참가비", pn_class: "원데이 클래스", pn_course: "정규 과정", pn_biz: "워크숍", pn_media: "책·영상", pn_invest: "사업 장치", pn_up: "의견 반영", pn_open2: "둘째 모임", pn_make2: "둘째 이름 짓기", pn_close2: "둘째 닫기", pn_role: "운영진", pn_pay: "수고비", pn_thanks: "운영진 회식" }); // 12-18 4묶음: 취미 개척 행동 짧은 이름(화면 글만)
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {
@@ -1319,7 +1321,7 @@ export const SIDE_ITEMS = {
     { k: "staff", n: "진행 도우미(20명 넘는 모임)", per: "helps", v: 8 }, // 12-16 정원이 평수를 따라 45명까지 커져서 사람 수에 붙는 비용
   ] },
   pioneer: { label: "취미 개척 부대비용", items: [ /* 12-17 취미 개척(engine/jobs/pioneer.js). fix 는 등급별(입문자 → 1호 전문가) */
-    { k: "app", n: "모임 앱·결제 수수료", rate: 0.04, of: "rev" }, { k: "gear", n: "도구·연습 재료", fix: [0.5, 1.5, 3, 5, 8] }, { k: "move", n: "운영자 교통·식비", per: "meets", v: 0.4 }, { k: "ad", n: "소개 페이지·사진 정리 도구", fix: [0, 0, 2, 4, 6] },
+    { k: "app", n: "모임 앱·결제 수수료", n5: "결제·판매 수수료", rate: 0.04, of: "rev" }, { k: "gear", n: "도구·연습 재료", fix: [0.5, 1.5, 3, 5, 8] }, { k: "move", n: "운영자 교통·식비", n5: "오가는 차비·밥값", per: "meets", v: 0.4 }, { k: "ad", n: "소개 페이지·사진 정리 도구", fix: [0, 0, 2, 4, 6] },
   ] },
 };
 // 12-16 저녁 대표 "구매대행 0.69 를 이름 있는 항목으로"(스위치 BY_FEE_ON): 구매대행 수입에서 떼는 판매비용. 값은 그 수입에서 떼는 비율(추정값). 갈래마다 합이 0.31 이면 예전 ×0.69 와 똑같이 남는다.
@@ -1404,6 +1406,9 @@ export const INV2 = {
 export const TAXPRO_ON = _sw("TAXPRO", "taxpro"); // 12-20 투잡 상식 · 세무사·노무사(engine/taxpro.js · 글 taxpro_data.js): 누진 실효세율 · 신고 달 수수료 · 법인 · 숨긴 세금 장부와 세무조사 · 겸직 신고 · 4대보험. 기본 켬. 끄기: 봇 TAXPRO=0 · 주소 -taxprooff
 export const TAXDAY_ON = TAXPRO_ON && _sw("TAXDAY", "taxday"); // 12-23 묶음 4: 4월 국세청 안내문 · 5월에 고르기(영수증 고르기 mg2/tax1 · 세무사 · 그냥 낸다). 끄기: 봇 TAXDAY=0 · 주소 -taxdayoff
 export const TASTE_ON = _sw("TASTE", "taste"); // 12-25 투잡 하루 맛보기(4개월 차 토요일 하루, engine/taste.js · taste_ui.js). 끄기: 봇 TASTE=0 · 주소 -tasteoff
+export const QRULE_ON = _sw("QRULE", "qrule"); // 12-26 분기 규칙: 3·6·9·12월에만 그달 규칙 하나(engine/qrule.js). 끄기: 봇 QRULE=0 · 주소 -qruleoff
+export const F3_ON = _sw("F3", "f3"); // 12-26 첫 석 달 묶음: 퇴근 유형 · 지출 재판 방 · 영수증 달 · 앞날로 부친 편지(engine/first3.js). 끄기: 봇 F3=0 · 주소 -f3off
+export const RULE_ON = _sw("RULE", "rule"); // 12-25 우리 가게 규칙: 되풀이되는 투잡 사건은 세 번째 답이 규칙이 된다(engine/shop_rule.js). 끄기: 봇 RULE=0 · 주소 -ruleoff
 export const CLUBMORE_ON = _sw("CLUBMORE", "clubmore"); // 12-23 묶음 4: 모임 2기 · 첫해 할 일 셋(engine/jobs/club_more.js). 끄기: 봇 CLUBMORE=0 · 주소 -clubmoreoff
 export const ORDER_ON = _sw("ORDER", "order"); // 12-23 묶음 4: 이번 달 특별 주문 · 늘 하던 대로(engine/order.js · 글 order_data.js). 끄기: 봇 ORDER=0 · 주소 -orderoff
 export const R34_ON = _sw("R34", "r34"); // 12-20 3·4회차 특전 보강(지난 장부 · 직접 뛴 돈 인정 + · 투자 일기 · 검소한 습관). 기본 켬. 끄기: 봇 R34=0 · 주소 -r34off. 값은 round.js RD.r34

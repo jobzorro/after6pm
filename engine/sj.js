@@ -1,6 +1,6 @@
 // 투잡 탐색 + 취미. 투잡은 처음부터 정해져 있지 않다. 너튜브·리포트·세미나·회사 소문·취미에서 '발견'하고, 두 개까지 고른다.
-import * as D from "./defs.js";
-import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 한마디
+import * as D from "./defs.js"; import * as QR from "./qrule.js";
+import * as RULE from "./shop_rule.js"; import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 한마디
 import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; import * as HL from "./heroine.js"; import * as WL from "./wedline.js"; // 12-06 지금 회사 사람
 import * as RD from "./round.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
@@ -88,7 +88,7 @@ export function fit(s, job) { // 궁합 등급(능력치 기반)
 // 관심도 올리기. 100이 되면 발견. hobby에서 오면 발견 장면으로 넘긴다(장면에서 확정).
 export function addInt(s, job, v, holdAt) {
   if (HIDJ[job]) job = HIDJ[job]; const sj = s.sj; if (!D.SIDEJOBS[job] || isFound(s, job)) return null;
-  if (v > 0) v = Math.max(1, Math.round(v * INFO));
+  if (v > 0) v = Math.max(1, Math.round(v * INFO * QR.kNow() /* 12-26 분기 규칙 */));
   const before = sj.int[job] || 0; let after = clamp(before + v, 0, 100);
   if (holdAt && after >= holdAt) after = Math.min(after, 99);
   sj.int[job] = after;
@@ -255,7 +255,7 @@ export function stop(s, job, quiet) { // quiet: 12-22 다른 사람에게 물려
   const dum0 = s.sj.dum && (job === s.sj.dum.host || job === s.sj.dum.k) ? s.sj.dum : null; // 12-15 덤 칸: 본 투잡이나 딸린 투잡을 접으면 지운다
   s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; if (dum0) { delete s.sj.dum; if (job === dum0.host && isActive(s, dum0.k)) log(s, `${jo(D.SIDEJOBS[dum0.k].n, "은", "는")} 그대로 이어 간다.`, "work"); } // 12-12 전업으로 하던 투잡을 접으면 전업 표시도 지운다(다른 투잡을 접을 때는 그대로)
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
-  if (s.ord) delete s.ord[job]; if (s.hab?.p) delete s.hab.p[job]; // 12-23 QA: 특별 주문 · 늘 하던 대로는 다시 열 때 처음부터
+  if (s.ord) delete s.ord[job]; if (s.hab?.p) delete s.hab.p[job]; RULE.leave(s, job); // 12-23 QA: 특별 주문 · 늘 하던 대로는 다시 열 때 처음부터
   if (s.sj.swc) delete s.sj.swc[job]; // 12-16 QA: 갈아타며 받은 부대비용 감면은 그 투잡을 하는 동안만(접으면 사라진다)
   const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
   if (!quiet) log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");

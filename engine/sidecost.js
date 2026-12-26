@@ -41,7 +41,7 @@ const COUNT = {
   petsit(s) { const C = s.petsit; return C && (C.homes?.length || C.g?.place) ? { visits: (C.homes || []).reduce((a, h) => a + (h.done || 0), 0), site: C.g?.place ? 1 : 0 } : null; },
   buying(s) { const B = s.buying; return B && B.mode >= 2 ? { orders: B.last?.ord || 0 } : null; }, // 주문 대행을 시작한 뒤부터
   carwash(s) { const C = s.carwash, L = C?.last; return C && (C.bases?.length || C.place) ? { runs: C.runs || 0, cars: (L?.mine || 0) + (L?.staffCars || 0) } : null; },
-  pioneer(s) { const T = s.pioneer, g = T?.groups?.[0]; return g?.made ? { stage: T.g || 1, meets: T.last?.meets || 0, rev: ["참가비", "체험비", "소품", "클래스", "키트", "워크숍·강연", "책·영상·자문"].reduce((a, k) => a + inc(s, "취미 개척 " + k), 0) } : null; }, // 12-17 취미 개척
+  pioneer(s) { const T = s.pioneer, g = T?.groups?.[0]; return g?.made ? { stage: T.g || 1, meets: T.last?.meets || 0, rev: ["참가비", "체험비", "소품", "클래스", "키트", "워크숍·강연", "책·영상·자문", "작품", "구독", "의뢰", "지도"].reduce((a, k) => a + inc(s, "취미 개척 " + k), 0) } : null; }, // 12-17 취미 개척
   club(s) { const C = s.club; return C?.kind && C.members ? { runs: C.last?.hosted || 0, members: C.members, helps: C.members > 20 ? (C.last?.hosted || 0) * Math.ceil((C.members - 20) / 10) : 0, rev: inc(s, "모임 회비") } : null; },
 };
 
@@ -51,7 +51,7 @@ export function sideItems(s, job) {
   const pi = SYN.pi(s), out = [];
   for (const it of T.items) {
     const v = it.fix !== undefined ? fixAt(it.fix, C.stage) * pi : it.per ? (C[it.per] || 0) * it.v * pi : it.rate ? (C[it.of] || 0) * it.rate : 0; // 매출 비례는 매출에 이미 물가가 들어 있다
-    if (v >= 0.05) out.push([it.n, r1(v)]);
+    if (v >= 0.05) out.push([it.n5 && s.pioneer?.wy && s.pioneer.wy.k !== "teach" ? it.n5 : it.n, r1(v)]); /* n5: 취미 개척 혼자 하는 길에서 쓰는 이름 */
   }
   return out;
 }

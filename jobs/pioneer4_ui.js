@@ -7,6 +7,7 @@ export const on = (c) => !!c.D.PN4_ON;
 // 화보 배경·꼬리표(pioneer_ui.js cine 에 합친다)
 export const CINE = {
   pn_g2: ["studio", "취미 개척"], pn_g3: ["studio", "취미 개척"], pn_g4: ["studio", "취미 개척"], pn_g5: ["studio", "취미 개척"],
+  ...Object.fromEntries(["make", "log", "care"].flatMap((k) => [...[2, 3, 4].map((n) => [`pn_${k}${n}`, ["studio", "취미 개척"]]), [`pnend_${k}`, ["studio", "취미 개척 엔딩"]]])), // 12-26 혼자 하는 세 길
   pn_boom: ["studio", "취미 개척 · 유행"], pn_celeb: ["studio", "취미 개척 · 유명인"], pn_mix: ["studio", "취미 개척"],
   pnend_one: ["studio", "취미 개척 엔딩"], pnend_star: ["studio", "취미 개척 엔딩"], pnend_dict: ["studio", "취미 개척 엔딩"], pnend_fade: ["studio", "취미 개척 엔딩"],
 };

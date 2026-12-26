@@ -1800,3 +1800,9 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .receipt .rc-jb{opacity:.8;font-size:12.5px;padding-left:10px}
 /* 12-23 할 일에서 데려온 자리 */
 @keyframes a6aim{0%,100%{box-shadow:0 0 0 2px rgba(245,192,78,0)}50%{box-shadow:0 0 0 3px rgba(245,192,78,1),0 0 16px rgba(245,192,78,.7)}}.a6aim{animation:a6aim .8s ease-in-out 3;border-radius:12px}
+/* 12-25 눌리는 자리 넓히기: 보이는 크기는 그대로 두고, 손가락이 닿는 자리만 40px 로(시험 sim/qa/tap_ui_1225.py) */
+.a6ap-plus,.os-todo,.os-ib,.os-mhelp,.os-seg button{position:relative}
+.a6ap-plus::after,.top .assets::after,.a6bell::after,.os-hub::after,.os-todo::after,.os-ib::after,.os-mhelp::after,.a6mp-onl::after,.a6mp-pin::after,.os-fold::after,.filters>button::after,.a6sp-tabs button::after,.os-seg button::after,.pager.os-pgr .pback::after,#app .btn.sm::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100%,42px);height:max(100%,42px);border-radius:inherit;pointer-events:auto}
+.filters>button,.a6sp-tabs button,#app .btn.sm{position:relative}
+.a6sp-tabs{row-gap:13px;margin-block:12px}
+.filters{padding-block:5px;margin-block:-5px}

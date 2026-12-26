@@ -4,8 +4,11 @@
 //   ② 늘 하던 대로: 같은 행동을 열두 번 넘게 했으면 지난달에 한 행동을 한 번에 한다(화면 order_ui.js). 여기서는 무엇을 몇 번 했는지만 적는다.
 // 저장: s.ord = { [투잡]: { i 글 번호, t 달, on 받음, rw 보상, u [최근에 나온 [번호, 달]], a 최근 이익 평균, no 이번엔 안 받음, m 달을 넘길 때 맞췄나, s 처음 본 달 }, n 끝낸 수 } · s.hab = { n{행동: 모두 몇 번}, t 달, m [[행동, 인자]] 이번 달, p { [투잡]: [[행동, 인자]] } 지난번에 일한 달 }
 // 난수를 쓰지 않는다. 엔진 함수(core.js)는 use() 로 받는다(순환 불러오기를 피한다)
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js";
 import { ORDERS } from "./order_data.js";
+import { cur as qrCur } from "./qrule.js"; // 12-26 분기 규칙이 붙는 달에는 새 부탁이 안 온다
+const OL = (s, job) => (job === "pioneer" && P5.altTx(s, "order")) || ORDERS[job]; // 12-25 취미 개척은 길마다 부탁이 다르다
 export const OR = { gap: 2, p: 0.92, from: 3, year: 12, rate: [0.05, 0.08], min: 3, max: 60, known: 2, need: 12 };
 if (typeof process !== "undefined" && process.env?.ORDP) { try { Object.assign(OR, JSON.parse(process.env.ORDP)); } catch (e) {} } // 봇 시험용
 export const LABEL = "특별 주문";
@@ -34,7 +37,7 @@ export const met = (s, c) => nowOf(s, c) >= (c.k === "act" ? c.n : c.v);
 
 // ── 지금 주문(화면이 읽는다) ──
 export function cur(s, job) {
-  const o = on() && s.ord?.[job]; if (!o || o.t !== s.t || o.no || o.i == null) return null; const L = ORDERS[job]?.[o.i]; if (!L) return null;
+  const o = on() && s.ord?.[job]; if (!o || o.t !== s.t || o.no || o.i == null) return null; const L = OL(s, job)?.[o.i]; if (!L) return null;
   const c = parse(L[2]); return { job, title: L[0], text: L[1], cond: condText(c), now: nowOf(s, c), need: c.k === "act" ? c.n : c.v, act: c.k === "act", ok: met(s, c), on: !!o.on, rw: o.rw };
 }
 export function take(s, job, yes = true) { const o = s.ord?.[job]; if (!o || o.t !== s.t || o.on) return false; if (yes) o.on = 1; else o.no = 1; return true; }
@@ -42,18 +45,18 @@ export function take(s, job, yes = true) { const o = s.ord?.[job]; if (!o || o.t
 // 나올 수 있는 부탁: 해 본 행동이어야 하고, 최근 한 해에 안 나온 것
 function pool(s, job, o) {
   const H = s.hab?.n || {}, used = new Set((o.u || []).filter((x) => s.t - x[1] < OR.year).map((x) => x[0]));
-  return (ORDERS[job] || []).map((L, i) => ({ i, c: parse(L[2]) })).filter(({ i, c }) => !used.has(i) && (c.k !== "act" || c.ids.some((id) => (H[id] || 0) >= OR.known && able(s, id))) && (c.k !== "star" || roomStar(s) > 0) && (c.k !== "sat" || s.club?.kind)).map((x) => x.i);
+  return (OL(s, job) || []).map((L, i) => ({ i, c: parse(L[2]) })).filter(({ i, c }) => !used.has(i) && (c.k !== "act" || c.ids.some((id) => (H[id] || 0) >= OR.known && able(s, id))) && (c.k !== "star" || roomStar(s) > 0) && (c.k !== "sat" || s.club?.kind)).map((x) => x.i);
 }
 const resting = (s, job) => (job === "pr" ? !(s.pr?.rooms || []).some((x) => x.status === "open") : job === "airbnb" ? !(s.ab?.units || []).length : job === "ucafe" ? !(s.uc?.stores || []).length : job === "chicken" ? !(s.chicken?.stores || []).length : job === "club" ? !s.club?.kind : false);
 // 달을 넘기는 순간의 값으로 정한다(정산 뒤에는 멘탈·만족도·모임 진행 횟수가 달라져, 화면에 ✓ 였는데 못 맞춘 것이 된다)
-export function snap(s) { if (!on() || !s.ord) return; for (const job of Object.keys(s.ord)) { const o = s.ord[job]; if (o && o.t === s.t && o.on && ORDERS[job]?.[o.i]) o.m = met(s, parse(ORDERS[job][o.i][2])) ? 1 : 0; } }
+export function snap(s) { if (!on() || !s.ord) return; for (const job of Object.keys(s.ord)) { const o = s.ord[job]; if (o && o.t === s.t && o.on && OL(s, job)?.[o.i]) o.m = met(s, parse(OL(s, job)[o.i][2])) ? 1 : 0; } }
 // ── 달 마감(core.js endMonth, 투잡 정산 뒤 · 시간이 흐르기 전) ──
 export function month(s, notes) {
   if (!on()) return 0; const act = s.sj?.active || [], P = X.pi(s), N = s.mk?.nj || {}; let sum = 0; s.ord ||= {};
   for (const job of act) {
     if (!ORDERS[job]) continue; const o = (s.ord[job] ||= { u: [], s: s.t /* 처음 본 달 */ }); o.a = o.a == null ? N[job] || 0 : o.a * 0.7 + (N[job] || 0) * 0.3;
     if (o.t === s.t && o.i != null && o.on) {
-      const L = ORDERS[job][o.i];
+      const L = OL(s, job)[o.i];
       if (o.m ?? met(s, parse(L[2]))) { X.pay(s, LABEL, o.rw); if (s.mk?.nj?.[job] != null) s.mk.nj[job] += o.rw; sum += o.rw; s.ord.n = (s.ord.n || 0) + 1; notes.push(`특별 주문 「${L[0]}」 해냈어요. +${X.won(o.rw)}`); }
       else notes.push(`특별 주문 ${X.jo(`「${L[0]}」`, "은", "는")} 이번엔 못 맞췄어요. 괜찮아요, 부탁은 또 와요.`);
     }
@@ -67,12 +70,12 @@ const CHK = /^(ps_meet|by_cs|by_quote|by_order|tu_trial|tu_find|tu_class|tu_repo
 const able = (s, id) => !CHK.test(id) || !X.can(s, id) || (PRE[id] && !X.can(s, PRE[id]));
 // ── 새 달이 시작된 뒤(core.js endMonth 끝): 이번 달 부탁을 정한다 ──
 export function fresh(s, notes) {
-  if (!on()) return; const act = s.sj?.active || [], P = X.pi(s); s.ord ||= {};
+  if (!on() || qrCur(s)) return; const act = s.sj?.active || [], P = X.pi(s); s.ord ||= {};
   for (const job of act) {
     const o = s.ord[job]; if (!o || resting(s, job)) continue; const t0 = s.sj?.rp?.[job]?.t0 ?? o.s /* 모임·취미 개척은 시작 달을 따로 안 적는다 */; if (t0 == null || s.t - t0 < OR.from) continue;
     if (o.t != null && s.t - o.t < OR.gap) continue; const sd = `${s.seed}:${s.ng?.n || 1}:od:${job}:${s.t - 1}`; if (h01(sd) >= OR.p) continue;
     const L = pool(s, job, o); if (!L.length) continue; const i = L[Math.floor(h01(sd + "i") * L.length)], rt = OR.rate[0] + (OR.rate[1] - OR.rate[0]) * h01(sd + "r");
-    notes.push(`${D.SIDEJOBS[job]?.n || "투잡"}에 특별 주문이 들어왔어요: ${ORDERS[job][i][0]}`); o.i = i; o.t = s.t; o.on = 0; delete o.no; delete o.m; o.rw = Math.round(Math.min(OR.max * P, Math.max(OR.min * P, (o.a || 0) * rt))); o.u = [...(o.u || []).filter((x) => s.t - x[1] < OR.year), [i, s.t]];
+    notes.push(`${D.SIDEJOBS[job]?.n || "투잡"}에 특별 주문이 들어왔어요: ${OL(s, job)[i][0]}`); o.i = i; o.t = s.t; o.on = 0; delete o.no; delete o.m; o.rw = Math.round(Math.min(OR.max * P, Math.max(OR.min * P, (o.a || 0) * rt))); o.u = [...(o.u || []).filter((x) => s.t - x[1] < OR.year), [i, s.t]];
   }
 }
 

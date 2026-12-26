@@ -6,6 +6,7 @@
 // core.js endMonth 에서 marketMonth 바로 뒤에 waveMonth(s, r, notes, scenes). onChoose 는 "wv_ev"(WV_CHOOSE).
 // 돈: 그 투잡의 이번 달 이익 × 감소율 → 장부 "판 변화"(지출). 컨설팅 1차는 cs.js aiCut 이 문의·단가를 직접 줄이므로 여기선 경고 장면과 길만 다룬다.
 // 상태: s.wv = { [job](1차)·[job+"2"](2차): { t, mode: "shift"|"half"|"stay"|"prep"|"own", mt, askT, askN, path: "a"|"b"(1차에 탄 길), hit(2차에 맞은 길), dodge, prepFor }, _at, _hit, _pre }
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import { addMoney, log, won, jo } from "./core.js";
@@ -206,8 +207,11 @@ const jobN = (j) => D.SIDEJOBS[j]?.n || j;
 const pct = (x) => Math.round(x * 100);
 const RK = (job, n) => (n === 2 ? job + "2" : job); // 상태 키
 const hitOf = (s, job) => s.wv?.[job + "2"]?.hit || s.wv?._hit?.[job] || "a"; // 2차에 어느 길이 맞나
-const W2 = (s, job) => { const w = WAVES2[job]; return !w ? null : w.ch ? w : w[hitOf(s, job)]; };
-const WV = (s, job, n) => (n === 2 ? W2(s, job) : WAVES[job]);
+// 12-25 취미 개척: 만든다·기록한다·봐 준다 길은 위기 글이 다르다(값·조건은 원래 것 그대로 얹는다)
+const pnW = (s, job) => (job === "pioneer" ? P5.altTx(s, "wave") : null), wc = (a, b) => [a[0], a[1], ...(b.length > 2 ? [b[2]] : [])];
+const W1x = (s, job) => { const b = WAVES[job], a = b && pnW(s, job)?.w1; return a ? { ...b, head: a.head, n: a.n, text: a.text, b: wc(a.b, b.b), ch: a.ch.map((c, i) => wc(c, b.ch[i])) } : b; };
+const W2 = (s, job) => { const w = WAVES2[job]; if (!w) return null; if (w.ch) return w; const h = hitOf(s, job), b = w[h], a = pnW(s, job)?.["w2" + h]; return a ? { ...b, head: a.head, n: a.n, pre: a.pre, text: a.text, deep: wc(a.deep, b.deep), half: wc(a.half, b.half), stay: wc(a.stay, b.stay) } : b; };
+const WV = (s, job, n) => (n === 2 ? W2(s, job) : W1x(s, job));
 const halfOf = (W) => W.half || W.ch[1], stayOf = (W) => W.stay || W.ch[2];
 // 지금 타고 있는 길. 컨설팅은 경력 이직 분야를 열었으면 a, 면접 전문을 골랐으면 b
 export function pathNow(s, job) {
@@ -217,7 +221,7 @@ export function pathNow(s, job) {
 }
 // 갈아탈 수 있는 길들: [{ key, t, res, cost, q(조건) }]
 function opts(s, job, n) {
-  const W1 = WAVES[job], R = WV_REQ[job] || {};
+  const W1 = W1x(s, job), R = WV_REQ[job] || {};
   if (n !== 2) return [{ key: "a", t: W1.ch[0][0], res: W1.ch[0][1], cost: W1.ch[0][2], q: rq(s, R.a, `${job}:a`) }, W1.b && { key: "b", t: W1.b[0], res: W1.b[1], cost: W1.b[2], q: rq(s, R.b, `${job}:b`) }].filter(Boolean);
   const W = W2(s, job); if (!W) return [];
   if (W.ch) { const out = [{ key: "r2", t: W.ch[0][0], res: W.ch[0][1], cost: W.ch[0][2], q: rq(s, R.r2, `${job}:r2`) }];
@@ -250,13 +254,13 @@ export function waveInfo(s, job) {
     const mode = x2.mode === "shift" && !left && cut > 0 && m1 && m1 !== "own" ? m1 : x2.mode || "stay"; // 2차는 갈아탔는데 1차가 남아 있으면 1차 상태로
     return { n: w2.n, head: w2.head, cut, mode, left, round: 2, req: need(2), dodge: !!x2.dodge };
   }
-  const W = WAVES[job], x = s.wv?.[job]; if (!W || !x) return null;
+  const W = W1x(s, job), x = s.wv?.[job]; if (!W || !x) return null;
   if (W.own) { const d = aiDrop(s); return d >= 5 ? { n: W.n, head: W.head, cut: d / 100, mode: s.cs?.niches?.includes("career") || (D.CS2_ON && c2PathA(s)) ? "shift" : "stay", own: true } : null; }
   const left = x.mode === "shift" ? Math.max(0, WV_BAL.shiftMo - (s.t - x.mt)) : 0;
   return { n: W.n, head: W.head, cut, mode: x.mode, left, round: 1, req: need(1), path: x.path };
 }
 const tenure = (s, job) => { const p = s.sj?.rp?.[job]; if (p && typeof p.t0 === "number") return s.t - p.t0; const t = job === "pioneer" && WAVES.pioneer ? s.pioneer?.t0 ?? s.pioneer?.groups?.[0]?.t0 : null; return typeof t === "number" ? s.t - t : -1; }; // 12-18 취미 개척: 초반 고생 기록(rp.t0)이 없으면 모임을 시작한 달
-const pathT = (job, k) => (k === "a" ? WAVES[job].ch[0][0] : WAVES[job].b?.[0]) || "";
+const pathT = (job, k, s) => ((W) => (k === "a" ? W.ch[0][0] : W.b?.[0]) || "")(s ? W1x(s, job) : WAVES[job]);
 
 export function waveMonth(s, r, notes, scenes) {
   if (typeof process !== "undefined" && process.env?.WVOFF) return; // 봇 시험용: 끄고 비교
@@ -290,7 +294,7 @@ export function waveMonth(s, r, notes, scenes) {
         if (n === 2 && !W.ch) { // 길이 갈리는 2차: 내 길을 비켜 갔나
           const hit = HIT[job], cur = pathNow(s, job);
           if (cur && cur !== hit) { V[key] = { t: s.t, askT: s.t, mode: "stay", mt: s.t, hit, dodge: true }; log(s, `[판 변화] ${W.head} (${jobN(job)} · 비켜 감)`, "work");
-            scenes.push({ kind: "story", tag: `${jobN(job)} 업계`, title: W.head, text: `${W.text}\n\n내가 고른 길: ${pathT(job, cur)}. 이번 파도는 옆길을 쳤다. 그때의 선택이 맞았다.\n(${jobN(job)} 이익이 조금 줄어요: 올해 −${pct(bal(job).first * B.dodge)}%, 최대 −${pct(bal(job).cap * B.dodge)}%. 맞은 길로 갔다면 세 배였어요)`, choices: [{ t: "가슴을 쓸어내린다", eff: { mental: 3 }, text: "" }] });
+            scenes.push({ kind: "story", tag: `${jobN(job)} 업계`, title: W.head, text: `${W.text}\n\n내가 고른 길: ${pathT(job, cur, s)}. 이번 파도는 옆길을 쳤다. 그때의 선택이 맞았다.\n(${jobN(job)} 이익이 조금 줄어요: 올해 −${pct(bal(job).first * B.dodge)}%, 최대 −${pct(bal(job).cap * B.dodge)}%. 맞은 길로 갔다면 세 배였어요)`, choices: [{ t: "가슴을 쓸어내린다", eff: { mental: 3 }, text: "" }] });
             continue; }
           V[key] = { t: s.t, askT: s.t, hit };
         } else V[key] = { t: s.t, askT: s.t };
@@ -323,7 +327,7 @@ function scene(s, job, n, late) {
   if (!late || x.mode === "stay" || x.mode === "prep") ch.push({ t: c1 ? `${H[0]} (${won(c1)})` : H[0], eff: { cash: -c1, mental: -1 }, text: H[1], wv: "half" });
   ch.push({ t: late ? "지금 방식을 그대로 둔다" : S2[0], eff: {}, text: late ? "바꾸지 않았다. 정산서는 내년에 또 얇아질 거다." : S2[1], wv: "keep" });
   const sub = rdy ? "준비가 끝났다" : late ? "아직 늦지 않았다" : n === 2 ? "판이 또 바뀐다" : "판이 바뀐다";
-  const p = n === 2 && !W.ch ? pathNow(s, job) : null, hitT = p ? `\n내가 고른 길(${pathT(job, p)})이 정면으로 맞았다.` : "";
+  const p = n === 2 && !W.ch ? pathNow(s, job) : null, hitT = p ? `\n내가 고른 길(${pathT(job, p, s)})이 정면으로 맞았다.` : "";
   return { kind: "event", tag: "WARNING", warn: { head: W.head, sub: `${nm} · ${sub}` }, title: rdy ? `${W.head} · 이제 갈아탈 수 있다` : late ? `${W.head} · 다시 고를 때` : W.head, onChoose: "wv_ev", wvJob: job, wvN: n, wvLate: !!late,
     text: `${rdy ? `조건을 채웠다. '${W.n}'에 맞설 준비가 됐다.` : late ? `${jo(`'${W.n}'`, "이", "가")} 온 지 ${Math.round((s.t - x.t) / 12)}년. 예전 방식의 자리는 더 좁아졌다.` : W.text + hitT}\n${tail}${reqT}`, choices: ch };
 }

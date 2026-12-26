@@ -8,6 +8,7 @@
 // 상태: s.h2 = { p:{ key:{ seen, rev, open, until, pause, gone, hintNo, f:{} } }, cut:{job}, ap, n, nwH:[], lastAct:[] }
 // onChoose: h2_hint(0 귀담아듣기) · h2_era(0 매물 줍기 · 1 온라인 전환 · 2 지켜보기) · h2_tf(0 TF 간다) · h2_resv(0 예약제) · h2_deja(0 알아본다, 감각 판정)
 // 난수는 r 만.
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as D from "./defs.js";
 import { CHAR, log, addMoney, netWorth, monthlySpend, jo } from "./core.js"; import { jonOf } from "./love.js";
 import * as SJ from "./sj.js";
@@ -124,7 +125,7 @@ export const P2 = {
     where: () => [a, b], live: (s) => act(s, a) && act(s, b), ...(k === "petsit_airbnb" ? { who: () => "c128" } : {}), // 11-26 반려동물 동반 숙소는 라윤서(c128)의 소개로 시작
     hintOk: (s, f) => (f.bothM || 0) >= 6,
     hint: { title: "두 일이 겹치는 자리", text: () => ({ pr_insta: "촬영팀이 DM을 보냈다. \"피드에 올린 그 파티룸, 저희 촬영 장소로 빌릴 수 있어요?\"", tarot_webnovel: "타로 손님이 말했다. \"선생님 웹소설 주인공 운명, 제 점괘랑 똑같던데요? 다음 화 미리 봐 주세요 ㅎㅎ\"", tutoring_cs: "과외 학생 어머니가 물었다. \"우리 애 대학 가면 취업도 선생님이 봐 주실 수 있어요?\"", petsit_airbnb: `${CHAR.c128?.name || "승무원 보호자"}: "우리 승무원 동료들이 자꾸 물어요. 고양이 데리고 묵을 데 없냐고요. 그쪽 숙소면 믿고 맡길 텐데. 숙소에 돌봄까지 붙이면 제가 단톡방에 바로 올릴게요."`, vibe_ucafe: "옆 동네 무인카페 사장님이 내 관리 화면을 보고 말했다. \"그 프로그램 어디서 샀어요? 저도 쓰고 싶은데.\"", chicken_airbnb: "숙소 게스트가 물었다. \"Is there good chicken near here?\" 내 가게 위치를 알려 줬다. 다음 날 친구 넷을 데려왔다.", pioneer_vibe: "수업이 끝나고 수강생 한 명이 남았다. \"선생님, 이 모임 신청 페이지 직접 만드신 거죠? 저희 회사 예약 화면도 하나 만들어 주실 수 있어요?\"" })[k] },
-    open: () => `${line}. 두 투잡이 따로 놀지 않고 하나의 일이 됐다.`,
+    open: (s) => `${P5.sx(s, line)}. 두 투잡이 따로 놀지 않고 하나의 일이 됐다.`,
     rew: () => `새 수입원(월 고정)·두 투잡 부대비용 −${Math.round(H2_REW.combo.cut * 100)}${D.CUT_U}${H2_REW.combo.lump[k] ? ` · 첫 계약 ${H2_REW.combo.lump[k]}만` : ""} (둘 다 할 때만)`,
     R: () => ({ fix: H2_REW.combo.fix[k] || 80, cut: { [a]: H2_REW.combo.cut, [b]: H2_REW.combo.cut }, lump: H2_REW.combo.lump[k] || 0 }), risk: "combo" }])),
   bd_rival: { cat: "인연", n: "라이벌과 동업", bg: "meeting",
@@ -238,14 +239,14 @@ if (D.BUYING_ON) P2.by_hunt = { cat: "인연", n: "단종품 사냥꾼", bg: "ho
   rew: () => `수집가 의뢰: 단종품·옛 판본을 찾아 주는 일(달에 한두 건, 월 고정 수입) · 주문 대행 수수료가 내려가도 줄지 않는다`,
   R: () => ({ fix: H2_REW.byHunt.fix }) };
 export const KEYS = Object.keys(P2);
-function nameOf(s, k) { const d = P2[k], f = s.h2?.p?.[k]?.f || {}; if (k === "ng_regress" && f.pairN) return `회귀자의 길 · ${f.pairN}`; if (k === "long" && f.job) return `동네 장인 · ${JN(f.job)}`; if (k === "hide" && f.job) return `숨은 ${JN(f.job)}`; return d.n; }
+function nameOf(s, k) { const d = P2[k], f = s.h2?.p?.[k]?.f || {}; if (k === "ng_regress" && f.pairN) return `회귀자의 길 · ${f.pairN}`; if (k === "long" && f.job) return `동네 장인 · ${JN(f.job)}`; if (k === "hide" && f.job) return `숨은 ${JN(f.job)}`; return P5.sx(s, d.n); }
 
 // ───────── 상태 ─────────
 function H(s) { if (!s.h2) s.h2 = { p: {}, cut: {}, ap: 0, n: 0, nwH: [], lastAct: [] }; return s.h2; }
 function X(s, k) { const h = H(s); return (h.p[k] = h.p[k] || { rev: 0, f: {} }); }
 export const isOpen = (s, k) => s.h2?.p?.[k]?.open !== undefined;
 export const openList = (s) => Object.keys(s.h2?.p || {}).filter((k) => isOpen(s, k));
-function condRows(s, k) { const d = P2[k], f = X(s, k).f; return d.c.map(([t, v, need]) => { let cur = 0; try { cur = v(s, f) || 0; } catch (e) { cur = 0; } return { t, cur, need, ok: cur >= need }; }); }
+function condRows(s, k) { const d = P2[k], f = X(s, k).f; return d.c.map(([t, v, need]) => { let cur = 0; try { cur = v(s, f) || 0; } catch (e) { cur = 0; } return { t: P5.sx(s, t), cur, need, ok: cur >= need }; }); }
 function see(s, k, src) { const x = X(s, k); if (x.seen !== undefined) return ""; x.seen = s.t; x.rev = Math.max(x.rev, 1); x.src = src || ""; log(s, `히든 길 낌새: ${nameOf(s, k)}`, "work"); return `${P2[k].cat}의 길 낌새를 느꼈다`; }
 
 // 화면용: 낌새 전엔 null
@@ -460,7 +461,7 @@ export function h2HintCand(s) {
 export function h2HintFor(s, k) { if (!P2[k]) return null; const x = X(s, k); x.hintNo = Math.max(x.hintNo ?? -1, s.t + 3); return hintScene(s, k, x.f); }
 export function h2RevCand(s) {
   return KEYS.filter((k) => { const x = s.h2?.p?.[k]; return x && x.seen !== undefined && x.open === undefined && x.gone === undefined && (x.rev || 0) < P2[k].c.length; })
-    .map((k) => ({ k, n: nameOf(s, k), t: P2[k].c[s.h2.p[k].rev || 0][0] }));
+    .map((k) => ({ k, n: nameOf(s, k), t: P5.sx(s, P2[k].c[s.h2.p[k].rev || 0][0]) }));
 }
 export function h2Reveal(s, k, n) { if (!P2[k]) return ""; const x = X(s, k), m = P2[k].c.length; if ((x.rev || 0) >= m) return ""; const b = x.rev || 0; x.rev = Math.min(m, b + n); if (x.seen === undefined) x.seen = s.t; return `히든 길 조건 ${x.rev - b}개 공개 (${x.rev}/${m})`; }
 export const h2See = (s, k, src) => (P2[k] ? see(s, k, src) : "");

@@ -7,6 +7,7 @@
 //   행동 fp_act(arg "<job>:<0|1|2>"): 투잡 묶음(공간·방문·온라인)마다 대책 셋. 돈은 판정 없이, 나머지는 마케팅·말빨 판정.
 //   난수는 해시(hard40 과 같은 꼴)라 본업이 아닌 판의 난수 흐름은 그대로다.
 // 저장 s.fp = { prep:{job}, wk:{job}, t0, last:{job:{t,i}}, loss:{job}, free, rq } · 재취업하면 지운다
+import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
 import * as SYN from "./syn.js";
 import * as D from "./defs.js";
 import { addMoney, log, quitReady } from "./core.js";
@@ -75,6 +76,20 @@ export const MEAS = {
   ],
 };
 
+// 12-26 QA: 혼자 하는 취미 개척 세 길의 대책 이름 · 설명 · 실패 글(성공 글은 pw/ 길마다 prep). 차례는 위와 같다
+const MEAS_P = {
+  make: [{ n: "평일 작업실 열기", d: "평일 저녁에 작업실을 열고 만드는 걸 보여 준다(차와 재료는 내가 낸다)" },
+    { n: "평일 새 물건 올리는 날", d: "평일 고정 요일에 새로 만든 것을 올린다", ng: ["화요일마다 올리기로 했는데 둘째 주에 접착제가 안 말랐다. 빈 받침대 사진을 올렸다.", "시간 맞춰 올렸는데 다들 회의 중이었다. 평일 낮은 남의 회사 시간이다."] },
+    { n: "동네 가게에 놓기", d: "가게 계산대 옆에 몇 개 놓아 달라고 부탁한다", ng: ["가게에 세 개를 놓았다. 다음 주에 가 보니 사장님이 메모꽂이로 쓰고 있었다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] }],
+  log: [{ n: "평일 현장 취재", d: "평일에만 문 여는 곳에 가서 기록한다(차비는 내가 낸다)" },
+    { n: "평일 고정 업로드", d: "평일 정해진 시간에 기록을 올린다", ng: ["아침 7시에 올리기로 했는데 둘째 주에 내가 늦잠을 잤다. 읽는 사람이 먼저 알았다.", "알림은 갔는데 다들 회의 중이었다. 평일 낮은 남의 회사 시간이다."] },
+    { n: "다른 기록하는 사람과 바꿔 싣기", d: "비슷한 걸 적는 사람과 글을 한 편씩 바꿔 싣는다", ng: ["바꿔 싣기로 했는데 둘 다 상대 글을 기다리다 한 달이 갔다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] }],
+  care: [{ n: "평일 무료로 봐 주는 날", d: "평일 저녁 하루는 돈을 안 받고 봐 준다(재료값은 내가 낸다)" },
+    { n: "평일 예약 시간표", d: "평일에 봐 줄 수 있는 시간을 정해 알린다", ng: ["수요일 7시를 비워 뒀는데 셋이 한꺼번에 왔다. 둘은 기다리다 갔다.", "시간표를 붙였는데 다들 토요일은 안 되냐고 물었다."] },
+    { n: "동네 가게에서 소개받기", d: "못 고친다는 물건이 들어오는 가게에 명함을 맡긴다", ng: ["명함을 스무 장 맡겼다. 한 달 뒤에 스무 장이 그대로 있었다. 한 장도 안 구겨졌다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] }],
+};
+const measOf = (s, job, i) => { const m = MEAS[groupOf(job)]?.[i], p = m && job === "pioneer" && s && P5.solo(s) ? MEAS_P[P5.wk(s)]?.[i] : null; return p ? { ...m, ...p } : m; };
+
 // 12-06 QA: 투잡에 안 맞는 묶음 글은 투잡별 글로 바꿔 쓴다(대책 번호 → 성공 글 둘)
 export const MEAS_J = {
   pr: { 0: ["평일 낮 30% 할인 배너를 걸었다. 화요일 대관이 두 건 들어왔다. 할인 손님도 손님이다.", "근처 회사 총무팀에 법인 요금표를 보냈다. 목요일 오후 회의 예약이 잡혔다. 커피값은 덤이다."],
@@ -97,7 +112,7 @@ if (D.PIONEER_ON && D.PN4_ON) MEAS_J.pioneer = { // 12-18 취미 개척: 모임 
   0: ["평일 저녁 '처음 해 보는 날'을 열었다. 재료값은 내가 냈다. 일곱 명이 왔고 셋이 클래스를 신청했다.", "근처 회사 동호회에 평일 저녁 체험을 열어 줬다. 다음 주에 단체 문의가 들어왔다."],
   1: ["화·목 저녁 8시를 고정 클래스로 정해 알렸다. 셋째 주부터 같은 얼굴들이 왔다.", "평일 아침 7시 짧은 시연 영상을 한 달 올렸다. 출근길에 본 사람들이 문의를 남겼다."],
   2: ["근처 회사 교육 담당에게 평일 낮 워크숍을 제안했다. 다음 달 일정표에 이름이 실렸다.", "문화센터에 평일 오전 강좌로 제안했다. 은퇴하신 분들로 첫 반이 찼다."] };
-export const okOf = (job, i) => MEAS_J[job]?.[i] || MEAS[groupOf(job)]?.[i]?.ok || [];
+export const okOf = (job, i, s) => (job === "pioneer" && s && P5.altTx(s, "prep")?.[i]) || MEAS_J[job]?.[i] || MEAS[groupOf(job)]?.[i]?.ok || [];
 
 // ── 준비도 네 칸 ──
 function hist(s, job) {
@@ -185,7 +200,7 @@ export function weekScene(s, job) {
   const loss = Math.round((1 - w) * hitOf(job) * 100);
   const F = (s.fpW = s.fpW || { n: 0, w: 0 }), k = nw ? "w" : "n", seen = F[k]++, ag = seen ? AGAIN[nw ? "nw" : "out"] : null, G = ag ? ag[Math.min(seen - 1, ag.length - 1)] : null; // 12-23
   return { kind: "story", tag: "평일 수요", title: G ? `${G[0]} · ${jn(job)}` : `${nw ? "새 투잡" : "본업"} 첫 주 · ${jn(job)} 평일 손님`, onChoose: "fp", fpJob: job,
-    text: `${G ? G[1] + " " : ""}${WEEK_GJ[job] || WEEK_G[groupOf(job)]} ${pick(s, "wk|" + job + "|" + s.t, WEEK[tier])}\n(준비도 ${p} · 평일 수요 ${Math.round(w * 100)}% · 이익 −${loss}%. 달마다 입소문으로 ${Math.round(FULLPREP.grow * 100)}%p씩 차요)${nw ? "" : `
+    text: `${G ? G[1] + " " : ""}${(job === "pioneer" && P5.altTx(s, "week")) || WEEK_GJ[job] || WEEK_G[groupOf(job)]} ${pick(s, "wk|" + job + "|" + s.t, WEEK[tier])}\n(준비도 ${p} · 평일 수요 ${Math.round(w * 100)}% · 이익 −${loss}%. 달마다 입소문으로 ${Math.round(FULLPREP.grow * 100)}%p씩 차요)${nw ? "" : `
 ${apLine(s)}`}`,
     choices: [
       { t: "평일 대책을 세운다 (이번 달 대책 하나 행동력 없이)", eff: {}, text: "수첩에 평일 손님 찾는 법 세 줄을 적었다. 하나는 이번 주에 바로 해 본다." },
@@ -209,7 +224,7 @@ export function can(s, arg) {
   if (!isOn(s)) return "회사를 나와 투잡이 본업일 때 써요";
   const T = targets(s); if (!T.length) return s.fp ? "평일 수요가 다 찼어요" : "본업 첫 달 마감 뒤부터 써요";
   if (arg === undefined) return T.some((j) => s.fp.last?.[j]?.t !== s.t) ? null : "이번 달 대책은 다 세웠어요(투잡마다 한 번)";
-  const { job, i } = parse(arg), m = MEAS[groupOf(job)]?.[i];
+  const { job, i } = parse(arg), m = measOf(s, job, i);
   if (!T.includes(job) || !m) return "그 투잡은 대책이 필요 없어요";
   if (s.fp.last?.[job]?.t === s.t) return "이 투잡은 이번 달 대책을 세웠어요";
   if (m.k === "money" && s.cash < costOf(s, job)) return `돈이 모자라요(${costOf(s, job)}만)`;
@@ -217,7 +232,7 @@ export function can(s, arg) {
 }
 export function act(s, arg) {
   if (arg === undefined || arg === null || arg === "") { arg = botArg(s, 1); if (!arg) return { lines: [], msg: "지금 세울 평일 대책이 없어요" }; } // 12-06 QA: 인자 없이 불러도(봇처럼) 알아서 고른다
-  const S = st(s), { job, i } = parse(arg), m = MEAS[groupOf(job)]?.[i], A = FULLPREP.act;
+  const S = st(s), { job, i } = parse(arg), m = measOf(s, job, i), A = FULLPREP.act;
   if (!m || why0(s, arg)) return { lines: [], msg: why0(s, arg) || "그 대책은 없어요" };
   if (S.free === s.t) S.free = null;
   const again = S.last?.[job]?.i === i;
@@ -229,13 +244,13 @@ export function act(s, arg) {
   const w0 = S.wk[job] ?? 1; S.wk[job] = +Math.min(1, w0 + gain).toFixed(3); (S.last = S.last || {})[job] = { t: s.t, i };
   if (s.st && s.st.mkt !== undefined) s.st.mkt = Math.min(D.STAT_MAX || 200, s.st.mkt + A.mkt);
   log(s, `${ACT_LABEL} · ${jn(job)} '${m.n}'`, "work");
-  const txt = pick(s, `tx|${job}|${i}|${s.t}`, ok ? okOf(job, i) : m.ng || okOf(job, i));
+  const txt = pick(s, `tx|${job}|${i}|${s.t}`, ok ? okOf(job, i, s) : m.ng || okOf(job, i, s));
   return { lines: [line, `${jn(job)} 평일 수요 ${Math.round(w0 * 100)}% → ${Math.round(S.wk[job] * 100)}%${again ? " (같은 대책 연달아 · 효과 절반)" : ""}`, `마케팅 +${A.mkt}`], msg: txt };
 }
 // 고르기 창(ui.js)·봇이 쓰는 목록
 export function options(s) {
   return targets(s).map((job) => ({ job, n: jn(job), wk: s.fp.wk[job], done: s.fp.last?.[job]?.t === s.t, last: s.fp.last?.[job]?.i,
-    list: MEAS[groupOf(job)].map((m, i) => ({ i, n: m.n, d: m.d, k: m.k, p: m.k === "money" ? 1 : pOf(s, m.k), cost: m.k === "money" ? costOf(s, job) : 0, why: can(s, `${job}:${i}`) })) }));
+    list: MEAS[groupOf(job)].map((m0, i) => measOf(s, job, i)).map((m, i) => ({ i, n: m.n, d: m.d, k: m.k, p: m.k === "money" ? 1 : pOf(s, m.k), cost: m.k === "money" ? costOf(s, job) : 0, why: can(s, `${job}:${i}`) })) }));
 }
 // 봇: 본업이고 평일 수요 < bot 이면 기대 효과가 큰 대책(같은 대책 연달아는 피한다)
 export function botArg(s, lim = 0.7) {

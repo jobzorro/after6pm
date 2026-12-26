@@ -132,8 +132,7 @@ export function questWin(c) {
 // ── 첫 달 화면 안내: 돈 · 능력치 · 행동력 · 퀘스트 · 다음 달(건너뛰기 있음) ──
 const miniOn = () => { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } }; // 12-04 홈 능력치 간략히(ui.js statMini 와 같은 값)
 const TOUR = [
-  [".top .assets", "돈", "현금·지난달 손익·순자산이에요. 누르면 가계부처럼 자세히 보여요."],
-  [".os-stage:not(.os-automini) .os-hexbig, .os-automini .os-hexauto, .os-hexmini:not(.os-hexauto), .a6hx", "능력치", () => { const sm = miniOn() || !!document.querySelector(".os-automini"), drag = !!document.querySelector(".os-stage.os-canpan"); return "내 역량이에요. 행동을 하면 조금씩 올라요. " + (sm ? "누르면 능력치 창이 떠요." + (miniOn() ? " '펼치기'로 사진 위에 크게 볼 수 있어요." : "") : "누르면 '나' 화면으로 가요. '간략히'로 접으면 화면이 넓어져요.") + (drag ? " 사진을 위아래로 끌면 몸까지 볼 수 있어요." : ""); }], // 12-04 홈 능력치(펼침·간략히·작은 화면 자동 축소) · 끌기 문장은 끌기가 켜져 있을 때만
+  /* 12-26 첫날 읽을 것을 줄였다: 돈 · 능력치 칸은 뺐다(누르면 각자 설명이 나온다) */
   [".top .apbar", "행동력", "한 달에 할 수 있는 일의 수예요. 행동마다 ⚡만큼 줄어요."],
   [".ob-q", "퀘스트", "이번 달에 할 일 하나예요. 누르면 어디서 하는지 알려 줘요."],
   ["[data-end]", "다음 달", "행동력을 다 쓰면 눌러요. 월급이 들어오고 한 달이 지나가요."],
@@ -142,7 +141,7 @@ export const tourDue = (S) => obOn(S) && T(S) === 0 && !S.obTour && (S.ng?.n || 
 export function tour(c) {
   const { S } = c; let i = 0; document.querySelector(".ob-tour")?.remove();
   const ov = document.createElement("div"); ov.className = "ob-tour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "화면 안내"); document.body.appendChild(ov);
-  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); if (TUT_ON) rulesCard(c); }; /* 12-17 화면 안내 끝(건너뛰어도) → 살아남는 규칙 한 장 */
+  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); if (cueNow(S, c.E)) c.render(); }; /* 12-26 살아남는 규칙 한 장은 2개월 차 카드 뒤로 옮겼다(rulesDue) */
   function paint() {
     const [sel, h, t0] = TOUR[i], t = typeof t0 === "function" ? t0() : t0, el = document.querySelector(sel);
     if (!el) { if (++i >= TOUR.length) return end(); return paint(); }
@@ -208,6 +207,7 @@ export function cuePaint(S, E, ui, root, busy, save) { // 화면을 그린 뒤 �
 }
 
 // 12-17 튜토리얼 A(T1): 판이 끝나는 규칙 두 가지를 1회차 첫 달에 한 장으로. 설정 '안내 다시 보기'에서도 연다
+export const rulesDue = (S) => TUT_ON && obOn(S) && T(S) === 1 && (S.ng?.n || 1) <= 1 && !S.obRul;
 export function rulesCard(c) {
   document.querySelector(".ob-tour")?.remove();
   const ov = document.createElement("div"); ov.className = "ob-tour tjx-rules"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "살아남는 규칙"); document.body.appendChild(ov);
@@ -216,7 +216,7 @@ export function rulesCard(c) {
     <li><b>💳 카드값 연체 3달</b><span>현금이 모자라 카드값이 밀리면 연체가 쌓여요. 3달이면 개인회생. 비상금을 조금은 남겨 두세요.</span></li></ul>
     <p>회사에서 잘려도 인생은 계속돼요. 다만 투잡을 하면 회사가 눈치챌 수 있으니, 회사 일은 꼭 채우세요.</p>
     <div class="ob-tour-r"><button class="btn sm gold" data-obrules>알겠어요</button></div></div>`;
-  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); if (cueNow(c.S, c.E)) c.render(); }; // 첫 달: 규칙 장을 닫으면 불빛 길잡이가 켜진다
+  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); c.S.obRul = 1; c.save?.(); if (cueNow(c.S, c.E)) c.render(); }; // 첫 달: 규칙 장을 닫으면 불빛 길잡이가 켜진다
 }
 
 // ── 지도의 투잡 골목(5개월 차부터): 투잡마다 장소 하나, 가 보면 이해도 + ──
