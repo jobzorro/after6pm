@@ -14,6 +14,7 @@ import * as GEN from "../gen/data.js"; // 12-10 플랫폼 화면·유리한 점(
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 import * as GG from "./iggong.js"; // 12-13 공동구매 고르기(제안 3건 · 회사 · 숨은 품질)
 import * as CREW from "./igcrew.js"; // 12-13 인플루언서 이야기(찾아오는 사람·합방·싸우는 컨셉·모임)
+import * as CV from "./curve.js"; // 12-26 열두 해 뒤 협찬 시장
 import * as RPG from "./ig_rpg.js"; // 12-14 분야 RPG 묶음 1(스위치 IG_RPG_ON 이 꺼져 있으면 아무것도 읽지 않는다)
 import * as TR from "./tree.js"; // 12-15 묶음 5: 공통 스킬 트리 틀(순수 함수)
 import * as IGT from "./ig_tree.js"; // 12-15 묶음 5: 인별 트리 데이터·칭호
@@ -338,7 +339,7 @@ export function grow(s) { ens(s); return reach(s); }
 // 협찬비: 팔로워의 제곱근 × 참여율 × 물가
 // 브랜드는 컨셉이 분명한 계정에 더 준다(일관성 0 → ×0.55, 50 → ×1, 90 → ×1.36)
 export const IG_DEAL_K = typeof process !== "undefined" && process.env?.IGDEAL ? +process.env.IGDEAL : 0.95; // 12-24 묶음 3: 인별 파이어율 48% → 40~45%(대표 12-23 "조금 40~45%로"). 협찬 단가에만 곱한다. 봇 IGDEAL=숫자
-export function dealPay(s) { const I = s.ins; return Math.round(IG_DEAL_K * D.sideK("insta", I.lv) * Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s) * (1 + tx(s, "pay")) * ltPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
+export function dealPay(s) { const I = s.ins; return Math.round(CV.heat(s, "insta") /* 12-26 */ * IG_DEAL_K * D.sideK("insta", I.lv) * Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s) * (1 + tx(s, "pay")) * ltPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
 // 포화 곡선(천장은 계정 체질 kx × 컨셉 수요 d)
 export const SAT_K = 30000;
 export function sat(f, kx = 1) { const K = SAT_K * (kx || 1); return K / (K + Math.max(0, f)); }
@@ -690,7 +691,7 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "in_gong") { // 12-13 공동구매 고르기: 제안 3건 중 하나(arg = 번호). 인자가 없으면(봇) 컨셉 맞는 오래된 회사부터
     const L = GG.offers(s, I), k = arg != null && L[+arg] ? +arg : GG.defaultIdx(L), o = L[k];
     I.gongT = s.t; I.gongN = (I.gongN || 0) + 1;
-    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o) * gongK(s));
+    const rev = Math.round(CV.heat(s, "insta") * Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o) * gongK(s));
     s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; I.eng = clamp(I.eng - 0.01, 0.02, 0.16);
     const G = GG.GONG, dc = o.fit ? G.fitCons : G.nofitCons, df = o.fit ? G.fitFan : G.nofitFan; I.cons = clamp(I.cons + dc, 0, 100); I.fan = clamp(I.fan + df, 0, 100);
     I.gongRes = { t: s.t, q: o.q, co: o.co, cn: o.cn, item: o.item, rev, fit: o.fit ? 1 : 0 }; I.gq = null;
@@ -1191,10 +1192,11 @@ export function month(s, r, notes, scenes = []) {
   if (I.f >= F30.ad.askF && r.chance(F30.ad.askP)) { const o = (I.offers || []).find((x) => !x.hid && !x.asked && x.cat !== "any_bad"); if (o) addDm(s, r, "hidead", { oid: o.id }); }
   // 부계정: 켜 두면 본계정의 share 까지 천천히 따라 큰다. 대신 매달 멘탈·피로
   subMonth(s, notes);
+  if (CV.ageOf(s, "insta") > CV.CURVE.insta.hold) CV.yearNote(s, "insta", I, notes, { hold: (y) => `인별: 시작한 지 ${y}년. 단가는 작년 그대로예요.`, down: (y, p) => `인별: 시작한 지 ${y}년. 광고주들이 새 얼굴을 찾기 시작했어요. 단가가 작년보다 ${p}% 내려갔어요.`, floor: (y) => `인별: 시작한 지 ${y}년. 새 얼굴이 많아도 오래 본 계정을 찾는 광고주는 남아 있어요.` });
   // 숨긴 광고: 들킬까?
   const caught = adCheck(s, r);
   // 7) 내 브랜드: 매달 팔린다(팬심·참여율)
-  if (I.brand) { const rev = Math.round(Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.7, 1.3) * (1 + tx(s, "brand"))); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
+  if (I.brand) { const rev = Math.round(CV.heat(s, "insta") * Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.7, 1.3) * (1 + tx(s, "brand"))); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
   { const ff = tx(s, "fixFee"); if (ff && I.f >= 1000 && I.postT === s.t) { const v = Math.round(dealPay(s) * ff); s.cash += v; addMoney(s, "inc", "인별 수익", v); I.monthRev += v; } } // 12-15 묶음 5: 장기 앰배서더(올린 달만)
   // 8) 트렌드: 6~12달마다 바뀐다
   let mine = caught ? adCaughtScene(s) : null; if (mine) { I.ev.t = s.t; I.adPend = 2; }
@@ -1249,7 +1251,7 @@ function banMonth(s, r, notes) {
   if (I.sub?.on) subMonth(s, notes);
   notes.push(I.ban.left > 0 ? `인별: 계정 정지 중(${I.ban.left}달 남음)${subOn ? " · 부계정에서 근황을 올려 팬심이 덜 식었다" : " · 팬심이 식는다"}` : "인별: 계정이 복구됐어요! 이번 달부터 다시 올릴 수 있어요");
   if (I.ban.left <= 0) I.ban = null;
-  if (I.brand) { const rev = Math.round(Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.5, 1.0)); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
+  if (I.brand) { const rev = Math.round(CV.heat(s, "insta") * Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.5, 1.0)); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
   I.hist.push(I.f); if (I.hist.length > 36) I.hist.shift();
   I.rh.push({ t: s.t, f: I.f, n: 0, g: 0, sv: 0, sh: 0, best: null, cons: Math.round(I.cons) }); if (I.rh.length > 24) I.rh.shift();
   const rev = I.monthRev; I.monthRev = 0; return rev;

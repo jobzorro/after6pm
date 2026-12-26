@@ -1590,6 +1590,7 @@ body.os-tight .next.os-next .os-endb{height:48px}
 .os-fl b{white-space:nowrap;font-size:13px}
 /* 홈 375×553(아이폰 SE Safari): 좁혀도 모자라면 바로 하기를 한 줄로 두고 옆으로 밀어 본다(ui.js osFit 이 os-g1 을 붙임). 오른쪽 끝이 옅어져 더 있음을 보인다 */
 .grid4.os-grid.os-g1{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px) / 4.4);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+.grid4.os-grid.os-g1 .os-an{font-size:11.5px;letter-spacing:-.06em;padding:0} /* 12-26 360×640 에서 이름 끝이 잘리던 것 */
 .grid4.os-grid.os-g1::-webkit-scrollbar{display:none}
 .grid4.os-grid.os-g1>button{scroll-snap-align:start}
 /* 나·돈 탭 안의 남은 작은 글자 12px: 기록 날짜 11.5 · 성향 카드 받은 이유 11.5 · 업의 이해도 단계 이름 11(und_ui.js 가 나중에 붙이는 스타일이라 한 단계 더 구체적으로) */

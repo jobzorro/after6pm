@@ -409,8 +409,8 @@ const evOk = (s, e, k) => {
   const a = ageOf(s, k), st = STAGES.findIndex((x) => x.k === e.stage), lo = e.age?.[0] ?? (st >= 0 ? STAGES[st].from : 0), hi = e.age?.[1] ?? (st >= 0 && STAGES[st + 1] ? STAGES[st + 1].from : 99);
   if (a < lo || a >= hi) return false; if (k.seen?.[e.id] !== undefined) return false; if (k.named === false) return false; if (scnRecent(s, e.id)) return false;
   if (e.older || e.sibYoung != null) { const y = youngerOf(s, k); if (!y) return false; if (e.sibYoung != null && ageOf(s, y) >= +e.sibYoung) return false; }
-  if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal)) return false;
-  if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal)) return false; // 12-08 묶음 D: 수능은 11월
+  if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal % 12 + 1) /* 12-26 다음 달에 뜬다 */) return false;
+  if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal % 12 + 1)) return false; // 12-08 묶음 D: 수능은 11월
   { const B = BD_AT[e.id]; if (B && !B.includes(s.t - k.born)) return false; } // 12-24 돌잔치·생일 파티는 태어난 달에
   for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if ((nd === "work" || nd === "emp") && (s.co?.quit || s.co?.fired)) return false; if (nd === "parents" && !FIT.need1(s, "parents")) return false; }
   return true;
@@ -422,7 +422,7 @@ const SPX = new WeakMap(); const needSp = (e) => { if (!e || typeof e !== "objec
 // 12-08 QA: 달이 정해진 꼭 사건(수능 11월·고입 3월)은 창 안에 그 달이 이번이 마지막이면 간격(mileGap)을 건너뛴다
 function calLast(s, e, leftY) {
   if (!D.LGD_ON) return false; const C = Array.isArray(e.mustCal) && e.mustCal.length ? e.mustCal : Array.isArray(e.cal) ? e.cal : []; if (!C.length) return false;
-  for (let m = 1; m <= Math.floor(leftY * 12); m++) if (C.includes(((s.cal - 1 + m) % 12) + 1)) return false;
+  for (let m = 1; m <= Math.floor(leftY * 12); m++) if (C.includes(((s.cal + m) % 12) + 1)) return false;
   return true;
 }
 function evMonth(s, r, scenes, far = false) {

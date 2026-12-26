@@ -33,16 +33,16 @@ export function pageRow(c, rm) {
 export function card(c, rm) {
   const { S, MKT, esc, won } = c; if (!MKT.on() || !S.pr.mk) return ""; css();
   const m = S.pr.mk, g = m.ig, a = MKT.adNow(S), two = MKT.stg(S) >= 2, fee = MKT.feeOf(S, a), nR = S.pr.rooms.filter((x) => x.status === "open" && !(x.banned > 0)).length, F = rm?.last?.fn, T = rm ? MKT.tip(S, rm) : null, K = MKT.K, dec = S.cal === 12;
-  const adRow = (k, n, d, opts) => `<div class="ad"><b>${n}</b><div class="bs">${opts.map((v, i) => `<button class="btn sm ${a[k] === i ? "gold" : ""}" data-mkad="${k}:${i}" aria-pressed="${a[k] === i}">${v ? won(v) : "0"}</button>`).join("")}</div><small>${d}</small></div>`;
+  const adRow = (k, n, d, opts, no) => `<div class="ad"><b>${n}</b><div class="bs">${opts.map((v, i) => `<button class="btn sm ${a[k] === i ? "gold" : ""}" ${no && i ? "disabled" : ""} data-mkad="${k}:${i}" aria-pressed="${a[k] === i}">${v ? won(v) : "0"}</button>`).join("")}</div><small>${d}</small></div>`;
   const pi = S.pi || 1, w = (v, x = 1) => Math.round(v * pi * x);
   const posted = g.nT === S.t ? g.n : 0, why = MKT.canPost(S);
   return `<div class="card a6mk" data-aim="pr-mk"><h3>홍보${c.nw || ""} <small>광고비 ${won(fee * nR)}${nR > 1 ? ` · 지점마다 ${won(fee)}` : ""}</small></h3>
   ${F ? `<div class="fn"><div><span>앱에서 본 사람</span><b>${n0(F.see)}명</b></div><div><span>눌러 본 사람</span><b>${n0(F.c)}명</b></div><div><span>예약</span><b>${n0(F.b)}건</b></div></div>
-  ${two ? `<div class="src" aria-hidden="true">${SRC.map(([k, , col]) => (F.src[k] > 0.005 ? `<i style="flex:${F.src[k].toFixed(3)};background:${col}"></i>` : "")).join("")}</div><div class="lg">${SRC.filter(([k]) => F.src[k] > 0.005).map(([k, n, col]) => `<span><i style="background:${col}"></i>${n} ${Math.round(F.src[k] * 100)}%</span>`).join("")}</div>` : ""}` : `<div class="tiny muted" style="margin-bottom:8px">첫 달 장사가 끝나면 손님이 온 길이 여기 보여요.</div>`}
+  ${two ? `<div class="src" aria-hidden="true">${SRC.map(([k, , col]) => (F.src[k] > 0.005 ? `<i style="flex:${F.src[k].toFixed(3)};background:${col}"></i>` : "")).join("")}</div><div class="lg">${SRC.filter(([k]) => F.src[k] > 0.005).map(([k, n, col]) => `<span><i style="background:${col}"></i>${n} ${Math.round(F.src[k] * 100)}%</span>`).join("")}</div>` : ""}` : ""}
   ${T ? `<p class="tip"><b class="${T.k ? "gold" : "good"}">${T.k ? "새는 곳" : "좋아요"}</b> ${esc(T.t)}</p>` : ""}
   <div class="hd"><b>이번 달 광고비</b>${two ? `<button class="btn sm ${m.auto ? "gold" : ""}" data-mkauto="${m.auto ? 0 : 1}" aria-pressed="${!!m.auto}">알아서 나눠 쓰기</button>` : ""}</div>
   ${adRow("se", "검색 광고", dec ? "다들 광고를 거는 달이라 값이 두 배예요" : "켜면 바로 오고 끄면 바로 끊겨요", (two ? K.seFee : K.seFee.slice(0, 2)).map((v) => w(v, dec ? 2 : 1)))}
-  ${two ? adRow("ig", "인별 광고", g.on ? "팔로워가 남아요" : "인별 계정이 있어야 효과가 나요", K.igFee.map((v) => w(v))) + adRow("ex", "체험단", "다음 달에 오고 후기가 남아요", K.exFee.map((v) => w(v))) : ""}
+  ${two ? adRow("ig", "인별 광고", g.on ? "팔로워가 남아요" : "인별 계정이 있어야 효과가 나요", K.igFee.map((v) => w(v)), !g.on) + adRow("ex", "체험단", "다음 달에 오고 후기가 남아요", K.exFee.map((v) => w(v))) : ""}
   ${g.on ? `<div class="ig"><div class="hd"><b>파티룸 인별</b><span class="small muted">팔로워 <b>${n0(g.f)}</b></span><button class="btn sm ${posted ? "" : "gold"}" data-act="pr_post" ${why ? "disabled" : ""}>글 올리기 ⚡1</button></div><div class="tiny muted">${posted ? `이번 달 글 ${posted}개` : "이번 달은 아직 조용해요"} · 글이 퍼지는 힘 ${g.pull >= 0.7 ? "좋음" : g.pull >= 0.35 ? "보통" : "약함"}${posted ? "" : " · 쉬면 퍼지는 힘만 줄고 팔로워는 남아요"}</div>${S.pr.sys.manager ? `<button class="btn sm ${g.mgr ? "gold" : ""}" style="margin-top:8px" data-mkmgr="${g.mgr ? 0 : 1}" aria-pressed="${!!g.mgr}">${g.mgr ? "매니저가 올리는 중" : "매니저에게 글 맡기기"}</button>` : ""}</div>`
     : m.ask ? `<div class="ig"><div class="hd"><b>파티룸 인별</b><button class="btn sm gold" data-mkig>계정 만들기</button></div><div class="tiny muted">손님이 태그할 데가 없대요</div></div>` : ""}</div>`;
 }
@@ -67,7 +67,7 @@ export function postWin(c) {
 }
 export function askWin(c) {
   const { S, MKT, esc, openWin, closeWin } = c, A = MKT.askNow(S); if (!A) return false; css();
-  openWin(`<div class="a6pg"><h2>새 댓글</h2><div class="say"><small>방금 올린 글에</small>${esc(A.w)}</div>${A.a.map((x, i) => `<button class="o" data-ch="${i}"><b>${esc(x[0])}</b></button>`).join("")}</div>`, (w) => w.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
+  openWin(`<div class="a6pg"><h2>새 댓글</h2><div class="say"><small>방금 올린 글에</small>${esc(A.w)}</div>${MKT.askOrder(S).map((i) => `<button class="o" data-ch="${i}"><b>${esc(A.a[i][0])}</b></button>`).join("")}</div>`, (w) => w.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
     const R = MKT.reply(S, +b.dataset.ch); c.save(); if (!R.ok) return closeWin();
     openWin(`<div class="a6pg"><h2>${R.v === 2 ? "잘 통했다" : R.v === 1 ? "그럭저럭" : "놓쳤다"}</h2><p class="small" style="line-height:1.7;margin:4px 0 10px">${esc(R.tx)}</p>${R.add ? `<div class="tag green">팔로워 +${R.add}</div>` : ""}<button class="btn gold" style="width:100%;margin-top:14px;min-height:46px" data-ok>확인</button></div>`, (v) => { v.querySelector("[data-ok]").onclick = () => { closeWin(); c.render(); }; }, true);
   }), true);

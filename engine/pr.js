@@ -359,7 +359,7 @@ export function act(s, r, id, arg, boost = 1) {
   }
   const rm = pr.rooms.find((x) => x.id === (prArg(arg)?.id ?? arg)) || pr.rooms.find((x) => x.status === "open");
   if (id === "pr_manage") { rm.ap += 1 * boost; rm.unrep = Math.round((rm.unrep || 0) * (1 - D.PR_REVIEW.reply.manageCut)); /* v4.28 관리하면서 답글도 조금 */ gainStat(s, "hands", 0.3, "pr_manage"); return { lines: [`${rm.name} 관리 ${fmt(rm.ap)}/${fmt(needAp(s, rm))}`], msg: "청소기 돌리고 비품 채우고 리뷰에 답글." }; }
-  if (id === "pr_promo" && MKT.on()) { const o = prArg(arg), k = MKT.PHOTO[o?.ph] ? o.ph : MKT.bestPhoto(rm); MKT.setPage(rm, { ph: k }, s.t); rm.buzz = Math.min(100, (rm.buzz || 0) + 3); gainStat(s, "sense", 0.4, "pr_promo"); gainStat(s, "mkt", 0.3, "pr_promo"); return { lines: [`${rm.name} 대표 사진: ${MKT.PHOTO[k].n}`], msg: "자연광 오후 4시, 인생샷 각도를 찾았다." }; }
+  if (id === "pr_promo" && MKT.on()) { const o = prArg(arg), k = MKT.PHOTO[o?.ph] ? o.ph : MKT.bestPhoto(rm); MKT.setPage(rm, { ph: k }, s.t); MKT.keepPh(s, rm, k); rm.buzz = Math.min(100, (rm.buzz || 0) + 3); gainStat(s, "sense", 0.4, "pr_promo"); gainStat(s, "mkt", 0.3, "pr_promo"); return { lines: [`${rm.name} 대표 사진: ${MKT.PHOTO[k].n}`], msg: "자연광 오후 4시, 인생샷 각도를 찾았다." }; }
   if (id === "pr_promo") { rm.promo = Math.min(2, rm.promo + 1); rm.buzz = Math.min(100, (rm.buzz || 0) + 3); gainStat(s, "sense", 0.4, "pr_promo"); gainStat(s, "mkt", 0.3, "pr_promo"); return { lines: [`${rm.name} 이번 달 예약 +${rm.promo * 12 > 20 ? 20 : rm.promo * 12}%`], msg: "자연광 오후 4시, 인생샷 각도를 찾았다." }; }
   return null;
 }
@@ -591,7 +591,7 @@ export function month(s, r, notes, scenes) {
       rm.rating = clamp(it.star + (rm.selfQ || 0) + mod(s, "star", 0) + helperPower(s, "pr_interior") * 0.12 - (rm.toilet === "out" ? 0.1 : 0) + (decorQ(s, rm) - 0.45) * 0.45 + DF.lift(s, rm) * DF.DECO.star, 3.4, 4.95);
       if (rm.cy) { rm.rating = clamp(Math.max(rm.rating, rm.cy.star || 0), 3.4, 4.95); rm.buzz = Math.max(rm.buzz || 0, rm.cy.buzz || 0); notes.push(`${rm.name}: ${rm.cy.name} 단골들이 새 자리 소식을 듣고 찾아왔다(후기 ${rm.cy.reviews}개·별점을 이어받았다)`); } // 11-27 넘긴 지점의 후기·단골
       notes.push(`${rm.name} 오픈! 첫 별점 ${rm.rating.toFixed(2)}`);
-      if (MKT.on()) scenes.push(...MKT.openScenes(s, rm)); // 12-26 우주공간에 올릴 사진·제목
+      if (MKT.on()) scenes.push(...MKT.openScenes(s, rm, notes)); // 12-26 우주공간에 올릴 사진·제목
       if (rm.ondolFail) notes.push(`${rm.name}: 온돌 시공을 하려다 바닥 구조 때문에 못 했다(확인 안 한 정보)`);
       s.cash -= rm.rent; addMoney(s, "exp", "파티룸 비용", rm.rent); total -= rm.rent;
       continue;
@@ -1183,7 +1183,7 @@ const F30_CHOOSE = {
 // v4.28 장면 선택: 후기 사건(pr_rv) · 가격 전쟁(pr_war). core.js 가 SCENE_FN 에 붙인다
 export const PR_CHOOSE = {
   ...F30_CHOOSE,
-  pr_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.pr.rooms); },
+  pr_rv(s, r, i, ok, sc) { return RVW.reviewChoose(s, r, i, ok, s.pr.rooms, sc); },
   pr_ease(s, r, i) { return easeChoose(s, i); }, // 12-01 파산 줄이기 시안
   ...DAYPR.choose, // 12-13 낮의 일: pr_day · pr_dayq
 

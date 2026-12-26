@@ -3,6 +3,7 @@
 // - 까톡은 행동력을 쓰지 않는다. 호감 50부터, 찾아가지 않아도 달 마감 때 온다.
 // - 조력자 사건은 그 사람의 분야 투잡을 하고 있을 때만 온다.
 import * as D from "./defs.js";
+import { atWork } from "./leave.js"; // 12-26 휴직 중엔 회사에 있는 글을 쓰지 않는다
 import * as GEN from "../gen/data.js"; import * as QR from "./qrule.js"; /* 12-26 */
 import * as SJ from "./sj.js";
 import * as RD from "./round.js";
@@ -147,16 +148,18 @@ function chatMonth(s, r, scenes, B) {
       const L = chatsOf(id).map((ch) => FIT.dressK(s, "chat", id, ch)).filter((ch) => ch && wOk(ch) && s.t - (x.chatSeen?.[ch.k] ?? -99) >= (sp ? K.againSp : K.again) && HL.chatOk(s, id, ch) && FIT.chatOk(s, id, ch)); // 11-25 hl 칸: 인생 사건 앞뒤로만 나오는 까톡
       const TM = L.filter((ch) => FIT.timed("chat", `${id}:${ch.k}`)); /* 12-13 때를 타는 까톡(결혼기념일·명절·백일)은 그달에 먼저 */ const hs = HL.chatStage(s, id, x); // 12-05 히로인은 확률 대신 단계마다 정해진 간격(heroine.js HLV.chat)
       if (!love && nc >= 1) continue; if (!L.length || !(hs ? HL.chatDue(s, id, hs) : r.chance(TM.length && love ? 0.8 : sp ? K.spouseP : love ? K.loverP : K.crushP))) continue; if (!love) nc++;
-      const ch = r.pick(TM.length && love ? TM : L); (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
+      const PL = TM.length && love ? TM : L, NW = PL.filter((q) => x.chatSeen?.[q.k] == null), ch = r.pick(NW.length ? NW : PL) /* 12-26 안 본 편부터 */; (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
     } else if (n === 0 && FCHATS.length && x.exT == null && r.chance(K.friendP)) {
       const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
       let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
-      if (!L.length) continue; const ch = r.pick(L); B.fseen[ch.k] = s.t; scenes.push(chatScene(s, id, ch, true)); n++;
+      if (!L.length) continue; const NW = L.filter((q) => B.fseen[q.k] == null), ch = r.pick(NW.length ? NW : L); B.fseen[ch.k] = s.t; scenes.push(chatScene(s, id, ch, true)); n++;
     }
   }
 }
 // 조력자 사건: 그 사람의 분야 투잡을 하고 있을 때만
 const jobOk = (s, board) => { const A = s.sj?.active || []; return board === "partyroom" ? A.includes("pr") : board === "consult" ? A.includes("cs") : board === "petsit" ? A.includes("petsit") : A.length > 0; }; // 12-02 펫시팅 조력자(태하진)는 펫시팅을 할 때만
+// 12-26 투잡 충돌 장면은 가게가 정말 돌아갈 때만(문 열기 전에 제빙기가 넘치던 것). 나머지 투잡은 시작하고 석 달부터
+const shopOn = (s, j) => j === "pr" ? s.pr.rooms.some((x) => x.status === "open" && (x.months || 0) > 0) : j === "ucafe" ? !!s.uc?.stores?.some((x) => (x.months || 0) > 0) : j === "airbnb" ? !!s.ab?.units?.some((x) => (x.months || 0) > 0) : j === "chicken" ? !!s.chicken?.stores?.length : s.t - (s.sj?.onT?.[j] ?? -99) >= 3;
 export const helperGate = (c) => (c?.helper?.board === "partyroom" ? "파티룸을 할 때" : c?.helper?.board === "consult" ? "취업 컨설팅을 할 때" : c?.helper?.board === "petsit" ? "펫시팅을 할 때" : "투잡을 할 때");
 export function helperTiers(s, id) { const c = CHAR[id], x = s.rel?.[id]; if (!c?.helper?.effect || c.helper.effect === "none") return null; return ["small", "ap", "big"].map((t) => { const e = HEV.find((q) => q.effect === c.helper.effect && q.tier === t); return e ? { tier: t, aff: e.aff - HL.hevCut(s, id), done: x?.hev?.[t] != null, on: jobOk(s, c.helper.board) } : null; }).filter(Boolean); }
 function helperMonth(s, r, scenes, B) {
@@ -599,7 +602,7 @@ function tensionMonth(s, r, notes, scenes) {
     if (far) { if (s.t >= T.clashAt) T.clashAt = s.t + 3; continue; } // 12-21 멀리 있는 연인: 관문·투잡 충돌·이야기·밤 컷은 돌아온 뒤로 미룬다
     if (gatesOpen(s, id) && (C.lv || 0) < 2 && !((T.gHold ?? -1) > s.t)) { const g = GATES.map(([k]) => [k, gateSt(s, id, k)]).find(([k, v]) => v.st !== "ok" && !(k === "parents" && parWait(s, id, x))); const lastOk = Math.max(-99, ...GATES.map(([k]) => gateSt(s, id, k)).filter((v) => v.st === "ok" && v.t != null).map((v) => v.t)); if (g && s.t - lastOk < LVT.gate.gap && !g[1].sq) { /* 관문 사이 쉬는 달 */ } else if (g && g[1].sq && !(s.sj?.active || []).length) { tnOf(x).g.parents = { st: "ok", t: s.t }; } else if (g && (g[1].st === "todo" ? !g[1].sq || s.t > (g[1].t ?? s.t) : s.t >= (g[1].t ?? s.t) + LVT.gate.wait) && !(g[0] === "life" && HL.DEF[id] && s.hl?.[id])) { const sc = gateScene(s, id, g[1].sq ? "sideq" : g[0]); if (sc) { main = sc; continue; } } }
     // 투잡 충돌
-    if (s.t >= T.clashAt) { const jobs = s.sj?.active || [], co = !jobs.length && !s.co.quit && !s.co.fired; T.clashAt = s.t + LVT.clash.gap[0] + Math.floor(hr(s, "cl", id, s.t, 1) * (LVT.clash.gap[1] - LVT.clash.gap[0] + 1)); if (jobs.length || co) { const CL = LT().clash || {}, D0 = co ? CL.company || D_CLASH_CO : CL[jobs[0]] || D_CLASH; const sc = mkScene(s, id, D0, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }) || mkScene(s, id, co ? D_CLASH_CO : D_CLASH, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }); if (sc) { main = sc; continue; } } }
+    if (s.t >= T.clashAt) { const jobs = (s.sj?.active || []).filter((j) => shopOn(s, j)), co = !jobs.length && atWork(s); T.clashAt = s.t + LVT.clash.gap[0] + Math.floor(hr(s, "cl", id, s.t, 1) * (LVT.clash.gap[1] - LVT.clash.gap[0] + 1)); if (jobs.length || co) { const CL = LT().clash || {}, D0 = co ? CL.company || D_CLASH_CO : CL[jobs[0]] || D_CLASH; const sc = mkScene(s, id, D0, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }) || mkScene(s, id, co ? D_CLASH_CO : D_CLASH, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }); if (sc) { main = sc; continue; } } }
     // 연애 중 이야기(인물별 4막) · 사귄 지 12개월 밤 컷(셋째 막에서 이미 봤으면 없다)
     if (!extra) extra = storyScene(s, id, m);
     if (m >= 12 && !main && !extra?.lvCut && cutPath(id, "night") && s.lvSeen?.[id + "_night"] == null) { main = nightScene(s, id); if (main) continue; }

@@ -5,7 +5,7 @@
 //   끄기: FIT=0 (견주기용)
 import * as GEN from "../gen/data.js";
 import { CHAR, reqHas } from "./core.js";
-import * as CT from "./coteam.js"; import * as SPO from "./spouse.js";
+import * as CT from "./coteam.js"; import * as SPO from "./spouse.js"; import { atWork } from "./leave.js";
 
 const F = () => GEN.FIT || {};
 const ON = !(typeof process !== "undefined" && process.env?.FIT === "0");
@@ -63,7 +63,7 @@ export function jobAged(s, c) { const gi = grownIntern(s, c); if (gi) return gi;
 // 글 갈래: {co:회사 다닐 때|나온 뒤} · {sj:투잡 있을 때|없을 때} · {pa:부모님 계실 때|안 계실 때} · {sp:기혼|미혼} · {wi:겨울|다른 철}
 export function fork(s, t) {
   if (typeof t !== "string" || t.indexOf("{") < 0) return t;
-  return t.replace(/\{(co|sj|pa|sp|wi):([^|{}]*)\|([^{}]*)\}/g, (_, k, a, b) => ((k === "co" ? emp(s) : k === "sj" ? (s.sj?.active || []).length > 0 : k === "sp" ? !!s.fam?.spouse : k === "wi" ? inCal(s, [11, 12, 1, 2]) : need1(s, "parents")) ? a : b));
+  return t.replace(/\{(co|sj|pa|sp|wi|wk):([^|{}]*)\|([^{}]*)\}/g, (_, k, a, b) => ((k === "co" ? emp(s) : k === "sj" ? (s.sj?.active || []).length > 0 : k === "sp" ? !!s.fam?.spouse : k === "wk" ? atWork(s) : k === "wi" ? inCal(s, [11, 12, 1, 2]) : need1(s, "parents")) ? a : b));
 }
 export const mateOf = (s, id) => CT.isNowMate(s, id);
 // 인물 소개 줄의 직함: 옛 회사 사람에게 '우리 팀·우리 회사'를 붙이지 않는다

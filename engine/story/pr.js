@@ -48,7 +48,7 @@ function evList(s) {
   const noticed = P.rooms.find((x) => x.notice && x.notice - s.t >= 1);
   const weak = open.slice().sort((a, b) => PR.avgProfit(a) - PR.avgProfit(b))[0];
   const only = open.length === 1 ? open[0] : null;
-  const nextN = P.rooms.length + 1, meet = [11, 12].includes(s.cal) ? "송년회" : [1, 2].includes(s.cal) ? "신년회" : "팀 회식";
+  const nextN = P.rooms.length + 1, meet = [10, 11].includes(s.cal) ? "송년회" : [12, 1].includes(s.cal) ? "신년회" : "팀 회식" /* 12-26 달 마감에 만들어 다음 달에 뜬다 */;
   const mb = X.marble === true;
   return [
     // ── 기획 데이터 16장(partyroom.json events). 원래 jobEvent 대신 여기서 띄운다(TAKEOVER) ──
@@ -89,7 +89,7 @@ function evList(s) {
       x: "달력을 보니 평일 낮이 온통 하얗다. 월세는 화요일에도 나간다. 근처 플라워 강사가 원데이 클래스 장소를 찾는다는 글이 보인다.",
       c: [{ t: "평일 낮 정기 대관으로 강사와 계약한다", check: { stat: "mkt", dc: 42 }, ok: { text: "매주 화·목 오전 고정. 작아도 매달 꼬박꼬박 들어온다.", eff: { prs_cash: m(u, 0.15), stat: { mkt: 1 } } }, ng: { text: "강사가 더 싼 공방을 찾았다. 평일은 여전히 하얗다.", eff: { stat: { mkt: 0.5 } } } },
           { t: "평일 낮 50% 타임세일을 건다", eff: { prs_cash: m(u, 0.1), prs_buzz: 2 }, text: "예약은 늘었다. 할인가를 기억한 손님이 주말에도 깎아 달라고 한다." }] },
-    { id: "j10", ph: "late", ok: () => lv >= 3 && [11, 12].includes(s.cal), t: "12월의 행복한 비명",
+    { id: "j10", ph: "late", ok: () => lv >= 3 && [10, 11].includes(s.cal) /* 12-26 다음 달(11·12월)에 뜬다 */, t: "12월의 행복한 비명",
       x: "12월 주말이 11월 초에 이미 매진됐다. 문의가 하루 스무 통이다. 토요일 저녁 7시는 앱 전체에서 가장 붐비는 시간이다.",
       c: [{ t: "성수기 요금을 30% 올린다", eff: { prs_cash: m(u, 0.3), prs_rating: -0.04 }, text: "그래도 다 찼다. '연말이라고 바가지' 후기가 하나 섞였다." },
           { t: "가격은 두고 단골에게 우선 예약권을 준다", eff: { prs_cash: m(u, 0.12), prs_rating: 0.05, prs_buzz: 6 }, text: "\"사장님 저희 기억하세요?\" 작년 크리스마스 팀이 또 왔다." }] },

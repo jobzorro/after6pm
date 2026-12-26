@@ -8,6 +8,7 @@
 //   법인 계약은 실내 작업이 섞여 날씨를 덜 탄다. 입찰은 낮 미팅이라 회사를 다니는 동안에는 불리하다(나오면 행동력·건수 상한·맑은 주에 도는 횟수도 는다).
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 CW_BAL 한곳에(봇 시험: 환경변수 CWB, 수입 전체 배율 CWK).
 import * as D from "../defs.js";
+import { atWork } from "../leave.js"; // 12-26 휴직 중엔 회사에 있는 글을 쓰지 않는다
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl, clientOk } from "../core.js";
 import * as SYN from "../syn.js";
 import * as MGP from "../mg_phase.js"; // 12-19 미니게임 페이즈(재입찰 사건. 함수 안에서만 쓴다)
@@ -416,7 +417,7 @@ function ev(s, r, id, b) {
   } else {
     const back = backAll(C), n = C.bases.filter((y) => y.back > 0).reduce((a, y) => a + Math.min(y.cust, y.back), 0), refund = Math.round(back * CW_BAL.price * rateOf(C, 0) * P);
     t = wxOf(s).includes("ice") ? "3주째 못 나갔다" : "3주 연속 비"; x = `${season(s) ? `${season(s)}. 세 주를` : "이번 달은 세 주를"} 내리 못 나갔다. 정기 고객 ${n}명의 ${back}회차가 밀렸다. "이번 달은 언제 오세요?" 문자가 쌓인다.`;
-    c = [{ t: "평일 밤에 몰아서 한다", eff: { hp: -10, ...(out(s) ? {} : { eye: 6 }) }, text: out(s) ? "해가 지고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 나흘째 아침에는 못 일어났다." : "퇴근하고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 다음 날 회의에서 졸았다." },
+    c = [{ t: "평일 밤에 몰아서 한다", eff: { hp: -10, ...(!atWork(s) ? {} : { eye: 6 }) }, text: !atWork(s) ? "해가 지고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 나흘째 아침에는 못 일어났다." : "퇴근하고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 다음 날 회의에서 졸았다." },
       { t: `밀린 회차를 환불한다(−${won(refund)})`, eff: {}, text: "밀린 회차 값만큼 돌려주고 사과 문자를 보냈다. 답장은 대부분 짧았다. \"괜찮아요. 다음 달에 봬요.\"" },
       { t: "다음 달로 넘긴다", eff: {}, text: "{나}\"날씨 때문에 다음 달에 몰아서 해 드릴게요.\" 답이 없는 고객이 몇 있다." }];
     keys.push("night", "refund", "push");

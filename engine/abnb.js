@@ -1,6 +1,7 @@
 // 에어씨앤씨 보드: 파티룸과 다르게 '1박' 장사. 외국인 손님(외국어), 합법 등록 vs 미등록(단속), 슈퍼호스트, 환율·국제 이슈.
 // v4.28 타이쿤 규칙: 주변 숙소 가격표·성수기 1박 가격·가격 전쟁 / 후기 이벤트·답글·후기 사건 / 쓰는 만큼 늘어나는 전기·난방비 / 법 개정과 명의 팀(defs AB_NAME)
 import * as D from "./defs.js";
+import { atWork } from "./leave.js"; // 12-26 휴직 중엔 회사에 있는 글을 쓰지 않는다
 import { addMoney, log, mod, won, gainStat, applyEff, creditRoom, addLoan, helperPower, addAff, CHAR, jo } from "./core.js";
 import * as SYN from "./syn.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
@@ -491,7 +492,7 @@ function f30Month(s, r, notes, scenes, n0, shortSum) {
 function cleanAskScene(s) {
   const C = AB_F30.clean;
   return { kind: "event", tag: "에어씨앤씨", title: "청소는 누가 하지", onChoose: "ab_cleanask",
-    text: `체크아웃 11시, 체크인 3시. 그 사이 4시간에 침구를 갈고 머리카락을 줍고 분리수거까지 끝내야 한다. ${(s.co?.quit || s.co?.fired) ? "이번 달도 오전을 통째로 비웠다." : "이번 달도 점심시간에 회사를 빠져나왔다."} 청소를 어떻게 할까?`,
+    text: `체크아웃 11시, 체크인 3시. 그 사이 4시간에 침구를 갈고 머리카락을 줍고 분리수거까지 끝내야 한다. ${!atWork(s) ? "이번 달도 오전을 통째로 비웠다." : "이번 달도 점심시간에 회사를 빠져나왔다."} 청소를 어떻게 할까?`,
     choices: [
       { t: "지금처럼 내가 한다 (청소비 싸고, 행동력 듬)", eff: {}, text: "고무장갑을 가방에 넣고 다니기로 했다." },
       { t: `건당 대행에 맡긴다 (1건 ${C.gig.per}만, 가끔 펑크)`, eff: {}, text: "청소 대행 앱에 숙소를 등록했다. 별점 4.9 이모님이 잡혔다." },
@@ -568,7 +569,7 @@ export const AB_CHOOSE = {
   ...F30_CHOOSE,
   ab_bzoffer: (s, r, i, ok, sc) => ABZ.CHOOSE.ab_bzoffer(s, r, i, ok, sc), /* 12-17 숙소 넘겨받고 싶다는 연락(abnb_biz.js. 불러오는 순서에 상관없게 감싼다) */
   ab_tm(s, r, i, ok, sc) { return ABT.choose(s, r, i, ok, sc); }, // 12-12 같이 하는 사람들
-  ab_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.ab.units); },
+  ab_rv(s, r, i, ok, sc) { return RVW.reviewChoose(s, r, i, ok, s.ab.units, sc); },
   ab_war(s, r, i) {
     const o = s._abWar; s._abWar = null; if (!o) return []; const L = s.ab.units.filter((u) => u.rk === o.rk), W = D.PRICE_K.war;
     if (i === 0) { for (const u of L) { u.warBase = u.warBase || u.adr; u.adr = Math.max(3, Math.round(u.adr * (1 - W.follow))); } return [`${L.length}채 1박 −${Math.round(W.follow * 100)}% (전쟁 끝나면 원래대로)`]; }

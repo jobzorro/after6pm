@@ -127,12 +127,12 @@ export function reviewEvent(s, r, job, u, box) {
   const P = cfg(s, job, u, box);
   let L = RV.filter((e) => (!e.job || e.job === job) && e.ok(s, u, P) && s.seen["rv_" + job + e.id] !== s.t); if (!L.length) return null;
   const last = box.rvSeen || [], nR = Math.min(4, L.length - 1), recent = nR > 0 ? last.slice(-nR) : []; L = L.filter((e) => !recent.includes(e.id)); // 최근 4개(풀이 작으면 풀 크기 − 1개)는 되풀이하지 않는다. 옛 저장엔 칸이 없다 → 빈 목록
-  const e = r.pick(L); box.rvT = s.t; box.rvSeen = [...last, e.id].slice(-4); s._rv = { job, id: u.id, ev: e.id };
-  return { kind: "event", tag: job === "pr" ? "파티룸" : "에어씨앤씨", title: "후기 · " + (typeof e.t === "function" ? e.t(P) : e.t), onChoose: job + "_rv", text: e.x(u, P), choices: e.c(P).map((c) => ({ text: "", ...c })) };
+  const e = r.pick(L); box.rvT = s.t; box.rvSeen = [...last, e.id].slice(-4); 
+  return { kind: "event", rv: { job, id: u.id, ev: e.id } /* 12-26 장면이 스스로 들고 있는다: 같은 달에 두 투잡의 후기 사건이 겹치면 둘 다 아무 일도 안 생기던 것 */, tag: job === "pr" ? "파티룸" : "에어씨앤씨", title: "후기 · " + (typeof e.t === "function" ? e.t(P) : e.t), onChoose: job + "_rv", text: e.x(u, P), choices: e.c(P).map((c) => ({ text: "", ...c })) };
 }
 function cfg(s, job, u, box) { const pi = s.pi || 1; return { job, box, house: u?.ty === "hanok" || u?.ty === "detached", revEv: box.revEv || "none", refund: job === "pr" ? Math.max(5, Math.round(u.price || 20)) : Math.max(5, Math.round((u.adr || 10) * 2)), fix: Math.round(20 * pi), costK: job === "pr" ? "파티룸 비용" : "에어씨앤씨 비용" }; }
-export function reviewChoose(s, r, i, ok, units) {
-  const o = s._rv; s._rv = null; if (!o) return []; const u = units.find((x) => x.id === o.id); if (!u) return [];
+export function reviewChoose(s, r, i, ok, units, sc) {
+  const o = sc?.rv || s._rv; s._rv = null; if (!o) return []; const u = units.find((x) => x.id === o.id); if (!u) return [];
   const e = RV.find((x) => x.id === o.ev); if (!e) return [];
   const box = o.job === "pr" ? s.pr : s.ab;
   return e.go(s, u, i, ok, cfg(s, o.job, u, box), r).filter(Boolean);

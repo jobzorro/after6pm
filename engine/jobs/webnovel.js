@@ -3,6 +3,7 @@
 // 흐름: 무료 연재 → 노블리 공모전·투고 → 매니지먼트 계약·유료 전환 → 랭킹·댓글 → 100화 완결 → 2차 판권(웹툰화)
 // 핵심 자원은 비축분(미리 써 둔 회차). 매달 연재 주기만큼 비축분에서 빠져나가고, 모자라면 펑크 = 독자 이탈.
 import * as D from "../defs.js";
+import { atWork } from "../leave.js"; // 12-26 휴직 중엔 회사에 있는 글을 쓰지 않는다
 import { addMoney, log, won, jo, gainStat, mod, applyEff, CHAR, pushUnl } from "../core.js";
 import { hashStr } from "../rng.js";
 import * as SYN from "../syn.js";
@@ -682,7 +683,7 @@ const pickH = (L, key) => L[Math.floor(u01(key) * L.length)];
 const MGMT_X = [
   "연재 {ep}화째, 쪽지가 왔다. \"작가님, 유료화 같이 해 보시죠.\"",
   "{ep}화를 올린 밤, 처음 보는 회사 이름으로 쪽지가 왔다. \"꾸준히 읽고 있었습니다. 유료 연재 이야기를 해 보고 싶어요.\"",
-  "출근길에 알림이 떴다. 매니지먼트 담당자다. \"{ep}화까지 하루도 안 빠지셨더라고요. 그게 제일 귀해요.\"",
+  "{wk:출근길에|아침에} 알림이 떴다. 매니지먼트 담당자다. \"{ep}화까지 하루도 안 빠지셨더라고요. 그게 제일 귀해요.\"",
   "쪽지함에 '제안드립니다'가 와 있었다. {ep}화 댓글을 하나하나 캡처한 파일까지 붙어 있다. \"독자분들이 이 정도면 유료도 따라옵니다.\"",
   "{ep}화 아래 독자 댓글 사이에 담당자 아이디가 끼어 있었다. \"작가님, 쪽지 확인 부탁드려요.\" 쪽지는 길었다.",
 ];
@@ -1522,7 +1523,7 @@ export default {
     else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { const hb = wk.dAsk ? null : dealHabit(W); if (hb) dealAuto(s, hb, notes); else { wk.deal = "ask"; ev = dealScene(s); } } // 12-21 지난번처럼(셋째 작품부터)
     else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; const late = s.t > W.firstPaid + 2; /* 12-24 늦게 뜨면 이번 달 정산서 */ ev = { kind: "event", tag: "웹소설", title: late ? "정산서" : "첫 정산서", onChoose: "wn_e08", text: `${late ? "이번 달" : "유료화 첫 달"} 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
       choices: [{ t: "AI 집필 도구를 결제한다 (월 5만)", eff: {}, text: "초안 속도가 확 빨라졌다. 대신 AI 티 나는 문장은 다 갈아엎어야 한다." }, { t: "표지 일러스트를 새로 맡긴다 (15만)", eff: { wn_cost: 15 }, text: "새 표지가 걸리자 신규 독자가 눈에 띄게 늘었다." }] }; }
-    else if (wk && need > 0 && up < need && working(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${jo(Math.round(wk.fans), "이", "가")} 됐다.`,
+    else if (wk && need > 0 && up < need && atWork(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${jo(Math.round(wk.fans), "이", "가")} 됐다.`,
       choices: [{ t: "비축분 10화를 만들 때까지 휴재 공지", eff: { wn_fans: -4, wn_tired: -15 }, text: "\"충전하고 오겠습니다.\" 공지에 응원 댓글이 붙었다. 다음 달은 휴재." }, { t: "새벽 3시에 억지로 한 화 올린다", eff: { hp: -12, wn_bank: 1, wn_ret: -2 }, text: "오타가 열두 개. 그래도 올렸다." }] }; }
     else if (W.burnAsk && s.t >= W.burnAsk) { W.burnAsk = 0; seen.e16 = s.t; ev = { kind: "event", tag: "웹소설", title: "번아웃과 필명", onChoose: "wn_pen", text: "용두사미라는 평과 함께 작품이 끝났다. 차기작에 대한 기대 댓글이 없다. 필명을 버리고 새로 시작할지 고민이다.",
       choices: [{ t: "새 필명으로 처음부터", eff: { mental: 8, wn_tired: -20 }, text: "아무도 나를 모르는 곳에서 1화를 쓴다. 팬도 0, 부담도 0." }, { t: "같은 필명으로 명예 회복", eff: { mental: -6 }, text: "\"다음 작품은 다를 겁니다.\" 공지를 올렸다. 손이 떨렸다." }] }; }

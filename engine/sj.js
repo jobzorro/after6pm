@@ -2,7 +2,7 @@
 import * as D from "./defs.js"; import * as QR from "./qrule.js";
 import * as RULE from "./shop_rule.js"; import * as TST from "./taste.js"; // 12-25 하루 맛보기 뒤 한마디
 import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; import * as HL from "./heroine.js"; import * as WL from "./wedline.js"; // 12-06 지금 회사 사람
-import * as RD from "./round.js";
+import * as RD from "./round.js"; import { atWork } from "./leave.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
 import { DISC, SCENES } from "../gen/data.js";
 import * as GEN_ALL from "../gen/data.js";
@@ -178,10 +178,10 @@ function pickCands(s, fillTo, all) { // 발견한 후보(궁합 높은 순) + �
   return a;
 }
 export function pickScene(s, kind) { // kind: first(6개월) · again(다시 묻기) · add(하나 더) · ob(새 규칙 "골라 볼까?")
-  const out = !!(s.co?.quit || s.co?.fired), way = out ? "저녁 산책길" : "퇴근길"; // 12-05 퇴사한 판에는 퇴근길·'회사에 집중'이 없다
+  const out = !atWork(s) /* 12-26 휴직 중에도 퇴근길이 없다 */, way = out ? "저녁 산책길" : "퇴근길"; // 12-05 퇴사한 판에는 퇴근길·'회사에 집중'이 없다
   if (kind === "ob") { const ks = pickCands(s, 0, true); if (ks.length < 2) return null; const n = (s.sj.obAsk || 0) + 1;
-    const text = n === 1 ? `${way}. 메모장을 다시 열었다. 몇 달 동안 보고, 가 보고, 물어본 것들. 두 개 정도는 이제 좀 알 것 같은데… 골라 볼까?` : n === 2 ? `한 달을 더 알아봤다. 메모장의 이름들이 조금 더 또렷해졌다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이번엔 골라 볼까?` : `또 한 달. ${out ? "저녁 산책길에" : "퇴근길 지하철에서"} 메모장을 연다. 이제는 정말 골라 볼까?`;
-    return { kind: "event", tag: s.t >= 24 ? way : `${s.t + 2}개월 차 · ${way}`, title: "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
+    const back = !!s.sj.onT, text = back || n > OB.ask ? `${way}. ${[`저녁이 빈 지 반년이 넘었다. ${back ? "접을 때는 후련했는데, 빈 저녁이 생각보다 길다. " : ""}메모장에는 아직 이름이 남아 있다.`, "휴대폰을 바꾸다가 옛 메모장이 따라왔다. 맨 아래에 이름 몇 개가 적혀 있다.", "단골 국숫집 사장님이 물었다. \"요즘 저녁에 뭐 해요?\" 대답이 금방 안 나왔다. 집에 오는 길에 메모장을 열었다.", "통장 정리를 하다 펜이 멈췄다. 들어오는 줄이 하나뿐이다. 서랍에서 옛 메모장을 꺼냈다."][n % 4]} ${ks.slice(0, 4).map((k) => D.SIDEJOBS[k].n).join(", ")}${ks.length > 4 ? " 말고도 더 있다" : ""}. 하나 골라 볼까?` : n === 1 ? `${way}. 메모장을 다시 열었다. 몇 달 동안 보고, 가 보고, 물어본 것들. 두 개 정도는 이제 좀 알 것 같은데… 골라 볼까?` : n === 2 ? `한 달을 더 알아봤다. 메모장의 이름들이 조금 더 또렷해졌다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이번엔 골라 볼까?` : `또 한 달. ${out ? "저녁 산책길에" : "퇴근길 지하철에서"} 메모장을 연다. 이제는 정말 골라 볼까?`;
+    return { kind: "event", tag: s.t >= 24 ? way : `${s.t + 2}개월 차 · ${way}`, title: back || n > OB.ask ? "다시 골라 볼까?" : "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
   const ks = pickCands(s, kind === "add" ? 1 : 2); if (!ks.length) return null;
   const label = (k) => `${D.SIDEJOBS[k].n}${isFound(s, k) ? ` · 궁합 ${fit(s, k).g}` : " · 아직 덜 알아본 후보"}`;
   const T = {
@@ -195,7 +195,7 @@ export function pickChoose(s, r, i, sc) {
   const P = sc.pk || {}, k = (P.ks || [])[i], sj = s.sj;
   if (!k) {
     if (P.kind === "add") { s._sceneText = s.co?.quit || s.co?.fired ? "하나를 제대로 키우는 것도 방법이다. 남는 저녁은 쉬거나, 사람에게 쓰자." : "하나를 제대로 키우는 것도 방법이다. 남는 저녁은 쉬거나, 회사나 사람에게 쓰자."; return ["지금 투잡에 집중"]; }
-    if (P.kind === "ob") { const last = (sj.obAsk || 0) >= OB.ask; s._sceneText = last ? "음… 투잡은 언제든 시작할 수 있으니까~" : "조금만 더 알아보자. 다음 달에 다시 생각해 보기로 했다."; return [last ? "투잡 탐색에서 언제든 직접 시작할 수 있어요" : "다음 달에 다시 물어요"]; }
+    if (P.kind === "ob") { const last = (sj.obAsk || 0) >= OB.ask || !!sj.onT; s._sceneText = last ? "음… 투잡은 언제든 시작할 수 있으니까~" : "조금만 더 알아보자. 다음 달에 다시 생각해 보기로 했다."; return [last ? "투잡 탐색에서 언제든 직접 시작할 수 있어요" : "다음 달에 다시 물어요"]; }
     sj.pickNext = s.t < PICK.again ? PICK.again : s.t + 12;
     s._sceneText = "서두르지 않기로 했다. 그동안 후보를 더 알아보고, 역량을 올려 두자. 마음이 바뀌면 투잡 탐색에서 언제든 시작할 수 있다.";
     return [`${Math.max(1, sj.pickNext - s.t)}달 뒤에 다시 고민한다`];
@@ -209,8 +209,10 @@ export function pickChoose(s, r, i, sc) {
 export function pickMonth(s, r, notes, scenes) { // 달 마감(s.t 가 오르기 전)에 돈다. nt = 다음 달
   if (s.flags?.noProbation || s.over) return;
   const sj = s.sj, nt = s.t + 1, n = (sj.active || []).length;
+  if (n) delete sj.idT; else sj.idT ??= nt; // 12-26 투잡이 하나도 없게 된 달
   if (s.ob && n === 0) { // 12-03 새 규칙: 8개월 차부터, 100%가 둘 이상이면 달마다 묻고 세 번이면 그만
-    if (nt < OB.start || (sj.obAsk || 0) >= OB.ask || sj.obAskT === nt || foundCount(s) < 2) return;
+    const late = (sj.obAsk || 0) >= OB.ask || !!sj.onT; if (nt < OB.start || sj.obAskT === nt || foundCount(s) < 2) return;
+    if (late && (nt - sj.idT < 6 || nt - (sj.obAskT ?? -99) < (sj.obLt === sj.idT ? 24 : 6))) return; if (late) sj.obLt = sj.idT; /* 12-26 평생 세 번만 묻던 것: 세 번을 넘겼거나 하던 것을 접었으면 빈 지 여섯 달에 한 번, 그 뒤로는 두 해에 한 번 */
     const sc = pickScene(s, "ob"); if (!sc) return;
     sj.obAsk = (sj.obAsk || 0) + 1; sj.obAskT = nt; scenes.push(sc); return;
   }

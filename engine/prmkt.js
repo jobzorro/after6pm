@@ -6,6 +6,7 @@
 import * as D from "./defs.js";
 import { won, mod, addMoney, gainStat, addAff } from "./core.js";
 import * as SYN from "./syn.js";
+import { atWork } from "./leave.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const N = (k, d) => { const v = typeof process !== "undefined" && process.env?.[k]; return v === undefined || v === false || v === "" ? d : +v; };
@@ -78,7 +79,7 @@ export const stg = (s) => (D.PR_STAGE_ON ? s.pr.stg?.sg || 1 : 9);
 // ── 광고비 ── '알아서 나눠 쓰기'(auto): 1단계는 검색만, 2단계부터 인별 계정이 있으면 팔로워가 모일 때까지 인별 광고, 후기가 적으면 체험단
 export const lock = (s) => { const m = s.pr.mk; if (!m) return; delete m.now; m.now = { t: s.t, a: { ...adNow(s) } }; }; // 달 정산 내내 같은 광고비를 쓴다(후기가 늘어 도중에 바뀌지 않게)
 export function adNow(s) {
-  const m = s.pr.mk, dec = s.cal === 12; if (m.now?.t === s.t) return m.now.a; if (!m.auto) { const a = m.ad; return stg(s) >= 2 ? a : { se: Math.min(1, a.se), ig: 0, ex: 0 }; }
+  const m = s.pr.mk, dec = s.cal === 12; if (m.now?.t === s.t) return m.now.a; if (!m.auto) { const a = m.ig.on ? m.ad : { ...m.ad, ig: 0 }; /* 12-26 계정이 없으면 인별 광고비를 안 쓴다 */ return stg(s) >= 2 ? a : { se: Math.min(1, a.se), ig: 0, ex: 0 }; }
   if (stg(s) < 2) return { se: 1, ig: 0, ex: 0 };
   const f = m.ig.on ? m.ig.f : 0, rv = Math.min(...s.pr.rooms.filter((x) => x.status === "open").map((x) => x.reviews || 0), 999);
   return { se: dec && f > 900 ? 0 : 1, ig: m.ig.on && f < 1200 ? 1 : 0, ex: rv < 40 ? 1 : 0 };
@@ -150,6 +151,7 @@ export const ASK = [
   { w: "단체 티 입고 갈 건데 사진 찍어 주시나요", a: [["삼각대 놓인 자리를 알려 준다", 2, "열두 명이 같은 티를 입고 줄을 맞춰 섰다. 그 사진이 계정에서 제일 잘됐다."], ["\"셀프로 부탁드려요\"", 1, "팔 긴 사람이 고생했다."], ["\"제가 갈까요?\"", 0, "토요일 밤 열한 시에 단체 사진을 찍으러 갔다. 다음부터는 삼각대를 말하자."]] },
   { w: "가격 좀 깎아 주시면 안 돼요? 학생이에요", a: [["비는 평일을 학생 값으로 제안한다", 2, "수요일 저녁이 찼다. 학생이 학생을 데려온다."], ["\"죄송해요, 정가예요\"", 1, "\"넵 알겠습니다\" 예의 바른 학생이었다."], ["깎아 준다", 0, "댓글로 깎아 줬더니 다음 댓글도, 그다음 댓글도 학생이다."]] },
 ];
+export const askOrder = (s) => { const g = s.pr.mk?.ig, q = g?.q; if (!q) return []; const k = (q.i * 7 + q.t * 5 + (g.all || 0)) % 6; return [[0, 1, 2], [1, 0, 2], [2, 1, 0], [1, 2, 0], [0, 2, 1], [2, 0, 1]][k]; }; // 12-26 답 셋을 섞어 보여 준다(첫째가 늘 정답이던 것). 번호는 원래 것을 그대로 쓴다
 export const askNow = (s) => { const g = s.pr.mk?.ig; return g?.q && g.q.t === s.t ? ASK[g.q.i] : null; };
 export function reply(s, i) {
   const g = s.pr.mk.ig, A = askNow(s); if (!A || !A.a[i]) return { ok: false }; const [t, v, tx] = A.a[i]; g.q = null;
@@ -177,9 +179,12 @@ export function monthEnd(s, r, notes, scenes, ctx = {}) {
 // ── 장면 ──
 const SC = (k, rm, o) => ({ kind: "event", tag: "파티룸", bg: "partyroom", onChoose: "pr_mk", mk: { k, id: rm?.id, v: o.v }, best: [], ...o });
 const ch = (t, text, o) => ({ t, eff: {}, text, ...(o || {}) });
+export const keepPh = (s, rm, k) => { if (s.pr.mk && PHOTO[k] && !PHOTO[k].over) (s.pr.mk.phS ||= {})[bestPhoto(rm)] = k; }; // 12-26 이 손님 종류에 고른 구도를 기억한다
 // 문을 연 달: 대표 사진 → 제목. 안내는 보드에서 고친다(둘째 방부터는 제목·안내를 앞 방에서 가져온다)
-export function openScenes(s, rm) {
-  if (!on()) return []; const from = s.pr.rooms.find((x) => x !== rm && x.pg); setPage(rm, { ph: "room", ti: from ? (from.pg.ti === "cheap" ? "use" : from.pg.ti) : "mood", gu: from ? from.pg.gu : "ask" }, s.t);
+export function openScenes(s, rm, notes) {
+  if (!on()) return []; const from = s.pr.rooms.find((x) => x !== rm && x.pg), kd = bestPhoto(rm), sn = (s.pr.mk.phS ||= {}), old = s.pr.rooms.find((x) => x !== rm && x.pg && x.status === "open" && (x.months || 0) > 0 /* 첫 사진을 이미 고른 방만 */ && !PHOTO[x.pg.ph]?.over && bestPhoto(x) === kd); // 12-26 같은 손님을 받는 방이면 지난번 고른 구도로 찍는다(판당 16번 묻던 것)
+  if (from && (sn[kd] || old)) { const ph = sn[kd] || old.pg.ph; setPage(rm, { ph, ti: from.pg.ti === "cheap" ? "use" : from.pg.ti, gu: from.pg.gu }, s.t); notes?.push(`${rm.name}: 우주공간 대표 사진은 지난번처럼 '${PHOTO[ph].n}'`); return []; }
+  setPage(rm, { ph: "room", ti: from ? (from.pg.ti === "cheap" ? "use" : from.pg.ti) : "mood", gu: from ? from.pg.gu : "ask" }, s.t);
   const c = D.CONCEPTS[rm.concept], pk = Object.keys(PHOTO);
   const L = [SC("photo", rm, { title: "우주공간에 올릴 첫 사진", text: `${rm.name} 문을 연다. 우주공간에 방을 올리려는데 대표 사진 한 장을 고르라고 한다. 이 방에 올 손님은 ${(c.seg || ["모임"]).slice(0, 2).join(", ")}. 손님은 목록에서 이 한 장만 보고 누를지 말지 정한다.`, choices: pk.map((k) => ch(PHOTO[k].n, `${PHOTO[k].d}. ${{ room: "의자를 한쪽으로 밀고 문 앞에서 찍었다.", table: "마트에서 풍선과 케이크를 사 왔다. 케이크는 찍고 나서 먹었다.", beam: "소파에 담요를 하나 걸쳤다. 괜히 앉아 보게 된다.", glow: "이 방이 맞나 싶어서 뒤를 돌아봤다." }[k]}`)) })];
   if (!from) L.push(SC("title", rm, { title: "제목 한 줄", text: "사진 아래에 제목이 한 줄 들어간다. 옆 방 제목들을 훑어봤다. '감성', '힐링', '프라이빗'이 서른 번쯤 나온다.", choices: Object.keys(TITLE).map((k) => ch(titleOf(k, rm), `${TITLE[k].d}.`)) }));
@@ -189,12 +194,12 @@ export function igScene(s, rm, job) {
   return SC("ig", rm, { title: "여기 인별은 없어요?", text: `나가던 손님이 신발을 신다 말고 묻는다. "여기 인별은 없어요? 태그하려고 했는데." 없다고 했더니 아쉬워하며 그냥 ${rm.name} 문 앞을 찍어 갔다.${job > 0 ? " 내 계정은 있는데 파티룸 계정은 없다." : ""}`,
     choices: [ch("그 자리에서 계정을 만든다", "이름을 정하는 데 40분이 걸렸다. 첫 팔로워는 방금 나간 그 손님이다."), ch("나중에 만든다", "청소가 먼저다. 계정은 보드에서 언제든 만들 수 있다.")] });
 }
-const jobless = (s) => !!(s.co?.quit || s.co?.fired);
+const jobless = (s) => !atWork(s); // 12-26 육아휴직 중에도 출근 이야기를 뺀다
 const EV = {
-  diff: { w: (s, o) => o.filter((x) => tooMuch(x) || photoOld(x)), p: 3, f: (s, rm) => { const V = [Math.round(rm.price * 0.5 * SYN.pi(s)), Math.round(60 * SYN.pi(s))]; return SC("diff", rm, { v: V, title: "사진이랑 달라요", text: `${rm.name} 앞에서 전화가 왔다. "저희 도착했는데요, 여기가 그 방 맞아요?" 맞다. "사진이랑 좀... 다른데요." 뒤에서 누가 웃는 소리가 들린다. 열 명이 문 앞에 서 있다.`, choices: [ch(`오늘 요금을 깎아 주고 사진을 다시 찍는다 (−${won(V[0])})`, "\"솔직하시네요.\" 손님은 놀고 갔고, 나는 그날 밤 있는 그대로 다시 찍었다.", { cost: V[0] }), ch(`꽃이랑 조명을 사다가 방을 사진에 맞춘다 (−${won(V[1])})`, "사진을 고치는 대신 방을 고쳤다. 돈은 들었는데 방은 좋아졌다.", { cost: V[1] }), ch("\"각도 차이예요\"라고 한다", "각도로 설명할 수 있는 크기가 아니었다. 후기에 그 말이 그대로 적혔다.")] }); } },
+  diff: { w: (s, o) => o.filter((x) => tooMuch(x) || photoOld(x)), p: 3, f: (s, rm) => { const V = [Math.round(rm.price * 0.5) /* 12-26 rm.price 에는 물가가 이미 들어 있다 */, Math.round(60 * SYN.pi(s))]; return SC("diff", rm, { v: V, title: "사진이랑 달라요", text: `${rm.name} 앞에서 전화가 왔다. "저희 도착했는데요, 여기가 그 방 맞아요?" 맞다. "사진이랑 좀... 다른데요." 뒤에서 누가 웃는 소리가 들린다. 열 명이 문 앞에 서 있다.`, choices: [ch(`오늘 요금을 깎아 주고 사진을 다시 찍는다 (−${won(V[0])})`, "\"솔직하시네요.\" 손님은 놀고 갔고, 나는 그날 밤 있는 그대로 다시 찍었다.", { cost: V[0] }), ch(`꽃이랑 조명을 사다가 방을 사진에 맞춘다 (−${won(V[1])})`, "사진을 고치는 대신 방을 고쳤다. 돈은 들었는데 방은 좋아졌다.", { cost: V[1] }), ch("\"각도 차이예요\"라고 한다", "각도로 설명할 수 있는 크기가 아니었다. 후기에 그 말이 그대로 적혔다.")] }); } },
   name: { w: (s, o) => o.filter((x) => (x.reviews || 0) >= 15), p: 2, f: (s, rm) => { const V = [Math.round(15 * SYN.pi(s))]; return SC("name", rm, { v: V, title: "내 이름을 검색하면", text: `우주공간에서 '${rm.name}'을 검색해 봤다. 맨 위에 옆 건물 파티룸이 뜬다. 내 방 이름에 광고를 걸어 둔 것이다. 소개 글 첫 줄이 "${rm.name} 찾으세요? 여기가 더 넓어요."`, choices: [ch(`내 이름에 내가 광고를 건다 (−${won(V[0])})`, "내 이름을 내 돈 주고 샀다. 기분은 이상한데 손님은 돌아왔다.", { cost: V[0] }), ch("단골 스무 명에게 쪽지를 돌린다", "\"거기 말고 여기로 예약하면 되죠?\" 답장이 열한 개 왔다."), ch("그냥 둔다", "이름을 아는 손님은 결국 찾아올 거라고 생각했다. 몇 팀은 못 찾아왔다.")] }); } },
   viral: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.pull > 0.5 && s.t - (s.pr.mk.ig.reelT ?? -99) <= 1 ? o.filter((x) => !workish(x)) : []), p: 2, f: (s, rm) => SC("viral", rm, { title: "영상이 터진 주말", text: `풍선 다는 10초 영상이 하룻밤 사이에 멀리 갔다. 쪽지함에 숫자가 47이라고 떠 있다. 전부 예약 문의다. ${jobless(s) ? "오전 청소까지" : "출근까지"} 두 시간 남았다.`, choices: [ch("잠을 줄이고 다 답한다", jobless(s) ? "마지막 답장을 보낸 시각이 여덟 시 오십 분. 걸레를 든 채로 소파에서 잤다." : "마지막 답장을 보낸 시각이 여덟 시 오십 분. 지하철에서 서서 잤다."), ch("예약 링크를 고정 글로 걸어 둔다", "절반은 스스로 예약했고 절반은 사라졌다. 잠은 잤다."), ch("풍선만 다시 단다", "물 들어올 때 풍선을 달았다. 다음 영상도 잘됐다. 쪽지는 못 봤다.")] }) },
-  free: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.f >= 250 ? o : []), p: 2, f: (s, rm) => SC("free", rm, { title: "공짜로 빌려주세요", text: `"안녕하세요 사장님! 팔로워 8만 계정인데요, 하루 무료로 빌려주시면 예쁘게 올려 드릴게요." 계정을 열어 봤다. 사진은 예쁜데 댓글은 하트 모양뿐이다.`, choices: [ch("빌려준다 (감각 판정)", "", { check: { stat: "sense", dc: 55 }, ok: { eff: {}, text: "올라온 사진 밑에 \"여기 어디예요?\"가 줄줄이 달렸다. 하루 공짜가 광고보다 쌌다." }, ng: { eff: {}, text: "사진은 올라왔다. 하트는 많이 달렸는데 예약은 한 건도 없었다. 팔로워 8만 명이 다 어디에 사는 걸까." } }), ch("지난달에 소개한 곳 예약이 얼마나 늘었는지 묻는다", "답이 없다. 읽음 표시는 있다."), ch("평일 반값을 제안한다", "\"그럼 수요일이요!\" 비어 있던 수요일이 팔렸다. 사진도 한 장 올라왔다.")] }) },
+  free: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.f >= 250 ? o : []), p: 2, f: (s, rm) => SC("free", rm, { title: "공짜로 빌려주세요", text: `"안녕하세요 사장님! 팔로워 8만 계정인데요, 하루 무료로 빌려주시면 예쁘게 올려 드릴게요." 계정을 열어 봤다. 사진은 예쁜데 댓글은 하트 모양뿐이다.`, choices: [ch("빌려준다 (감각 판정)", "", { check: { stat: "sense", dc: 55 }, ok: { eff: {}, text: "올라온 사진 밑에 \"여기 어디예요?\"가 줄줄이 달렸다. 하루 공짜가 광고보다 쌌다." }, ng: { eff: {}, text: "사진은 올라왔다. 하트는 많이 달렸는데 예약은 한 건도 없었다. 팔로워 8만 명이 다 어디에 사는 걸까." } }), ch("지난달에 소개한 곳 예약이 얼마나 늘었는지 묻는다", "답이 없다. 읽음 표시는 있다. 진짜인지 묻는 데는 한 줄이면 된다는 걸 배웠다."), ch("평일 반값을 제안한다", "\"그럼 수요일이요!\" 비어 있던 수요일이 팔렸다. 사진도 한 장 올라왔다.")] }) },
   eve: { w: (s, o) => ([10, 11].includes(s.cal) ? o.filter((x) => !workish(x)) : []), p: 5, f: (s, rm) => SC("eve", rm, { title: "24일 비었나요", text: "같은 날을 묻는 쪽지가 열 통 왔다. 12월 24일 저녁. 방은 하나다. 제일 먼저 온 사람은 커플 둘이고, 네 번째 사람은 열두 명이 밤새 쓰겠다고 한다.", choices: [ch("먼저 온 커플에게 준다", "\"진짜요? 안 될 줄 알았어요!\" 이 커플이 후기를 원고지 세 장만큼 써 줬다."), ch("밤새 쓰겠다는 열두 명에게 준다", "그날 하루가 평소 토요일 두 번만큼 들어왔다. 커플에게는 미안하다고 했다."), ch("값을 제일 높게 부른 사람에게 준다", "경매가 됐다. 돈은 제일 많이 받았는데 단톡방에 그 얘기가 돌았다.")] }) },
 };
 function pickEv(s, r, open) { const L = Object.entries(EV).map(([k, e]) => ({ k, e, o: e.w(s, open) })).filter((x) => x.o.length && s.pr.mk.evL !== x.k); if (!L.length) return null; const tot = L.reduce((a, x) => a + x.e.p, 0); let z = r.next ? r.next() * tot : r.range(0, tot); const x = L.find((y) => (z -= y.e.p) < 0) || L[0]; s.pr.mk.evL = x.k; return x.e.f(s, r.pick(x.o)); }
@@ -206,13 +211,13 @@ export function choose(s, r, i, ok, sc, igJob) {
   const pay = (v, cat, j) => { const c = o.v?.[j] ?? Math.round(v * pi); s.cash -= c; addMoney(s, "exp", cat, c); return `−${won(c)}`; }, get = (v) => { const c = Math.round(v); s.cash += c; addMoney(s, "inc", "파티룸 매출", c); return `+${won(c)}`; };
   const buzz = (v) => { rm.buzz = clamp((rm.buzz || 0) + v, 0, 100); return `입소문 ${v > 0 ? "+" : "−"}${Math.abs(v)}`; }, star = (v) => { rm.rating = clamp(rm.rating + v, 2.5, 4.98); return `${rm.name} 별점 ${v > 0 ? "+" : "−"}${Math.abs(v)}`; }, fol = (v) => { if (!g.on) return ""; g.f += Math.round(v); return `팔로워 +${Math.round(v)}`; };
   const L = (...a) => a.filter(Boolean);
-  if (o.k === "photo") { const k = Object.keys(PHOTO)[i] || "room"; setPage(rm, { ph: k }, s.t); return [`대표 사진: ${PHOTO[k].n}`]; }
+  if (o.k === "photo") { const k = Object.keys(PHOTO)[i] || "room"; setPage(rm, { ph: k }, s.t); keepPh(s, rm, k); return [`대표 사진: ${PHOTO[k].n}`]; }
   if (o.k === "title") { const k = Object.keys(TITLE)[i] || "mood"; setPage(rm, { ti: k }, s.t); return [`제목: ${titleOf(k, rm)}`, "안내 글은 지점 카드의 '우주공간 페이지'에서 채워요"]; }
   if (o.k === "ig") return i === 0 ? openIg(s, igJob) : [];
-  if (o.k === "diff") return i === 0 ? (setPage(rm, { ph: bestPhoto(rm) }, s.t), L(`할인 ${pay(rm.price * 0.5, "파티룸 환불", 0)}`, `대표 사진: ${PHOTO[rm.pg.ph].n}`, star(0.02))) : i === 1 ? L(`꾸미기 ${pay(60, "파티룸 꾸미기", 1)}`, star(0.05), (rm.pg.sig = rm.pg.fit = sigOf(rm), "")) : L(star(-0.08), buzz(-6));
+  if (o.k === "diff") return i === 0 ? (setPage(rm, { ph: bestPhoto(rm) }, s.t), keepPh(s, rm, rm.pg.ph), L(`할인 ${pay(rm.price * 0.5, "파티룸 환불", 0)}`, `대표 사진: ${PHOTO[rm.pg.ph].n}`, star(0.02))) : i === 1 ? L(`꾸미기 ${pay(60, "파티룸 꾸미기", 1)}`, star(0.05), (rm.pg.sig = rm.pg.fit = sigOf(rm), "")) : L(star(-0.08), buzz(-6));
   if (o.k === "name") return i === 0 ? L(`광고비 ${pay(15, "마케팅비", 0)}`, buzz(4)) : i === 1 ? (s.hp = Math.max(0, s.hp - 4), L("스태미너 −4", buzz(6))) : L(buzz(-5));
   if (o.k === "viral") return i === 0 ? (s.hp = Math.max(0, s.hp - 12), rm.dayN = 1, L("스태미너 −12", fol(60 + g.f * 0.1), get(rm.price * 2))) : i === 1 ? L(fol(40 + g.f * 0.06), get(rm.price)) : (g.pull = 1, L(fol(80 + g.f * 0.14)));
-  if (o.k === "free") return i === 0 ? (ok ? L(fol(120), buzz(8)) : L(fol(15), "하루 매출을 못 받았다", pay(rm.price * 0.6, "파티룸 비용"))) : i === 1 ? [] : L(get(rm.price * 0.5), fol(25));
+  if (o.k === "free") return i === 0 ? (ok ? L(fol(120), buzz(8)) : L(fol(15), "하루 매출을 못 받았다", pay(rm.price * 0.6 / pi, "파티룸 비용"))) : i === 1 ? (gainStat(s, "mkt", 0.8, "pr_free"), s.mental = clamp(s.mental + 3, 0, 100), ["멘탈 +3", "마케팅 감이 조금 늘었다"]) : L(get(rm.price * 0.5), fol(25));
   if (o.k === "eve") return i === 0 ? L(get(rm.price), star(0.03), buzz(6)) : i === 1 ? L(get(rm.price * 2)) : L(get(rm.price * 2.6), star(-0.04), buzz(-4));
   return [];
 }

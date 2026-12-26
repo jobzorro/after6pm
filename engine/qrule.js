@@ -16,7 +16,7 @@ export const RULES = {
   thanks: { cal: 6, emp: 1, ic: "🗂️", n: "감사 기간", t: "본사 감사팀이 7층 회의실을 통째로 빌렸다. 다들 서랍부터 정리한다.", up: "회사 성과와 팀장 호감이 두 배로 오른다", dn: "이번 달 회사 일이 하나 더 있다", m: { perfMult: 2, bossMult: 2, needAdd: 1 } },
   usual: { cal: 9, ic: "🚫", n: "늘 하던 거 금지", t: "달력을 넘기다 알았다. 두 달째 똑같은 저녁을 살았다.", up: "지난 두 달 안 하던 일은 효과 1.5배", dn: "제일 많이 한 일 둘은 효과 절반", k: (s, id) => (s.qr.top?.includes(id) ? 0.5 : s.qr.did && !s.qr.did.includes(id) ? 1.5 : 1) },
   party: { cal: 12, ic: "🍻", n: "송년회 시즌", t: "단톡방 여섯 개가 한꺼번에 날짜를 묻는다. 다 못 간다고는 아무도 말을 안 한다.", up: "사람들과 1.5배로 가까워진다", dn: "행동력 1은 사람 만나는 데만 쓸 수 있다", aff: () => 1.5, hold: 1 },
-  term: { cal: 3, ic: "🎒", n: "새 학기", t: "회사에도 거리에도 새 얼굴이 많다. 다들 이름을 두 번씩 묻는다.", up: "이번 달과 지난달에 처음 만난 사람과 두 배로 가까워진다", dn: "알던 사람과는 덜 가까워진다(0.7배)", aff: (s, who) => { const x = s.rel?.[who]; return x && x.met != null && s.t - x.met <= 1 ? 2 : 0.7; } },
+  term: { cal: 3, ic: "🎒", n: "새 학기", t: "회사에도 거리에도 새 얼굴이 많다. 다들 이름을 두 번씩 묻는다.", tQ: "거리에 새 얼굴이 많다. 새 교복, 새 간판, 새 단골. 다들 이름을 두 번씩 묻는다.", up: "이번 달과 지난달에 처음 만난 사람과 두 배로 가까워진다", dn: "알던 사람과는 덜 가까워진다(0.7배)", aff: (s, who) => { const x = s.rel?.[who]; return x && x.met != null && s.t - x.met <= 1 ? 2 : 0.7; } },
   move: { cal: 3, emp: 1, ic: "📦", n: "인사 이동", t: "자리 배치도가 바뀌었다. 새로 온 본부장이 층마다 돌아다닌다.", up: "회사 성과와 팀장 호감이 1.5배로 오른다", dn: "회사 일에 드는 스태미너도 1.5배", m: { perfMult: 1.5, bossMult: 1.5 }, hp: (s, id) => (WORK.test(id) ? 1.5 : 1) },
   three: { cal: 3, ic: "📒", n: "작심삼일", t: "새 수첩을 샀다. 첫 장 글씨가 제일 예쁘다.", up: "처음 세 번은 무엇을 해도 효과 1.3배", dn: "네 번째부터는 0.8배", k: (s) => (cnt(s) < 3 ? 1.3 : 0.8) },
   bloom: { cal: 3, ic: "🌸", n: "꽃 피는 주말", t: "토요일마다 날이 좋다. 일하는 사람만 억울하다.", up: "사람 만나는 일은 스태미너가 안 든다", dn: "투잡 효과 0.85배", k: (s, id, side) => (side ? 0.85 : 1), hp: (s, id) => (PPL(id) ? 0 : 1) },
@@ -25,7 +25,7 @@ export const RULES = {
   heat: { cal: 6, ic: "🥵", n: "더위 먹은 달", t: "밤 열한 시에도 28도. 선풍기가 고개를 저으며 나를 말린다.", up: "쉬면 두 배로 회복한다", dn: "나머지 일은 스태미너가 1.25배", m: { restMult: 3 } /* 쉬기 20 가운데 10에만 곱해져서 3 이라야 두 배(40)다 */, hp: () => 1.25 },
   chuseok: { cal: 9, emp: 1, ic: "🌕", n: "긴 추석 연휴", t: "달력에 빨간 날이 나란히 붙었다. 사무실 불이 며칠째 꺼져 있다.", up: "이번 달 행동력 +2", dn: "회사 성과와 팀장 호감은 절반만 오른다", m: { apBonus: 2, perfMult: 0.5, bossMult: 0.5 } },
   read: { cal: 9, ic: "📖", n: "책이 넘어가는 달", t: "창문을 열어 두면 책장이 저절로 넘어간다. 약속은 자꾸 다음 주가 된다.", up: "공부 효과 1.5배", dn: "사람들과는 덜 가까워진다(0.7배)", k: (s, id) => (STUDY.test(id) ? 1.5 : 1), aff: () => 0.7 },
-  well: { cal: 9, ic: "⛏️", n: "한 우물", t: "사수가 말했다. \"왔다 갔다 하는 시간이 제일 비싸요.\"", up: "같은 일을 이어서 하면 할수록 효과가 커진다(최대 1.4배)", dn: "다른 일로 바꾼 첫 번은 효과 0.8배", k: (s, id) => { const a = s.qr.a; return !a?.last ? 1 : a.last === id ? 1 + 0.1 * Math.min(4, a.st || 1) : 0.8; } },
+  well: { cal: 9, ic: "⛏️", n: "한 우물", t: "사수가 말했다. \"왔다 갔다 하는 시간이 제일 비싸요.\"", tQ: "옛 사수가 하던 말이 떠올랐다. \"왔다 갔다 하는 시간이 제일 비싸요.\"", up: "같은 일을 이어서 하면 할수록 효과가 커진다(최대 1.4배)", dn: "다른 일로 바꾼 첫 번은 효과 0.8배", k: (s, id) => { const a = s.qr.a; return !a?.last ? 1 : a.last === id ? 1 + 0.1 * Math.min(4, a.st || 1) : 0.8; } },
   miss: { cal: 12, ic: "📇", n: "오래 못 본 사람", t: "연하장을 쓰려다 이름 앞에서 멈췄다. 마지막으로 본 게 언제였더라.", up: "석 달 넘게 못 본 사람과 세 배로 가까워진다", dn: "자주 본 사람과는 절반만", aff: (s, who) => (s.qr.old?.includes(who) ? 3 : 0.5) },
   cold: { cal: 12, ic: "🧣", n: "한파", t: "수도가 얼까 봐 물을 똑똑 틀어 두고 잔다. 집 밖은 전부 멀다.", up: "집에서 하는 일은 효과 1.3배", dn: "밖에 나가는 일은 스태미너가 1.5배", k: (s, id) => (HOME.test(id) ? 1.3 : 1), hp: (s, id) => (OUT.test(id) ? 1.5 : 1) },
   spurt: { cal: 12, ic: "🏁", n: "마지막 스퍼트", t: "올해가 서른 날 남았다. 연초에 적은 목표를 다시 폈다가 덮었다.", side: 1, up: "투잡 효과 1.25배", dn: "투잡에 드는 스태미너도 1.25배", k: (s, id, side) => (side ? 1.25 : 1), hp: (s, id, side) => (side ? 1.25 : 1) },
@@ -80,6 +80,6 @@ export function block(s, id, ap) { const r = cur(s); return r?.hold && !s.qr.pp 
 export const pct = (v) => `×${String(Math.round(v * 100) / 100)}`;
 export function look(s, id, side) { const v = kOf(s, id, side); return Math.abs(v - 1) < 0.01 ? null : { v, up: v > 1, t: pct(v) }; } // 행동 칸에 붙는 배수
 export function view(s) {
-  const r = cur(s); if (!r) return null; const nm = (id) => String(D.ACTIONS[id]?.sn || D.ACTIONS[id]?.n || id).replace(/\(.*$/, ""), x = s.qr.id === "usual" && s.qr.top?.length ? `지난 두 달 많이 한 일: ${s.qr.top.map(nm).join(" · ")}` : r.hold ? (s.qr.pp ? "사람을 만났다. 남은 행동력은 마음대로" : "") : "";
-  return { id: s.qr.id, cal: s.cal, ic: r.ic, n: r.n, t: r.t, up: r.up, dn: r.dn, x };
+  const r = cur(s); if (!r || (r.emp && !X.emp(s) && s.qr.id === "thanks")) return null; /* 12-26 감사 기간에 퇴사하면 남은 회사 일이 없다 */ const nm = (id) => String(D.ACTIONS[id]?.sn || D.ACTIONS[id]?.n || id).replace(/\(.*$/, ""), x = s.qr.id === "usual" && s.qr.top?.length ? `지난 두 달 많이 한 일: ${s.qr.top.map(nm).join(" · ")}` : r.hold ? (s.qr.pp ? "사람을 만났다. 남은 행동력은 마음대로" : "") : "";
+  return { id: s.qr.id, cal: s.cal, ic: r.ic, n: r.n, t: !X.emp(s) && r.tQ ? r.tQ : r.t, up: r.up, dn: r.dn, x };
 }

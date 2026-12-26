@@ -559,7 +559,7 @@ const sgn = (x) => (x > 0 ? "+" : "") + (Math.round(x * 10) / 10);
 export function eyeMult(s) { return D.COMPANY_TYPES[s.co.type].eye * mod(s, "eyeMult", 1) * (s.cs.nick === "real" ? 1.4 : 1) * (SYN.on(s, "real_face") ? 1.2 : 1); }
 // 11-27 가게를 열 때 들어간 돈과 넘길 때 돌려받은 돈을 그해 동안 따로 센다(연말 결산의 본잡 전환 신호가 '운영 이익만' 보고 성급하게 "나와라"를 외치지 않게)
 const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에어씨앤씨 오픈", "치킨 창업비", "무인카페 기계 교체", "무인카페 출입 인증기"]), CAP_IN = new Set(["지점 양도·보증금", "권리금 매각", "에어씨앤씨 숙소 양도" /* 12-17 QA */, "무인카페 양도", "보증금 회수", "치킨 양수도", "파티룸 엑시트"]); // 11-27 QA: 낼 때와 받을 때의 짝을 맞췄다(펫시팅도 같은 이름을 쓰지만 연말에 0 밑으로는 안 내려가 영향이 작다)
-const SIDE_OPEX = ["청소팀 월급", "명의 용돈", "미등록 숙박 과태료", "공동 코치 몫", "환불", "마케팅 대행", "인별 비용", "인별 공구 환불", "가구·소품 교체", "벌금·과태료", "가맹점 분쟁"]; // 12-19 달 순수익에서 빼는 운영비(개업·설비 같은 한 번 투자는 넣지 않는다)
+const SIDE_OPEX = ["파티룸 환불", "파티룸 꾸미기" /* 12-26 */, "청소팀 월급", "명의 용돈", "미등록 숙박 과태료", "공동 코치 몫", "환불", "마케팅 대행", "인별 비용", "인별 공구 환불", "가구·소품 교체", "벌금·과태료", "가맹점 분쟁"]; // 12-19 달 순수익에서 빼는 운영비(개업·설비 같은 한 번 투자는 넣지 않는다)
 // 12-23 영수증 '그 밖의 수입·지출' 풀이: 같은 이름은 합치고 큰 것부터 넷, 나머지는 '그 외'
 function etcRows(M, receipt) {
   receipt.etc = [[], []]; for (const d of [0, 1]) { const m = {}; for (const [k, n, v] of M.etc || []) if (k === d) m[n] = (m[n] || 0) + v; const L = Object.entries(m).sort((a, b) => b[1] - a[1]); receipt.etc[d] = L.length > 5 ? [...L.slice(0, 4), ["그 외", L.slice(4).reduce((a, x) => a + x[1], 0)]] : L; }
@@ -1558,9 +1558,9 @@ function mateName(t, name) {
   const P = { 가: ["이", "가"], 이: ["이", "가"], 와: ["과", "와"], 과: ["과", "와"], 를: ["을", "를"], 을: ["을", "를"], 는: ["은", "는"], 은: ["은", "는"] };
   return String(t || "").replace(/\{동료\}(가|이|와|과|를|을|는|은)?/g, (m, p) => p ? jo(name, P[p][0], P[p][1]) : name);
 }
-export function pickOffice(s, r) {
+export function pickOffice(s, r, cal = s.cal) { // 12-26 cal: 장면이 뜰 달(달 마감에서 뽑으면 다음 달)
   const M = mates(s), Q = queuedIds(s); // 12-02 줄 서 있는 장면은 빼고 뽑는다
-  const cands = SCENES.filter((x) => x.where === "office" && !x.bang && !x.era /* 12-20 시기 장면은 느낌표 전용 */ && !Q.has(x.id) /* 11-25 회사 종류별 고유 느낌표는 지도 느낌표로만 뜬다 */ && sceneOk(s, x) && !(x.mate && !M.length) && !(x.when?.once === false && s.seen[x.id] !== undefined && s.t - s.seen[x.id] < danRest(x))); // 12-03 restMul · 12-05 묶음 3: 10 → 24달(danRest)
+  const cands = SCENES.filter((x) => x.where === "office" && !x.bang && !x.era /* 12-20 시기 장면은 느낌표 전용 */ && !Q.has(x.id) /* 11-25 회사 종류별 고유 느낌표는 지도 느낌표로만 뜬다 */ && sceneOk(s, x, cal) && !(x.mate && !M.length) && !(x.when?.once === false && s.seen[x.id] !== undefined && s.t - s.seen[x.id] < danRest(x))); // 12-03 restMul · 12-05 묶음 3: 10 → 24달(danRest)
   if (!cands.length) return null;
   const wOf = (x) => (x.when?.chance ?? 0.1) / restMul(x) /* 12-03 묶음이 커진 만큼 비중을 나눈다 */, tot = cands.reduce((a, x) => a + wOf(x), 0); let v = r.next() * tot, x = cands[0];
   for (const c of cands) { v -= wOf(c); if (v <= 0) { x = c; break; } }
@@ -1570,7 +1570,8 @@ export function pickOffice(s, r) {
   return { ...x, once: true, who: id, title: f(x.title), text: f(x.text), choices: x.choices.map((c) => ({ ...c, t: f(c.t), text: f(c.text), ok: fix(c.ok), ng: fix(c.ng) })) };
 }
 const AFTER_EVAL = new Set(["co_bonus", "co_salary_freeze", "life_salary_nego"]);
-export function sceneOk(s, x) {
+const calNext = (s) => s.cal % 12 + 1; // 12-26 달 마감은 s.cal 이 넘어가기 전에 장면을 뽑는다. 달이 정해진 장면(시무식·송년회·명절)이 늘 한 달 늦게 뜨던 것
+export function sceneOk(s, x, cal = s.cal) { const age = cal === s.cal ? s.age : (s.startAge ?? 27) + (s.t + 1) / 12; /* 12-26 달을 당겨 보면 나이도 그달 나이로("서른 살 아침"은 1월 · 딱 서른이라야 뜬다) */
   const w = x.when || {};
   if (x.id === "co_headhunter" && !hhFree(s)) return false; // 12-02 헤드헌터 쉬는 기간
   if (x.id === "life_postpartum" && (s.fam.pregnant === null || s.fam.pregnant === undefined)) return false; // 29번: 임신 중에만
@@ -1581,9 +1582,9 @@ export function sceneOk(s, x) {
   if (w.wedMin && !(s.fam.marriedT != null && s.t - s.fam.marriedT >= w.wedMin)) return false; // 12-24 결혼한 지 몇 달 뒤부터
   if (w.wedMax && !(s.fam.marriedT != null && s.t - s.fam.marriedT < w.wedMax)) return false; // 12-13 결혼한 지 몇 달 안(신혼집)
   if (w.quitMax && !(s.co.exitT != null && s.t - s.co.exitT < w.quitMax)) return false; // 12-13 회사를 나온 지 몇 달 안(첫 월요일)
-  if (w.ageMin && s.age < w.ageMin) return false;
-  if (w.ageMax && s.age > w.ageMax) return false;
-  if (w.months?.length && !w.months.includes(s.cal)) return false;
+  if (w.ageMin && age < w.ageMin) return false;
+  if (w.ageMax && age > w.ageMax) return false;
+  if (w.months?.length && !w.months.includes(cal)) return false;
   if (AFTER_EVAL.has(x.id) && !s.co.lastEval && s.t < 12) return false; // 12-03 1월 시작: 연말 평가를 한 번도 안 받은 신입에게 1~3월 성과급·연봉 협상·동결 장면이 뜨지 않게(예전 3월 시작 판은 첫 1월 전에 평가가 있어 그대로)
   // 11-23 조건 키: 아이 나이 범위(kidMin 이상 kidMax 미만인 아이가 한 명이라도) · 직급 범위(rankMin~rankMax, D.RANKS 순서. 회사에 다닐 때만)
   if (w.kidMin !== undefined || w.kidMax !== undefined) { const lo = w.kidMin ?? 0, hi = w.kidMax ?? 99; if (!s.fam.kids.some((k) => { const a = (s.t - k.born) / 12; return a >= lo && a < hi; })) return false; }
@@ -2136,7 +2137,7 @@ export function endMonth(s) {
 //   달 마감 끝에 그 선택을 그대로 적용하고 영수증에 "지난번처럼 했다: 제목 · 선택 · 결과" 한 줄을 남긴다(receipt.fold). 아니면 장면을 그대로 연다.
 // 영수증에서 그 줄을 누르면(unfold) 한 줄 처리 직전 상태로 되돌리고 장면을 연다(그 사이 아무 일도 없었을 때만. 되돌릴 사본은 저장하지 않는다)
 export const FOLD_ON = true;
-export const FOLD_EV = new Set(["화상과외|성적표 심판의 날 D-#", "타로|대목 준비", "웹소설|공모전 수상", "화상과외|목이 나갔다", "화상과외|입시 결과 발표", "타로|매일 찾아오는 손님", "인별그램|나는 누구인가", "웹소설|악플 폭격", "컨설팅|진상 고객", "웹소설|매니지먼트의 쪽지", "컨설팅|불합격 환불 요구", "출장 세차|#주 연속 비", "컨설팅|대박 합격 후기", "치킨|금요일 #시의 잠수", "구매대행|반품이 왔다", "치킨|깃발 전쟁", "구매대행|인증 없는 물건 의뢰", "웹소설|표절 시비", "바이브코딩|코디가 새 버전이 됐다", "치킨|별점 #점, 눅눅해요", "컨설팅|AI 탐지에 걸렸다", "웹소설|담당 편집자가 바뀌었다", "컨설팅|\"그냥 다 써 주세요\"", "출장 세차|#주째 못 나갔다", "컨설팅|\"#개월로 써 주세요\"", "웹소설|편집자의 빨간 줄", "컨설팅|저격글", "바이브코딩|보안 구멍", "컨설팅|어머니가 대신 상담을", "바이브코딩|\"저도 AI로 고쳐 봤거든요\"", "바이브코딩|사내 코드 유출 오해", "바이브코딩|AI가 DB를 지웠다", "바이브코딩|해외 팀의 반값 견적", "컨설팅|노쇼", "컨설팅|회사 후배가 고객으로", "컨설팅|문의함이 꽉 찼다", "바이브코딩|AI 요금 폭탄", "타로|감정 쓰레기통", "웹소설|#분 만에 텍본", "웹소설|프로모션 심사 탈락", "바이브코딩|기업 출강 요청", "뉴스|대기업 공채 축소", "타로|\"사기 아니에요?\"", "타로|엇나간 리딩", "컨설팅|채용 한파가 왔다", "치킨|라이더가 안 잡힌다", "바이브코딩|거대 플랫폼의 무료 기능", "화상과외|녹화본이 돌아다닌다", "컨설팅|한파가 지나갔다", "치킨|튀김기가 멈췄다", "바이브코딩|약관 위반으로 키 차단", "취미 모임|회비는 안 내고 뒤풀이만 온다", "컨설팅|감정이 넘어온다", "컨설팅|환불 문자를 받은 밤", "화상과외|소그룹반 개설", "화상과외|기말 출제경향 영상", "치킨|기름 한 통 값", "웹소설|중반의 늪", "바이브코딩|코디 요금 #% 인상", "컨설팅|최종 면접 전날 밤 #시", "취미 모임|회원끼리 사귀다 헤어졌다", "컨설팅|오픈채팅방 방장", "인별그램|팔로워 이벤트를 열까", "취미 모임|부운영진이 독립하겠다고 한다", "취미 모임|분위기를 흐리는 회원", "인별그램|챌린지 유행", "구매대행|통관이 멈췄다", "컨설팅|점심시간의 상담 전화", "인별그램|핫플 오픈 · 한강 노을 스팟", "바이브코딩|무상 AS의 늪", "컨설팅|다시 합격 문자가 온다", "인별그램|소리가 꺼진 릴스", "인별그램|공구 불량 문의", "컨설팅|선 넘는 고객", "인별그램|계정 비노출", "치킨|닭이 안 들어온다", "컨설팅|합격 소식이 뜸한 주", "인별그램|악성 댓글", "인별그램|큰 협찬, 그런데", "인별그램|\"AI가 쓴 캡션 같아요\"", "인별그램|광고 표기 누락", "구매대행|수수료 #원 행사", "파티룸|회의 중 진동 #번", "인별그램|소재가 바닥났다", "파티룸|#리터 일곱 봉지", "인별그램|카피 계정", "인별그램|팬 모임 열까", "인별그램|비슷한 계정의 콜라보 제안", "펫시팅|직원이 문을 열어 두고 나왔다", "펫시팅|기침이 돌았다", "파티룸|노쇼, 그리고 환불 전쟁", "인별그램|꽉 찬 홀", "치킨|오픈 주간 주문 폭주", "펫시팅|위층에서 내려왔다", "화상과외|동생도 맡길 테니", "화상과외|앱 밖에서 하시죠", "화상과외|화면이 안 켜진다", "컨설팅|또 나타났다", "인별그램|계정이 정지됐다", "치킨|콜라만 받고 별점 셋", "컨설팅|대형 토크콘서트"]);
+export const FOLD_EV = new Set(["화상과외|성적표 심판의 날 D-#", "타로|대목 준비", "웹소설|공모전 수상", "화상과외|목이 나갔다", "화상과외|입시 결과 발표", "타로|매일 찾아오는 손님", "인별그램|나는 누구인가", "웹소설|악플 폭격", "컨설팅|진상 고객", "웹소설|매니지먼트의 쪽지", "컨설팅|불합격 환불 요구", "출장 세차|#주 연속 비", "컨설팅|대박 합격 후기", "치킨|금요일 #시의 잠수", "구매대행|반품이 왔다", "치킨|깃발 전쟁", "구매대행|인증 없는 물건 의뢰", "웹소설|표절 시비", "바이브코딩|코디가 새 버전이 됐다", "치킨|별점 #점, 눅눅해요", "컨설팅|AI 탐지에 걸렸다", "웹소설|담당 편집자가 바뀌었다", "컨설팅|\"그냥 다 써 주세요\"", "출장 세차|#주째 못 나갔다", "컨설팅|\"#개월로 써 주세요\"", "웹소설|편집자의 빨간 줄", "컨설팅|저격글", "컨설팅|어머니가 대신 상담을", "바이브코딩|\"저도 AI로 고쳐 봤거든요\"", "바이브코딩|사내 코드 유출 오해", "바이브코딩|AI가 DB를 지웠다", "바이브코딩|해외 팀의 반값 견적", "컨설팅|노쇼", "컨설팅|회사 후배가 고객으로", "컨설팅|문의함이 꽉 찼다", "바이브코딩|AI 요금 폭탄", "타로|감정 쓰레기통", "웹소설|#분 만에 텍본", "웹소설|프로모션 심사 탈락", "바이브코딩|기업 출강 요청", "뉴스|대기업 공채 축소", "타로|\"사기 아니에요?\"", "타로|엇나간 리딩", "컨설팅|채용 한파가 왔다", "치킨|라이더가 안 잡힌다", "바이브코딩|거대 플랫폼의 무료 기능", "화상과외|녹화본이 돌아다닌다", "컨설팅|한파가 지나갔다", "치킨|튀김기가 멈췄다", "취미 모임|회비는 안 내고 뒤풀이만 온다", "컨설팅|감정이 넘어온다", "컨설팅|환불 문자를 받은 밤", "화상과외|소그룹반 개설", "화상과외|기말 출제경향 영상", "치킨|기름 한 통 값", "웹소설|중반의 늪", "바이브코딩|코디 요금 #% 인상", "컨설팅|최종 면접 전날 밤 #시", "취미 모임|회원끼리 사귀다 헤어졌다", "컨설팅|오픈채팅방 방장", "인별그램|팔로워 이벤트를 열까", "취미 모임|부운영진이 독립하겠다고 한다", "취미 모임|분위기를 흐리는 회원", "인별그램|챌린지 유행", "구매대행|통관이 멈췄다", "컨설팅|점심시간의 상담 전화", "인별그램|핫플 오픈 · 한강 노을 스팟", "바이브코딩|무상 AS의 늪", "컨설팅|다시 합격 문자가 온다", "인별그램|소리가 꺼진 릴스", "인별그램|공구 불량 문의", "컨설팅|선 넘는 고객", "인별그램|계정 비노출", "치킨|닭이 안 들어온다", "컨설팅|합격 소식이 뜸한 주", "인별그램|악성 댓글", "인별그램|큰 협찬, 그런데", "인별그램|\"AI가 쓴 캡션 같아요\"", "인별그램|광고 표기 누락", "구매대행|수수료 #원 행사", "파티룸|회의 중 진동 #번", "인별그램|소재가 바닥났다", "파티룸|#리터 일곱 봉지", "인별그램|카피 계정", "인별그램|팬 모임 열까", "인별그램|비슷한 계정의 콜라보 제안", "펫시팅|직원이 문을 열어 두고 나왔다", "펫시팅|기침이 돌았다", "파티룸|노쇼, 그리고 환불 전쟁", "인별그램|꽉 찬 홀", "치킨|오픈 주간 주문 폭주", "펫시팅|위층에서 내려왔다", "화상과외|동생도 맡길 테니", "화상과외|앱 밖에서 하시죠", "화상과외|화면이 안 켜진다", "컨설팅|또 나타났다", "인별그램|계정이 정지됐다", "치킨|콜라만 받고 별점 셋", "컨설팅|대형 토크콘서트"]);
 const FOLD_BIG = 100; // ask_ui.js BIG(만 원)과 같은 문턱: 이만큼 한 번에 나가는 선택은 한 줄로 넘기지 않는다
 const FOLD_IRR = /접는다|접고|폐업|폐점|매각|양도|양수도|엑시트|판다|팔고|넘긴다|그만둔다|그만두고|해지|인수|정리한다|급히|출점|대출|계약/; // 12-08 QA(긴판v2_0410 1번): 폐점·엑시트·양수도·정리한다·급히·출점·대출·계약 더함(넓힌 접기 화이트리스트의 이중 안전장치)
 export const foldKey = (x) => (x && (x.kind === "event" || x.kind === "story") && x.tag ? x.tag + "|" + String(x.title || "").replace(/\d[\d,.]*/g, "#") : null);
@@ -2365,7 +2366,7 @@ function companyMonth(s, r, notes, scenes) {
     notes.push(`${CHAR[id].job} ${jo(CHAR[id].name, "이", "가")} 들어왔다`); log(s, `회사에 ${CHAR[id].name}(${CHAR[id].job}) 입사`, "work");
   }
   // 회사 생활 장면: 두 달에 한 번쯤
-  if (!leaving && s.t - (co.offT ?? -99) >= 2 && r.chance(0.55)) { const sc = pickOffice(s, r); if (sc) { co.offT = s.t; scenes.push(sc); } }
+  if (!leaving && s.t - (co.offT ?? -99) >= 2 && r.chance(0.55)) { const sc = pickOffice(s, r, calNext(s)); if (sc) { co.offT = s.t; scenes.push(sc); } }
   // 회사 사건: 5달에 한 번쯤
   if (!leaving && s.t - co.evT >= 5 && !(s.ob && s.t < 3) /* 12-03 새 규칙 판: 첫 석 달은 쉰다 */ && r.chance(0.18)) {
     const need = D.RANKS[co.rank].career;
@@ -2540,7 +2541,7 @@ function lifeMonth(s, r, notes, scenes) {
   if ([37, 42, 46].includes(ag) && s.cal === 6 && !s.flags["trend" + ag]) { s.flags["trend" + ag] = s.t; scenes.push({ kind: "event", title: "요즘 애들 말을 못 알아듣겠다", text: s.co.quit || s.co.fired || LVE.on(s) ? `단골 손님이 댓글에 쓴 밈을 혼자 못 알아들었다. 검색해 보고 3초 늦게 웃었다. 감각은 가만두면 떨어진다.` : `신입이 회의에서 말한 밈을 혼자 못 알아들었다. 다들 웃는데 나만 늦게 웃었다. 감각은 가만두면 떨어진다.`, onChoose: "co_ev", ev: "trend", choices: [{ t: "주말마다 팝업 거리·전시를 돌아본다", eff: {}, text: "" }, { t: "원래 그런 거지, 넘어간다", eff: {}, text: "" }] }); }
   // 인생 장면: 한 달 최대 1개
   const Q = queuedIds(s); // 12-02 다음 달로 미뤄 둔 장면을 또 뽑지 않는다
-  const cands = SCENES.filter((x) => x.where === "any" && x.track !== "시대" && !x.id.startsWith("era") && !Q.has(x.id) && sceneOk(s, x));
+  const cands = SCENES.filter((x) => x.where === "any" && x.track !== "시대" && !x.id.startsWith("era") && !Q.has(x.id) && sceneOk(s, x, calNext(s)));
   const rr = r.next(); let acc = 0;
   for (const x of r.shuffle(cands)) { acc += x.when?.chance ?? 0.03; if (rr < acc) { scenes.push({ ...x, once: true }); break; } }
 }
@@ -2612,7 +2613,7 @@ function invMonth(s, r, notes, scenes) {
   if (pre0?.inv) { pre = Math.round(s.invest * pre0.inv); s.invest += pre; addMoney(s, pre >= 0 ? "inc" : "exp", "투자 손익", Math.abs(pre)); }
   if (e.toRec) { const ph = s.invPh || (s.invPh = { p: "n", u: 0 }); if (ph.p === "n") { ph.p = "r"; ph.u = s.t + r.int(invPH().rec[0], invPH().rec[1]); ph.t = s.t; } } // 11-25 투자 1단계: 폭락 뒤 "반드시 +20%" 대신 회복장이 온다(판 사람은 못 탄다)
   if (e.pre?.house && s.house.type === "own") { pre = Math.round(s.house.value * e.pre.house); s.house.value += pre; }
-  const text = (((s.co.quit || s.co.fired || (LVE.on(s) && !/옛 회사/.test(e.textQ || ""))) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03 * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)))) + (D.INV2_ON ? "\n\n" + invSitLine(s) : "") + R34.diaryLine(s, e, (i) => invCh(s, e, i).t) /* 12-20 3회차 특전 투자 일기 */; // 21번: 퇴사자용 문장 · 12-19 INV2 지금 내 사정 한 줄
+  const text = ((LVE.on(s) && !s.co.quit && !s.co.fired && e.textL) || ((s.co.quit || s.co.fired || (LVE.on(s) && !/옛 회사/.test(e.textQ || ""))) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03 * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)))) + (D.INV2_ON ? "\n\n" + invSitLine(s) : "") + R34.diaryLine(s, e, (i) => invCh(s, e, i).t) /* 12-20 3회차 특전 투자 일기 */; // 21번: 퇴사자용 문장 · 12-19 INV2 지금 내 사정 한 줄
   log(s, `[투자] ${e.title}`, "money");
   scenes.push({ kind: "event", tag: "투자", title: e.title, text, onChoose: "inv_ev", ev: e.id, choices: e.choices.map((c0, i) => { const c = invCh(s, e, i); return c.check ? { t: c.t, style: c.style, check: c.check, ok: c.ok, ng: c.ng } : { t: c.t, style: c.style, eff: c.eff || {}, text: "", ...(c.good ? { good: 1 } : {}) }; }) });
 }
