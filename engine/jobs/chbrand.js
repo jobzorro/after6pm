@@ -3,7 +3,7 @@
 // 몇 해에 한 번 다른 브랜드 본사가 "간판을 바꾸자"고 제안한다(갈아타기·지금 본사와 협상·거절). 그 선택이 맞을지는 그 뒤 인기가 정한다.
 // chicken.js 가 f(s)·dem(s)·name(s) 를 읽고, month 에서 brandMonth 를 부른다. onChoose 는 "chb_ev"(CHB_CHOOSE, core.js 에 등록).
 import * as D from "../defs.js";
-import * as CKT from "../ck_tree.js"; // 12-23 가맹 재계약을 넘기면 스킬 점수
+import * as F4 from "../fun4.js"; import * as CKT from "../ck_tree.js"; // 12-23 가맹 재계약을 넘기면 스킬 점수
 import * as SYN from "../syn.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다)
 import { addMoney, log, won, jo } from "../core.js";
@@ -177,7 +177,7 @@ export function renewWarn(s) {
 // 갱신 달: 재계약 · 다른 브랜드(제안 둘) · 협상
 export function renewScene(s, r) {
   const C = s.chicken, B = AREA_BAL, pi = SYN.pi(s), n = C.stores.length, ai = areaOf(C.stores[0]), sv = fresh(s, ai);
-  const others = r.shuffle(Object.keys(BRANDS).filter((k) => k !== cur(s))).slice(0, 2), fee = Math.round(B.reFee * n * pi / 10) * 10;
+  const others = r.shuffle(Object.keys(BRANDS).filter((k) => k !== cur(s))).slice(0, 2), fee = Math.round(B.reFee * n * pi * (C.rfUp ? 1.5 : 1) / 10) * 10;
   const avgFit = (k) => C.stores.reduce((a, st) => a + fitRaw(s, areaOf(st), k), 0) / n * demOf(s, k);
   const ch = [{ t: `${jo(name(s), "과", "와")} 재계약한다 (재계약비 ${won(fee)})`, eff: { cash: -fee }, text: "도장을 다시 찍었다. 간판은 그대로다.", chbA: "keep", fitV: avgFit(cur(s)) }];
   for (const k of others) { const c0 = swapCost(s, k); ch.push({ t: `${BRANDS[k].n}으로 바꾼다 (${won(c0)})`, eff: { cash: -c0, mental: -3, hp: -4 }, text: `간판을 내리던 날, ${name(s)} 슈퍼바이저가 말없이 서류를 받아 갔다. 새 간판에 불이 들어왔다.`, chbA: "swap", chbTo: k, fitV: avgFit(k) * 0.985 }); }
@@ -195,7 +195,7 @@ export function areaMonth(s, r, notes, scenes) {
   for (const st of C.stores) if (typeof st.ai !== "number") st.ai = areaOf(st);
   if (C.ctT == null) C.ctT = s.t + r.int(B.term[0], B.term[1]) - Math.max(...C.stores.map((x) => x.months)) % B.term[0];
   const busy = scenes.some((q) => q.kind === "event" || q.warn);
-  if (!C.ctWarned && C.ctT - s.t <= B.warn && C.ctT - s.t > 0) { C.ctWarned = true; s.warnT = s.t; scenes.push(renewWarn(s)); notes.push(`[가맹 계약] ${B.warn}개월 뒤 계약 갱신이에요. 상권 분석이 열렸어요.`); return; }
+  if (!C.ctWarned && C.ctT - s.t <= B.warn && C.ctT - s.t > 0) { C.ctWarned = true; s.warnT = s.t; if (!F4.on()) scenes.push(renewWarn(s)); /* 12-27 예고 장면은 본편과 합쳤다. 알림 한 줄로 상권 분석이 열린다 */ notes.push(`[가맹 계약] ${B.warn}개월 뒤 계약 갱신이에요. 상권 분석이 열렸어요.`); return; }
   if (s.t >= C.ctT && !busy) { scenes.push(renewScene(s, r)); C.ctT = s.t + r.int(B.term[0], B.term[1]); C.ctWarned = false; }
 }
 // 보드용
@@ -210,7 +210,7 @@ export const CHB_CHOOSE = {
     const C = s.chicken, c = sc?.choices?.[i] || {}; if (!C) return [];
     if (sc.chb === "area") { const cd = (C.cands || []).find((x) => x.ai === c.chbA) || (C.cands || [])[0]; C.pickA = cd ? { ai: cd.ai, loc: cd.loc } : { ai: 0, loc: 1 }; log(s, `치킨집 자리를 ${jo(AREAS[C.pickA.ai].n, "으로", "로")} 정했다.`, "work"); return [`자리: ${AREAS[C.pickA.ai].n}`, "'창업 준비'를 한 번 더 누르면 브랜드를 골라요"]; }
     if (sc.chb === "renew") {
-      const B = CHB_BAL, tp = CKT.gain(C, s.t);
+      const B = CHB_BAL, tp = CKT.gain(C, s.t); C.rfUp = 0;
       if (c.chbA === "swap" && BRANDS[sc.choices[i].chbTo]) { const to = sc.choices[i].chbTo, old = name(s); C.brand = to; C.scandal = 0; C.bSwaps = (C.bSwaps || 0) + 1;
         for (const st of C.stores) { st.name = st.name.replace(old, BRANDS[to].n); st.lost = (st.lost || 0) + B.lost; st.rating = clamp(st.rating - B.star, 3.4, 5); st.freshM = Math.max(st.freshM || 0, B.fresh); st.old = false; }
         log(s, `계약 갱신: 간판을 ${old}에서 ${jo(BRANDS[to].n, "으로", "로")} 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`, ...tp]; }

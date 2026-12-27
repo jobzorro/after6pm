@@ -299,12 +299,13 @@ export function waveMonth(s, r, notes, scenes) {
           V[key] = { t: s.t, askT: s.t, hit };
         } else V[key] = { t: s.t, askT: s.t };
         s.warnT = s.t; scenes.push(scene(s, job, n, false));
-      } else if (!own && x.mode === "prep") { const o = opts(s, job, n).filter((q) => (!q.q || q.q.ok) && (!x.prepFor || x.prepFor.includes(q.key))); if (o.length) { x.askT = s.t; s.warnT = s.t; scenes.push(scene(s, job, n, true)); } // 준비 끝: 채운 달에 바로
+      } else if (!own && x.mode === "prep") { const o = opts(s, job, n).filter((o) => fitO(s, job, n, o)).filter((q) => (!q.q || q.q.ok) && (!x.prepFor || x.prepFor.includes(q.key))); if (o.length) { x.askT = s.t; s.warnT = s.t; scenes.push(scene(s, job, n, true)); } // 준비 끝: 채운 달에 바로
       } else if (!own && !x.dodge && x.mode && x.mode !== "shift" && s.t - (x.askT || x.t) >= B.again && (x.askN || 0) < B.askMax) { x.askT = s.t; x.askN = (x.askN || 0) + 1; s.warnT = s.t; scenes.push(scene(s, job, n, true)); }
     }
   }
 }
 
+const fitO = (s, job, n, o) => !(job === "chicken" && n === 1 && (o.key === "a" ? "quick" : o.key === "b" ? "taste" : "-") === (s.chicken?.tr?.c1?.d || ""));
 function scene(s, job, n, late) {
   const W = WV(s, job, n), B = WV_BAL, J = bal(job), nm = jobN(job), x = s.wv[RK(job, n)];
   if (n === 1 && W.own) { // 컨설팅 1차: 줄어드는 건 cs.js. 길 A = 경력 이직 분야(분야 화면에서 연다), 길 B = 면접 전문
@@ -318,7 +319,7 @@ function scene(s, job, n, late) {
       text: `${W.text}\n(신입 취업 쪽 문의가 해마다 ${pct(CS_AI.perYear)}%p씩, 최대 ${pct(1 - CS_AI.floor)}%까지 줄어요. 강의는 버팀목이지만 강의료와 섭외도 같이 줄어요)\n(길 A 경력 이직: 줄지 않아요. 커리어 ${nc.career}·회사 경력 ${nc.years}년이 돼야 분야 화면에서 열려요. ${hasA ? "이미 열었어요" : `지금 커리어 ${Math.floor(s.st?.career || 0)}`})\n(길 B 면접 전문: 면접 코칭 문의가 줄지 않아요${q ? `. ${q.n} ${q.need} 필요 · 지금 ${q.cur}` : ""})\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)`,
       choices: [{ t: W.ch[0][0], eff: { stat: { career: 2 }, mental: -1 }, text: W.ch[0][1] }, chB, { t: W.ch[1][0], eff: { hp: -3 }, text: W.ch[1][1], wv: "cslect" }, { t: W.ch[2][0], eff: {}, text: W.ch[2][1] }] };
   }
-  const rdy = late && x.mode === "prep", O = opts(s, job, n), can = O.filter((o) => !o.q || o.q.ok), no = O.filter((o) => o.q && !o.q.ok);
+  const rdy = late && x.mode === "prep", O = opts(s, job, n).filter((o) => fitO(s, job, n, o)) /* 12-27 배달 장사로 정한 가게에 홀 가게 보기를 안 낸다 */, can = O.filter((o) => !o.q || o.q.ok), no = O.filter((o) => o.q && !o.q.ok);
   const cur = pct(cut1(s, job, n)), H = halfOf(W), S2 = stayOf(W), c1 = H[2] ? M(s, H[2]) : 0;
   const tail = late && !rdy ? `(이 변화로 ${nm} 이익 −${cur}%. 하던 대로면 최대 −${pct(J.cap)}%까지 줄어요. ${(x.askN || 0) >= B.askMax ? "다시 고를 기회는 이번이 마지막이에요" : "늦게 갈아타면 돈이 더 들어요"})` : `(하던 대로면 ${nm} 이익이 올해 −${pct(J.first)}%, 해마다 ${pct(J.perYear)}%p씩 더, 최대 −${pct(J.cap)}%까지 줄어요. 갈아타면 ${B.shiftMo}달 동안 −${pct(B.shiftDip)}% 뒤 원래대로)`;
   const reqT = O.filter((o) => o.q).map((o) => `\n(${o.t.replace(/^길을 바꾼다: /, "")}: ${o.q.n} ${o.q.need} 필요 · 지금 ${o.q.cur}${o.q.ok ? " · 채웠어요" : ""})`).join("") + (no.length ? "\n(조건을 채우는 달에 다시 물어요. 그동안은 하던 대로와 똑같이 줄어요)" : "") + (n === 1 && O.length > 1 ? "\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)" : "");

@@ -2,6 +2,7 @@
 // 매장이 있는 판이 40세가 되면 갈래를 고른다. 기본기 3 → 갈래(동네 맛집·배달 장사·여러 매장) → 앞장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 사람·단골도 둘 중 하나씩 셋.
 // 점수는 매출이 아니라 버틴 것·지킨 것에 준다(chicken.js treeTick): 흑자로 채운 열두 달 · 별점 4.7을 내리 열두 달 지킴 · 가맹 재계약 · 리뉴얼을 하고 자리를 지킴 · 갈래 장면(tree_ev.js) · 직함 오름.
 // 칸 그림은 web/img/ckt(칸 id 의 번호가 그림 번호, 목록은 docs/design/ck_tree_icons.md). 스위치: 봇 CK_TREE=0 · 주소 -cktreeoff
+import { F4NODE_ON } from "./defs.js"; // 12-27 갈래마다 칸 넷
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 export const ON = !(ENV.CK_TREE === "0" || (typeof location !== "undefined" && /-cktreeoff/i.test(location.hash || "")));
 // start: 갈래를 고를 때 들고 들어가는 점수. 4점 = 스킬 셋(기본기는 1점, 갈래·사람 칸은 2점). 100판씩 재서 47~49세에 끝나는 판이 가장 많은 값(3점 53 · 4점 60 · 5점 50판, 86판 가운데). 봇 손잡이 CK_START
@@ -105,4 +106,4 @@ export const CLS_TXT = {
   up: [["명함을 새로 찍는다", "명함 백 장이 왔다. 첫 장은 튀김기 옆에 붙였다."], ["알바들에게 치킨을 돌린다", "\"치킨집에서 치킨을요?\" 말은 그렇게 해도 상자가 다 비었다."]],
 };
 // 점수 하나(가맹 재계약 · 리뉴얼처럼 자리를 지킨 일). 결과 줄을 돌려준다. 갈래를 고르기 전이면 빈 목록. 매장이 여럿이라 한꺼번에 와도 한 해에 하나
-export function gain(C, t) { const T = C?.tr; if (!ON || !T?.c1 || (T.gt !== undefined && t - T.gt < 12)) return []; T.gt = t; T.pt = (T.pt || 0) + 1; return ["스킬 포인트 +1"]; }
+export function gain(C, t) { const T = C?.tr; if (!ON || !T?.c1 || (T.gt !== undefined && t - T.gt < 12)) return []; T.gt = t; T.pt = (T.pt || 0) + 1; return F4NODE_ON ? [] : ["스킬 포인트 +1"]; }

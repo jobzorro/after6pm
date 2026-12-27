@@ -14,7 +14,7 @@ import * as TR from "./jobs/tarot.js";
 import * as CKT from "./ck_tree.js";
 import * as BT from "./by_tree.js";
 import { won } from "./core.js";
-import { hashStr } from "./rng.js";
+import { hashStr } from "./rng.js"; import { F4NODE_ON } from "./defs.js";
 export const TE = { first: [5, 9], gap: [17, 26], to: 49.4 };
 export const ON = !((typeof process !== "undefined" && process.env?.TREEV === "0") || (typeof location !== "undefined" && /-treevoff/i.test(location.hash || "")));
 // 투잡마다 트리 상태를 읽는 자리(꺼진 트리는 null)
@@ -53,7 +53,7 @@ export function month(s, notes, scenes) {
 const find = (k, id) => { const X = GEN.TREE_EV?.[k]; for (const g of [...Object.values(X?.dirs || {}), X?.any || {}]) for (const e of g.ev || []) if (e.id === id) return e; return null; };
 export function choose(s, i, okv, sc) {
   const o = sc?.tev, c = o && find(o.k, o.id)?.choices?.[i], st = o && stOf(s, o.k); if (!c || !st) return [];
-  const p = c.check ? (okv ? c.ok : c.ng) || {} : c; if (!p.pt) return []; st.xp = (st.xp || 0) + p.pt; return [`스킬 포인트 +${p.pt}`];
+  const p = c.check ? (okv ? c.ok : c.ng) || {} : c; if (!p.pt) return []; st.xp = (st.xp || 0) + p.pt; return o.k === "chicken" && F4NODE_ON ? [] : [`스킬 포인트 +${p.pt}`];
 }
 // 봇: 판 씨앗 해시. 돈이 드는 선택은 그 두 배가 있을 때만
 export function botPick(s, sc) { const L = sc.choices, A = L.map((_, i) => i).filter((i) => !(L[i].cost > 0) || s.cash >= L[i].cost * 2); return A.length ? A[hn(`${s.seed}|tevb|${sc.id}`) % A.length] : 0; }

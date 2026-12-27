@@ -47,7 +47,7 @@ import * as IT from "./items.js";
 import * as CAR from "./car.js"; // 12-15 자동차(사기·팔기·보험료·차 사건)
 import * as ABSTG from "./jobs/abnb_stage.js"; // 12-14 최종 아이템: 에어씨앤씨 끝 단계(goal_ui.js READ 와 같은 값)
 import * as RGN from "./regnew.js"; /* 12-20 새 동네 열림 장면 */ import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; import * as F3 from "./first3.js"; /* 12-26 첫 석 달 묶음 */ import * as QR from "./qrule.js"; /* 12-26 분기 규칙 */ // 12-23 묶음 4: 이번 달 특별 주문 · 늘 하던 대로
-import * as TST from "./taste.js"; /* 12-25 투잡 하루 맛보기 */ import * as TX from "./taxpro.js"; /* 12-20 투잡 상식 · 세무사·노무사(TAXPRO_ON) */ import * as R34 from "./r34.js"; /* 12-20 3·4회차 특전(지난 장부 · 투자 일기). 맨 끝에 불러 다른 모듈의 평가 순서를 안 바꾼다 */ // 겸업 발각: 투잡마다 다른 경위(11-23)
+import * as F4 from "./fun4.js"; /* 12-27 재미 4점: 화상과외·치킨집 */ import * as TST from "./taste.js"; /* 12-25 투잡 하루 맛보기 */ import * as TX from "./taxpro.js"; /* 12-20 투잡 상식 · 세무사·노무사(TAXPRO_ON) */ import * as R34 from "./r34.js"; /* 12-20 3·4회차 특전(지난 장부 · 투자 일기). 맨 끝에 불러 다른 모듈의 평가 순서를 안 바꾼다 */ // 겸업 발각: 투잡마다 다른 경위(11-23)
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {}; // 처음 말 걸 때의 반응(인물별, 11-24)
@@ -408,6 +408,7 @@ export function monthStart(s) {
   s.apNext = s.apNext || 0;
   syncSta(s);
   if (D.QRULE_ON) { try { QR.start(s); } catch (e) { console.warn("[분기 규칙]", e); } } // 12-26: 행동력을 세기 전에(긴 연휴 +2)
+  if (D.FUN4_ON) { try { F4.start(s); } catch (e) { console.warn("[이달의 사정]", e); } } // 12-27: 이달의 사정 · 큰 저녁 후보
   s.apMax = calcApMax(s); s.apNext = 0;
   s.ap = s.apMax;
   s.buff = { cafe: 0, cowork: 0 };
@@ -604,6 +605,7 @@ export function act(s, id, arg) {
   else if (/^bg_/.test(id)) res = BIG.act(s, r, id, arg) || res;
   else if (ACT_FN[id]) res = ACT_FN[id](s, r, arg) || res;
   res.ok = true; if (SIDE_ACTS.test(id)) { try { ORD.note(s, id, arg, cash0 - s.cash); } catch (e) { console.warn("[특별 주문]", e); } } // 12-23
+  if (D.FUN4_ON) { try { F4.after(s, id, arg, res); } catch (e) { console.warn("[갈래 일]", e); } } // 12-27: 사정의 효과 · 그달 첫 번의 고르는 일(장면은 아래에서 연다)
   // 장소 행동이면 가끔 장소 장면
   const spot = id === "drink" && BARX.ON() ? D.SPOTS[BARX.spotOf(arg)] : Object.values(D.SPOTS).find((sp) => sp.acts.includes(id)); // 12-09 한잔은 고른 장소(인자 없으면 동네 포차 = 예전과 같음)
   if (id === "visit_parents") IT.carVisit(s, res); // 12-15 차로 다녀오면 조금 더
@@ -690,7 +692,7 @@ export function mgStat(s, job, grade) {
 }
 // 장면 고른 뒤: 장소 장면이면 그 장소 능력치, 선택지 글에 운동·연애·외국어 말이 있으면 그 능력치(장면 하나에 하나만 더)
 function sceneStat(s, sc, ch, okv) {
-  if (okv === false) return [];
+  if (okv === false || sc.onChoose === "f4") return []; // 12-27 갈래 일 · 큰 저녁은 적힌 것만 준다(글에 든 낱말로 외국어가 오르던 것)
   const out = [], t = (ch.t || "") + " " + (ch.text || ""), had = ch.eff?.stat || {};
   const w = D.STAT_WORDS.find(([k, re]) => !(had[k] < 0) && re.test(t));
   if (w) out.push(stL(s, w[0], D.STAT_WORD_GAIN, "sc"));
@@ -1520,8 +1522,9 @@ export function choose(s, i) {
   s.pending = null;
   if (sc.who && sc.onChoose !== "talk_pick" && (okv === true || (res.eff?.aff || 0) >= 6) && r.chance(0.12)) { const k = ch.check?.stat && D.STATS[ch.check.stat] ? ch.check.stat : r.pick(["talk", "charm"]); lines.push(`잘 고른 한마디 · ${D.STATS[k]} +${gainStat(s, k, 1).toFixed(1)}`); } // v4.25: 잘 고르면 가끔 수치도
   if ((okv === true || (res.eff?.aff || 0) >= 8) && sc.kind !== "year") lines.push(...GC.luckyShard(s, 0.05)); // 좋은 선택: 가끔 카드 조각(v4.25)
-  if (sc.kind === "event" && !/^(sj_|f3|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || "")) /* 12-08 중심 줄기 장면도 뺀다 */ { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
+  if (sc.kind === "event" && !/^(sj_|f3|f4|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || "")) /* 12-08 중심 줄기 장면도 뺀다 */ { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   try { PL.afterChoose(s); } catch (e) { console.warn(e); } // 12-06 단골 장부: 느낌표·말 걸기·장면 뒤에 오른 등급 장면을 이어 띄운다
+  if (D.FUN4_ON && res.text) { const m = /^([\s\S]*?[.!?"”])\s*(여섯 달|6개월|반년|석 달|1년) 뒤[,]?\s+([\s\S]+)$/.exec(res.text); if (m && !(ch.outs || ch.stake)) { (s.aft ||= []).push({ t: s.t + { "여섯 달": 6, "6개월": 6, 반년: 6, "석 달": 3, "1년": 12 }[m[2]], h: String(sc.title || "").slice(0, 24), x: m[3], ...(sc.wvJob ? { j: sc.wvJob } : {}) }); if (s.aft.length > 8) s.aft.shift(); res = { ...res, text: m[1] }; } } // 12-27 고르자마자 "여섯 달 뒤 …"라고 답을 말해 버리던 것: 그만큼 달이 지난 뒤 소식으로 띄운다(aftTick)
   return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? MGP.label(s, okv) /* 12-19 미니게임으로 정한 판정이면 그 게임 이름으로 */ || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
 }
 const LOC_REST = 36, LIFE_REST = 24, CO_REST = 24; // 12-01 2차: 장소 장면 쉬는 기간 · 다시 나오는 생활 장면(where any, when.once false) 쉬는 기간. 12-05 묶음 3(안 A): 생활 10 → 24달 · 회사 단막(where office) 10 → 24달(CO_REST)
@@ -1824,6 +1827,10 @@ for (const k of ["wd_ask", "wd_wait", "wd_nv", "wd_glad"]) { if (SCENE_FN[k]) co
 for (const [k, fn] of Object.entries(HL.HL_CHOOSE)) SCENE_FN[k] = fn; // 히로인·히어로 이야기(11-25)
 for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(CHB_CHOOSE)) SCENE_FN[k] = fn; // 판이 바뀐다(11-23)
+function aftTick(s, notes) { if (!s.aft?.length) return; const L = s.aft.filter((x) => x.t <= s.t + 1); if (!L.length) return; s.aft = s.aft.filter((x) => x.t > s.t + 1); for (const x of L) if (!x.j || SJ.isActive(s, x.j)) { const a = `〈${x.h}〉 그 뒤: ${x.x}`; notes.push(a); } }
+SCENE_FN.f4 = (s, r, i, okv, sc) => F4.choose(s, i, sc, okv); F4.use({ won, hold: (s) => QR.cur(s)?.hold && !s.qr.pp, open: openScene, can: canAct, name: (id) => D.ACTIONS[id]?.n || id, pi: (s) => SYN.pi(s), log: (s, t, k) => log(s, t, k), emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s), workLeft: (s) => Math.max(0, workNeed(s) - (s.co.workDone || 0)),
+  money: (s, job, v) => { s.cash += v; const n = REG.JOBS.find((x) => x.key === job)?.money || {}; if (v) addMoney(s, v > 0 ? "inc" : "exp", (v > 0 ? n.inc : n.exp)?.[0] || "투잡 활동비", Math.abs(v)); },
+  has: (s, k) => (k === "crew" ? !!s.chicken?.stores?.some((x) => x.crew >= 1) : k === "spouse" ? !!s.fam.spouse : k === "partner" ? !!s.fam.spouse || Object.values(s.rel).some((x) => x.lover) : k === "kid" ? (s.fam.kids?.length || 0) > 0 : k === "kidS" || k === "kidB" ? !!s.fam.kids?.some((x) => { const a = (s.t - x.born) / 12; return k === "kidS" ? a >= 4 && a < 12 : a >= 1 && a < 10; }) : k === "parents" ? !s.flags.parentGone : true) }); /* 12-27 */
 SCENE_FN.f3 = (s, r, i, okv, sc) => F3.choose(s, i, sc); F3.use({ log: (s, t) => log(s, t, "life"), debt, ppl: pplCount, rank: (s) => D.RANKS[s.co?.rank || 0]?.n || "", jo }); /* 12-26 */ SCENE_FN.sj_rule = (s, r, i, okv, sc) => RULE.choose(s, i, sc); /* 12-25 규칙 때문에 생긴 일 */ SCENE_FN.sj_mgp = (...a) => MGP.choose(...a); SCENE_FN.sj_mgpc = (...a) => MGP.chooseCard(...a); QR.use({ emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s) }); ORD.use({ won, jobOf, jo, ap: apCost, can: (s, id) => { const P = REG.byAct(id); return P?.can ? P.can(s, id) : null; }, pi: (s) => SYN.pi(s), pay: (s, n, v) => { s.cash += v; addMoney(s, "inc", n, v); } }); /* 12-23 */ MGP.use({ won, jo, log, mgStat, mgTrust, pi: (s) => SYN.pi(s), jobs: () => REG.JOBS }); /* mg_phase.js 는 defs.js 만 불러온다(읽는 순서가 안 꼬이게). 엔진 함수는 여기서 넘긴다 */ // 12-19 미니게임 페이즈: 사건 장면 · 선택지 한 장 · 되묻는 장면
 for (const [k, fn] of Object.entries(MK_CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("mk_")) console.warn(`[시장] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; }
 for (const [k, fn] of Object.entries(INS.CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("ig_")) console.warn(`[인별] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; } // 인별 v2 장면
@@ -2011,7 +2018,7 @@ export function endMonth(s) {
   if (SJ.isActive(s, "insta")) INS.month(s, r, notes, scenes); sjMark("insta");
   const abProfit = SJ.isActive(s, "airbnb") ? AB.month(s, r, notes, scenes) : 0; void abProfit; sjMark("airbnb");
   if (SJ.isActive(s, "ucafe")) UC.month(s, r, notes, scenes); sjMark("ucafe");
-  const plugRet = {}; for (const P of REG.JOBS) { if (SJ.isActive(s, P.key)) plugRet[P.key] = P.month(s, r, notes, scenes) || 0; else if (P.idle) P.idle(s, r, notes); sjMark(P.key); } try { R34.backMonth(s, notes); } catch (e) { console.warn(e); } /* 12-20 3회차 특전 지난 장부: 지난 인생의 사람이 첫해에 찾아온다 */
+  aftTick(s, notes); const plugRet = {}; for (const P of REG.JOBS) { if (SJ.isActive(s, P.key)) plugRet[P.key] = P.month(s, r, notes, scenes) || 0; else if (P.idle) P.idle(s, r, notes); sjMark(P.key); } try { R34.backMonth(s, notes); } catch (e) { console.warn(e); } /* 12-20 3회차 특전 지난 장부: 지난 인생의 사람이 첫해에 찾아온다 */
   for (const X of REG.STORY) { if (SJ.isActive(s, X.key) && s.sx?.[X.key]) { try { X.month(s, r, notes, scenes); } catch (e) { console.warn("[이야기 보강]", X.key, e); } } sjMark(X.key); } // 기존 투잡 이야기 이벤트
   BIG.month(s, r, notes, scenes);
   rivalMonth(s, r, notes, scenes); // 라이벌(v4.25): 투잡 이익 압박·반사이익, 등장·이벤트
@@ -2190,9 +2197,9 @@ function evNote(s, sc, i) {
 }
 // 한 줄로 넘길 수 있으면 고를 번호, 아니면 -1
 export function foldPick(s, sc) {
-  if (!FOLD_ON || !sc || sc._nofold || sc.cine || !sc.choices?.length || foldBad(sc)) return -1;
+  if (!FOLD_ON || !sc || sc._nofold || sc.f4c || sc.cine || !sc.choices?.length || foldBad(sc)) return -1;
   const k = foldKey(sc); if (!foldOk(sc, k, s)) return -1;
-  const e = s.evLast?.[k]; if (!e || e[1] < 2) return -1;
+  const e = s.evLast?.[k]; if (!e || e[1] < (D.FUN4_ON && sc.f4cut ? 1 : 2)) return -1; /* 12-27 f4cut: 두 번째부터 한 줄 */
   // 12-08 R3: 본문이 처음 보는 글이어도 '태그+제목'이 같으면 접는다(e[3]·e[4] 본문 지문은 기록만)
   let i = e[0]; if (!sc.choices[i] || chH(sc.choices[i]) !== e[2]) i = sc.choices.findIndex((x) => chH(x) === e[2]); // 지난 선택지가 자리만 옮겼으면 그 자리
   const c = sc.choices[i]; if (!c) return -1; // 지난 선택지가 없거나 바뀌었으면 장면으로
@@ -2280,7 +2287,7 @@ function coStale(s, sc) {
   return CO_ONLY.has(oc) || (!sc.kind && sc.where === "office") || !!sc.emp || (oc === "c40" && sc.tag === "회사" && sc.stem !== "etc"); // stem "etc" = 회사를 나온 사람용 40대 큰일
 }
 export function nextQueuedScene(s) { // 달 마감 뒤 장면을 하나씩 띄운다
-  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (famStale(s, sc) || coStale(s, sc)) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; } /* 12-24 휴직 중 첫 출근 장면은 복직 뒤로 */ /* 12-02 QA: 헤어진·연인이 된 사람의 남은 연애 장면은 건너뛴다 */ if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue; /* 12-02 QA: 같은 달 바람 이혼 뒤 남은 부부 위기 장면 */ if (sc.choices?.length) return openScene(s, sc); }
+  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "al_boss" && !s.co?.move) continue; /* 12-27 이미 떠났거나 남기로 한 뒤의 붙잡기 */ if (famStale(s, sc) || coStale(s, sc)) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; } /* 12-24 휴직 중 첫 출근 장면은 복직 뒤로 */ /* 12-02 QA: 헤어진·연인이 된 사람의 남은 연애 장면은 건너뛴다 */ if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue; /* 12-02 QA: 같은 달 바람 이혼 뒤 남은 부부 위기 장면 */ if (sc.choices?.length) return openScene(s, sc); }
   return null;
 }
 
@@ -2372,7 +2379,7 @@ function companyMonth(s, r, notes, scenes) {
     const need = D.RANKS[co.rank].career;
     const L = [];
     if (s.st.career < need * 0.8 && co.rank >= 1) L.push([4, ev("weak", "역량이 모자라다는 말", `새로 온 본부장이 내 보고서를 세 번 반려했다. "${D.RANKS[co.rank].n}이면 이 정도는 해야죠." 직급에 맞는 커리어(${need})보다 지금 커리어(${Math.round(s.st.career)})가 낮다.`, ["주말을 반납하고 공부한다 (다음 달 행동력 −2, 커리어 +5)", "버틴다 (올해 평가는 C 이하)"])]);
-    if (co.rank >= 1 && co.type !== "startup") L.push([2, ev("reloc", "지방 발령", `인사팀 메일: "${r.pick(["울산", "구미", "여수", "창원", "광양", "천안"])} 사업장 순환 근무 대상자로 선정되셨습니다." 기간은 1년 반. 주말에만 집에 올 수 있다.`, ["간다 (1년 반 동안 행동력 −1, 대신 평가 유리)", "못 간다고 버틴다 (팀장 호감·성과 크게 −)", "이참에 이직을 알아본다"])]);
+    if (co.rank >= 1 && co.type !== "startup" && !(co.remote > 0) /* 12-27 지방에 있는데 또 지방 발령이 나던 것 */) L.push([2, ev("reloc", "지방 발령", `인사팀 메일: "${r.pick(["울산", "구미", "여수", "창원", "광양", "천안"])} 사업장 순환 근무 대상자로 선정되셨습니다." 기간은 1년 반. 주말에만 집에 올 수 있다.`, ["간다 (1년 반 동안 행동력 −1, 대신 평가 유리)", "못 간다고 버틴다 (팀장 호감·성과 크게 −)", "이참에 이직을 알아본다"])]);
     if (!(D.LGD_ON && s.seat?.lead != null)) L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]); // 12-08 QA(자리 2차): 내가 팀장 보직이면 '팀장이 바뀌었다' 없음
     L.push([2, ev("freeze", "올해 연봉 동결", "회사 실적이 나빠 전 직원 연봉이 동결됐다. 성과급도 장담할 수 없다고 한다.", ["어쩔 수 없지", "경력기술서를 열어 둔다 (헤드헌터 제안 +)"])]);
     L.push([2, ev("reorg", "조직 개편", "팀이 쪼개지고 합쳐졌다. 하던 일의 절반이 다른 팀으로 갔다. 성과를 처음부터 다시 쌓아야 한다.", ["새 업무를 빨리 익힌다 (행동력 −1)", "흐름에 맡긴다"])]);

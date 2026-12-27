@@ -54,7 +54,7 @@ export function start(s) {
   if (!q.a) q.a = { t: s.t, n: {}, sd: 0, last: null, st: 0 };
   const id = pick(s); delete q.pp; delete q.old; delete q.top; delete q.did; if (!id) { delete q.t; delete q.id; return null; }
   q.t = s.t; q.id = id; (q.h ||= {})[id] = s.t;
-  if (id === "usual") { const m = {}; for (const n of q.p || []) for (const [k, v] of Object.entries(n)) m[k] = (m[k] || 0) + v; q.top = Object.entries(m).filter(([k, v]) => v >= 2 && k !== "rest" && D.ACTIONS[k]).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 2).map((x) => x[0]); q.did = Object.keys(m); }
+  if (id === "usual") { const m = {}; for (const n of q.p || []) for (const [k, v] of Object.entries(n)) m[k] = (m[k] || 0) + v; q.top = Object.entries(m).filter(([k, v]) => v >= 2 && k !== "rest" && !(D.FUN4_ON && /^(tu_class|ch_shift|work_hard)$/.test(k)) /* 12-27 빠지면 안 되는 일은 반토막 내지 않는다(같은 단추를 두 배로 누르게 됐다) */ && D.ACTIONS[k]).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 2).map((x) => x[0]); q.did = Object.keys(m); }
   if (id === "miss") q.old = Object.entries(s.rel || {}).filter(([, x]) => x && s.t - (x.last ?? x.met ?? s.t) >= 3).map((x) => x[0]);
   return RULES[id];
 }

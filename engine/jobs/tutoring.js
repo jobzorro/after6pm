@@ -7,7 +7,7 @@ import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo, R } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
-import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
+import * as F4 from "../fun4.js"; /* 12-27 재미 4점: 이달의 사정 · 갈래 일(스위치 FUN4_ON) */ import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
 import { RD } from "../round.js"; /* 12-20 3회차 특전 값(RD.r34) */ import * as TD from "./tutoring_data.js"; // 11-27 수업안 자료(스위치 TU2_ON 이 켜졌을 때만 쓴다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -78,7 +78,7 @@ const T_ = (s) => s[K];
 export const employed = (s) => !(s.co?.quit || s.co?.fired);
 // 12-23 대표(테스터) "시간표가 꽉 차면 시범수업을 못 하는데 할 일에는 계속 나온다": 지금 받을 수 있는 문의 · 타임을 늘리면 받을 수 있는 문의
 export function leadFit(s) { const T = T_(s), u = usedAll(s), L = T.leads, now = L.filter((x) => u + x.wk <= T.open), more = L.filter((x) => u + x.wk <= maxOpen(s)); return { all: L.length, now, more }; }
-export const maxOpen = (s) => (employed(s) ? 10 : D.TU2_ON ? TD.TU2_BAL.fullX.open : 16); // 주 타임 상한: 회사 다니면 평일 저녁 5일 × 2타임
+export const maxOpen = (s) => (employed(s) ? 10 : D.TU2_ON ? TD.TU2_BAL.fullX.open : 16) - F4.tuOpen(s); /* 12-27 갈래가 가져간 저녁 */ // 주 타임 상한: 회사 다니면 평일 저녁 5일 × 2타임
 export const used = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.pause || x.ta ? 0 : x.wk), 0); // ta: 조교가 맡는 반(11-28, 스위치 TU2_ON)
 export const usedAll = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.ta ? 0 : x.wk), 0); // 쉬는 학생 자리도 비워 둔다
 export const heads = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.grp ? x.size : 1), 0);
@@ -114,9 +114,9 @@ export function evalInfo(s) {
 // 학생 한 명(또는 그룹 한 반) 월 수업료(만원)
 export function feeOf(s, st) {
   const R = REGION.find((x) => x.k === st.reg) || REGION[0], K = D.tuK(T_(s)); // 12-16 단계가 오르면 수업료도 오른다
-  if (st.grp) return Math.round(hrOf(s, st) * K * 4 * TU_BAL.grp * st.size * (st.ta ? TD.TU2_BAL.fullX.ta.share : 1) * 10) / 10; // 4인반: 1인당 1:1의 40%(TU_BAL)
+  if (st.grp) return Math.round(hrOf(s, st) * K * 4 * TU_BAL.grp * st.size * F4.tuFee(s, st) * (st.ta ? TD.TU2_BAL.fullX.ta.share : 1) * 10) / 10; // 4인반: 1인당 1:1의 40%(TU_BAL)
   const hours = st.wk === 2 ? 6 : 4; // 주 2회는 할인(월 8회 = 6시간 값)
-  const fee1 = Math.round(hrOf(s, st) * K * hours * (GRADE_F[st.g] || 1) * R.f * (st.subj === "코딩 기초" ? 1.15 : 1) * (TU2 ? planFeeF(s, st) : 1) * 10) / 10;
+  const fee1 = Math.round(hrOf(s, st) * K * hours * (GRADE_F[st.g] || 1) * R.f * (st.subj === "코딩 기초" ? 1.15 : 1) * (TU2 ? planFeeF(s, st) : 1) * F4.tuFee(s, st) * 10) / 10;
   return BOOK && (st.fz ?? -1) > s.t && st.fzF != null ? Math.min(fee1, st.fzF) : fee1; /* 12-19 진급 면담에서 한 해 묶은 수업료 */
 }
 const regionPick = (r) => { let x = r.range(0, 100); for (const R of REGION) { if ((x -= R.w) <= 0) return R.k; } return "seoul"; };
@@ -157,6 +157,7 @@ export function trialP(s, L) {
   let p = 0.3 + (s.st.talk || 0) / 250 + T.prof / 500 + (L.how === "ref" ? 0.25 : L.how === "sns" ? 0.12 : 0) + T.conv;
   if (SYN.on(s, "tu_cs")) p += 0.1;
   if (SYN.on(s, "tu_mentor")) p += 0.05;
+  p += F4.fx(s, K, "trial"); // 12-27 이달의 사정
   if (T.lic === 1) p += TU_F30.lic.trust; // f30 교습자 신고증: 학부모 신뢰
   if (TU2 && T.lv >= B2.from && L.g !== "성인") p += B2.noteTrial * Math.min(1, studNotes(s) / 8); // 11-27 수업 노트가 쌓이면 시범수업에서 할 말이 생긴다
   p += mod(s, "tuTrust", 0); // 회사형 인간(defs 성향 카드 tuTrust): 학부모 신뢰 +5%p
@@ -261,7 +262,7 @@ function evList(s, r, rev) {
       x: "\"○○중 2학년 기말 수학 출제경향\" 1분짜리 영상을 올렸다. 조회수 3,200. 댓글에 상담 문의가 4개 달렸다.",
       c: [{ t: "시즌마다 학교별 시리즈로 만든다", eff: { hp: -8, tu_series: 1, tu_buzz: 25, item: "tu_pad" }, text: "판서 태블릿을 들였다. 시험 6주 전마다 영상 세 편. 시험 기간 문의가 눈에 띄게 늘었다." },
           { t: "한 번으로 만족한다", eff: { tu_buzz: 8 }, text: "조회수는 일주일 만에 멈췄다." }] },
-    { id: "e11", ph: "late", ok: () => T.lv >= 4 && usedAll(s) >= T.open - 1, t: "소그룹반 개설",
+    { id: "e11", ph: "late", ok: () => T.lv >= 4 && usedAll(s) >= T.open - 1 && !(F4.wayOf(s, "tutoring") === "cls" && T.studs.some((x) => x.grp)) /* 12-27 이미 반을 꾸리는 갈래에는 안 묻는다 */, t: "소그룹반 개설",
       x: "평일 저녁 시간표가 꽉 찼다. 같은 학년 넷을 묶으면 한 시간에 네 명분을 받는다. 대신 한 명 한 명 봐 주기는 어렵다.",
       c: [{ t: "4인 그룹반 개설", eff: { tu_grp: 1 }, text: "화면에 얼굴 넷. 질문은 채팅으로 받기로 했다." },
           { t: "1:1 유지하고 대기 명단 운영", eff: { tu_wait: 1, tu_rev: 1 }, text: "\"대기 3번째세요.\" 대기 명단이 있다는 것만으로 단가를 올릴 수 있었다." }] },
@@ -322,9 +323,10 @@ function tuEvent(s, r, rev) {
   return mkScene(T, r.pick(fresh.length ? fresh : L));
 }
 const TU_CD = { e14: 6, e15: 6 }; // 12-02 같은 위기 사건 쉬는 달(저장 칸 tutoring.cdT[id] = 마지막으로 띄운 달, 없으면 쉬지 않는다)
-function crisisEvent(s, r, rev, id) { const T = T_(s), cd = TU_CD[id]; if (cd && s.t - (T.cdT?.[id] ?? -99) < cd) return null; const e = evList(s, r, rev).find((x) => x.id === id); if (!(e && e.ok())) return null; if (cd) (T.cdT = T.cdT || {})[id] = s.t; const sc = mkScene(T, e); if (cd) sc.now = true; /* 쉬는 달이 있는 위기는 다음 달로 미루지 않는다(미루면 보이는 간격이 6달보다 짧아진다) */ return sc; }
+function crisisEvent(s, r, rev, id) { const T = T_(s), cd = TU_CD[id]; if (cd && s.t - (T.cdT?.[id] ?? -99) < cd) return null; const e = evList(s, r, rev).find((x) => x.id === id); if (!(e && e.ok())) return null; if (cd) (T.cdT = T.cdT || {})[id] = s.t; const sc = mkScene(T, e); if (cd) sc.now = true; /* 쉬는 달이 있는 위기는 다음 달로 미루지 않는다(미루면 보이는 간격이 6달보다 짧아진다) */ if (cd && F4.on()) sc.f4cut = 1; /* 12-27 두 번째부터 한 줄 */ return sc; }
 // e13 성적이 떨어졌다: 시험 결과로 부른다(학생 지정)
-function dropScene(s, st, from, to) {
+function dropScene(s, st, from, to, notes) {
+  if (F4.on() && !st.grp) return drop4(s, st, from, to, notes);
   s._tuEv = { id: st.id };
   T_(s).seen.e13 = (T_(s).seen.e13 || 0) + 1;
   return { kind: "event", tag: "화상과외", title: "성적이 떨어졌다", onChoose: "tu_drop", ...(T_(s).seen.e13 === 1 ? { cine: "tu_drop" } : {}), // 화보는 처음 한 번만
@@ -339,7 +341,7 @@ function boostScene(s, nextCal) {
   const T = T_(s), B = TU_F30.boost, n = kids(s).length, hp = Math.min(B.free.hpMax, B.free.hp * n);
   const extra = Math.round(kids(s).reduce((a, x) => a + feeOf(s, x), 0) * B.paid.fee);
   T.seen.f30b = (T.seen.f30b || 0) + 1; s._tuF30 = { cal: nextCal, hp, extra };
-  return { kind: "event", tag: "화상과외", title: "성적표 심판의 날 D-21", onChoose: "tu_boost",
+  return { kind: "event", tag: "화상과외", title: "성적표 심판의 날 D-21", onChoose: "tu_boost", ...(F4.on() ? { f4cut: 1 } : {}),
     text: `다음 달은 ${examOf(nextCal)}. 학생 ${n}명. 학부모 단톡이 술렁인다. "선생님, 시험 전에 보강 안 해 주세요?" 성적이 오르면 소개가 오고, 떨어지면 학원으로 빠져나간다.`,
     choices: [{ t: "평소 진도대로 간다", eff: {}, text: "흔들리지 않고 하던 대로." },
       { t: `주말 무료 보강 (스태미너 −${hp}, 다음 달 행동력 −${B.free.ap})`, eff: {}, text: "토요일 오전, 화면 속 얼굴들이 졸린 눈을 비볐다." },
@@ -398,8 +400,9 @@ const CH_REFORM_MORE = [
   { t: "지역마다 다른 평가", x: "올해부터 평가 방식을 지역이 따로 정한다. 화상이라 학생이 전국에 있으니, 준비할 것도 지역 수만큼이다. 섬마을 학생과 서울 학생이 서로 다른 것을 묻는다.", d: "어디 학생이든 받을 수 있다는 장점이 오늘은 짐이다." },
   { t: "감독 AI가 바뀌었다", x: "평가를 맡던 AI가 다른 것으로 교체됐다. 새 AI는 다른 것을 본다. 무엇을 보는지는 아무도 정확히 모른다. 학부모 단톡에는 추측만 돈다.", d: "나도 추측으로 가르친다." },
 ];
-function reformScene(s, n, to) {
+function reformScene(s, n, to, notes) {
   const R = n < CH_REFORM.length ? CH_REFORM[n] : CH_REFORM_MORE[(n - CH_REFORM.length) % CH_REFORM_MORE.length];
+  if (F4.on() && kids(s).filter((x) => !x.grp).length) return reform4(s, n, to, R, notes);
   return { kind: "event", tag: "화상과외", title: `평가 개편: ${R.t}`,
     text: `${R.x} ${R.d} (평가 방식: ${evalName(n)} · ${FITN} ${Math.round(to)}${TU2 ? "%" : ""})`,
     choices: [{ t: `주말 내내 새 요강을 읽는다 (스태미너 −5, ${FITN} +8${TU2 ? "%p" : ""})`, eff: { hp: -5, tu_fit: 8 }, text: "요강 62쪽에 형광펜을 그었다. 반은 아직 '추후 안내'였다." },
@@ -448,7 +451,7 @@ function evalTick(s, r, notes, room) {
     if (BOOK && pp0 > 0) { const mo = shakeM(pp0); slump(s, mo, "평가가 바뀌어 학부모들이 학원으로 몰린다"); if (slumpOn(s)) notes.push(`화상과외: 평가가 바뀌어 학부모들이 학원으로 몰린다. 미리 연구해 둔 덕에 ${mo}달이면 지나간다`); } /* 12-19 준비가 통하는 흔들림 */
     else slump(s, RL.slump.reform, "평가가 바뀌어 학부모들이 학원으로 몰린다", notes);
     log(s, `화상과외 평가 개편 ${n}차 '${evalName(n)}'`, "work");
-    return reformScene(s, n, TU2 ? T.fit : to);
+    return reformScene(s, n, TU2 ? T.fit : to, notes);
   }
   if (!T.evWarn && s.t >= T.evNext - C.warn) { T.evWarn = true; notes.push(`화상과외: 교육청 예고. 약 ${T.evNext - s.t}달 뒤 평가 방식이 ${jo(`'${evalName(T.evN + 1)}'`, "으로", "로")} 바뀐다. 미리 '새 평가 연구'를 해 두면 ${BOOK ? "충격이 줄고 흔들리는 달도 짧아진다" : "충격이 준다"}`); }
   if (room && !T.seen.x01 && s.t >= C.news && T.studs.length >= 1) { T.seen.x01 = 1; return newsScene(); } // 장면 자리가 없으면 다음 달로 미룬다
@@ -1053,16 +1056,16 @@ const arFill = (x, o) => String(x).replace(/\{N이\}/g, jo(o.nm, "이", "가")).
 const arPick = (L, k) => L[Math.abs(k) % L.length];
 function arcScene(s) {
   const T = T_(s), A = TD.ARC; if (!A || T.lv < 2) return null;
-  const mk = (k, title, x, o, C) => { T.arT = s.t; return { kind: "event", tag: "화상과외", title, onChoose: "tu_arc", ar: { k, id: o.id, row: o.row }, text: arFill(x, o), choices: C.map((c) => ({ t: arFill(c.t, o), eff: { ...(c.eff || {}) }, text: arFill(c.text, o) })) }; };
+  const mk = (k, title, x, o, C) => { T.arT = s.t; return { kind: "event", tag: "화상과외", title, onChoose: "tu_arc", ar: { k, id: o.id, row: o.row, ...(C === SL4 ? { f4: 1 } : {}) }, ...(C === SL4 ? { f4c: 1 } : {}), text: arFill(x, o), choices: C.map((c) => ({ t: arFill(c.t, o), ...(c.sub ? { sub: arFill(c.sub, o) } : {}), eff: { ...(c.eff || {}) }, text: arFill(c.text, o) })) }; };
   const nid = (x) => +String(x?.id || "").replace(/\D/g, "") || 0;
-  const g = T.arG; if (g && g.t === s.t) { T.arG = null; const row = (T.bk?.L || []).find((x) => x.id === g.id); if (row) row.ar = 1; return mk("gr", `${g.nm}의 마지막 수업`, arPick(A.gr.x, nid(g) + s.t), g, A.gr.c); }
+  const g = T.arG; if (g && g.t === s.t) { T.arG = null; const row = (T.bk?.L || []).find((x) => x.id === g.id); if (row && !g.mu) row.ar = 1; return mk("gr", `${g.nm}의 마지막 수업`, arPick(A.gr.x, nid(g) + s.t), g, A.gr.c); }
   if (T.arF && !T.studs.some((x) => x.id === T.arF)) T.arF = null; /* 따라가던 학생이 떠났다 */
   if (s.t - (T.arT ?? -99) < ARC_M.gap) return null;
   const kid = (x) => x.g !== "성인" && x.g !== "재수생", one = (x) => !x.grp && x.nm;
   const q = T.arF && T.studs.find((x) => x.id === T.arF && x.arQ != null && !x.arD);
   if (q) { q.arD = 1; if (!kid(q)) T.arF = null; /* 성인은 3년 장면에서 끝 */ return mk("dj", `${q.nm} · 3년`, arPick(kid(q) ? A.dj.kid : A.dj.adult, nid(q)), { id: q.id, nm: q.nm, m: q.months, subj: q.subj, s0: q.sc0 ?? null, s1: q.sc ?? null }, A.dj.c); }
-  const sl = T.arF || s.t - (T.arSl ?? -99) < ARC_M.newGap ? null : T.studs.filter((x) => one(x) && !x.arS && (x.months || 0) >= ARC_M.sl && (x.months || 0) <= ARC_M.slTo).sort((a, b) => a.sat - b.sat)[0];
-  if (sl) { sl.arS = 1; T.arF = sl.id; T.arSl = s.t; return mk("sl", `${sl.nm} · ${durTxt(sl.months)}째`, arPick(kid(sl) ? A.sl.kid : A.sl.adult, nid(sl) + s.t), { id: sl.id, nm: sl.nm, m: sl.months }, A.sl.c); }
+  const sl = T.arF || s.t - (T.arSl ?? -99) < (F4.on() ? 36 : ARC_M.newGap) ? null : T.studs.filter((x) => one(x) && !x.arS && (x.months || 0) >= ARC_M.sl && (x.months || 0) <= ARC_M.slTo).sort((a, b) => a.sat - b.sat)[0];
+  if (sl) { sl.arS = 1; T.arF = sl.id; T.arSl = s.t; return mk("sl", `${sl.nm} · ${durTxt(sl.months)}째`, arPick(kid(sl) ? A.sl.kid : A.sl.adult, nid(sl) + s.t), { id: sl.id, nm: sl.nm, m: sl.months }, F4.on() && kid(sl) ? SL4 : A.sl.c); }
   if (s.t - (T.arC ?? -99) >= ARC_M.ctGap) {
     const row = (T.bk?.L || []).find((x) => x.ar && x.how === "grad" && x.nm && !x.ct && s.t - x.t >= ARC_M.ctFrom && s.t - x.t <= ARC_M.ctTo);
     if (row) { row.ct = 1; T.arC = s.t; const L = A.ct[row.k] || A.ct.call; return mk("ct", `${row.nm}에게서 온 연락`, arPick(L, nid(row) + s.t), { id: row.id, nm: row.nm, m: row.m, row: 1 }, A.ct.c); }
@@ -1074,6 +1077,7 @@ function arcChoose(s, i, sc) {
   if (a.k === "ct") return [];
   if (a.k === "gr") { const row = (T.bk?.L || []).find((x) => x.id === a.id); const k = TD.ARC.gr.c[i]?.k || "call"; if (row) row.k = k; return []; } /* 멘탈은 선택지 eff 로 */
   const st = T.studs.find((x) => x.id === a.id); if (!st) return [];
+  if (a.k === "sl" && a.f4) return slump4(s, st, i);
   if (a.k === "sl") { const d = [[6, 0], [4, 2], [-1, 6]][i] || [0, 0]; st.sat = clamp(st.sat + d[0], 0, 100); st.par = clamp(st.par + d[1], 0, 100); return [`${st.nm}: ${d[0] ? `만족 ${d[0] > 0 ? "+" : ""}${d[0]}` : ""}${d[0] && d[1] ? " · " : ""}${d[1] ? `학부모 만족 +${d[1]}` : ""}`]; }
   if (a.k === "dj") { if (i === 1) { st.sat = clamp(st.sat + 3, 0, 100); return [`${st.nm}: 만족 +3`]; } return []; }
   return [];
@@ -1138,7 +1142,7 @@ export function ledBack(s, p) {
   return `화상과외: 낯익은 이름이 문의에 떴다. ${p.nm}(${L.g} ${L.subj}). 지난 인생에서 ${durTxt(p.m || 0)} 가르친 아이다. 이번에도 어머니가 먼저 연락해 왔다`;
 }
 // ───────── 엔진 ─────────
-export default {
+const TUP = {
   key: K, prefix: "tu_", hubName: "화상과외", ledRec, ledBack, /* 12-20 3회차 특전 지난 장부 */
   init: (s) => ({ ...(D.TU_STAGE_ON ? { sg: { sn: 1, nw: {}, op: {} } } : {}), v: 1, lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
     msgs: 0, prep: 0, cut: 0.2, expo: 1, buzz: 0, ad: false, agent: false, ai: false, autoRep: false, series: false, mid: false, adult: false, exam: false, wait: false, feeUp: false,
@@ -1173,6 +1177,7 @@ export default {
     if (id === "tu_find" && T.leads.length >= 5) { const F = leadFit(s); return F.now.length ? "문의가 5건 쌓였어요. 시범수업부터" : F.more.length ? "문의가 5건 쌓였어요. 타임을 늘려 시범수업부터" : "시간표가 다 찼어요. 지금은 더 모집하지 않아도 돼요"; }
     if (id === "tu_chan") { const c = CH.list.find((x) => x.id === arg) || CH.list.find((x) => !chanWhy(s, x)); if (!c) return `모집 채널은 ${CH.from}단계부터 하나씩 열려요`; const w = chanWhy(s, c); if (w) return `${c.n}: ${w}`; return (chOf(s)[c.id] || 0) >= 95 ? `${c.n}: 지금은 충분히 다졌어요` : null; }
     if (id === "tu_learn") { const L = learnable(s); if (!L.length) return "지금 익힐 수 있는 교수법은 다 익혔어요"; if (arg && !L.some((c) => c.id === arg)) return "익힐 수 없는 카드예요"; return null; }
+    if (id === "tu_study" && F4.on() && (T.f4lock || 0) > s.t && fitOf(s) < 100) return "이번 시험까지는 정한 대로 가 본다";
     if (id === "tu_study" && fitOf(s) >= 100) {
       if (!T.evWarn) return "지금 평가 방식엔 수업이 잘 맞아요";
       if ((T.evPrep || 0) >= TU_CH.prepMax) return "미리 할 수 있는 준비는 다 했어요";
@@ -1186,9 +1191,9 @@ export default {
       const n = needAp(s); T.ap = Math.round((T.ap + boost) * 10) / 10; T.mgb = Math.max(T.mgb, boost); T.classes++;
       for (const st of T.studs) st.sat = clamp(st.sat + 6 * boost * mod(s, "tuSat", 1), 0, 100);
       gainStat(s, "talk", 0.3);
-      out.push(`이번 달 수업 ${T.ap}/${n}`, boost >= 1.15 ? "학생 집중도 최고: 만족·성적 +" : "학생 만족 +");
+      out.push(`이번 달 수업 ${F4.on() && T.ap >= n ? n : T.ap}/${n}`, boost >= 1.15 ? "학생 집중도 최고: 만족·성적 +" : "학생 만족 +");
       lvCheck(s, out);
-      return { lines: out, msg: r.pick(["\"카메라 켜 주세요~\" 오늘도 첫마디는 이거다.", employed(s) ? "퇴근하자마자 노트북을 열었다. 넥타이는 화면 밖에." : "저녁을 먹자마자 노트북을 열었다. 밥그릇은 화면 밖에.", "판서 펜이 미끄러졌다. 학생이 \"선생님 글씨 귀여워요\" 했다.", T.studs.some((x) => x.reg === "isl") ? "섬마을 학생 화면이 끊겼다. \"선생님, 여기 배가 지나가서요.\"" : "학생 화면이 끊겼다. \"선생님, 와이파이가 또 이래요.\"", T.studs.some((x) => x.grp) ? "8시 정각. 화면 속 네 개의 얼굴이 동시에 \"안녕하세요\"." : "8시 정각. 화면 속 얼굴이 손을 흔들며 \"안녕하세요\"."]) };
+      return { lines: out, msg: r.pick(["\"카메라 켜 주세요~\" 오늘도 첫마디는 이거다.", employed(s) ? "퇴근하자마자 노트북을 열었다. 사원증은 화면 밖에." : "저녁을 먹자마자 노트북을 열었다. 밥그릇은 화면 밖에.", "판서 펜이 미끄러졌다. 학생이 \"선생님 글씨 귀여워요\" 했다.", T.studs.some((x) => x.reg === "isl") ? "섬마을 학생 화면이 끊겼다. \"선생님, 여기 배가 지나가서요.\"" : "학생 화면이 끊겼다. \"선생님, 와이파이가 또 이래요.\"", T.studs.some((x) => x.grp) ? "8시 정각. 화면 속 네 개의 얼굴이 동시에 \"안녕하세요\"." : "8시 정각. 화면 속 얼굴이 손을 흔들며 \"안녕하세요\"."]) };
     }
     if (id === "tu_find") {
       const c = Math.round(3 * pi); s.cash -= c; addMoney(s, "exp", "화상과외 비용", c); T.msgs++;
@@ -1301,7 +1306,7 @@ export default {
       if (BOOK && !st.grp) churn = bookChurn(st, churn); /* 12-19 주 2회 · 해외 · 들어주는 요구 */
       if (D.TU_REAL_ON && !st.grp && kid && st.months >= 3 && (st.dm?.length || 0) < RL.dem.max && r.chance(RL.dem.p * (st.par < 60 ? 1.4 : 1))) { const d = r.pick(DEM.filter((x) => !(st.dm || []).includes(x))); (st.dm ||= []).push(d); notes.push(BOOK && st.nm ? `화상과외: ${st.nm} 어머니 "${d}" (요구 ${st.dm.length}개째)` : `화상과외: ${studLabel(st)} 학부모 "${d}"`); }
       if (s.me?.traits?.includes("lecturer")) churn *= 0.75; // 명강사: 재등록 +
-      if (st.months >= 2 && r.chance(churn)) { const why0 = P2?.why ? P2.why : st.par < 50 ? "학부모가 그만두기로 했다(만족 낮음)" : r.pick(["학원으로 옮긴다고 한다", "이사·전학으로 그만둔다"]); lose(s, st, why0, notes, P2?.why ? (P2.why.includes("거부") ? "shut" : "hate") : st.par < 50 ? "par" : why0.includes("학원") ? "hagwon" : "move"); continue; }
+      if (st.months >= 2 && r.chance(churn) && !F4.kept(s, st)) { const why0 = P2?.why ? P2.why : st.par < 50 ? "학부모가 그만두기로 했다(만족 낮음)" : r.pick(["학원으로 옮긴다고 한다", "이사·전학으로 그만둔다"]); lose(s, st, why0, notes, P2?.why ? (P2.why.includes("거부") ? "shut" : "hate") : st.par < 50 ? "par" : why0.includes("학원") ? "hagwon" : "move"); continue; }
       // 후기·소개
       if (st.par >= 70 && r.chance(T.autoRep ? 0.1 : 0.06)) { T.reviews++; T.stars = clamp(T.stars + 0.01, 2.5, 5); }
       if (T.lv >= 3 && st.par >= 75 && r.chance(0.05 * (slumpOn(s) ? RL.slump.ref : 1) * (st.grp ? 1.5 : 1) * mod(s, "tuRefer", 1) * ((T.ipDown || -1) > s.t ? TU_F30.ipsi.downRef : 1) * (kid ? fitMul(s, TU_CH.ref) : 1) * (P2 ? P2.ref : 1))) { newLead(s, r, "ref"); notes.push(BOOK && st.nm ? `화상과외: ${st.nm}${st.g === "성인" ? " 님이 직장 동료를" : " 어머니가 친구 엄마를"} 소개해 줬다` : `화상과외: ${studLabel(st)} 학부모가 친구 엄마를 소개해 줬다`); }
@@ -1314,8 +1319,8 @@ export default {
       for (const st of T.studs) {
         if (st.g === "성인" || !st.pm) continue;
         const avg = st.pg / st.pm + (bst ? bst.pg : 0); st.pg = 0; st.pm = 0;
-        const d = clamp(Math.round((avg - 0.95) * 14 + r.normal() * (TU2 && st.pl?.plan && !st.grp ? examSd(st) : 4)), -15, 15), from = st.sc;
-        st.sc = clamp(st.sc + d, 30, 100); st.last = d;
+        const d = F4.examD(s, st, clamp(Math.round((avg - 0.95) * 14 + r.normal() * (TU2 && st.pl?.plan && !st.grp ? examSd(st) : 4)), -15, 15)), from = st.sc;
+        st.sc = clamp(st.sc + d, 30, 100); st.last = d; if (st.f4?.bet) betEnd(s, st, d, notes); /* 12-27 한 달만 더 봐 달라고 한 약속 */
         if (TU2) pxExam(s, r, st, d, notes, pxV);
         if (TU2 && st.pl && !st.grp) planExam(s, r, st, d, notes); // 11-27 노트 · 막힌 곳 풀림
         else if (TU2 && d >= 7) addUnd(s, B2.und.upLight);
@@ -1324,12 +1329,12 @@ export default {
         else if (d <= -7) { st.par = clamp(st.par - 15, 0, 100); if (!drop || d < drop.d) drop = { st, d, from }; }
       }
       if (best && best.d >= 7) notes.push(`화상과외 ${ex}: ${studNm(best.st)} ${best.d > 0 ? "+" : ""}${best.d}점! 학부모 단톡에 캡처가 돌았다`);
-      if (drop && scenes.length < 3) scenes.push(dropScene(s, drop.st, drop.from, drop.from + drop.d));
+      F4.examEnd(s, notes); if (drop && scenes.length < 3 && !F4.kept(s, drop.st)) { const ds = dropScene(s, drop.st, drop.from, drop.from + drop.d, notes); if (ds) scenes.push(ds); }
       // f30 성적표 심판의 날: 떨어진 학생은 학원으로, 오른 학생은 소개를 데려온다(3단계 전에도)
       const J = TU_F30.judge; let gone = 0, refs = 0; const goneNm = [];
       for (const st of [...T.studs]) {
         if (!evd.has(st) || st === drop?.st) continue;
-        if (st.last <= J.leaveD && r.chance(J.leaveP)) { lose(s, st, null, null, "drop"); gone++; if (BOOK && st.nm) goneNm.push(st.nm); }
+        if (st.last <= J.leaveD && r.chance(J.leaveP) && !F4.kept(s, st)) { lose(s, st, null, null, "drop"); gone++; if (BOOK && st.nm) goneNm.push(st.nm); }
         else if (st.last >= J.refD && T.lv < 3 && r.chance(J.refP)) { newLead(s, r, "ref"); refs++; }
       }
       if (nDn >= 2 && nDn >= nUp) slump(s, RL.slump.exam, `${ex}에서 떨어진 학생이 더 많았다`, notes);
@@ -1337,7 +1342,7 @@ export default {
     }
     // 5) 학년 올라가기(3월) · 고3 졸업(12월 수능 뒤)
     if (TU2 && cal === 12) for (const st of T.studs) if (st.g === "고3" && !st.grp && st.pl?.plan && st.months >= 30) { const X = X2(s); X.grad3 = (X.grad3 || 0) + 1; if (!T.seen.tu2grad && scenes.length < 3) { T.seen.tu2grad = 1; scenes.push(gradScene(st)); } } // 11-27 3년 맡은 학생의 졸업
-    if (cal === 12) for (const st of [...T.studs]) if (st.g === "고3" && !st.grp) { (T.grads = T.grads || []).push({ sc: st.sc, par: st.par, ...(BOOK && st.nm ? { id: st.id, nm: st.nm } : {}) }); if (BOOK && st.nm) { lose(s, st, null, null, "grad"); notes.push(gradNote(s, st)); if (T.arF === st.id) { T.arG = { t: s.t, id: st.id, nm: st.nm, m: st.months, subj: st.subj, s0: st.sc0 ?? null, s1: st.sc ?? null }; T.arF = null; } /* 12-21 따라가던 학생의 졸업 장면 */ } else lose(s, st, st.par >= 70 ? "수능 끝! 졸업. \"동생도 부탁드려요\"" : "수능이 끝나 졸업했다", notes); T.lost--; if (st.par >= 70 && T.lv >= 2) newLead(s, r, "ref"); }
+    if (cal === 12) for (const st of [...T.studs]) if (st.g === "고3" && !st.grp) { F4.grad(s, st, notes); (T.grads = T.grads || []).push({ sc: st.sc, par: st.par, ...(BOOK && st.nm ? { id: st.id, nm: st.nm } : {}) }); if (BOOK && st.nm) { lose(s, st, null, null, "grad"); notes.push(gradNote(s, st)); if (T.arF === st.id) { T.arG = { t: s.t, id: st.id, nm: st.nm, m: st.months, subj: st.subj, s0: st.sc0 ?? null, s1: st.sc ?? null, ...(st.f4?.mu ? { mu: 1 } : {}) }; T.arF = null; } /* 12-21 따라가던 학생의 졸업 장면 */ } else lose(s, st, st.par >= 70 ? "수능 끝! 졸업. \"동생도 부탁드려요\"" : "수능이 끝나 졸업했다", notes); T.lost--; if (st.par >= 70 && T.lv >= 2) newLead(s, r, "ref"); }
     if (cal === 3) for (const st of T.studs) if (!st.grp) { const i = GRADES.indexOf(st.g); if (i >= 0 && i < GRADES.length - 1) st.g = GRADES[i + 1]; }
     if (TU2 && cal === 3) for (const st of T.studs) if (st.pl && !st.grp && ["중1", "고1"].includes(st.g) && st.months > 1) schoolUp(s, r, st, notes); // 11-27 학교급이 바뀌면 새 막힌 곳이 생긴다
     // 6) 그룹반 채우기(4단계): 빈자리는 소개·문의로 차오른다
@@ -1346,7 +1351,7 @@ export default {
     let mat = 0;
     if (T.mats) {
       const per = T.matT.reduce((a, t0) => a + 1 / (1 + (s.t - t0) / 24), 0) / (1 + 0.25 * (T.mats - 1));
-      mat = Math.round(TU_BAL.mat * pi * per * SEASON[cal - 1] * clamp(0.6 + (T.stars - 4) * 0.8, 0.3, 1.4) * (1 + Math.min(1, T.reviews / 80)) * (SYN.on(s, "tu_insta") ? 1.15 : 1) * (TU2 && !employed(s) ? 1 + FX.mat * Math.min(100, chOf(s).tube || 0) / 100 : 1));
+      mat = Math.round(F4.mul(s, K, "mats") * TU_BAL.mat * pi * per * SEASON[cal - 1] * clamp(0.6 + (T.stars - 4) * 0.8, 0.3, 1.4) * (1 + Math.min(1, T.reviews / 80)) * (SYN.on(s, "tu_insta") ? 1.15 : 1) * (TU2 && !employed(s) ? 1 + FX.mat * Math.min(100, chOf(s).tube || 0) / 100 : 1));
     }
     // 8) 비용: 과외온 수수료 · 툴 구독 · 광고 · 조교 · 자료 수수료
     const tool = Math.round(2 * pi), ad = T.ad ? Math.round(20 * pi) : 0, agent = T.agent ? Math.round(45 * pi) : 0, matCut = Math.round(mat * 0.2);
@@ -1401,6 +1406,7 @@ export default {
     }
     if (TUSTG) stgTick(s, notes, scenes); // 11-30 보드 단계화: 해금 장면
     if (BOOK && scenes.length < 3) { const a = arcScene(s); if (a) scenes.push(a); } /* 12-21 오래 다닌 학생의 줄기 장면(난수를 쓰지 않아 앞의 장면 굴림은 그대로) */
+    if (F4.on()) { sibTick(s, notes); F4.month(s, K, notes, scenes); } // 12-27
     return net;
   },
 
@@ -1415,7 +1421,7 @@ export default {
     if (!T.studs.length && !T.leads.length) t.push({ lv: 1, text: "과외온에서 학생 모집", at: "tu_find" });
     if (T.studs.length && avgPar(s) < 55 && T.repT !== s.t) t.push({ lv: 1, text: "학부모 만족이 낮아요: 리포트 보내기", at: "tu_report" });
     if (TU2) for (const x of [...planTodos(s), ...pxTodos(s)]) t.push(x); // 11-27 수업안
-    if (fitOf(s) < 90) t.push({ lv: fitOf(s) < 60 ? 2 : 1, text: `${FITN} ${Math.round(fitOf(s))}${TU2 ? "%" : ""}: 새 평가 연구`, at: "tu_study" });
+    if (fitOf(s) < 90 && !(F4.on() && (T.f4lock || 0) > s.t)) t.push({ lv: fitOf(s) < 60 ? 2 : 1, text: `${FITN} ${Math.round(fitOf(s))}${TU2 ? "%" : ""}: 새 평가 연구`, at: "tu_study" });
     else if (T.evWarn && (T.evPrep || 0) < TU_CH.prepMax) t.push({ lv: 0, text: `평가 개편 예고(약 ${Math.max(0, (T.evNext ?? s.t) - s.t)}달 뒤): 미리 연구`, at: "tu_study" });
     if (T.bst && examOf(T.bst.cal)) t.push({ lv: 0, text: `${examOf(T.bst.cal)} 대비 ${T.bst.k === "free" ? "무료 보강" : "유료 대비반"} 중` });
     return t;
@@ -1468,6 +1474,7 @@ export default {
       if (i === 0 && ok) { st.par = clamp(st.par + 20, 0, 100); return ["학생 유지", "학부모 만족 +20"]; }
       lose(s, st, null, null, "drop"); return [`${studNm(st)} 그만둠`];
     },
+    tu_f4(s, r, i, v, sc) { return f4Choose(s, i, sc); }, /* 12-27 평가 개편 · 성적이 떨어졌다: 보기마다 얻는 것과 내놓는 것 */
     tu_promo(s, r, i, v, sc) { return promoChoose(s, i, sc); }, /* 12-19 진급 면담 · 12-20 첫 선택지에 미니게임 tutoring5 */
     tu_arc(s, r, i, v, sc) { return arcChoose(s, i, sc); }, /* 12-21 오래 다닌 학생의 줄기 장면 */
   },
@@ -1518,6 +1525,7 @@ export default {
     { trait: "overseas", t: "영어 회화 수업도 맡는다: 화상과외 소개 +8%", m: { tuRefer: 1.08 } }, // 12-09 새 카드 해외파
   ],
 };
+export default TUP;
 
 // ───────── 보드에서 쓰는 조작(화면 플러그인이 부른다) ─────────
 export function setOpen(s, v) { const T = T_(s); T.open = clamp(Math.round(v), Math.max(1, usedAll(s)), maxOpen(s)); }
@@ -1539,6 +1547,63 @@ function newLeadDet(s, how) {
   T.leads.push(L); if (T.leads.length > 5) T.leads.shift();
 }
 function hashChance(s, p) { return ((s.t * 9301 + 49297) % 233280) / 233280 < p; }
+// ───────── 12-27 재미 4점: 보기마다 얻는 것과 내놓는 것이 있는 장면 셋(평가 개편 · 1년 반 슬럼프 · 성적이 떨어졌다) ─────────
+// 세 번까지는 늘 장면, 그 뒤로는 한 번은 지난번대로 한 줄 · 한 번은 장면. 저장 T.f4s = { 장면: { n 본 번, i 지난번 고른 것 } } · T.sib = [{ t, nm }] 동생 문의
+const seen4 = (s, k) => ((T_(s).f4s ||= {})[k] ||= { n: 0 });
+const rep4 = (s, k) => { const o = seen4(s, k); o.n++; return o.i != null && o.n > 3 && o.n % 2 === 0; };
+const topG = (s) => kids(s).filter((x) => !x.grp).reduce((a, x) => Math.max(a, GRADES.indexOf(x.g)), 0);
+function reform4(s, n, to, R, notes) {
+  const g = GRADES[topG(s)], C = [
+    { t: "노트를 처음부터 다 고쳐 쓴다", sub: `${FITN} 100${TU2 ? "%" : ""} · 스태미너 −8 · 다음 달 행동력 −2`, eff: { hp: -8, tu_fit: 100, ap: -2 }, text: "토요일 아침에 앉았는데 일요일 밤이었다. 형광펜이 두 자루 나갔다." },
+    { t: `${g} 것부터 고친다`, sub: `${FITN} +30${TU2 ? "%p" : ""} · 동생들은 다음 시험 두 번이 3점씩 깎인다`, eff: { tu_fit: 30 }, text: `${g} 노트에만 새 표지를 씌웠다. 나머지 노트는 책장 아래 칸으로 갔다.` },
+    { t: "하던 대로 수업한다", sub: `행동력도 스태미너도 그대로 · ${kids(s).filter((x) => !x.grp && !F4.kept(s, x)).length >= 3 ? "제일 불안해하는 한 집이 학원으로 간다" : "모든 집 학부모 만족 −8"}`, eff: { mental: -1 }, text: "판서는 그대로인데 질문이 달라졌다. \"쌤, 이거 이제 안 나온대요.\"" }];
+  const sc = { kind: "event", tag: "화상과외", title: `평가 개편: ${R.t}`, onChoose: "tu_f4", f4c: 1, tf: { k: "reform" }, text: `${R.x} ${R.d} (평가 방식: ${evalName(n)} · ${FITN} ${Math.round(to)}${TU2 ? "%" : ""})`, choices: C };
+  if (!rep4(s, "reform")) return sc;
+  const i = seen4(s, "reform").i, out = []; s.hp = clamp(s.hp + (C[i].eff.hp || 0), 0, s.hpMax); s.apNext = (s.apNext || 0) + (C[i].eff.ap || 0); if (C[i].eff.tu_fit) TUP.eff(s, { tu_fit: C[i].eff.tu_fit }, out); out.push(...f4Choose(s, i, sc)); notes?.push(`화상과외: 평가 개편, 지난번대로 ${C[i].t} · ${C[i].sub}`); return null;
+}
+const SL4 = [
+  { t: "진도를 멈추고 이야기만 듣는다", sub: "졸업할 때까지 안 떠난다 · 이번 시험 −5점, 학부모 만족 −4", text: "한 시간 동안 문제는 한 개도 안 풀었다. {N이} 말하다가 울다가 웃었다. 끝나고 카메라가 켜졌다." },
+  { t: "쉬운 단원으로 돌아간다", sub: "이번 시험은 안 떨어진다 · 그다음 시험 −3점", text: "일부러 쉬운 문제를 냈다. 다섯 개를 연달아 맞히고 나서야 펜을 다시 쥐었다. 진도표는 두 칸 밀렸다." },
+  { t: "집에 솔직하게 알린다", sub: "학부모 만족 +10, 소개 문의 +1 · {N}의 만족 −12", text: "어머니 답장이 금방 왔다. \"알려 주셔서 고마워요.\" 다음 수업에서 {N이} 말했다. \"쌤이 말했죠.\"" }];
+function slump4(s, st, i) {
+  const f = (st.f4 ||= {});
+  if (i === 0) { f.keep = s.t + 999; f.ex = (f.ex || 0) - 5; st.par = clamp(st.par - 4, 0, 100); st.sat = clamp(st.sat + 8, 0, 100); return [`${st.nm}: 졸업할 때까지 안 떠난다`, "다음 시험 −5점 · 학부모 만족 −4"]; }
+  if (i === 1) { f.fl = 1; f.nx = 3; st.sat = clamp(st.sat + 4, 0, 100); return [`${st.nm}: 다음 시험은 안 떨어진다`, "그다음 시험 −3점"]; }
+  f.mu = 1; st.par = clamp(st.par + 10, 0, 100); st.sat = clamp(st.sat - 12, 0, 100); newLeadDet(s, "ref"); return [`${st.nm}: 만족 −12 · 학부모 만족 +10`, "소개 문의 +1"];
+}
+function drop4(s, st, from, to, notes) {
+  const T = T_(s), nm = studNm(st), fee = Math.round(feeOf(s, st)), hn = BOOK && st.nm, who = hn ? `${st.nm} 어머니` : "학부모"; T.seen.e13 = (T.seen.e13 || 0) + 1; const first = T.seen.e13 === 1;
+  const X = [`시험 결과가 나왔다. ${from}점에서 ${to}점. ${who}의 문자가 짧다. "이번 달까지만 할게요."`, `${from}점에서 ${to}점. 성적표 사진이 먼저 왔고 문자는 십 분 뒤에 왔다. "선생님, 저희 다음 달은 좀 생각해 볼게요."`, `${from}점이던 점수가 ${to}점이 됐다. ${hn ? `${st.nm}${jo(st.nm, "은", "는").slice(st.nm.length)}` : "학생은"} 화면을 안 켰고 ${who}에게서 전화가 왔다. "학원을 알아보고 있어요."`];
+  const C = [{ t: "한 달만 더 봐 달라고 한다", sub: "안 떠난다 · 다음 시험이 오르면 후기 +3, 떨어지면 모든 집 학부모 만족 −8", eff: {}, text: "\"그럼 다음 시험까지만요.\" 달력에 동그라미를 쳤다. 펜이 조금 눌렸다." },
+    { t: "이번 달 수업료를 안 받는다", sub: `1년은 안 떠난다 · 돈 −${won(fee)}`, eff: { cash: -fee, cashAs: "화상과외 비용" }, text: "계좌에 넣어 드렸더니 전화가 왔다. \"아니, 이러시면 저희가 죄송하잖아요.\" 죄송한 집은 오래 간다." },
+    { t: "맞는 학원을 같이 찾아 준다", sub: "떠난다 · 몇 해 뒤 동생을 맡기러 온다", eff: { mental: -1 }, text: `학원 세 곳에 전화해서 반 진도를 물었다. 원장 한 분이 물었다. "아버님이세요?"` }];
+  const sc = { kind: "event", tag: "화상과외", title: "성적이 떨어졌다", onChoose: "tu_f4", f4c: 1, tf: { k: "drop", id: st.id }, ...(first ? { cine: "tu_drop" } : {}), text: `${nm}${hn ? `(${st.g} ${st.subj})` : ""} ${X[(T.seen.e13 - 1) % X.length]}`, choices: C };
+  if (!rep4(s, "drop")) return sc; const i = seen4(s, "drop").i; if (i === 1) { s.cash -= fee; addMoney(s, "exp", "화상과외 비용", fee); } notes?.push(`화상과외: ${nm} ${from}점 → ${to}점. 지난번대로 ${C[i].t} · ${f4Choose(s, i, sc).join(" · ")}`); return null;
+}
+function betEnd(s, st, d, notes) { // 한 달만 더 봐 달라고 한 약속의 끝
+  const T = T_(s); delete st.f4.bet; if (d > 0) { T.reviews += 3; notes.push(`화상과외: ${studNm(st)} +${d}점. 한 달만 더 봐 달라고 한 약속을 지켰다. 후기가 세 개 붙었다`); } else if (d < 0) { for (const x of T.studs) x.par = clamp(x.par - 8, 0, 100); T.stars = clamp(T.stars - 0.05, 2.5, 5); notes.push(`화상과외: ${studNm(st)} ${d}점. 한 달만 더 봐 달라고 했던 얘기가 단톡에 돌았다(모든 집 학부모 만족 −8)`); } else notes.push(`화상과외: ${studNm(st)} 점수가 그대로다. 약속은 없던 일이 됐다`);
+}
+function sibTick(s, notes) { const T = T_(s), L = T.sib; if (!L?.length || s.t < L[0].t) return; const x = L.shift(); newLeadDet(s, "ref"); notes.push(`화상과외: 몇 해 전 학원을 같이 찾아 준 ${x.nm}네에서 연락이 왔다. 동생을 맡기고 싶단다(소개 문의 +1)`); }
+function f4Choose(s, i, sc) {
+  const T = T_(s), o = sc?.tf; if (!o) return []; seen4(s, o.k).i = i; const out = [];
+  if (o.k === "reform" && i >= 1) T.f4lock = s.t + 3; // 12-27 고른 대로 석 달은 가 본다(같은 달에 새 평가 연구로 되돌리면 고른 뜻이 없다)
+  if (o.k === "reform") {
+    if (i === 1) { const g = topG(s); let n = 0; for (const x of kids(s)) if (!x.grp && GRADES.indexOf(x.g) < g) { const f = (x.f4 ||= {}); f.pen = 3; f.pn = 2; n++; } if (n) out.push(`동생들 ${n}명: 다음 시험 두 번 −3점`); }
+    if (i === 2) { const L = kids(s).filter((x) => !x.grp && !F4.kept(s, x)).sort((a, b) => a.par - b.par); if (L.length >= 3) { const x = L[0], nm = studNm(x); lose(s, x, null, null, "hagwon"); out.push(`${nm}: 학원으로 옮겼다`); } else { for (const x of T.studs) x.par = clamp(x.par - 8, 0, 100); s._sceneText = "판서는 그대로인데 질문이 달라졌다. 어머니가 전화로 물었다. \"요즘 시험은 좀 다르다면서요?\""; out.push("학부모 만족 −8"); } }
+    return out;
+  }
+  const st = T.studs.find((x) => x.id === o.id); if (!st) return out; const f = (st.f4 ||= {});
+  f.t = s.t; f.xs = 1; // 12-27 이 아이와 따로 얘기한 달이다
+  if (i === 0) { f.bet = 1; f.keep = Math.max(f.keep || 0, s.t + 4); return ["다음 시험까지 남는다"]; }
+  if (i === 1) { f.keep = Math.max(f.keep || 0, s.t + 12); st.par = clamp(st.par + 12, 0, 100); return ["1년은 안 떠난다", "학부모 만족 +12"]; }
+  const nm = studNm(st); (T.sib ||= []).push({ t: s.t + 28 + (s.t % 6), nm: st.nm || nm }); lose(s, st, null, null, "hagwon"); return [`${nm}: 학원으로 옮겼다`];
+}
+F4.use({ tuNeed: needAp, tuUsed: usedAll, tuPar: (s) => avgPar(s), tuLead: (s, how) => newLeadDet(s, how), tuMax: maxOpen,
+  tuLearn(s) { if (!TU2) return null; const X = X2(s), c = learnable(s)[0]; if (!c) return null; X.lp[c.id] = (X.lp[c.id] || 0) + 1; if (X.lp[c.id] >= (c.lp || 1)) { X.cards.push(c.id); delete X.lp[c.id]; return `교수법 ${jo(`'${c.n}'`, "을", "를")} 익혔다`; } return `교수법 '${c.n}' 연수 ${X.lp[c.id]}/${c.lp || 1}`; },
+  tuChan(s, v) { if (!TU2) return null; const L = CH.list.filter((x) => !chanWhy(s, x)); if (!L.length) return null; const C = chOf(s), c = L.sort((a, b) => (C[b.id] || 0) - (C[a.id] || 0))[0]; C[c.id] = Math.min(100, (C[c.id] || 0) + v); return `${c.n} +${v}`; },
+  tuLeft: (s, st) => bookLeft(s, st), tuExam: (cal) => !!examOf(cal),
+  tuName(s, seed, no) { const U = new Set([...no, ...(T_(s).studs || []).map((x) => x.nm)].filter(Boolean)), P = TD.NAMES.filter((n) => !U.has(n)); return P[Math.floor(F4.h01(`${s.seed}:nm:${seed}`) * P.length)] || "새 아이"; },
+});
 // 시험(#auto18-tutoring)용: 보드가 찬 모습을 보여 주는 상태. 게임에서는 부르지 않는다
 // ───────── 11-30 보드 단계화(TU_STAGE_ON): 단계(T.lv 1~5)에 맞춰 보드 칸을 연다. 화면만 바꾸고 행동·숫자는 그대로 ─────────
 // T.sg = { sn: 해금 장면을 본 단계, nw: '새로' 표시가 남은 칸, op: 한번 열린 칸(다시 안 닫힌다) }. 예전 저장은 지금 단계까지 본 것으로 친다(장면을 몰아 띄우지 않는다)

@@ -1,4 +1,5 @@
 // 프랜차이즈 치킨 보드: 매장 카드(배달퉁 별점·플레이스 순위·11% 막대·알바·점장), 창업 준비 체크리스트, 개인회생 위험 신호.
+import * as F4U from "../fun4_ui.js"; // 12-27 재미 4점
 import * as CH from "../engine/jobs/chicken.js";
 import * as BZ2U from "./biz2_ui.js"; // 12-17 사업형 공통 카드(낡음·손보기·신메뉴 바꾸기·지금 넘기면 얼마, 스위치 BIZ2_ON)
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
@@ -120,6 +121,14 @@ function prepCard(c) {
     ${areaCard(c)}<div class="acts" style="padding:0">${C.step === 0 && !C.brand ? actRow("ch_survey") : ""}${actRow("ch_prep", undefined, C.step === 0 && !C.pickA && !C.brand ? "부동산 발품 (자리 고르기)" : C.step === 0 && !C.brand ? "브랜드 고르기 (창업 박람회)" : ["가맹 상담 받기 (정보공개서)", "점주 교육 받기", "견적 받고 계약·오픈"][C.step])}</div>`;
 }
 
+// 12-27 바뀐 단추 이름 · 가게 살림 접힌 줄(켠 것만 이름으로)
+const fnm = (c, id, n) => c.esc(F4U.face(c.S, id) || n);
+function gage(c, st) {
+  const C = c.S.chicken, onL = [st.app ? "자사 앱" : "", st.revEv ? "리뷰 이벤트" : "", st.inc ? "인센티브" : "", st.fam ? "가족 투입" : ""].filter(Boolean);
+  return `<details class="more" data-f4gage${c.ui.f4gage ? " open" : ""}><summary>가게 살림 · ${onL.length ? `켠 것: ${onL.join(" · ")}` : "켠 것 없음"} ▾</summary><div class="more-b"><div class="row wrap">
+    ${C.lv >= 2 ? `<button class="btn sm" style="min-height:44px" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>` : ""}<button class="btn sm" style="min-height:44px" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>
+    ${C.lv >= 3 ? `<button class="btn sm" style="min-height:44px" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button><button class="btn sm" style="min-height:44px" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button>` : ""}</div></div></details>`;
+}
 function storeCard(c, st) {
   const { S, esc, won, meter } = c, C = S.chicken, L = st.last, T = CH.TYPES[st.type], n = CH.needAp(S, st) + (C.selfFill && !st.mgr ? 1 : 0);
   const sp = CH.sellPrice(S, st), cc = CH.closeCost(S, st), pr = Math.round(2.4 * (S.pi || 1) * st.price * 10000 / 100) * 100;
@@ -137,19 +146,19 @@ function storeCard(c, st) {
     ${meter(st.morale, 100, st.morale < 35 ? "var(--red)" : st.morale < 55 ? "var(--gold)" : "var(--green)")}
     <div class="row small" style="margin-top:4px"><span>입소문 ${Math.round(st.buzz)}</span><span class="grow"></span><span>튀김 품질 ${Math.round(st.fry * 100)}</span></div>
     <div class="row wrap" style="margin-top:6px"><span class="small">근무 <b class="${st.ap >= n ? "good" : "bad"}">${Math.round(st.ap * 10) / 10}/${n}</b></span><span class="grow"></span>
-      <button class="btn sm gold" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button><button class="btn sm" data-act="ch_crew" data-arg="${st.id}">알바 ⚡1</button><button class="btn sm" data-act="ch_market" data-arg="${st.id}">배달퉁 ⚡1</button></div>
+      <button class="btn sm gold" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button><button class="btn sm" data-act="ch_crew" data-arg="${st.id}">${fnm(c, "ch_crew", "알바")} ⚡1</button><button class="btn sm" data-act="ch_market" data-arg="${st.id}">${fnm(c, "ch_market", "배달퉁")} ⚡1</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">한 마리</span><div class="stepper"><button data-chprice="${st.id}:-0.02">−</button><b>${pr.toLocaleString()}원</b><button data-chprice="${st.id}:0.02">+</button></div><span class="grow"></span>
       <button class="btn sm" data-act="ch_mgr" data-arg="${st.id}">${st.mgr ? "점장 해지" : "점장 고용"}</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">배달앱 깃발</span><div class="stepper"><button data-chflag="${st.id}:-1">−</button><b>${st.flags ?? 2}개</b><button data-chflag="${st.id}:1">+</button></div><span class="tiny ${(st.rv ?? 2) > (st.flags ?? 2) ? "bad" : "muted"}">옆 가게 ${st.rv ?? 2}개 · 주문 ×${CH.flagMul(st).toFixed(2)}</span><span class="grow"></span>
-      <button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button></div>
-    <div class="row wrap" style="margin-top:6px">
+      ${F4U.on() ? "" /* 12-27 '가게 살림' 안으로 */ : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
+    ${F4U.on() ? gage(c, st) : `<div class="row wrap" style="margin-top:6px">
       ${C.lv >= 2 ? `<button class="btn sm" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>` : ""}
-      ${C.lv >= 3 ? `<button class="btn sm" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button><button class="btn sm" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button>` : ""}</div>
+      ${C.lv >= 3 ? `<button class="btn sm" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button><button class="btn sm" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button>` : ""}</div>`}
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
     ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
-  </div>`, S.chicken.stores.length <= 1, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button>` : "");
+  </div>`, S.chicken.stores.length <= 1, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button>` : "");
 }
 
 // ───────── 11-30 커지면 보드 바꾸기(CH_STAGE_ON) ─────────
@@ -173,19 +182,19 @@ function storeCardBig(c, st, nwOn) {
     ${meter(st.morale, 100, st.morale < 35 ? "var(--red)" : st.morale < 55 ? "var(--gold)" : "var(--green)")}
     <div class="row small" style="margin-top:4px"><span>입소문 ${Math.round(st.buzz)}</span><span class="grow"></span><span>튀김 품질 ${Math.round(st.fry * 100)}</span></div>
     <div class="row wrap" style="margin-top:6px"><span class="small">근무 <b class="${st.ap >= n ? "good" : "bad"}">${Math.round(st.ap * 10) / 10}/${n}</b></span><span class="grow"></span>
-      <button class="btn sm gold" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button><button class="btn sm" data-act="ch_crew" data-arg="${st.id}">알바 ⚡1</button><button class="btn sm" data-act="ch_market" data-arg="${st.id}">배달퉁 ⚡1</button></div>
+      <button class="btn sm gold" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button><button class="btn sm" data-act="ch_crew" data-arg="${st.id}">${fnm(c, "ch_crew", "알바")} ⚡1</button><button class="btn sm" data-act="ch_market" data-arg="${st.id}">${fnm(c, "ch_market", "배달퉁")} ⚡1</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">한 마리</span><div class="stepper"><button data-chprice="${st.id}:-0.02">−</button><b>${pr.toLocaleString()}원</b><button data-chprice="${st.id}:0.02">+</button></div><span class="grow"></span>
       <button class="btn sm" data-act="ch_mgr" data-arg="${st.id}">${st.mgr ? "점장 해지" : "점장 고용"}</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">배달앱 깃발</span><div class="stepper"><button data-chflag="${st.id}:-1">−</button><b>${st.flags ?? 2}개</b><button data-chflag="${st.id}:1">+</button></div><span class="tiny ${(st.rv ?? 2) > (st.flags ?? 2) ? "bad" : "muted"}">옆 가게 ${st.rv ?? 2}개 · 주문 ×${CH.flagMul(st).toFixed(2)}</span><span class="grow"></span>
-      <button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button></div>
-    ${C.lv >= 2 ? `<div class="row wrap" style="margin-top:6px"><button class="btn sm" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>
+      ${F4U.on() ? "" /* 12-27 '가게 살림' 안으로 */ : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
+    ${F4U.on() ? gage(c, st) : C.lv >= 2 ? `<div class="row wrap" style="margin-top:6px"><button class="btn sm" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>
       ${C.lv >= 3 ? `<button class="btn sm" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button><button class="btn sm" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button>` : ""}</div>` : ""}
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
     ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
   </div>`;
-  const f = c.fold("ch-" + st.id, sum, body, false, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button>` : "");
+  const f = c.fold("ch-" + st.id, sum, body, false, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button>` : "");
   return nwOn ? f.replace("<details ", `<details data-chnew="store" `) : f;
 }
 // 12-13 낮의 일(engine/jobs/dayjob.js): 회사를 다니면 못 간 낮과 놓친 돈, 나왔으면 낮에 다녀온 일과 본업 길. 빈 글이면 안 그린다
@@ -241,8 +250,8 @@ function demoHash() { return typeof location !== "undefined" ? location.hash || 
 
 export default {
   key: "chicken", ic: "coin", bg: "pub", sjBg: "pub",
-  scene: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 1 && CH.treeOn(c.S) && CKTU.dirScene(c, sc, done), // 12-23 갈래 고르기는 트리 위에서
-  sceneEnd: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 2 && CH.treeOn(c.S) && CKTU.open(c, { lit: "cls2", done }),
+  scene: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 1 && !c.D.F4NODE_ON /* 12-27 칸 넷: 트리 대신 보통 장면 */ && CH.treeOn(c.S) && CKTU.dirScene(c, sc, done), // 12-23 갈래 고르기는 트리 위에서
+  sceneEnd: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 2 && !c.D.F4NODE_ON && CH.treeOn(c.S) && CKTU.open(c, { lit: "cls2", done }),
   icons: { ch_survey: "search", ch_prep: "brief", ch_shift: "wrench", ch_market: "mega", ch_crew: "users", ch_mgr: "users" },
   tile: (S) => (S.chicken.stores.length ? `${S.chicken.stores.length}곳 · ★${S.chicken.stores[0].rating.toFixed(1)}` : ["상담 전", "교육 전", "오픈 전"][S.chicken.step] || "준비 중"),
   side: (S) => `치킨 Lv${S.chicken.lv}`,
@@ -296,6 +305,7 @@ export default {
     q("[data-chflag]", (el) => { const [id, d] = el.dataset.chflag.split(":"); CH.setFlags(c.S, id, +d); save(); render(); });
     q("[data-chrev]", (el) => { const m = CH.toggleRev(c.S, el.dataset.chrev); save(); render(); if (m) toast([], m); });
     q("[data-chtg]", (el) => { const [id, k] = el.dataset.chtg.split(":"); CH.toggle(c.S, id, k); save(); render(); });
+    q("[data-f4gage] > summary", (el) => { const d = el.parentElement; setTimeout(() => { c.ui.f4gage = d.open; }, 0); }); // 12-27 살림 줄을 연 채로 둔다
     q("[data-chsel]", (el) => { c.ui.chSel = el.dataset.chsel; render(); }); // 12-05 매장 탭 → 위 판도 그 매장으로
     // 12-05 2차 확인 창 규칙: 법인 전환은 300만(물가 반영)이 한 번에 나가고 되돌릴 수 없다. 금액은 엔진 CH.corp 와 같은 식
     q("[data-chcorp]", () => { const C = c.S.chicken, go2 = () => { const m = CH.corp(c.S); save(); render(); toast([], m); }; if (C.lv < 5 || C.corp) return go2();

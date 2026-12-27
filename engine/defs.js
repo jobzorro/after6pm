@@ -1407,6 +1407,9 @@ export const INV2 = {
 export const TAXPRO_ON = _sw("TAXPRO", "taxpro"); // 12-20 투잡 상식 · 세무사·노무사(engine/taxpro.js · 글 taxpro_data.js): 누진 실효세율 · 신고 달 수수료 · 법인 · 숨긴 세금 장부와 세무조사 · 겸직 신고 · 4대보험. 기본 켬. 끄기: 봇 TAXPRO=0 · 주소 -taxprooff
 export const TAXDAY_ON = TAXPRO_ON && _sw("TAXDAY", "taxday"); // 12-23 묶음 4: 4월 국세청 안내문 · 5월에 고르기(영수증 고르기 mg2/tax1 · 세무사 · 그냥 낸다). 끄기: 봇 TAXDAY=0 · 주소 -taxdayoff
 export const TASTE_ON = _sw("TASTE", "taste"); // 12-25 투잡 하루 맛보기(4개월 차 토요일 하루, engine/taste.js · taste_ui.js). 끄기: 봇 TASTE=0 · 주소 -tasteoff
+export const FUN4_ON = _sw("FUN4", "fun4"); // 12-27 재미 4점 묶음(화상과외·치킨집부터): 이달의 사정 · 갈래 일 · 이달의 큰 저녁 · 남은 저녁 넘기기 · 새 보기 · 덜기(engine/fun4.js). 끄기: 봇 FUN4=0 · 주소 -fun4off
+export const F4AGE_ON = FUN4_ON && _sw("F4AGE", "f4age"); // 12-27 치킨집 갈래를 40세 → 35세에 고른다(대표 답 대기). 끄기: 봇 F4AGE=0 · 주소 -f4ageoff
+export const F4NODE_ON = FUN4_ON && _sw("F4NODE", "f4node"); // 12-27 치킨집 스킬 칸 45 → 12(갈래마다 넷, 대표 답 대기). 끄기: 봇 F4NODE=0 · 주소 -f4nodeoff
 export const QRULE_ON = _sw("QRULE", "qrule"); // 12-26 분기 규칙: 3·6·9·12월에만 그달 규칙 하나(engine/qrule.js). 끄기: 봇 QRULE=0 · 주소 -qruleoff
 export const F3_ON = _sw("F3", "f3"); // 12-26 첫 석 달 묶음: 퇴근 유형 · 지출 재판 방 · 영수증 달 · 앞날로 부친 편지(engine/first3.js). 끄기: 봇 F3=0 · 주소 -f3off
 export const RULE_ON = _sw("RULE", "rule"); // 12-25 우리 가게 규칙: 되풀이되는 투잡 사건은 세 번째 답이 규칙이 된다(engine/shop_rule.js). 끄기: 봇 RULE=0 · 주소 -ruleoff

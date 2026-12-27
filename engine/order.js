@@ -5,6 +5,7 @@
 // 저장: s.ord = { [투잡]: { i 글 번호, t 달, on 받음, rw 보상, u [최근에 나온 [번호, 달]], a 최근 이익 평균, no 이번엔 안 받음, m 달을 넘길 때 맞췄나, s 처음 본 달 }, n 끝낸 수 } · s.hab = { n{행동: 모두 몇 번}, t 달, m [[행동, 인자]] 이번 달, p { [투잡]: [[행동, 인자]] } 지난번에 일한 달 }
 // 난수를 쓰지 않는다. 엔진 함수(core.js)는 use() 로 받는다(순환 불러오기를 피한다)
 import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
+import * as F4 from "./fun4.js";
 import * as D from "./defs.js";
 import { ORDERS } from "./order_data.js";
 import { cur as qrCur } from "./qrule.js"; // 12-26 분기 규칙이 붙는 달에는 새 부탁이 안 온다
@@ -72,7 +73,7 @@ const able = (s, id) => !CHK.test(id) || !X.can(s, id) || (PRE[id] && !X.can(s, 
 export function fresh(s, notes) {
   if (!on() || qrCur(s)) return; const act = s.sj?.active || [], P = X.pi(s); s.ord ||= {};
   for (const job of act) {
-    const o = s.ord[job]; if (!o || resting(s, job)) continue; const t0 = s.sj?.rp?.[job]?.t0 ?? o.s /* 모임·취미 개척은 시작 달을 따로 안 적는다 */; if (t0 == null || s.t - t0 < OR.from) continue;
+    const o = s.ord[job]; if (!o || resting(s, job) || (F4.mine(s, job) && F4.F4.sit.includes(s.cal)) /* 12-27 이달의 사정이 뜨는 달에는 새 부탁이 안 온다 */) continue; const t0 = s.sj?.rp?.[job]?.t0 ?? o.s /* 모임·취미 개척은 시작 달을 따로 안 적는다 */; if (t0 == null || s.t - t0 < OR.from) continue;
     if (o.t != null && s.t - o.t < OR.gap) continue; const sd = `${s.seed}:${s.ng?.n || 1}:od:${job}:${s.t - 1}`; if (h01(sd) >= OR.p) continue;
     const L = pool(s, job, o); if (!L.length) continue; const i = L[Math.floor(h01(sd + "i") * L.length)], rt = OR.rate[0] + (OR.rate[1] - OR.rate[0]) * h01(sd + "r");
     notes.push(`${D.SIDEJOBS[job]?.n || "투잡"}에 특별 주문이 들어왔어요: ${OL(s, job)[i][0]}`); o.i = i; o.t = s.t; o.on = 0; delete o.no; delete o.m; o.rw = Math.round(Math.min(OR.max * P, Math.max(OR.min * P, (o.a || 0) * rt))); o.u = [...(o.u || []).filter((x) => s.t - x[1] < OR.year), [i, s.t]];
