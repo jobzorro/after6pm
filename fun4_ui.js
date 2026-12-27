@@ -150,7 +150,7 @@ export function demo(S, h) {
   if (sit) for (const j of jobs) { const J = (((S.f4 ||= {})[j]) ||= {}); J.h ||= {}; J.sn ||= {}; J.mods ||= []; J.mem ||= {}; J.ix ||= {}; const id = j === "tutoring" ? "exam3" : "price"; J.si = { t: S.t, id, f: 1 }; J.sn[id] = 1; }
   const way = (h.match(/-f4way_([a-z]+)/) || [])[1];
   if (way) {
-    if (["one", "cls", "prob"].includes(way) && jobs.includes("tutoring")) { const J = (((S.f4 ||= {}).tutoring) ||= {}); J.h ||= {}; J.sn ||= {}; J.mods ||= []; J.mem ||= {}; J.ix ||= {}; J.way = way; J.g = 2; }
+    if (["one", "cls", "prob"].includes(way) && jobs.includes("tutoring")) { const J = (((S.f4 ||= {}).tutoring) ||= {}); J.h ||= {}; J.sn ||= {}; J.mods ||= []; J.mem ||= {}; J.ix ||= {}; J.way = way; J.g = 2; if (/-f4form/.test(h)) S.cal = 4; }
     if (["taste", "quick", "chain"].includes(way) && jobs.includes("chicken") && S.chicken) { const T = (S.chicken.tr ||= TREE.newState()); T.c1 = { d: way, t: S.t }; T.pt = 9; }
   }
 }

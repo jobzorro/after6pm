@@ -4,7 +4,7 @@
  
 import { CHAR, jo } from "./core.js"; import { jonOf } from "./love.js"; const JS = (s, ban, jon) => (jonOf(s.fam?.spouse, s) ? jon : ban);
 import * as SYN from "./syn.js"; import { spEmp, spWorks, onLeave as spOnLeave } from "./spouse.js"; import { BABY_LEAVE_ON } from "./defs.js";  
-import * as BE from "./bigev.js"; import * as CAR from "./car.js";  
+import * as BE from "./bigev.js"; import * as GEN from "../gen/data.js"; import { PARGOOD_ON } from "./defs.js"; import * as CAR from "./car.js";  
 import { movedFam } from "./kids.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -252,6 +252,10 @@ const EVS = [
     C("미친 듯이 뛰어다닌다", { hp: -8, mental: -4, family: 3 }, "화장실 앞에서 찾았다. \"왜 뛰어?\" 아이는 태연했다.", { famTime: 1 }),
   ] }; } },
 ];
+ 
+const PG_GAP = 30;
+if (PARGOOD_ON) GEN.onLate(() => { for (const d of GEN.PARENT_GOOD || []) EVS.push({ id: d.id, g: true, pg: 1, w: d.open ? 1.6 : 1.2, ok: (s) => alive(s) && s.age >= d.age[0] && s.age <= d.age[1] && well(s)   && !(/^(wood|photo)$/.test(d.open || "") && s.be?.h?.house != null)   && (!d.open || (s.fam.parents >= 50   && BE.on())), mk: (s) => ({ title: d.title, text: d.text, ...(d.open ? { beOpen: d.open } : {}), choices: d.c.map((c) => { const { par, visit, cash, ...e } = c.e || {}; return C(c.t, { ...e, ...(cash ? { cash: cash > 0 ? cash : M(s, cash) } : {})   }, c.r, par || visit ? { ...(par ? { par } : {}), ...(visit ? { visit } : {}) } : null); }) }) }); });
+const pgDue = (s) => PARGOOD_ON && alive(s) && s.t - Math.max(0, ...EVS.filter((e) => e.g && e.id[0] === "p").map((e) => s.flags["fe_" + e.id] ?? 0)) >= PG_GAP;
 export const FAM_EVENTS = EVS.map((e) => ({ id: e.id, good: e.g }));  
 
  
@@ -261,8 +265,9 @@ export function famMonth(s, r, scenes, notes) {
   if (s.t - (s.flags.famEvT ?? -99) < GAP) return;
   if (scenes.length >= 3) return;  
   if (scenes.some((x) => x && (x.onChoose === "baby" || /^kd_/.test(x.onChoose || "") || x.onChoose === "fam_oppose" || x.kind === "wedding" || x.title === "아이가 태어났다" || x.title === "이혼"))) return;
-  if (!r.chance(married(s) ? P_MARRIED : P_SINGLE)) return;
-  const MV = movedFam(); const L = EVS.filter((e) => !MV.has(e.id) && s.flags["fe_" + e.id] === undefined && !(e.id[0] === "k" && !married(s)) && !(BE.busy(s, "fam") && /^[ps]_/.test(e.id))   && e.ok(s));  
+  const hit = r.chance(married(s) ? P_MARRIED : P_SINGLE), due = !hit && pgDue(s); if (!hit && !due) return;
+  const MV = movedFam(); let L = EVS.filter((e) => !MV.has(e.id) && s.flags["fe_" + e.id] === undefined && !(e.id[0] === "k" && !married(s)) && !(BE.busy(s, "fam") && /^[ps]_/.test(e.id))   && e.ok(s));  
+  if (due || pgDue(s)) { const G = L.filter((e) => e.g && e.id[0] === "p"); if (G.length) L = G; else if (due) return; }
   if (!L.length) return;
   const lastG = s.flags.famLastG;  
   const pairs = L.map((e) => { let w = typeof e.w === "function" ? e.w(s) : e.w ?? 1; if (lastG !== undefined && e.g !== !!lastG) w *= 1.6; if (married(s) && e.id[0] === "p") w *= 0.7; return [e, w]; });
@@ -270,8 +275,10 @@ export function famMonth(s, r, scenes, notes) {
   let sc; try { sc = e.mk(s, r); } catch (err) { console.warn("[가족 이벤트]", e.id, err); return; }
   if (!sc) return;
   s.flags["fe_" + e.id] = s.t; s.flags.famEvT = s.t; s.flags.famLastG = e.g ? 1 : 0; s.flags.famEvN = (s.flags.famEvN || 0) + 1;
-  scenes.push({ kind: "event", tag: "가족", id: "fam_" + e.id, onChoose: "fam_x", ...sc });
+  scenes.push({ kind: "event", tag: "가족", id: "fam_" + e.id, onChoose: "fam_x", ...bgP(e.id), ...sc });
 }
+const bgP = (id) => (id[0] !== "p" ? {} : { bg: /^p_(surgery|checkup)$/.test(id) ? "hospital" : "parents" });  
+export function demo(s, id) { const e = EVS.find((x) => x.id === id); return e ? { kind: "event", tag: "가족", id: "fam_" + id, onChoose: "fam_x", ...bgP(id), ...e.mk(s, null) } : null; }  
 
  
 export const FAM_CHOOSE = {
@@ -287,11 +294,11 @@ export const FAM_CHOOSE = {
 };
  
 export function famForce(s, pick) {
-  if (!alive(s)) return null;
+  if (!alive(s) || BE.busy(s, "fam")) return null;  
   const L = EVS.filter((e) => e.id[0] === "p" && s.flags["fe_" + e.id] === undefined && e.ok(s)); if (!L.length) return null;
   const e = pick(L); if (!e) return null;
   let sc; try { sc = e.mk(s, { chance: () => false, pick: (a) => a[0], int: (a) => a, next: () => 0.5, weighted: (p) => p[0]?.[0] }); } catch (err) { console.warn("[가족 이벤트]", e.id, err); return null; }
   if (!sc) return null;
   s.flags["fe_" + e.id] = s.t; s.flags.famEvT = s.t; s.flags.famLastG = e.g ? 1 : 0; s.flags.famEvN = (s.flags.famEvN || 0) + 1;
-  return { kind: "event", tag: "가족", id: "fam_" + e.id, onChoose: "fam_x", ...sc };
+  return { kind: "event", tag: "가족", id: "fam_" + e.id, onChoose: "fam_x", ...bgP(e.id), ...sc };
 }

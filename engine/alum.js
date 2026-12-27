@@ -312,11 +312,11 @@ function rumorMonth(s, notes, scenes) {
     const side = level(s) >= 1 && (s.sj?.active || []).length;
     for (const cid of cids) {
       const n = R["j" + cid] || 0; if (n >= 2) continue;
-      const pool = (A().rumor?.job || []).filter((x, i) => (career ? i < 3 && i !== 2 : side ? i >= 3 : false));
+      const pool = (A().rumor?.job || []).filter((x, i) => (career ? i < 3 && i !== 2 : side ? i >= 3 : false)).filter((x) => !R.u?.[x.k]);  
       const T = pickH(s, `rj|${cid}|${s.t}`, pool); if (!T) continue;
       const who = (T.k === "al_rumor_job_5"   && CT.teamNow(s).filter((q) => q !== CT.bossOf(s) && s.rel[q] && !s.rel[q].spouse && !s.rel[q].lover).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0]) || teller(s, cid); if (!who) continue;
       const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid }); if (!x) continue;
-      scenes.push(x); R["j" + cid] = n + 1; R._t = s.t; R._n = (R._n || 0) + 1; return;
+      scenes.push(x); (R.u ||= {})[T.k] = 1; R["j" + cid] = n + 1; R._t = s.t; R._n = (R._n || 0) + 1; return;
     }
     return;
   }

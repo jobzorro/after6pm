@@ -13,7 +13,7 @@
  
  
  
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as BE from "./bigev.js";
 import * as FIT from "./fit.js";  
 import { CHAR, won, fireInfo } from "./core.js";
 import * as RD from "./round.js";
@@ -156,7 +156,7 @@ function smallScene(s, y) {
   const mates = (() => { try { return AL.oldMates(s).filter((id) => CHAR[id] && s.rel[id] && !s.rel[id].spouse && !s.rel[id].lover); } catch (e) { return []; } })();
   const own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   const act = s.sj?.active || [];
-  const okK = (k, g) => (!g.req || REQ[g.req]?.(s) !== false) && (g.need !== "mate" || mates.length) && (g.need !== "owner" || own) && (g.need !== "sj" || act.length);
+  const okK = (k, g) => !(k === "eyes" && s.seen?.life_reading_glasses != null)   && !(k === "checkup" && BE.has(s, "check"))   && (!g.req || REQ[g.req]?.(s) !== false) && (g.need !== "mate" || mates.length) && (g.need !== "owner" || own) && (g.need !== "sj" || act.length);
   const vOk = (g) => (g.v || []).filter((v) => vReq(s, v));
   const L = Object.entries(S).filter(([k, g]) => okK(k, g) && (C.n["v:s." + k] || 0) < vOk(g).length);
   if (!L.length) return null;

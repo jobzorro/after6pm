@@ -146,7 +146,7 @@ export function hhPostScene(s, sc) {
   const o = CT.offerFor(s, `hhp|${s.t}`); if (!o) return null; s._offerP = o;
   const k = CT.knownLine(s, o), ch = sc.choices || [];
   return { ...sc, title: "헤드헌터의 공고", onChoose: "mv_hhpost", text: `리멤바 알림. 헤드헌터가 공고 하나를 보내왔다. "${o.name} ${D.COMPANY_TYPES[o.type]?.n || ""} 경력직 공고예요. 연봉 ${Math.round((CT.CO_MOVE.payUp - 1) * 100)}% 인상 가능합니다." 링크드온에도 같은 사람이 연락했다.${k ? " " + k : ""}${H40.waveLine(s, o.name) ? " " + H40.waveLine(s, o.name) : ""}`,
-    choices: [{ t: "지원해서 면접을 보러 간다", eff: { mental: 2 }, text: "경력기술서를 다시 열었다. 서류 결과는 이번 달 말." }, ...ch.slice(1)] };
+    choices: [{ t: "지원서를 낸다", eff: { mental: 2 }, text: "경력기술서를 다시 열었다. 서류 결과는 이번 달 말." }, ...ch.slice(1)] };
 }
 export function chooseHhPost(s, r, i) { const o = s._offerP; delete s._offerP; if (i !== 0) return []; const x = start(s, "hhpost", o?.set ? o : null); return x.ok ? [`${mvOf(s).to?.name || "새 회사"} 지원 · 서류 결과는 이번 달 말`] : [x.msg]; }
 export function offerText(s, o) { const k = CT.knownLine(s, o); return `링크드온 메시지가 왔다. "${o.name} ${D.COMPANY_TYPES[o.type]?.n || ""} 포지션, 연봉 ${Math.round((CT.CO_MOVE.payUp - 1) * 100)}% 인상 가능합니다." 겸업 규정은 모른다.${k ? " " + k : ""}${H40.waveLine(s, o.name) ? " " + H40.waveLine(s, o.name) : ""}`; }

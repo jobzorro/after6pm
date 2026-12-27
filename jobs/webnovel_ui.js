@@ -142,7 +142,7 @@ function playReveal(c) {
   [0, 260, 520, 780].forEach((ms) => later(ms, () => tone(180 + Math.random() * 60, 0.05, "square", 0.03)));  
    
   later(1150, () => {
-    const parts = p.parts.filter((x) => x.id !== "luck"), luck = p.parts.find((x) => x.id === "luck") || { n: "운", v: 0 };
+    const parts = (p.parts || []).filter((x) => x.id !== "luck"), luck = (p.parts || []).find((x) => x.id === "luck") || { n: "운", v: 0 };
     ov.querySelector(".wn-box").innerHTML = `<div class="wn-cap">기획 완성도</div><div class="wn-ttl">'${c.esc(p.title)}'</div><div class="wn-num" style="font-size:40px">0<small>점</small></div><div class="wn-bar"><i></i></div><div class="wn-list"></div>`;
     const num = ov.querySelector(".wn-num"), bar = ov.querySelector(".wn-bar"), fillEl = bar.querySelector("i"), list = ov.querySelector(".wn-list");
     let cur = 0;

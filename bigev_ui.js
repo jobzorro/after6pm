@@ -1,5 +1,5 @@
  
-import { on, view, go, can, open, EV } from "./engine/bigev.js";
+import { on, view, go, can, open, month, EV, openSc } from "./engine/bigev.js"; import { demo as famDemo } from "./engine/famev.js";
 const CSS = `
 .behm{display:flex;gap:6px;margin:0}
 .behm>button{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-size:12px;line-height:1.35;text-align:left;word-break:keep-all;flex:1;min-width:0}
@@ -24,7 +24,7 @@ export function home(c) {
 export function win(c, k) {
   const { S, esc, openWin, closeWin, toast, save, render, show, ui } = c, v = view(S).find((x) => x.k === k); if (!v) return;
   const bt = (how, o) => { const w = can(S, k, how); return `<button type="button" class="bebt${w ? " no" : ""}" data-bego="${how}"${w ? ` data-w="${esc(w)}"` : ""}><b>${esc(o.t)}<i>⚡${o.ap}</i></b><span>${esc(o.tell)}${o.hp ? ` · 스태미너 −${o.hp}` : ""}</span></button>`; };
-  openWin(`<h2>${v.ic} ${esc(v.n)} ${dots(v)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(v.line)}</div><div class="beud"><span class="up">▲ ${esc(v.up)}</span><span class="dn">▼ ${esc(v.dn)}</span></div>${v.did ? `<div class="small muted" style="margin-top:8px">이번 달에 한 일: ${esc(v.last)}</div>` : bt("go", v.go) + bt("light", v.light)}`,
+  openWin(`<h2>${v.ic} ${esc(v.n)} ${dots(v)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(v.line)}</div><div class="beud"><span class="up">▲ ${esc(v.up)}</span>${v.dn ? `<span class="dn">▼ ${esc(v.dn)}</span>` : ""}</div>${v.did ? `<div class="small muted" style="margin-top:8px">이번 달에 한 일: ${esc(v.last)}</div>` : bt("go", v.go) + bt("light", v.light)}`,
     (w) => w.querySelectorAll("[data-bego]").forEach((b) => (b.onclick = () => {
       if (b.dataset.w) return toast([], b.dataset.w); const r = go(S, k, b.dataset.bego); if (!r.ok) return toast([], r.msg);
       save(); closeWin(); render(); openWin(`<h2>${esc(r.title)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(r.msg)}</div><div class="small" style="line-height:1.7">${r.lines.map(esc).join(" · ")}</div><button class="btn gold" style="width:100%;margin-top:12px;min-height:44px" data-close>좋아요</button>`);
@@ -32,4 +32,5 @@ export function win(c, k) {
 }
 export function bind(c, q) { q("[data-be]", (el) => win(c, el.dataset.be)); }
  
-export function demo(S, h) { const x = /-be_([a-z]+)(?:_(\d))?/.exec(h); if (!x || !EV[x[1]]) return; S.be = {}; const b = open(S, x[1], { now: 1, city: "여수" }); if (b) b.t0 = S.t - ((+x[2] || 1) - 1); }
+export function demo(S, h) { const x = /-be_([a-z]+)(?:_(\d))?/.exec(h); if (!x || !EV[x[1]]) return; S.be = {}; if (/-beopen/.test(h)) { const sc = openSc(S, x[1]); if (sc) S.sceneQ = [sc]; return; } const b = open(S, x[1], { now: 1, city: "여수" }); if (!b) return; b.t0 = S.t - ((+x[2] || 1) - 1); if (/-beend/.test(h)) { b.care = /-beend0/.test(h) ? 0 : 3; const sc = []; month(S, [], sc); if (sc[0]) S.sceneQ = [sc[0]]; } }
+export function demoFam(S, h) { const x = /-pgood_(p_[a-z0-9]+)/.exec(h), sc = x && famDemo(S, x[1]); if (sc) S.sceneQ = [sc]; }  

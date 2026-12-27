@@ -15,6 +15,9 @@ import { ACT } from "./f4_act_txt.js";
 import { ACT2 } from "./f4_act2_txt.js";
 import * as TB from "./f4_tu_back.js";
 import * as CB from "./f4_ch_back.js";
+import * as GEN from "../gen/data.js";
+import * as BE from "./bigev.js";
+const half = (job) => D.TUHALF_ON && job === "tutoring";  
 export const on = () => !!D.FUN4_ON;
 export const F4 = {
   sit: [1, 4, 7, 10], big: [2, 5, 8, 11], rest: 24, wayAge: 35, night: { from: 35, ap: 6, more: 3 },
@@ -42,6 +45,7 @@ function turn(s, J, key, L) {
   if (!L?.length) return ""; const n = L.length, k = J.ix[key] || 0; J.ix[key] = k + 1;
   const r = Math.floor(k / n), O = (q) => L.map((_, i) => i).sort((a, b) => h01(`${s.seed}:${key}:${q}:${a}`) - h01(`${s.seed}:${key}:${q}:${b}`)), o = O(r);
   if (r > 0 && n >= 6 && k % n < n / 2 + 2) { const z = O(r - 1).slice(-2), m = Math.floor(n / 2); for (const i of [0, 1]) if (z.includes(o[i])) [o[i], o[m + i]] = [o[m + i], o[i]]; }  
+  if (n === 5 && r > 0 && key.startsWith("form_")) { let a = O(0); for (let q = 1; q <= r; q++) { const z = a.slice(-2), b = O(q), f = b.filter((i) => !z.includes(i)).slice(0, 2); a = [...f, ...b.filter((i) => !f.includes(i))]; } return L[a[k % n]]; }  
   return L[o[k % n]];
 }
  
@@ -111,7 +115,7 @@ const T_ = (s, job) => JB[job].st(s);
 const situNow = (s, job) => { const q = jq(s, job)?.si; return mine(s, job) && q?.t === s.t && SITU[job][q.id] ? { id: q.id, f: q.f, ...SITU[job][q.id], x: JB[job].txt.SITU[q.id] } : null; };
 const face = (s, job) => {  
   const w = wayOf(s, job), c = s.cal; if (!JB[job].ok(s)) return null;
-  if (w) { const J = jq(s, job) || {}; if (w === "cls" && !T_(s, job).studs.some((x) => x.grp)) return null; if (w === "taste" && J.sign && !F4.sit.includes(c)) return "rep"; return F4.sit.includes(c) || F4.big.includes(c) ? "way" : "rep"; }
+  if (w) { const J = jq(s, job) || {}; if (w === "cls" && !T_(s, job).studs.some((x) => x.grp)) return null; if (w === "taste" && J.sign && !F4.sit.includes(c)) return "rep"; if (half(job)) return F4.sit.includes(c) ? "way" : "rep"; return F4.sit.includes(c) || F4.big.includes(c) ? "way" : "rep"; }
   return F4.big.includes(c) && s.age < F4.night.from ? "small" : null;
 };
 
@@ -242,7 +246,7 @@ const HOWE = { hear: { kid: { sat: 14, ex: -2 } }, drill: { kid: { ex: 5, sat: -
 const termK = (s) => (X.tuExam?.(s.cal) ? { ex: 1.6 } : [1, 2, 7, 8].includes(s.cal) ? { sat: 1.5 } : {}), adult = (s, id) => s.tutoring.studs.find((x) => x.id === id)?.g === "성인", howE = (s, h, ad) => { if (ad) return { kid: { sat: { hear: 12, drill: 9, ease: 7 }[h] } };   const t = termK(s), k = { ...HOWE[h].kid }; if (t.ex && k.ex > 0) k.ex = Math.round(k.ex * t.ex); if (t.sat && k.sat > 0) k.sat = Math.round(k.sat * t.sat); return { kid: k }; };  
 function treat(s, kid, h, sit, auto) {  
   const J = jw(s, "tutoring"), T = s.tutoring, st = T.studs.find((x) => x.id === kid.id); if (!st) return []; const best = TAG_BEST[kid.tg] === h, fit = sit === h, K = (best ? 1.5 : 1) * (fit ? 1.3 : 1) * (nodeN(s, "tutoring") >= 2 ? 1.25 : 1), f = (st.f4 ||= {});
-  if (auto !== 1) f.t = s.t; f.n = (f.n || 0) + 1; f.tg = kid.tg; f[h] = (f[h] || 0) + 1; if (h === "hear") f.keep = Math.max(f.keep || 0, s.t + (best ? 6 : 3)); if (h === "ease") f.fl = 1; J.last = h; if (auto !== 1) f.xs = 1; if (!auto) { f.lh = h; f.lg = best ? 1 : 0; } const b0 = f.b || 0; if (wayOf(s, "tutoring") === "one" && auto !== 1) f.b = Math.min(F4.bond, b0 + (best && !auto ? 2 : 1));
+  if (auto !== 1) f.t = s.t; f.n = (f.n || 0) + 1; f.tg = kid.tg; f[h] = (f[h] || 0) + 1; if (h === "hear") f.keep = Math.max(f.keep || 0, s.t + (best ? 6 : 3)); if (h === "ease") f.fl = 1; J.last = h; if (auto !== 1) f.xs = 1; if (!auto || auto === 3) { f.lh = h; f.lg = best ? 1 : 0; } const b0 = f.b || 0; if (wayOf(s, "tutoring") === "one" && auto !== 1) f.b = Math.min(F4.bond, b0 + (best && (!auto || auto === 3) ? 2 : 1));
   s._sceneText = fill(turn(s, J, `r_${h}_${best ? "g" : "p"}`, TU.HOW[h][best ? "g" : "p"]), st.nm) + (fit && !best ? " " + turn(s, J, "fit", TU.FIT) : "");
   const out = give(s, "tutoring", howE(s, h, st.g === "성인"), { kid: st, k: K }); if (best && !auto) out.unshift("이 아이에게 통했다"); if ((f.b || 0) > b0) out.push(f.b >= F4.bond ? `${st.nm}: 사이 ${f.b}/${F4.bond}. 졸업하고도 연락할 아이다` : `사이 +${Math.round(f.b - b0)} (${f.b}/${F4.bond})`); return out;
 }
@@ -254,13 +258,29 @@ function clsState(s) {
 }
 function pickKind(s, job, w) { const q = situNow(s, job); return q ? q.w[w] : JB[job].kinds[w][Math.floor(hs(s, "clue" + w) * 3)]; }
 const missT = (s) => (s.tutoring.lv < 4 || nodeN(s, "tutoring") >= 3 ? "안 나오면 그대로" : "안 나오면 석 달 자료집 판매 −55%");
+ 
+const TG_OF = { hear: "quiet", drill: "hab", ease: "tired" };
+function formScene(s, w) {
+  const F = GEN.TU_FORM?.[w]; if (!F?.length) return null; const J = jw(s, "tutoring"); let b, L, nm, ex = {};
+  if (w === "one") { const k = kidList(s, 1)[0]; if (!k || adult(s, k.id)) return null; b = TAG_BEST[k.tg]; nm = k.nm; ex = { kid: { id: k.id, nm: k.nm, tg: TG_OF[b] } }; }
+  else if (w === "cls") { const C = clsState(s); if (C.m.some((m) => m.tr === C.h.k && (m.f || 0) >= 2)) return null; b = C.h.k; nm = C.h.nm; }  
+  else { b = pickKind(s, "tutoring", w); J.pu ||= subjOf(s); nm = turn(s, J, "unit_" + J.pu, TB.UNIT[J.pu]); ex = { u: nm }; }
+  L = F.filter((x) => x.b === b); if (!L.length) return null; const x = turn(s, J, `form_${w}_${b}`, L), C = w === "cls" ? J.cls : null;
+  const mf = (t, o) => { const m = C?.m.find((y) => y.tr === o)?.nm; t = fill(t, nm); return m ? t.replace(/\{M이\}/g, jo(m, "이", "가")).replace(/\{M은\}/g, jo(m, "은", "는")).replace(/\{M을\}/g, jo(m, "을", "를")).replace(/\{M과\}/g, jo(m, "과", "와")).replace(/\{M\}/g, m) : t; };
+  const sub = (o) => (w === "one" ? tell(s, "tutoring", howE(s, o, false), nodeN(s, "tutoring") >= 2 ? 1.25 : 1) : w === "cls" ? clsSub(s, C.m.find((m) => m.tr === o)) : probSub(s, J, o));
+  return ev("tutoring", x.t, fill(x.x, nm), x.c.map((c) => ({ t: mf(c.t, c.o), sub: sub(c.o) })), { k: "form", w, b, o: x.c.map((c) => c.o), r: x.c.map((c) => mf(c.r, c.o)), ...ex });
+}
+const subjOf = (s) => { const n = {}; for (const x of s.tutoring.studs) if (TB.UNIT[x.subj]) n[x.subj] = (n[x.subj] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "수학"; };
+const clsSub = (s, m) => (m.tr === "quick" ? `반 다음 시험 +${Math.round(2 * ((m.f || 0) >= 2 ? 0.5 : 1) * (nodeN(s, "tutoring") >= 2 ? 1.25 : 1))}점 · 반 만족 −4` : CLSE[m.tr].sub) + ((m.f || 0) >= 2 ? " · 지쳐서 효과 절반, 반 만족 −6" : "");
+const probSub = (s, J, o) => (J.lp === o ? { base: `지난번과 같은 쪽 · ${s.tutoring.lv >= 4 ? "자료집 판매 +6%" : "학생 점수는 그대로"}`, twist: "지난번과 같은 쪽 · 학생 점수 +1 · 학부모 만족 −3", past: `지난번과 같은 쪽 · 나올 확률이 낮다 · ${missT(s)}` } : { base: s.tutoring.lv >= 4 ? "시험 뒤 석 달 자료집 판매 +12%" : "시험 뒤 학생 점수 +1", twist: "학생 점수 +1~2 · 학부모 만족 −3", past: s.tutoring.lv >= 4 ? `나오면 석 달 자료집 판매 +50%, 학부모 후기 +1 · ${missT(s)}` : "나오면 학부모 후기 +1 · 안 나오면 그대로" })[o];
 function wayScene(s, job, w, st) {
+  if (half(job) && [4, 10].includes(s.cal)) { const f = formScene(s, w); if (f) return f; }
   const J = jw(s, job), k00 = pickKind(s, job, w), k0 = k00, sit = "";  
   if (w === "one") return kidScene(s, false);
   if (w === "cls") {  
     const C = clsState(s), h = C.h, N = TB.NEED[h.k], x = h.v ? N.next[Math.min(N.next.length - 1, Math.floor(h.p * 1.4) + (h.v - 1) % 2)] : N.first[Math.floor(h01(`${s.seed}:nf:${C.n}`) * N.first.length)], tr = C.m.filter((m) => (m.f || 0) >= 2); h.v = (h.v || 0) + 1;
-    return ev(job, TU.T.cls, [fill(x, h.nm), ...tr.map((m) => fill(turn(s, J, "tired", TB.TIRED), m.nm))].join("\n"), C.m.map((m) => ({ t: fill(turn(s, J, "seat_" + m.tr, TU.CLS.seat[m.tr]), m.nm), sub: (m.tr === "quick" ? `반 다음 시험 +${Math.round(2 * ((m.f || 0) >= 2 ? 0.5 : 1) * (nodeN(s, job) >= 2 ? 1.25 : 1))}점 · 반 만족 −4` : CLSE[m.tr].sub) + ((m.f || 0) >= 2 ? " · 지쳐서 효과 절반, 반 만족 −6" : "") })), { k: "cls", b: h.k, o: C.m.map((m) => m.tr) }); }
-  if (w === "prob") { const sj = (J.pu ||= (() => { const n = {}; for (const x of s.tutoring.studs) if (TB.UNIT[x.subj]) n[x.subj] = (n[x.subj] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "수학"; })()), u = turn(s, J, "unit_" + sj, TB.UNIT[sj]), O = ["base", "twist", "past"]; return ev(job, TU.T.prob, `${sit}${fill(turn(s, J, "clue_" + k0, TU.PROB.clue[k0]), u)}`, O.map((o) => ({ t: fill(turn(s, J, "opt_" + o, TU.PROB.opt[o]), u), sub: J.lp === o ? { base: `지난번과 같은 쪽 · ${s.tutoring.lv >= 4 ? "자료집 판매 +6%" : "학생 점수는 그대로"}`, twist: "지난번과 같은 쪽 · 학생 점수 +1 · 학부모 만족 −3", past: `지난번과 같은 쪽 · 나올 확률이 낮다 · ${missT(s)}` }[o] : { base: s.tutoring.lv >= 4 ? "시험 뒤 석 달 자료집 판매 +12%" : "시험 뒤 학생 점수 +1", twist: "학생 점수 +1~2 · 학부모 만족 −3", past: s.tutoring.lv >= 4 ? `나오면 석 달 자료집 판매 +50%, 학부모 후기 +1 · ${missT(s)}` : "나오면 학부모 후기 +1 · 안 나오면 그대로" }[o] })), { k: "prob", b: k0, o: O, u }); }
+    return ev(job, TU.T.cls, [fill(x, h.nm), ...tr.map((m) => fill(turn(s, J, "tired", TB.TIRED), m.nm))].join("\n"), C.m.map((m) => ({ t: fill(turn(s, J, "seat_" + m.tr, TU.CLS.seat[m.tr]), m.nm), sub: clsSub(s, m) })), { k: "cls", b: h.k, o: C.m.map((m) => m.tr) }); }
+  if (w === "prob") { const sj = (J.pu ||= subjOf(s)), u = turn(s, J, "unit_" + sj, TB.UNIT[sj]), O = ["base", "twist", "past"]; return ev(job, TU.T.prob, `${sit}${fill(turn(s, J, "clue_" + k0, TU.PROB.clue[k0]), u)}`, O.map((o) => ({ t: fill(turn(s, J, "opt_" + o, TU.PROB.opt[o]), u), sub: J.lp === o ? { base: `지난번과 같은 쪽 · ${s.tutoring.lv >= 4 ? "자료집 판매 +6%" : "학생 점수는 그대로"}`, twist: "지난번과 같은 쪽 · 학생 점수 +1 · 학부모 만족 −3", past: `지난번과 같은 쪽 · 나올 확률이 낮다 · ${missT(s)}` }[o] : { base: s.tutoring.lv >= 4 ? "시험 뒤 석 달 자료집 판매 +12%" : "시험 뒤 학생 점수 +1", twist: "학생 점수 +1~2 · 학부모 만족 −3", past: s.tutoring.lv >= 4 ? `나오면 석 달 자료집 판매 +50%, 학부모 후기 +1 · ${missT(s)}` : "나오면 학부모 후기 +1 · 안 나오면 그대로" }[o] })), { k: "prob", b: k0, o: O, u }); }
   if (w === "taste") {
     if (J.sign) return ev(job, CH.T.sign, `${sit}${turn(s, J, "signAsk", CH.OIL.signAsk).replace(/\{S\}/g, CH.OIL.name[J.sign])}\n\n${turn(s, J, "oc_" + k0, CH.OIL.clue[k0])}`, [{ t: fill(CH.OIL.keep, null).replace(/\{S\}/g, CH.OIL.name[J.sign]), sub: (J.sk || 0) >= 2 ? `주문 +1%(3달) · ${CB.KEEP3.replace(/\.$/, "")}` : "주문 +4%(3달)" }, ...["rest", "twice", "sauce"].filter((o) => o !== J.sign).map((o) => ({ t: turn(s, J, "oil_" + o, CH.OIL.opt[o]), sub: `${tell(s, job, OILE[o][0], 0.6)}${J.so?.[o] ? ` · 새 간판 ${J.so[o]}/${F4.sign}` : ""}` }))], { k: "sign", b: k0, o: ["keep", ...["rest", "twice", "sauce"].filter((o) => o !== J.sign)], st: st?.id });
     return oilScene(s, st, ["rest", "twice", "sauce"], k0, sit);
@@ -300,9 +320,13 @@ export function choose(s, i, sc, okv) {
   if (f.k === "kids") { const k = f.L[i]; return treat(s, k, TAG_BEST[k.tg], null, 2); }
   if (f.k === "kid") { if (!(nodeN(s, job) >= 3)) for (const x of T.studs) if (!x.grp && x.id !== f.L[i].id) x.sat = clamp(x.sat + F4.unseen, 0, 100); s.sceneQ.unshift(howScene(s, f.L[i], f.sit));
     const rk = f.L.find((k, j) => k.rk && j !== i), rx = rk && T.studs.find((x) => x.id === rk.id); if (!rx) return []; rx.sat = clamp(rx.sat - F4.skip[0], 0, 100); (rx.f4 ||= {}).ex = (rx.f4.ex || 0) - F4.skip[1]; s._sceneText = fill(turn(s, J, "skip", TB.SKIP), rx.nm); return [`${rx.nm}: 만족 −${F4.skip[0]}${rx.g === "성인" ? "" : ` · 다음 시험 −${F4.skip[1]}점`}`]; }
-  if (f.k === "how") return treat(s, f.kid, sc.choices[i].h, f.sit);
-  if (f.k === "cls") return doCls(s, f.o[i], f.b);
-  if (f.k === "prob") return doProb(s, f.o[i], f.b, f.u);
+  if (f.k === "how") { const h = sc.choices[i].h; qk(s, J, { h, g: TAG_BEST[f.kid.tg] === h ? 1 : 0, id: f.kid.id, nm: f.kid.nm }); return treat(s, f.kid, h, f.sit); }
+  if (f.k === "cls") { qk(s, J, { h: f.o[i], g: f.o[i] === f.b ? 1 : 0, n: J.cls?.n }); return doCls(s, f.o[i], f.b); }
+  if (f.k === "prob") { qk(s, J, { h: f.o[i], g: f.o[i] === f.b ? 1 : 0, u: f.u }); return doProb(s, f.o[i], f.b, f.u); }
+  if (f.k === "form") { const o = f.o[i], g = o === f.b ? 1 : 0; let L;
+    if (f.w === "one") { if (!T.studs.some((x) => x.id === f.kid.id)) return []; if (!(nodeN(s, job) >= 3)) for (const x of T.studs) if (!x.grp && x.id !== f.kid.id) x.sat = clamp(x.sat + F4.unseen, 0, 100); qk(s, J, { h: o, g, id: f.kid.id, nm: f.kid.nm }); L = treat(s, f.kid, o, null); }
+    else { qk(s, J, { h: o, g, n: J.cls?.n, ...(f.u ? { u: f.u } : {}) }); L = f.w === "cls" ? doCls(s, o, f.b) : doProb(s, o, f.b, f.u); }
+    s._sceneText = f.r[i]; return L; }
   if (f.k === "oil") { doOil(s, f.o[i], f.b, st, out); return out; }
   if (f.k === "sign") {
     const o = f.o[i]; if (o === "keep") { s._sceneText = turn(s, J, "keepR", CH.OIL.keepR); const hit = f.b === J.sign; J.sk = hit ? 0 : (J.sk || 0) + 1; return [...(hit ? ["간판을 보고 온 손님이었다"] : []), ...give(s, job, { dem: [hit ? 1.07 : J.sk > 2 ? 1.01 : 1.04, 2] }, { st })]; }
@@ -321,9 +345,10 @@ export function choose(s, i, sc, okv) {
   if (f.k === "night") return nightChoose(s, i, f);
   return [];
 }
-function doCls(s, o, b) {
-  const J = jw(s, "tutoring"), T = s.tutoring, C = clsState(s), m = C.m.find((x) => x.tr === o), tr = (m.f || 0) >= 2, g = o === (b === "*" ? C.h.k : b), G = T.studs.find((x) => x.grp), out = [], K = (nodeN(s, "tutoring") >= 2 ? 1.25 : 1) * (tr ? 0.5 : 1); J.last = o;
-  s._sceneText = fill(rtxt(s, J, "cr_" + o, TU.CLS.r[o], g), C.h.nm).replace(/\{M\}/g, m.nm).replace(/\{M이\}/g, jo(m.nm, "이", "가")); C.h.p += (g ? 2 : nodeN(s, "tutoring") >= 3 ? 1 : 0.5) * (tr ? 0.5 : 1); for (const x of C.m) x.f = x === m ? (x.f || 0) + 1 : Math.max(0, (x.f || 0) - 1); if (G) { const f = (G.f4 ||= {}); if (o === "calm") f.ex = (f.ex || 0) - 2; if (o === "quick") G.sat = clamp(G.sat - 4, 0, 100); if (o === "funny") G.par = clamp(G.par - 3, 0, 100); if (tr) { G.sat = clamp(G.sat - 6, 0, 100); out.push("반 만족 −6"); } }
+const qk = (s, J, q) => { if (D.TUHALF_ON) J.qk = { t: s.t, ...q }; };  
+function doCls(s, o, b, rep  ) {
+  const J = jw(s, "tutoring"), T = s.tutoring, C = clsState(s), m = C.m.find((x) => x.tr === o), tr = !rep && (m.f || 0) >= 2, g = o === (b === "*" ? C.h.k : b), G = T.studs.find((x) => x.grp), out = [], K = (nodeN(s, "tutoring") >= 2 ? 1.25 : 1) * (tr ? 0.5 : 1); J.last = o;
+  s._sceneText = fill(rtxt(s, J, "cr_" + o, TU.CLS.r[o], g), C.h.nm).replace(/\{M\}/g, m.nm).replace(/\{M이\}/g, jo(m.nm, "이", "가")); C.h.p += (g ? 2 : nodeN(s, "tutoring") >= 3 ? 1 : 0.5) * (tr ? 0.5 : 1); for (const x of C.m) x.f = x === m ? (x.f || 0) + (rep ? 0 : 1) : Math.max(0, (x.f || 0) - 1); if (G) { const f = (G.f4 ||= {}); if (o === "calm") f.ex = (f.ex || 0) - 2; if (o === "quick") G.sat = clamp(G.sat - 4, 0, 100); if (o === "funny") G.par = clamp(G.par - 3, 0, 100); if (tr) { G.sat = clamp(G.sat - 6, 0, 100); out.push("반 만족 −6"); } }
   if (G) { if (o === "quick") { (G.f4 ||= {}).ex = (G.f4.ex || 0) + (g ? 5 : 2) * K; out.push(`반 다음 시험 +${Math.round((g ? 5 : 2) * K)}점`); } if (o === "calm") { G.par = clamp(G.par + (g ? 10 : 4) * K, 0, 100); out.push(`반 학부모 만족 +${Math.round((g ? 10 : 4) * K)}`); } if (o === "funny") { G.sat = clamp(G.sat + (g ? 10 : 4) * K, 0, 100); if (g && G.size < 4) { G.size++; T.gtot++; out.push(`빈자리에 한 명이 왔다(${G.size}명)`); } else out.push(`반 만족 +${Math.round((g ? 10 : 4) * K)}`); } if (!g && G.size > 2 && nodeN(s, "tutoring") < 3 && hs(s, "clsx") < 0.25) { G.size--; out.push(`한 명이 말없이 나갔다(${G.size}명)`); } }
   if (C.h.p >= 6) { C.n++; C.b = Math.min(F4.clsMax, C.b + F4.clsUp); out.push(`${C.h.nm}: 자리를 잡았다. 반 수업료 +${Math.round(C.b * 100)}%`); C.h = null; }
   for (const x of T.studs) if (!x.grp && nodeN(s, "tutoring") < 3) x.par = clamp(x.par - 1.5, 0, 100); return out;
@@ -339,9 +364,15 @@ function doAsk(s, o, b, st, out) {
   const e = { ...MGE[o] }, d0 = e.dem ? (e.dem[0] - 1) * K : 0; if (g) e.dem = [1.04 + d0, 5]; else if (d0) e.dem = [1 + d0, 5]; if (e.morale) e.morale = Math.round(e.morale * K); out.push(...give(s, "chicken", e, { st })); push(s, "chicken", "quit", 0, g ? 5 : 2, st.id); if (g) out.push(`${st.name}: 한동안 조용하겠다`); if (o === "week" && nodeN(s, "chicken") < 3) { s.apNext = (s.apNext || 0) - 1; out.push("다음 달 행동력 −1"); }
 }
 function repeat(s, job, w, st) {  
-  const J = jw(s, job), out = [], keep = s._sceneText; if (w !== "one" && !(w === "quick" ? ALL6 : JB[job].kinds[w]).includes(J.last)) return null;   const b = nodeN(s, job) >= 1 ? J.last : null;  
+  const J = jw(s, job), out = [], keep = s._sceneText, q = half(job) && J.qk && s.t - J.qk.t === 1 ? J.qk : null;
+  if (q) {  
+    if (w === "one") { const x = s.tutoring.studs.find((y) => y.id === q.id && !y.pause); if (x) { out.push(`${x.nm}: 지난달에 하던 대로 한 달 더 봤다`, ...treat(s, { id: x.id, nm: x.nm, tg: q.g ? TG_OF[q.h] : TG_OF[q.h === "hear" ? "drill" : "hear"] }, q.h, null, 3)); s._sceneText = keep || null; return out; } }
+    else if (w === "prob") { out.push(...doProb(s, q.h, q.g ? q.h : null)); if (q.u) J.pg[J.pg.length - 1].u = q.u;   s._sceneText = keep || null; return out; }
+    else if (w === "cls" && J.cls?.n === q.n) { out.push(...doCls(s, q.h, q.g ? q.h : null, 1)); s._sceneText = keep || null; return out; }
+  }
+  if (w !== "one" && !(w === "quick" ? ALL6 : JB[job].kinds[w]).includes(J.last)) return null;   const b = nodeN(s, job) >= 1 ? J.last : null;  
   if (w === "one") { const k = kidList(s, 1)[0]; if (k) { k.x = ""; out.push(...treat(s, k, TAG_BEST[k.tg], null, 1)); } }
-  else if (w === "cls") { const C = clsState(s), h = C.h.k, t = (C.m.find((x) => x.tr === h)?.f || 0) >= 2; out.push(...doCls(s, b && !t ? h : J.last, b ? "*" : null)); } else if (w === "prob") out.push(...doProb(s, J.last, null)); else if (w === "taste") { if (J.sign) return null; doOil(s, J.last, b, st, out); } else if (w === "quick") { out.push(...give(s, "chicken", { dem: [b ? 1.06 : 1.03, 0] }, { st })); }  
+  else if (w === "cls") { const C = clsState(s), h = C.h.k, hf = half(job), t = !hf && (C.m.find((x) => x.tr === h)?.f || 0) >= 2; out.push(...doCls(s, b && !t ? h : J.last, b ? "*" : null, hf)); } else if (w === "prob") out.push(...doProb(s, J.last, null)); else if (w === "taste") { if (J.sign) return null; doOil(s, J.last, b, st, out); } else if (w === "quick") { out.push(...give(s, "chicken", { dem: [b ? 1.06 : 1.03, 0] }, { st })); }  
   else if (w === "chain") { const V = J.vis || {}, x = s.chicken.stores.filter((y) => y.mgr).sort((a, b) => (V[a.id] ?? -1) - (V[b.id] ?? -1))[0]; if (x) { const o = J.last === "week" ? "pay" : J.last; out.push(`${x.name} 점장 말을 지난번처럼 들어줬다`); doAsk(s, o, b ? o : null, x, out); } }
   s._sceneText = keep || null; return out;
 }
@@ -400,6 +431,7 @@ export function month(s, job, notes, scenes) {
   if (s.over || s.ended) return; const room = scenes.length < 3 && !s.sceneQ?.some((x) => x?.f4?.k === "wayt");
   if (job === "tutoring" && !J.way && s.age >= F4.wayAge && T.lv >= 2 && T.mon >= 12 && kd(T).length >= 2 && room && s.t - (J.wq ?? -9) >= 3) { J.wq = s.t; scenes.push(wayAsk(s)); return; }
   if (job === "tutoring" && J.byq?.length) { const L = J.byq.filter((x) => s.t - x.t <= 2 && T.arG?.nm !== x.nm && !scenes.some((y) => String(y.title || "").startsWith(x.nm)));   L.sort((a, b) => (a.m || 0) - (b.m || 0)); J.byq = scenes.length < 4 ? L.slice(1) : L; if (L[0] && scenes.length < 4) { const b = L[0]; scenes.push({ ...ev(job, fill(TB.BYEQ.t, b.nm), fill(b.m ? turn(s, J, "byeM", TB.BYE.mid) : turn(s, J, "byeF", TB.BYE.full), b.nm), TB.BYEQ.c.map((c, i) => ({ t: c.t, text: turn(s, J, "byr" + i, c.r), sub: tell(s, job, [{ mental: 6 }, { lead: 1 }, { rev: 1, mental: 3 }][i]) })), { k: "bye", nm: b.nm }), pace: "keep" }); return; } }
+  if (half(job) && J.xr && [4, 10].includes(s.cal)) delete J.xr;  
   if (job === "tutoring" && J.xr) { const x = scenes.length < 3 ? examScene(s, J) : null; if (x) { scenes.push(x); return; } }
   if (room && F4.back.includes(s.cal) && !scenes.some((x) => x?.f4?.k === "back")) { const b = backNext(s, job, J); if (b) { scenes.push(b); return; } }
   if (room && s.age >= 45 && s.t - (J.lt ?? -99) >= 14) { const L = JB[job].txt.LATE.find((x) => J.mem["L_" + x.id] == null && (!x.ok || x.ok(s, J, T))); if (L) { J.lt = s.t; const v = L.by ? L.by(s, J, T) : 0, tx = Array.isArray(L.x) ? L.x[v] ?? L.x[0] : L.x; scenes.push({ ...ev(job, L.t, L.fill ? L.fill(tx, s, J, T) : tx, L.c, { k: "late", id: L.id }), pace: "keep" }); J.mem["L_" + L.id] = -1; } }
@@ -413,7 +445,7 @@ function backNext(s, job, J) {
   let x = B.q.filter((y) => y.at <= s.t && bkOk(s, job, y.id)).sort((a, b) => a.at - b.at)[0];
   if (!x) { if (B.q.length >= F4.backOpen) return null; const P = [...(BACKS[job][w] || []), ...(BACKS[job].any || [])].filter((y) => !B.d[y.id] && bkOk(s, job, y.id)).sort((a, b) => h01(`${s.seed}:bk:${a.id}`) - h01(`${s.seed}:bk:${b.id}`))[0]; if (!P) return null; B.d[P.id] = 1; x = { id: P.id, p: 0, a: 0, at: s.t, ...(job === "tutoring" ? { nm: X.tuName(s, "bk" + P.id, B.q.map((y) => y.nm)) } : {}) }; B.q.push(x); }
   const p = backOf(job, x.id).p[x.p], C = p.by ? p.by[x.a] || p.by[0] : p.c, nm = (z) => (x.nm ? fill(String(z).replace(/\{K(이|은|을|과)?\}/g, "{N$1}").replace(/\{K([가-힣]+)\}/g, "{N}$1"), x.nm) : z);
-  return { ...ev(job, nm(p.t), nm(Array.isArray(p.x) ? p.x[x.a] ?? p.x[0] : p.x), C.map((c) => ({ t: nm(c.t), text: nm(c.r), sub: tell(s, job, c.g) })), { k: "back", id: x.id, p: x.p, a: x.a }), pace: "keep" };
+  return { ...ev(job, nm(p.ts?.[x.a] ?? p.t), nm(Array.isArray(p.x) ? p.x[x.a] ?? p.x[0] : p.x), C.map((c) => ({ t: nm(c.t), text: nm(c.r), sub: tell(s, job, c.g) })), { k: "back", id: x.id, p: x.p, a: x.a }), pace: "keep" };
 }
 function backPick(s, job, i, f) {
   const J = jw(s, job), B = (J.bk ||= { q: [], d: {} }), S0 = backOf(job, f.id), p = S0?.p[f.p]; if (!p) return []; const c = (p.by ? p.by[f.a] || p.by[0] : p.c)[i], x = B.q.find((y) => y.id === f.id && y.p === f.p); if (x) { if (S0.p[f.p + 1]) Object.assign(x, { p: f.p + 1, a: i, at: s.t + 2 }); else B.q = B.q.filter((y) => y !== x); }
@@ -440,7 +472,7 @@ const nOk = (s, x) => (!x.rank || (s.co.rank >= x.rank[0] && s.co.rank <= x.rank
 function nightSet(s) {
   if (s.f4) delete s.f4.now; if (!F4.big.includes(s.cal) || s.age < F4.night.from) return; const jobs = Object.keys(JB).filter((j) => mine(s, j) && JB[j].ok(s)); if (!jobs.length) return;
   const F = (s.f4 ||= {}), N = (F.ng ||= {}); N.h ||= {}; N.sk ||= {}; const job = jobs[Math.floor(hs(s, "nj") * jobs.length)], o = [];
-  for (const src of NSRC) { if (src === "co" && !X.emp(s)) continue; const P = src === "job" ? NT.JOB[job] : NT[src.toUpperCase()], L = P.filter((x) => nOk(s, { ...x, job })); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; o.push({ src, id: x[0].id, job }); }
+  for (const src of NSRC) { if (src === "co" && !X.emp(s)) continue; const P = src === "job" ? NT.JOB[job] : NT[src.toUpperCase()], L = P.filter((x) => !BE.block(s, x.id) && nOk(s, { ...x, job })); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; o.push({ src, id: x[0].id, job }); }
   if (o.length < 2) { delete N.t; return; } N.t = s.t; N.o = o; N.d = 0; delete N.p;
 }
 const nGet = (o) => (o.src === "job" ? NT.JOB[o.job] : NT[o.src.toUpperCase()]).find((x) => x.id === o.id);
@@ -474,7 +506,7 @@ export function plan(s) {
  
 export const mem = (s, job, k, v) => { const J = jw(s, job); J.mem[k] = v; };
 export const memOf = (s, job, k) => jq(s, job)?.mem?.[k];
-export const TXT = { TU, CH, NT };
+export const TXT = { TU, CH, NT, FORM: () => GEN.TU_FORM };
 export function check() {  
   const P = []; for (const j in SITU) for (const id in SITU[j]) { const x = JB[j].txt.SITU[id]; if (!x?.t?.length) P.push(`${j}.${id} 글 없음`); else if (!SITU[j][id].mon && (!x.up || !x.dn)) P.push(`${j}.${id} 좋은 쪽·나쁜 쪽 글 없음`); for (const w in JB[j].kinds) if (!JB[j].kinds[w].includes(SITU[j][id].w[w])) P.push(`${j}.${id}.${w} 맞는 보기 없음`); } for (const t in TAG_BEST) if (!TU.KID[t]?.length) P.push(`아이 한 줄 ${t} 없음`); return P;
 }

@@ -462,8 +462,8 @@ function scene(s, id, st, extra = {}) {
         { t: "하루 더 쓴다", eff: {}, text: "색이 조금 진해졌다. 손님 한 명이 사진을 찍어 올렸다." },
         { t: `산가 측정지를 사서 숫자로 정한다 (${won(Math.round(E2.oil.kit * pi(s)))}, 숫자 판정)`, check: { stat: "num", dc: 45 }, ok: { text: "주문 적은 날은 하루 반, 금요일은 그날 교체. 기름값과 맛을 둘 다 지켰다.", eff: {} }, ng: { text: "기준을 헷갈려 주말에 묵은 기름으로 튀겼다.", eff: {} } }] },
     ...lateL(s, st, nm, P, C),
-    risk: { t: "통장 경보: 개인회생이 보인다", x: `${extra.why || "적자가 이어진다."} 창업대출 ${won(C.loan)}, 남은 신용 한도 ${won(creditRoom(s))}. 카드값을 3달 못 내면 개인회생이다.`,
-      c: [(C.famN || 0) >= FAM.max ? { t: "가족에게는 더는 말을 꺼낼 수 없다 (이미 두 번 빌렸다)", eff: { mental: -4 }, text: "전화기를 들었다가 내려놓았다. 두 번이면 됐다.", lock: true }  
+    risk: { t: rich(s) ? "통장 경보: 가게가 통장을 비운다" : "통장 경보: 개인회생이 보인다", x: rich(s)   ? `${extra.why || "적자가 이어진다."} 투자 통장에는 ${won(Math.round(s.invest))}이 있다. 그 돈을 헐어 닭을 튀기는 중이다.${C.loan > 0 ? ` 창업대출 ${won(C.loan)}.` : ""}` : `${extra.why || "적자가 이어진다."} 창업대출 ${won(C.loan)}, 남은 신용 한도 ${won(creditRoom(s))}. 카드값을 3달 못 내면 개인회생이다.`,
+      c: [rich(s) ? { t: "가족에게 빌릴 일은 아니다", eff: {}, text: "투자 통장 잔고를 한 번 더 봤다. 전화기는 내려놓았다.", lock: true } : (C.famN || 0) >= FAM.max ? { t: "가족에게는 더는 말을 꺼낼 수 없다 (이미 두 번 빌렸다)", eff: { mental: -4 }, text: "전화기를 들었다가 내려놓았다. 두 번이면 됐다.", lock: true }  
         : { t: `가족에게 1,000만 원을 빌린다 (${(C.famN || 0) + 1}/${FAM.max}번째 · 흑자인 달마다 조금씩 갚는다)`, eff: { family: -10, mental: -3 }, text: (C.famN || 0) >= 1 ? "가족 단톡방에 한 줄을 썼다 지웠다 했다. 이체 알림이 먼저 왔다." : "아버지가 말없이 이체했다. 고맙다는 말이 안 나왔다." },
         { t: `가장 약한 매장을 급매로 넘긴다 (약 ${won(extra.fire || 0)})`, eff: { mental: -6 }, text: "권리금을 반값에 넘겼다. 그래도 숨은 쉰다." },
         { t: "버틴다. 다음 달은 다르겠지", eff: { mental: -4 }, text: "계산기를 덮었다. 그 계산기는 틀린 적이 없었다." },
@@ -634,7 +634,7 @@ function evChoose(s, r, i, ok, sc) {
     case "risk": C.riskT = s.t;
       if (i === 3) out.push(...quitShop(s));  
       else if (i === 1) { const w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0]; if (w) out.push(...sellStore(s, w.id, 0.6)); }
-      else if (i === 0) { if ((C.famN || 0) >= FAM.max) out.push("가족에게는 더 빌리지 않았다"); else { s.cash += FAM.amt; addMoney(s, "inc", "가족에게 빌린 돈", FAM.amt); C.famDebt = (C.famDebt || 0) + FAM.amt; C.famN = (C.famN || 0) + 1; out.push(`현금 +${won(FAM.amt)}(가족 빚 ${won(C.famDebt)} · ${C.famN}/${FAM.max}번째)`); } }
+      else if (i === 0) { if (rich(s) || (C.famN || 0) >= FAM.max) out.push("가족에게는 더 빌리지 않았다"); else { s.cash += FAM.amt; addMoney(s, "inc", "가족에게 빌린 돈", FAM.amt); C.famDebt = (C.famDebt || 0) + FAM.amt; C.famN = (C.famN || 0) + 1; out.push(`현금 +${won(FAM.amt)}(가족 빚 ${won(C.famDebt)} · ${C.famN}/${FAM.max}번째)`); } }
       break;
   }
   if (!sc?.chEv || s._chEv?.id === ev.id) s._chEv = null;
@@ -642,6 +642,7 @@ function evChoose(s, r, i, ok, sc) {
 }
 
  
+const rich = (s) => (s.invest || 0) >= 10000;  
 function openStore(s, r, type, opts = {}) {
   const C = s.chicken, q = quote(s, type, C.stores.length ? 0 : C.disc || 0);
   let lack = q.total - Math.max(0, s.cash) + 300, out = [];

@@ -342,7 +342,7 @@ function bangSwap(s, b, sc) {
  
  
 export function txPick(s, key, L) { if (!L?.length) return null; const T = (s.txv = s.txv && typeof s.txv === "object" ? s.txv : {}); let k = (hashStr(`${s.seed}:tx:${key}:${s.t}`) >>> 0) % L.length; if (L.length > 1 && L[k].id === T[key]) k = (k + 1) % L.length; T[key] = L[k].id; return L[k]; }
-export const txOk = (s, v) => (!v.rk || ((s.co?.rank ?? 0) >= v.rk[0] && (s.co?.rank ?? 0) <= v.rk[1])) && (!v.age || ((s.age ?? 0) >= v.age[0] && (s.age ?? 0) < v.age[1])) && (!v.co || v.co.includes(s.co?.type));
+export const txOk = (s, v) => (!v.rk || ((s.co?.rank ?? 0) >= v.rk[0] && (s.co?.rank ?? 0) <= v.rk[1])) && (!v.age || ((s.age ?? 0) >= v.age[0] && (s.age ?? 0) < v.age[1])) && (!v.co || v.co.includes(s.co?.type)) && (!v.mo || v.mo.includes(s.cal % 12 + 1));  
 export function txDress(s, key, sc, V) { const v = txPick(s, key, [{ id: "0" }, ...(Array.isArray(V) ? V : []).filter((x) => txOk(s, x))]); if (!v || v.id === "0") return sc; return { ...sc, title: v.title ?? sc.title, text: v.text ?? sc.text, ...(sc.choices ? { choices: sc.choices.map((c, i) => ({ ...c, t: v.choices?.[i]?.t ?? c.t, text: v.choices?.[i]?.text ?? c.text })) } : {}) }; }
  
 export function waitVar(s, sc) {
@@ -1711,7 +1711,7 @@ function tidyQ(s, paced) {
 }
 export const parentsOn = (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone == null;  
 export function reqHas(s, k) {
-  if (k === "parents") return parentsOn(s);
+  if (k === "parents") return parentsOn(s) && !["hosp", "fall", "knee"].includes(s.be?.fam?.id);  
   if (k === "parent_care") return parentsOn(s) && (s.flags.parent_care !== undefined || s.flags.parentCare !== undefined);  
   if (k === "spWork") return !!s.fam.spouse && SPO.spWorks(s);
   if (k.startsWith("sj:")) return (s.sj?.active || []).includes(k.slice(3));
@@ -1834,7 +1834,7 @@ for (const [k, fn] of Object.entries(HL.HL_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(CHB_CHOOSE)) SCENE_FN[k] = fn;  
 function aftTick(s, notes) { if (!s.aft?.length) return; const L = s.aft.filter((x) => x.t <= s.t + 1); if (!L.length) return; s.aft = s.aft.filter((x) => x.t > s.t + 1); for (const x of L) if (!x.j || SJ.isActive(s, x.j)) { const a = `〈${x.h}〉 그 뒤: ${x.x}`; notes.push(a); } }
-SCENE_FN.be = (s, r, i, okv, sc) => BE.choose(s, i, sc); BE.use({ emp: (s) => !(s.co.quit || s.co.fired || s.co.retired), leave: (s) => LVE.on(s), spWork: (s) => SPO.spWorks(s) && !SPO.onLeave(s), eff: applyEff, sp: (s) => (s.fam.spouse != null ? CHAR[s.fam.spouse]?.name || s.rel?.[s.fam.spouse]?.name || "그 사람" : ""), jon: (s) => !!LOVE.jonOf?.(s.fam.spouse, s), boss: (s) => { const id = CT.bossOf(s); return (id && CHAR[id]?.name) || SEAT.bossN(s); }, side: (s) => { const k = s.sj?.active?.[0]; return k ? D.SIDEJOBS[k]?.n || "" : ""; }, co: (s) => s.co.name || "회사", log: (s, t, k) => log(s, t, k), spAff: (s, v) => { if (s.fam.spouse == null) return []; const g = addAff(s, s.fam.spouse, v); return g ? [`${CHAR[s.fam.spouse]?.name || "배우자"} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`] : []; } });  
+SCENE_FN.be = (s, r, i, okv, sc) => BE.choose(s, i, sc); BE.use({ emp: (s) => !(s.co.quit || s.co.fired || s.co.retired), leave: (s) => LVE.on(s), spWork: (s) => SPO.spWorks(s) && !SPO.onLeave(s), eff: applyEff, sp: (s) => (s.fam.spouse != null ? CHAR[s.fam.spouse]?.name || s.rel?.[s.fam.spouse]?.name || "그 사람" : ""), jon: (s) => !!LOVE.jonOf?.(s.fam.spouse, s), boss: (s) => { const id = CT.bossOf(s); return (id && CHAR[id]?.name) || SEAT.bossN(s); }, coOk: (s) => !(s.co.remote > 0) && !s.co.move && !s.co.seatPay?.dispatch && !H40.waiting(s), endAge: (s) => RD.endAgeOf(s), side: (s) => { const k = s.sj?.active?.[0]; return k ? D.SIDEJOBS[k]?.n || "" : ""; }, co: (s) => s.co.name || "회사", log: (s, t, k) => log(s, t, k), spAff: (s, v) => { if (s.fam.spouse == null) return []; const g = addAff(s, s.fam.spouse, v); return g ? [`${CHAR[s.fam.spouse]?.name || "배우자"} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`] : []; } });  
 SCENE_FN.f4 = (s, r, i, okv, sc) => F4.choose(s, i, sc, okv); F4.use({ won, hold: (s) => QR.cur(s)?.hold && !s.qr.pp, open: openScene, can: canAct, name: (id) => D.ACTIONS[id]?.n || id, pi: (s) => SYN.pi(s), log: (s, t, k) => log(s, t, k), emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s), workLeft: (s) => Math.max(0, workNeed(s) - (s.co.workDone || 0)),
   money: (s, job, v) => { s.cash += v; const n = REG.JOBS.find((x) => x.key === job)?.money || {}; if (v) addMoney(s, v > 0 ? "inc" : "exp", (v > 0 ? n.inc : n.exp)?.[0] || "투잡 활동비", Math.abs(v)); },
   has: (s, k) => (k === "crew" ? !!s.chicken?.stores?.some((x) => x.crew >= 1) : k === "spouse" ? !!s.fam.spouse : k === "partner" ? !!s.fam.spouse || Object.values(s.rel).some((x) => x.lover) : k === "kid" ? (s.fam.kids?.length || 0) > 0 : k === "kidS" || k === "kidB" ? !!s.fam.kids?.some((x) => { const a = (s.t - x.born) / 12; return k === "kidS" ? a >= 4 && a < 12 : a >= 1 && a < 10; }) : k === "parents" ? !s.flags.parentGone : true) });  
@@ -2406,7 +2406,7 @@ function companyMonth(s, r, notes, scenes) {
    
   if ((r.chance(0.008 * mod(s, "headhunt", 1) * (s.st.career / 50) * (1 + Math.max(0, (s.st.lang || 0) - 50) / 250) * (1 + (co.resume || 0) / 60) * (SYN.on(s, "grad_net") ? 1.5 : 1) * (s.era.winter ? 0.5 : 1) * MVJ.seasonMul(s)) || (mod(s, "headhunt", 0) && r.chance(0.012))) && hhFree(s) && MVJ.canStart(s)) {  
     const type = r.pick(["big", "mid", "startup", "fin"]); void r.pick(D.COMPANY_TYPES[type].names); const o = MVJ.offer(s); co.hhT = s.t; co.hhGap = HH_REST.offer;  
-    if (o) scenes.push({ kind: "event", title: "헤드헌터의 연락", text: MVJ.offerText(s, o), onChoose: "rejob_offer", choices: [{ t: "면접을 보러 간다", eff: { mental: 2 }, text: "경력기술서를 다시 열었다. 서류 결과는 이번 달 말." }, { t: "지금 회사에 남는다", eff: {}, text: "익숙함도 자산이다." }] });
+    if (o) scenes.push({ kind: "event", title: "헤드헌터의 연락", text: MVJ.offerText(s, o), onChoose: "rejob_offer", choices: [{ t: "지원서를 낸다", eff: { mental: 2 }, text: "경력기술서를 다시 열었다. 서류 결과는 이번 달 말." }, { t: "지금 회사에 남는다", eff: {}, text: "익숙함도 자산이다." }] });
   }
    
   { const sid = sasuOf(s), x = s.rel[sid], K = x?.spouse ? WALL.shield?.spouse : x?.lover ? WALL.shield?.lover : null;
