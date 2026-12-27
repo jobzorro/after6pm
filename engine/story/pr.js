@@ -1,26 +1,26 @@
-// 기존 투잡 'pr'(파티룸) 이야기 보강. 규약: engine/story/README.md
-// 돈 계산·행동·보드는 engine/pr.js 그대로. 여기는 이야기 이벤트·마일스톤·특전·시너지만 덧붙인다.
-// 기획 데이터 16장(JOBEV partyroom)은 원래 engine/pr.js jobEvent 가 일반 효과로 띄우던 것을 여기서 제대로 된 효과로 다시 지어 띄운다(j01~j16).
-// 같은 장면이 두 번 뜨지 않게 init/migrate 에서 s.seen["job_partyroom_eXX"] = -1 로 jobEvent 쪽을 쉬게 한다(TAKEOVER).
-// 나머지 새 이벤트는 원래 엔진 장면(성수기 사고 7종, 권리금·인수 제안, 건물주 내용증명 통보)과 겹치지 않게 새로 지었다.
-// 11-23: 엔진과 같은 사건을 따로 내던 4개를 파티룸 고유 사건으로 바꿨다. j06 파손비(=pr.js 보증금 분쟁) → n01 다친 손님 · m03/c02 교복 단체(=pr.js 미성년자) → n02/n03 몰래 한 상업 촬영 ·
-// m06 1점 테러(=review.js 별점 테러) → n04 퇴실 안 하는 팀 · l01 2년 된 소파(=pr.js 가구 교체) → n05 법인카드 손님. 옛 저장의 seen 에 남은 옛 id 는 그냥 둔다.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as SYN from "../syn.js";
 import { addMoney, won, CHAR, jo, clientOk } from "../core.js";
-import * as PR from "../pr.js"; // 정리(양도·폐업)·매물·손절 진단은 원래 엔진 함수를 쓴다(함수 안에서만 부름)
-import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
+import * as PR from "../pr.js";  
+import { atWork } from "../leave.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const act = (s, k) => !!s.sj?.active?.includes(k);
 const company = (s) => atWork(s);
 const openRooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open");
 const TAG = "파티룸";
-const TAKEOVER = true; // false 로 바꾸면 기획 16장은 원래 jobEvent 가 다시 띄우고, 이 파일의 j01~j16 은 안 뜬다
+const TAKEOVER = true;  
 const JIDS = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, "0"));
 
 const DEF = () => ({ seen: [], evT: -99, cum: 0, inv1: 0, goodM: 0, roomM: 0, fixN: 0, instant: null, fake: null, teen: null, pump: false, marble: null, safety: null, story: 0, shoot: null });
 
-// 이벤트 돈 크기 기준: 최근 3달 파티룸 이익(80만~500만, 물가 반영). 효과는 이 값의 10~30%
+ 
 function unit(s) {
   const pi = SYN.pi(s), h = (s.pr?.profitHist || []).slice(-3);
   const avg = h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0;
@@ -28,9 +28,9 @@ function unit(s) {
 }
 const m = (u, f) => Math.max(5, Math.round(u * f / 5) * 5);
 
-// ───────── 이벤트 목록 ─────────
-// ph: early(첫 지점 시작) · mid(별점 4.5~만석) · late(2호점 이후) · crisis(조건이 맞으면 언제든)
-// room: 이 장면이 가리키는 지점(prs_rating·prs_buzz·prs_selfq 가 그 지점에 적용). 없으면 운영 중인 모든 지점
+ 
+ 
+ 
 function evList(s) {
   const P = s.pr, X = s.sx.pr, u = unit(s), pi = SYN.pi(s);
   const open = openRooms(s), first = open.slice().sort((a, b) => b.months - a.months)[0];
@@ -38,7 +38,7 @@ function evList(s) {
   const fresh = open.find((x) => x.months === 0);
   const old = open.filter((x) => x.months >= 18).sort((a, b) => b.months - a.months)[0];
   const base = open.find((x) => x.floor === -1);
-  const cust = Object.keys(s.rel || {}).find((id) => clientOk(s, id, { board: "partyroom" })); // 12-06 QA: 고객 거르개(연인·배우자·바람 상대·전 연인·떠난 사람은 "여기서 프러포즈하려고요" 단골로 안 선다)
+  const cust = Object.keys(s.rel || {}).find((id) => clientOk(s, id, { board: "partyroom" }));  
   const lv = P.lv || 1, co = company(s);
   const hours = Math.round(open.reduce((a, x) => a + (x.ap || 0), 0) * 6 + open.length * 4 + 6);
   const prof = Math.round((P.profitHist || []).slice(-3).reduce((a, b) => a + b, 0) / 3);
@@ -48,10 +48,10 @@ function evList(s) {
   const noticed = P.rooms.find((x) => x.notice && x.notice - s.t >= 1);
   const weak = open.slice().sort((a, b) => PR.avgProfit(a) - PR.avgProfit(b))[0];
   const only = open.length === 1 ? open[0] : null;
-  const nextN = P.rooms.length + 1, meet = [10, 11].includes(s.cal) ? "송년회" : [12, 1].includes(s.cal) ? "신년회" : "팀 회식" /* 12-26 달 마감에 만들어 다음 달에 뜬다 */;
+  const nextN = P.rooms.length + 1, meet = [10, 11].includes(s.cal) ? "송년회" : [12, 1].includes(s.cal) ? "신년회" : "팀 회식"  ;
   const mb = X.marble === true;
   return [
-    // ── 기획 데이터 16장(partyroom.json events). 원래 jobEvent 대신 여기서 띄운다(TAKEOVER) ──
+     
     { id: "j01", ph: "early", ok: () => !!newest && newest.months <= 1, room: newest, t: "건물주에게 말할까",
       x: `${newest?.name || "새 지점"} 계약서에 도장을 찍던 날, 중개사가 속삭였다. "그냥 '스튜디오'라고 하세요. 파티룸이라고 하면 안 줘요." 그 말이 며칠째 머리에 남는다. 건물주에게 지금이라도 말할까.`,
       c: [{ t: `파티룸이라고 솔직히 밝히고 방음을 약속한다 (${won(m(u, 0.1))})`, eff: { prs_cash: -m(u, 0.1), prs_ll: 1 }, text: "\"시끄럽게만 안 하면 돼요. 11시 이후엔 조용히.\" 건물주가 내 번호를 저장했다." },
@@ -89,7 +89,7 @@ function evList(s) {
       x: "달력을 보니 평일 낮이 온통 하얗다. 월세는 화요일에도 나간다. 근처 플라워 강사가 원데이 클래스 장소를 찾는다는 글이 보인다.",
       c: [{ t: "평일 낮 정기 대관으로 강사와 계약한다", check: { stat: "mkt", dc: 42 }, ok: { text: "매주 화·목 오전 고정. 작아도 매달 꼬박꼬박 들어온다.", eff: { prs_cash: m(u, 0.15), stat: { mkt: 1 } } }, ng: { text: "강사가 더 싼 공방을 찾았다. 평일은 여전히 하얗다.", eff: { stat: { mkt: 0.5 } } } },
           { t: "평일 낮 50% 타임세일을 건다", eff: { prs_cash: m(u, 0.1), prs_buzz: 2 }, text: "예약은 늘었다. 할인가를 기억한 손님이 주말에도 깎아 달라고 한다." }] },
-    { id: "j10", ph: "late", ok: () => lv >= 3 && [10, 11].includes(s.cal) /* 12-26 다음 달(11·12월)에 뜬다 */, t: "12월의 행복한 비명",
+    { id: "j10", ph: "late", ok: () => lv >= 3 && [10, 11].includes(s.cal)  , t: "12월의 행복한 비명",
       x: "12월 주말이 11월 초에 이미 매진됐다. 문의가 하루 스무 통이다. 토요일 저녁 7시는 앱 전체에서 가장 붐비는 시간이다.",
       c: [{ t: "성수기 요금을 30% 올린다", eff: { prs_cash: m(u, 0.3), prs_rating: -0.04 }, text: "그래도 다 찼다. '연말이라고 바가지' 후기가 하나 섞였다." },
           { t: "가격은 두고 단골에게 우선 예약권을 준다", eff: { prs_cash: m(u, 0.12), prs_rating: 0.05, prs_buzz: 6 }, text: "\"사장님 저희 기억하세요?\" 작년 크리스마스 팀이 또 왔다." }] },
@@ -123,7 +123,7 @@ function evList(s) {
       x: "기다리던 그 뉴스가 확정됐다. 파티룸도 소방 기준 적용, 유예 6개월. 미리 해 둔 사장님들은 단톡방에서 조용하다. 견적서를 다시 받았다.",
       c: [{ t: `바로 공사한다 (${won(m(u, 0.3))})`, eff: { prs_cash: -m(u, 0.3), prs_set: "safe" }, text: "업체들이 바빠져서 값이 올랐다. 미리 할 걸." },
           { t: "유예 기간 끝까지 미룬다", eff: { prs_cash: -m(u, 0.25), mental: -4, prs_set: "safe" }, text: "막판에 몰려 더 비쌌다. 공사 사흘 동안 예약도 막았다." }] },
-    // ── 방 하나의 위험 · 묶음 효과(11-21) ──
+     
     { id: "o01", ph: "mid", ok: () => !!only && P.rooms.length === 1 && only.months >= 4, room: only, t: "하나뿐인 방",
       x: `금요일 밤 ${only?.name || "1호점"} 천장에서 물이 샌다. 이번 주말 예약 네 팀, 갈 곳이 없다. 사장님 단톡방에 물었더니 세 곳 운영하는 선배가 답했다. "저는 그럴 때 옆 지점으로 옮겨 드려요. 방이 하나면 사고 하나에 그달이 통째로 날아가요."`,
       c: [{ t: `네 팀 다 환불하고 2호점 조건을 적는다 (${won(m(u, 0.15))})`, eff: { prs_cash: -m(u, 0.15), prs_know: 3, stat: { num: 0.5 } }, text: "수첩에 적었다. '2호점: 1호점 6달 흑자 뒤 · 같은 동네 · 다른 인원 · 청소 업체·예약 프로그램 같이 쓰기.' 공실·월세·청소 위험이 한 방에 다 걸려 있었다." },
@@ -133,7 +133,7 @@ function evList(s) {
       c: [{ t: "한 팀을 다른 지점으로 모시고 음료를 서비스한다", eff: { prs_cash: m(u, 0.08), prs_rating: 0.02, mental: 2 }, text: "\"오히려 여기가 더 예쁜데요?\" 겹친 예약이 매출이 됐다. 묶음으로 굴린다는 게 이런 거다." },
           { t: "늦게 잡은 팀에 사과하고 환불한다", eff: { prs_cash: -m(u, 0.04) }, text: "규정대로 했다. 빈 2호점 사진이 휴대폰에 떠 있었다." }] },
 
-    // ── 초반: 첫 지점 ──
+     
     { id: "s01", ph: "early", ok: () => !!setup, room: setup, t: "철거해 보니",
       x: `${setup?.name || "새 지점"} 셀프 공사 이틀째. 장판을 걷어 내니 바닥 한쪽이 시커멓다. 곰팡이다. 오픈은 다음 달, 월세는 이미 나가고 있다.`,
       c: [{ t: `방수 업체를 부른다 (${won(m(u, 0.25))})`, eff: { prs_cash: -m(u, 0.25), prs_selfq: 0.03 }, text: "사장님이 바닥을 두드려 보더니 혀를 찼다. \"이거 덮었으면 여름에 냄새 올라와요.\"" },
@@ -159,7 +159,7 @@ function evList(s) {
       c: [{ t: "같이 청소한다", eff: { family: 5, hp: 4, mental: -2 }, text: co ? "\"월세가 얼마라고? 회사는 괜찮고?\" 잔소리 반, 걸레질 반. 그래도 빨리 끝났다." : "\"월세가 얼마라고? 밥은 먹고 다니고?\" 잔소리 반, 걸레질 반. 그래도 빨리 끝났다." },
           { t: "괜찮다고 돌려보낸다", eff: { family: -3, hp: -4 }, text: "반찬통만 받았다. 혼자 남은 공간이 유난히 넓다." }] },
 
-    // ── 중반: 별점 4.5 ~ 토요일 만석 ──
+     
     { id: "m01", ph: "mid", ok: () => lv >= 2 && open.length >= 1, t: "토요일 저녁 7시",
       x: "공간 예약이 가장 많은 시간은 토요일 저녁 7시다. 이번 달도 그 칸만 석 달 치가 찼다. 나머지 시간은 듬성듬성하다.",
       c: [{ t: "토요일 저녁만 25% 올린다", eff: { prs_cash: m(u, 0.15), prs_buzz: -3, item: "pr_karaoke" }, text: "그래도 찼다. 더 받은 돈으로 노래방 기계를 들였다. 다만 '비싸다' 한 줄이 후기에 섞였다." },
@@ -197,7 +197,7 @@ function evList(s) {
       c: [{ t: co ? "퇴근하고 같이 꾸며 준다" : "저녁에 같이 꾸며 준다", eff: { hp: -6, aff: 8, prs_buzz: 8, item: "pr_beam" }, text: "\"예스\"가 들렸을 때 문밖에서 같이 숨죽이고 있었다. 영상이 인별에 퍼졌다." },
           { t: "대관만 하고 꾸밈은 맡긴다", eff: { prs_cash: m(u, 0.08), aff: 2 }, text: "다음 날 사진이 왔다. 풍선이 좀 비뚤었지만 둘은 웃고 있었다." }] },
 
-    // ── 회사 눈치(겸직) ──
+     
     { id: "x01", ph: "mid", ok: () => co && lv >= 2 && open.length >= 1, room: first, t: "팀 회식 장소 후보",
       x: `팀장님이 모니터를 돌렸다. "이번 ${meet} 여기 어때? 후기가 좋던데." 화면 속 사진은 ${first?.name || "내 지점"}이다. 소파에 걸린 담요까지 내가 산 거다.`,
       c: [{ t: "\"좋네요\" 하고 당일엔 청소 업체만 보낸다", check: { stat: "talk", dc: 48 }, ok: { text: "회식 내내 표정 관리를 했다. 팀장님이 별 5개를 남겼다.", eff: { prs_cash: m(u, 0.08), eye: 2 } }, ng: { text: "막내가 화장실 앞 안내문 글씨체를 알아봤다. \"이거 선배 글씨 아니에요?\"", eff: { prs_cash: m(u, 0.08), eye: 10, mental: -4 } } },
@@ -207,7 +207,7 @@ function evList(s) {
       c: [{ t: `자동응답 문구와 입실 안내 링크를 만든다 (${won(m(u, 0.05))})`, eff: { prs_cash: -m(u, 0.05), eye: -3, stat: { num: 0.5 } }, text: "와이파이·주차·쓰레기, 질문의 80%가 같았다. 링크 하나로 끝." },
           { t: "책상 밑으로 몰래 답장한다", eff: { eye: 6, prs_rating: 0.02 }, text: "답장은 빨랐다. 회의록에 내 발언은 없었다." }] },
 
-    // ── 후반: 2호점 이후 ──
+     
     { id: "n05", ph: "late", ok: () => !!first && (open.length >= 2 || lv >= 3), room: first, t: "법인카드 손님",
       x: `평일 오후, 어느 스타트업 총무 담당자의 문의. "분기마다 워크숍으로 스무 명이 네 시간씩 쓰고 싶어요. 세금계산서 발행되죠? 화이트보드랑 HDMI 선도 있나요?" 주말 생일 손님과는 묻는 것부터 다르다.`,
       c: [{ t: `화이트보드와 긴 테이블을 들이고 기업 대관 상품을 만든다 (집기 ${won(m(u, 0.25))})`, check: { stat: "mkt", dc: 48 }, ok: { text: "분기 계약서에 도장을 찍었다. 소개로 한 회사가 더 왔다. 평일 낮 달력에 처음으로 색이 찼다. 집기 값은 아직 다 못 뽑았다.", eff: { prs_cash: -m(u, 0.12), prs_rating: 0.05, prs_buzz: 8, stat: { mkt: 1 } } }, ng: { text: "집기만 늘었다. 그 회사는 호텔 세미나실로 갔다.", eff: { prs_cash: -m(u, 0.25), stat: { mkt: 0.5 } } } },
@@ -233,7 +233,7 @@ function evList(s) {
       c: [{ t: `주말 현장 알바를 쓴다 (한 번에 ${won(m(u, 0.15))})`, eff: { prs_cash: -m(u, 0.15), hp: 6, mental: 4 }, text: "토요일 저녁 처음으로 친구를 만났다. 휴대폰을 덜 봤다." },
           { t: "아직은 내 몸으로 버틴다", eff: { hp: -4, stat: { num: 0.5 } }, text: "숫자는 거짓말을 안 한다. 그래서 더 오래 봤다." }] },
 
-    // ── 위기 ──
+     
     { id: "c01", ph: "crisis", ok: () => typeof X.fake === "number" && s.t - X.fake >= 4, t: "리뷰 작업 적발",
       x: "앱 공지. \"부정 리뷰가 확인된 공간은 검색 노출이 제한됩니다.\" 내 공간 이름 옆에 회색 딱지가 붙었다. 그때 그 열 개다.",
       c: [{ t: "솔직하게 사과문을 올린다", eff: { prs_rating: -0.1, prs_buzz: -6, mental: -4, prs_set: "fakeDone" }, text: "\"한 번이었고, 다시는 안 하겠습니다.\" 댓글이 반반으로 갈렸다." },
@@ -265,12 +265,12 @@ const ORD = { early: 0, mid: 1, crisis: 1, late: 2 };
 function pickEvent(s, r) {
   const X = s.sx.pr, L = evList(s).filter((e) => { if (!TAKEOVER && e.id[0] === "j") return false; try { return !!e.ok(); } catch (x) { return false; } });
   const fresh = L.filter((e) => !X.seen.includes(e.id));
-  // 꼭 그때 나와야 하는 것: 첫 지점 검수, 셀프 공사, 조건이 걸린 후속 위기(리뷰 작업·몰래 한 상업 촬영)
+   
   let e = null; for (const id of ["s01", "s02", "j01", "j03", "j14", "c01", "n03", "c07"]) { e = fresh.find((x) => x.id === id); if (e) break; } e = e || null;
   if (e && s.t - X.evT < 1) e = null;
   if (!e && fresh.length && s.t - X.evT >= 2 && r.chance(0.3)) {
     const lo = Math.min(...fresh.map((x) => ORD[x.ph]));
-    e = r.pick(fresh.filter((x) => ORD[x.ph] <= lo + 1)); // 초반 이야기부터, 한 단계 뒤 것까지 섞어서
+    e = r.pick(fresh.filter((x) => ORD[x.ph] <= lo + 1));  
   }
   if (!e && s.t - X.evT >= 4 && r.chance(0.05)) { const rp = L.filter((x) => x.rep && X.seen.includes(x.id)); if (rp.length) e = r.pick(rp); }
   if (!e) return null;
@@ -280,14 +280,14 @@ function pickEvent(s, r) {
   return { kind: "event", tag: TAG, title: e.t, text: e.x, onChoose: "prs_ev", ...(e.nl ? { noLead: true, bg: "partyroom" } : {}), ...(e.who ? { who: e.who } : {}), choices: e.c };
 }
 
-// 장면이 가리키는 지점(없으면 운영 중인 모든 지점)
+ 
 function targets(s) {
   const id = s._prsEv?.room, rooms = s.pr?.rooms || [];
   const one = id && rooms.find((x) => x.id === id);
   return one ? [one] : rooms.filter((x) => x.status === "open");
 }
 
-// 기획 16장을 원래 jobEvent 가 다시 띄우지 않게 표시(이미 jobEvent 로 본 것은 내 seen 에도 넣는다)
+ 
 function takeover(s, X) {
   if (!TAKEOVER || !s?.seen) return;
   for (const n of JIDS) {
@@ -297,26 +297,26 @@ function takeover(s, X) {
   }
 }
 
-// ───────── 손절 코치 · 확장 코치 (11-21) ─────────
-// 어떤 방이 석 달 연속 적자 → 코치 한마디(영수증 노트·할 일) + 장면: 양도 / 폐업 / 버티기(무엇을 고칠지)
-// 하나만 운영하면 위험이 한 곳에 몰린다 → 첫 방이 6달 흑자면 2호점, 3곳이면 매니저. 첫 방이 불안한데 2호점을 열면 경고
+ 
+ 
+ 
 const coachOn = (s) => !s.sj?.coachOff;
-const CUT_FOLD = !(typeof process !== "undefined" && process.env?.PRCUTF === "0"); // 12-21 버티기 권하는 비수기 적자는 한 줄로(끄기: 봇 PRCUTF=0)
+const CUT_FOLD = !(typeof process !== "undefined" && process.env?.PRCUTF === "0");  
 function coachMonth(s, X, open, notes, scenes) {
   const P = s.pr, say = (txt) => { if (coachOn(s)) notes.push("코치 한마디 · 파티룸: " + txt); };
   X.cw = X.cw || {};
-  // 1) 손절: 석 달 연속 적자인 방(오픈 3달째부터), 같은 방은 석 달에 한 번
+   
   const cand = open.filter((rm) => (rm.red || 0) >= 3 && rm.months >= 3 && (rm.cutT ?? -99) <= s.t - 3).sort((a, b) => (b.red || 0) - (a.red || 0))[0];
   if (cand && !scenes.some((sc) => sc.onChoose === "prs_cut") && scenes.length < 3) {
     const A = PR.cutAdvice(s, cand); cand.cutT = s.t;
     if (A.seasonal) { if ((cand.seasT ?? -99) <= s.t - 10) { cand.seasT = s.t; say(`${cand.name} ${cand.red}달째 적자지만 1년으로 보면 월 평균 +${won(A.year)} 흑자예요. 비수기 적자는 정상이에요. 정리 말고 비수기 대비금(월세 4달 치)만 챙겨요.`); } }
-    else if (CUT_FOLD && A.rec === "hold" && !(PR.isPeak(s.cal) && cand.months >= 6)) { // 12-21 재미 손질: 코치가 '버티기'를 권하는 비수기(또는 문 연 지 반년 안) 적자는 장면 대신 한 줄. 정리를 권할 때와 성수기에도 적자일 때만 장면
-      X.cutFT = s.t; /* 접은 달도 예전 장면 달처럼 이야기 장면을 쉰다(이야기 속도·밸런스 그대로) */
+    else if (CUT_FOLD && A.rec === "hold" && !(PR.isPeak(s.cal) && cand.months >= 6)) {  
+      X.cutFT = s.t;  
       if ((cand.holdT ?? -99) <= s.t - 6) { cand.holdT = s.t; const tx = `${cand.name} ${cand.red}달째 적자예요(최근 석 달 월 평균 ${won(-A.loss)} 손해). ${A.young ? "문 연 지 얼마 안 된 방은 흔한 일이에요." : "비수기엔 흔한 일이에요."} ${A.fixes[0] ? `고칠 것: ${A.fixes[0].w} → ${A.fixes[0].a}. ` : ""}${A.peakSoon ? "한두 달 뒤 성수기예요. " : ""}정리는 지점 카드에서 언제든 할 수 있어요.`; if (coachOn(s)) say(tx); else notes.push("파티룸: " + tx); } }
     else { say(`${cand.name} ${cand.red}달 연속 적자예요(최근 석 달 월 평균 ${won(-A.loss)} 손해). 월세는 손님이 없어도 나가요. ${A.rec === "hold" ? "아직 고쳐 볼 게 있어요. " + (A.fixes[0] ? A.fixes[0].w + ". " + A.fixes[0].a + "." : "성수기까지 비용을 줄여요.") : "이제 정리를 생각할 때예요. 정리한 돈은 다음 자리의 보증금이 돼요."}`);
     scenes.push(cutScene(s, cand, A)); }
   }
-  // 2) 확장: 하나만 운영하면 위험이 한 곳에 몰린다
+   
   const n = P.rooms.length, first = open.slice().sort((a, b) => b.months - a.months)[0];
   const setupNew = P.rooms.find((x) => x.status === "setup" && !X.cw["w" + x.id]);
   if (setupNew && first && first !== setupNew && !PR.stable(first) && open.length <= 1) { X.cw["w" + setupNew.id] = s.t; say(`${jo(first.name, "이", "가")} 아직 자리 잡기 전이에요(6달 흑자 전). 이제 월세가 두 곳에서 같이 나가요. 비수기 대비금(월세 4달 치+생활비 2달 치 ${won(PR.reserveNeed(s))})부터 확인해요.`); }
@@ -347,7 +347,7 @@ function cutChoose(s, i) {
   const k = o.opts[i];
   if (k === "transfer") return PR.transferRoom(s, rm.id, "양도(석 달 적자 정리)");
   if (k === "close") return PR.shutRoom(s, rm.id, "폐업(석 달 적자 정리)");
-  // 버티기: 가격이 시세보다 비싸면 시세로 맞춘다(실제로 바뀌는 것). 나머지는 할 일로 남긴다
+   
   rm.cutT = s.t; const out = ["석 달 뒤 다시 점검"]; const ref = Math.round(PR.refPrice(s, rm));
   if (rm.price > ref * 1.05) { PR.setPrice(s, rm.id, ref); out.push(`${rm.name} 가격 시세로: ${ref}만`); }
   return out;
@@ -363,20 +363,20 @@ export default {
     const X = s.sx.pr, P = s.pr, pi = SYN.pi(s);
     if (!X || !P) return;
     const open = openRooms(s);
-    // 집계: 1호점 투자금, 운영하며 번 누적 이익, 별점 4.7 지점이 있었던 달
+     
     if (!X.inv1 && P.rooms.length) X.inv1 = P.rooms[0].invested || 0;
     if (open.length) {
       X.cum += P.profitHist?.at(-1) || 0; X.roomM += open.length;
       if (open.some((x) => x.rating >= 4.7 && x.months >= 1)) X.goodM++;
     }
-    // 시너지
+     
     if (SYN.on(s, "prs_tutor") && open.length) {
       const v = Math.round(Math.min(2, open.length) * 5 * pi); s.cash += v; addMoney(s, "inc", "파티룸 매출", v);
       if (r.chance(0.15)) notes.push(`평일 낮 빈 방을 그룹 과외 교실로 빌려줬다 +${won(v)}`);
     }
     if (SYN.on(s, "prs_wkend")) { s.hp = clamp(s.hp - 3, 0, s.hpMax ?? 100); if (r.chance(0.2)) notes.push("토요일 저녁, 치킨집 마감과 파티룸 청소가 겹쳤다(스태미너 −3)"); }
     coachMonth(s, X, open, notes, scenes);
-    // 이야기 이벤트: 원래 엔진 장면(문서 사건·성수기 사고·제안·내용증명)이 뜬 달은 쉰다
+     
     if (!P.rooms.length) return;
     const busy = P.evT === s.t || X.cutFT === s.t || scenes.some((sc) => sc.tag === TAG || sc.kind === "story") || scenes.length >= 2;
     if (busy) return;
@@ -418,7 +418,7 @@ export default {
   milestones: [
     { key: "prs_open", title: "첫 예약 알림", test: (s) => (s.pr?.rooms || []).some((x) => x.status === "open" && x.months >= 1),
       lines: (s) => [company(s) ? "띠링. '예약이 확정되었습니다.' 회의실에서 휴대폰을 엎어 놓고 혼자 웃었다." : "띠링. '예약이 확정되었습니다.' 밥을 먹다 말고 휴대폰을 들고 혼자 웃었다.", "첫 손님이 나간 자리를 치우면서 남은 케이크 한 조각을 먹었다."] },
-    { key: "prs_lv2", title: "별점 4.5 클럽", test: (s) => (s.pr?.lv || 0) >= 2 && (s.pr?.rooms || []).some((x) => (x.reviews || 0) >= 10 && (x.rating || 0) >= 4.5), // 12-05 단계를 건너뛴 판(2호점·이익으로 바로 오름)에서는 실제로 리뷰 10개·별점 4.5가 된 달에 뜬다
+    { key: "prs_lv2", title: "별점 4.5 클럽", test: (s) => (s.pr?.lv || 0) >= 2 && (s.pr?.rooms || []).some((x) => (x.reviews || 0) >= 10 && (x.rating || 0) >= 4.5),  
       lines: ["리뷰 열 개, 별점 4.5. 숫자 하나 지키려고 매주 화장실 줄눈을 닦았다.", "\"사장님이 신경 쓴 게 보여요.\" 그 한 줄을 캡처해 뒀다."] },
     { key: "prs_lv3", title: "토요일 7시 만석", test: (s) => (s.pr?.lv || 0) >= 3,
       lines: (s) => { const h = (s.pr?.profitHist || []).slice(-3), a = h.reduce((x, y) => x + y, 0) / 3; return a >= 150 ? ["달력의 토요일 저녁 칸이 석 달 치 다 찼다.", "월세를 내고도 150만이 남았다. 첫 달 0원이던 통장이 생각났다."] : ["달력의 토요일 저녁 칸이 석 달 치 다 찼다."]; } },

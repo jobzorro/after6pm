@@ -1,12 +1,12 @@
-// 12-03 온보딩 재설계(이야기 B): 시작 스토리 · 4개월 차 본가 · 38개월 차 연금 이야기 데이터.
-// 대사 원본: docs/onboarding_v1/(26-12-03) After6PM_온보딩재설계_시안_v1.html 맨 아래 SEQ·BF (명세가 우선).
-// 화면은 web/story_ui.js 가 그린다. 여기는 DOM 없이 "숫자 → 컷 목록"만 만든다.
-//
-// buildStory(key, n, opt) → { key, t, s, cuts: [cut…] }
-//   key: "prologue" | "bonga" | "pension"
-//   n  : storyNums(s) 결과(만원) { sup, sal, liv, rent, left, aunt, homeN, pen, allow, gender:"M"|"F", round }
-//   opt: { short: true } 2회차 이상 짧은 판(본가 3컷 · 연금 2컷). 시작 스토리는 짧은 판이 없다
-// cut = { img, tag, who, cap(HTML), zoom, chat:{ from, msg, tm, reply }, unlock, ledger:[[이름, 값, "neg"|"tot"|""]…] }
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 
 export const STORY_LIST = [
   { k: "prologue", n: "시작 스토리", d: "이제 내 인생 시작이다", ic: "🌅" },
@@ -14,10 +14,10 @@ export const STORY_LIST = [
   { k: "pension", n: "38개월 차 · 본가", d: "부양이 끝나는 날", ic: "💌" },
 ];
 
-// 게임 상태가 없을 때(다시 보기) 쓰는 기준값: 대기업 신입 · 원룸
+ 
 export const DEFAULT_NUMS = { sup: 100, sal: 330, liv: 95, rent: 55, left: 80, aunt: false, homeN: "원룸", pen: 1000, allow: 10, gender: "M", round: 1 };
 
-// 여자 주인공이면 따로 그린 컷을 쓴다
+ 
 const F_ALT = new Set(["ev4_7_unlock", "tr_1_cross", "tr_2_juggle"]);
 export const imgPath = (name, g) => `img/story/${g === "F" && F_ALT.has(name) ? name + "_f" : name}.webp`;
 
@@ -31,7 +31,7 @@ export const fmt = (v) => num(v).toLocaleString("ko-KR");
 const neg = (v) => (num(v) > 0 ? `−${fmt(v)}` : fmt(Math.abs(num(v))));
 const sgn = (v) => (num(v) < 0 ? `−${fmt(-num(v))}` : fmt(v));
 
-// 본가 "잠깐?" 컷의 가계부: 월급 · 생활비 · 월세(이모네면 반찬값) · 부모님 생활비 · 남는 돈
+ 
 export function ledgerBonga(n) {
   return [
     ["월급", fmt(n.sal), ""],
@@ -41,7 +41,7 @@ export function ledgerBonga(n) {
     ["남는 돈", `${sgn(n.left)}만`, "tot"],
   ];
 }
-// 연금 마지막 컷의 가계부: 부모님 생활비 −sup → 용돈 −10 · 현금 +1,000 · 매달 +(sup−10)
+ 
 export function ledgerPension(n) {
   return [
     ["부모님 생활비", `<s>${neg(n.sup)}</s> → <b>용돈 ${neg(n.allow)}</b>`, ""],

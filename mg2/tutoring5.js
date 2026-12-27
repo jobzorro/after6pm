@@ -1,11 +1,11 @@
-// 미니게임(tutoring5) "쌤 그대로 갈게요": 화상과외 2월 진급 면담 장면의 첫 선택지(수업안을 새로 짜서 보여 준다)에 붙는 판(12-20 재미 재검토 5번 ②, 규칙 engine/jobs/tutoring.js MG5).
-// 진급을 앞둔 학생의 어머니가 다섯 마디를 한다(가끔 학생이 끼어든다). 말마다 '속뜻'을 셋 가운데서 고른다(말 그대로 읽은 것 · 다른 걱정 · 진짜 걱정).
-// 맞히면 메모에 그 걱정 표시가 붙는다. 다섯 마디가 끝나면 가장 큰 걱정(세 번 나온 것)에 맞는 제안을 넷 가운데 하나만 한다.
-// opts.ctx: { stu 학생 이름, hi 1 = 고등학교에 올라감, dur 같이 한 기간 글 }
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 걱정 다섯 갈래: 이름 · 메모 표시 · 속뜻 두 벌 · 마지막 제안
+ 
 const CAT = {
   grade: { n: "성적", e: "📈", m: ["뒤처질까 봐 걱정이에요", "성적이 오를지 불안해요"], p: "첫 학기 진도표를 한 장으로 보여 드린다" },
   env: { n: "친구", e: "👫", m: ["혼자 다른 길이라 불안해요", "친구들과 멀어질까 걱정이에요"], p: "같은 학교 선배 제자 이야기를 들려 드린다" },
@@ -13,7 +13,7 @@ const CAT = {
   kid: { n: "아이 마음", e: "💭", m: ["아이 마음을 알고 싶어요", "아이가 지쳤을까 걱정이에요"], p: "아이와 따로 10분 이야기해 본다" },
   care: { n: "관리", e: "📋", m: ["더 꼼꼼히 봐 줬으면 해요", "관리받는 느낌이 필요해요"], p: "매주 숙제 점검표를 보내 드린다" },
 };
-// 말 [걱정, 하는 사람(m 엄마 · k 학생), 말, 말 그대로 읽은 것, 속뜻을 따로 쓸 때]
+ 
 const LINES = [
   ["grade", "m", "요즘 애들은 벌써 고등 수학을 두 바퀴 돌았대요.", "진도를 두 배로 빼 달라는 말"],
   ["grade", "m", "이번 겨울 방학이 제일 중요하다고들 하더라고요.", "방학 수업을 늘려 달라는 말"],
@@ -81,11 +81,11 @@ export const GAME = {
     const X = (opts && opts.ctx) || {}, stu = String(X.stu || pick(NAMES)), hi = !!X.hi, sch = hi ? "고등학교" : "중학교";
     const ezf = 1 + (ez - 1) * 0.5, LT = 6.2 * ezf, FT = 8.5 * ezf, sec = 46 * ezf;
     const fill = (t) => t.replaceAll("{이름}", stu).replaceAll("{학교}", sch);
-    // 판 만들기: 가장 큰 걱정 하나(세 마디) + 다른 걱정 둘(한 마디씩)
+     
     const keys = shuffle(Object.keys(CAT)), main = keys[0], side = keys.slice(1, 3), none = keys[3];
     const take = (c, n) => shuffle(LINES.filter((l) => l[0] === c)).slice(0, n);
     let order = shuffle([...take(main, 3), ...side.map((c) => take(c, 1)[0])]);
-    if (order[0][0] === main && order[1][0] === main && order[2][0] === main) order = [order[0], order[3], order[1], order[4], order[2]]; /* 같은 걱정 셋이 줄줄이 나오지 않게 */
+    if (order[0][0] === main && order[1][0] === main && order[2][0] === main) order = [order[0], order[3], order[1], order[4], order[2]];  
     const rounds = order.map(([c, who, say, lit, m]) => {
       const right = m || pick(CAT[c].m), other = pick(CAT[pick(Object.keys(CAT).filter((k) => k !== c))].m);
       return { c, who, say: fill(say), opts: shuffle([{ t: right, ok: 1 }, { t: lit, ok: 0 }, { t: other, ok: 0 }]) };

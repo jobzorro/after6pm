@@ -1,60 +1,60 @@
-// 판이 바뀐다(11-23). 투잡마다 두 번 오는 큰 변화(1차 8~10년 차 WAVES, 2차 15~18년 차 WAVES2). WARNING 화면(ui.js warnPlay) → 대응을 고른다.
-// 시장 충격(market.js)은 몇 달 뒤 끝나지만, 이건 끝나지 않는다. 하던 대로 가면 해마다 더 줄고, 길을 갈아타면 여섯 달 고생 뒤 원래대로 번다.
-// 분기(11-23 밤): 1차에 길 A·길 B 중 하나를 고른다(길마다 조건 능력치가 다르다). 2차에는 판마다 둘 중 한 길이 크게 맞는다(s.wv._hit).
-//   맞은 길에 있으면 → 다른 길로 넘어가기 / 그 길을 더 깊게 파기 / 반만 / 버티기. 비켜 간 길에 있으면 3분의 1만 준다. 2차 1년쯤 전에 예고가 뜬다.
-//   조건을 못 채우면 "준비한다"(그동안 하던 대로와 같이 준다) → 채운 달에 다시 묻는다. 파티룸 1차는 prwave.js(컨셉 위기), 2차는 여기(파티룸 전체).
-// core.js endMonth 에서 marketMonth 바로 뒤에 waveMonth(s, r, notes, scenes). onChoose 는 "wv_ev"(WV_CHOOSE).
-// 돈: 그 투잡의 이번 달 이익 × 감소율 → 장부 "판 변화"(지출). 컨설팅 1차는 cs.js aiCut 이 문의·단가를 직접 줄이므로 여기선 경고 장면과 길만 다룬다.
-// 상태: s.wv = { [job](1차)·[job+"2"](2차): { t, mode: "shift"|"half"|"stay"|"prep"|"own", mt, askT, askN, path: "a"|"b"(1차에 탄 길), hit(2차에 맞은 길), dodge, prepFor }, _at, _hit, _pre }
-import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+import * as P5 from "./jobs/pioneer5.js";  
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import { addMoney, log, won, jo } from "./core.js";
 import { profitOf } from "./rival.js";
-import { CS_AI, aiDrop, c2Wave, c2PathA } from "./cs.js"; // c2*: 11-27 처방형 개편(스위치 CS2_ON 일 때만 쓴다)
+import { CS_AI, aiDrop, c2Wave, c2PathA } from "./cs.js";  
 import { prWaveMonth } from "./prwave.js";
-import { prFill, eligible as clubOk, waveKinds, fromWave } from "./jobs/club.js"; // 파티룸 2차 길 B: 모임으로 채운다 · 12-15 waveKinds·fromWave: 다니는 취미 모임을 데려온다
+import { prFill, eligible as clubOk, waveKinds, fromWave } from "./jobs/club.js";  
 import * as SJ from "./sj.js";
-import { IG_RPG_ON } from "./ig_rpg.js"; // 12-15 인별 RPG 묶음 5(주방향과 같은 길 조건 −5)
-import * as RD from "./round.js"; // 판 변화는 2회차부터 // 파티룸은 1차 대신 컨셉별 위기가 차례로 온다
+import { IG_RPG_ON } from "./ig_rpg.js";  
+import * as RD from "./round.js";  
 
 export const WV_LABEL = "판 변화";
-// at: 게임 몇 달째에 오나([1차, 2차]. 8~10년 차와 15~18년 차. 판마다·투잡마다 이 사이에서 따로 정한다) · between: 1차와 2차 사이 최소 간격(달) · minTen: 그 투잡을 시작하고 적어도 이만큼은 지나야 온다 · gap: 경고 화면끼리 최소 간격(달)
-// first·perYear·cap: 하던 대로 가면 첫해·해마다·최대 감소 · half: 반만 대응하면 감소의 몇 배 · shiftMo/shiftDip: 갈아타는 동안(달)·그동안 감소 · again: 다시 묻는 간격(달) · late: 늦게 갈아타면 비용 배수
-// dodge: 2차가 내 길을 비켜 갔을 때 감소의 몇 배 · pre: 2차 예고가 몇 달 전에 뜨나
+ 
+ 
+ 
 export const WV_BAL = { at: [[96, 120], [180, 216]], between: 36, minTen: 12, gap: 3, first: 0.08, perYear: 0.07, cap: 0.4, capMax: 0.7, half: 0.5, shiftMo: 6, shiftDip: 0.15, again: 24, askMax: 2, late: 1.5, dodge: 0.33, pre: 14 };
-// 투잡마다 세기(k): 이익에서 투잡이 차지하는 몫이 달라서, 하던 대로 갔을 때 파이어율이 비슷하게(8~10%p) 떨어지도록 맞춘 값(봇 200판)
+ 
 export const WV_K = { cs: 1, pr: 1, insta: 0.6, airbnb: 0.9, ucafe: 1.6, tarot: 1, webnovel: 1.6, tutoring: 1.2, chicken: 0.6, vibe: 1.4, petsit: 1, carwash: 1 };
-WV_K.buying = 1; // 11-28 해외 구매대행(스위치 BUYING_ON). 엔진의 수수료 경쟁(BY_BAL.squeeze)을 0 으로 내리고 이쪽으로 옮겼다
-if (typeof process !== "undefined" && process.env?.WVK) Object.assign(WV_K, JSON.parse(process.env.WVK)); // 봇 시험용
-// 길마다 조건: a·b = 1차 길 A·B, da·db = 2차에 그 길을 더 깊게 팔 때, r2 = 길이 하나뿐인 2차(파티룸). [능력치, 필요 값]
-// 숫자는 봇 120판 분포로 잡은 임시 값. 컨설팅 길 A(경력 이직)는 cs.js 의 분야 조건(커리어 120·회사 5년)이 따로 있다
+WV_K.buying = 1;  
+if (typeof process !== "undefined" && process.env?.WVK) Object.assign(WV_K, JSON.parse(process.env.WVK));  
+ 
+ 
 export const WV_REQ = {
   cs: { b: ["talk", 130], da: ["career", 150], db: ["talk", 155] }, pr: { r2: ["num", 105], fill: ["charm", 100] },
   insta: { a: ["talk", 70], b: ["write", 70], da: ["num", 110], db: ["write", 105] }, airbnb: { a: ["hands", 110], b: ["lang", 110], da: ["talk", 125], db: ["num", 110] },
-  petsit: { a: ["charm", 80], b: ["sense", 90], da: ["talk", 105], db: ["sense", 120] }, // 11-24 길 A 돌봄 회사(본업화) · 길 B 노령·환묘 전문
-  carwash: { a: ["hands", 90], b: ["talk", 80], da: ["hands", 120], db: ["num", 105] }, // 11-28 길 A 한 건물을 깊게(광택·코팅) · 길 B 사람을 써서 넓게
-  buying: { a: ["num", 90], b: ["career", 80], da: ["write", 105], db: ["talk", 110] }, // 11-28 길 A 한 분야 전문 상점 · 길 B 기업 대행. da·db 는 임시 값
+  petsit: { a: ["charm", 80], b: ["sense", 90], da: ["talk", 105], db: ["sense", 120] },  
+  carwash: { a: ["hands", 90], b: ["talk", 80], da: ["hands", 120], db: ["num", 105] },  
+  buying: { a: ["num", 90], b: ["career", 80], da: ["write", 105], db: ["talk", 110] },  
   ucafe: { a: ["mkt", 90], b: ["sense", 50], da: ["num", 110], db: ["hands", 155] }, tarot: { a: ["talk", 130], b: ["mkt", 85], da: ["mkt", 115], db: ["sense", 100] },
   webnovel: { a: ["mkt", 85], b: ["write", 110], da: ["num", 120], db: ["sense", 115] }, tutoring: { a: ["career", 95], b: ["talk", 130], da: ["career", 120], db: ["talk", 155] },
   chicken: { a: ["talk", 60], b: ["num", 85], da: ["hands", 140], db: ["num", 115] }, vibe: { a: ["sense", 90], b: ["career", 100], da: ["num", 150], db: ["talk", 80] },
 };
-if (D.INV2_ON) WV_REQ.ucafe = { a: ["mkt", 75], b: ["sense", 45], da: ["num", 100], db: ["hands", 120] }; // 12-19 INV2: 무인카페는 갈아타기 조건이 그 투잡으로 오르는 능력치보다 높아 한 판도 못 갈아탔다(1차가 온 달 봇 마케팅 가운데 47 · 감각 23, 2차 숫자감각 107 · 손재주 123). 봇 셋에 하나쯤이 두 번 다 갈아타는 높이로 내린다(80/48 이면 셋에 하나, 72/43 이면 거의 다)
-if (typeof process !== "undefined" && process.env?.WVREQ) Object.assign(WV_REQ, JSON.parse(process.env.WVREQ)); // 봇 시험용
-// 3회차 특전(회차구조 시안, 대표 승인): 지난 판에 안 가 본 길만 조건 −10. tok = "투잡:길"(지난 판들에 간 길은 s.ng.wvGone)
+if (D.INV2_ON) WV_REQ.ucafe = { a: ["mkt", 75], b: ["sense", 45], da: ["num", 100], db: ["hands", 120] };  
+if (typeof process !== "undefined" && process.env?.WVREQ) Object.assign(WV_REQ, JSON.parse(process.env.WVREQ));  
+ 
 const reqCutFor = (s, tok) => (tok && (s.ng?.wvGone || []).includes(tok) ? 0 : RD.reqCut(s));
-// 12-15 인별 RPG 묶음 5: 스킬 트리 주방향이 이 길과 같은 쪽이면 조건 −5(길 A ↔ 커머스형 · 길 B ↔ 정보형). 스위치를 끄면 읽지 않는다
+ 
 const igDirCut = (s, tok) => { if (!IG_RPG_ON || (tok !== "insta:a" && tok !== "insta:b")) return 0; const d = s.ins?.rpg?.tr?.c1?.d; return d && d === (tok === "insta:a" ? "com" : "info") ? 5 : 0; };
 const rq = (s, q, tok) => { if (!q || !q[0] || !q[1] || (typeof process !== "undefined" && process.env?.WVNOREQ)) return null; const cur = Math.floor(s.st?.[q[0]] || 0), need = Math.max(1, q[1] - reqCutFor(s, tok) - igDirCut(s, tok)); return { k: q[0], n: D.STATS[q[0]] || q[0], need, cur, ok: cur >= need }; };
 const bal = (job) => { const k = WV_K[job] ?? 1, B = WV_BAL, r2 = (x) => Math.round(x * 100) / 100; return { first: r2(B.first * k), perYear: r2(B.perYear * k), cap: Math.min(B.capMax, r2(B.cap * k)) }; };
-const M = (s, x) => Math.max(5, Math.round(x * SYN.pi(s) / 5) * 5); // 만원, 물가 반영
+const M = (s, x) => Math.max(5, Math.round(x * SYN.pi(s) / 5) * 5);  
 
-// 1차. ch: [길 A(글, 결과, 비용 만원), 반만 대응(글, 결과, 비용), 하던 대로(글, 결과)] · b: 길 B(글, 결과, 비용)
+ 
 export const WAVES = {
   cs: { b: ["면접 코칭 전문으로 간다", "\"면접은 안 변한다. 결국 사람이 사람을 본다.\" 간판을 면접 전문으로 바꿨다."], head: "AI가 취업판을 지배한다", n: "AI 대세", own: true,
     text: "취준생 열에 아홉이 AI로 자소서를 쓴다. 기업은 AI로 서류를 거른다. 커뮤니티에는 \"첨삭 받을 돈으로 구독료 낸다\"는 글이 돈다. 신입 자소서 첨삭은 해마다 줄어들 판이다. 사람 손이 끝까지 남는 곳은 경력 이직이다. 강의는 당분간 버팀목이 된다.",
     ch: [["경력 이직 쪽으로 넓힐 준비를 한다", "경력기술서와 연봉 협상을 다시 공부했다. 이직 상담은 AI가 대신 못 한다."], ["대학 커리어센터에 강의 제안서를 돌린다", "\"AI 시대 자소서\" 특강 제안에 한 곳이 답했다. 강의 섭외가 들어왔다."], ["하던 대로 신입 자소서를 본다", "아직은 문의가 온다. 내년에도 올지는 모르겠다."]] },
-  pr: { off: true, /* 11-23 새로 뜨지 않는다: 파티룸 1차는 prwave.js 의 컨셉 위기. 이미 겪은 판의 상태만 유지 */ head: "여럿이 모이는 시대가 끝난다", n: "모임 문화 변화",
+  pr: { off: true,   head: "여럿이 모이는 시대가 끝난다", n: "모임 문화 변화",
     text: "스무 명 생일 파티 예약이 사라졌다. 요즘 손님은 둘셋이 조용히 논다. 회사 회식도 점심으로 바뀌었다. 큰 방 하나를 통째로 빌려주는 방식으로는 해마다 주말이 빈다.",
     ch: [["큰 방을 쪼개 2~4인 프라이빗 룸으로 갈아엎는다", "공사 먼지 속에서 여섯 달을 보냈다. 작은 방 셋이 큰 방 하나보다 잘 찬다.", 900], ["소규모 요금제와 촬영 대관만 더한다", "빈 타임 몇 개는 메웠다. 큰 흐름은 그대로다.", 200], ["하던 대로 단체 손님을 받는다", "단골 동아리가 있다. 그 동아리도 해마다 인원이 준다."]] },
   insta: { b: ["전문 분야 정보 계정으로 바꾼다", "예쁜 사진을 내리고 써 본 것만 정리해 올렸다. 여섯 달 뒤 저장 수가 좋아요 수를 넘었다.", 100], head: "가상 인플루언서가 협찬을 쓸어 간다", n: "가상 모델 시대",
@@ -92,8 +92,8 @@ export const WAVES = {
     ch: [["'만들기'에서 '운영·자동화 구독'으로 간다", "납품 뒤 월 구독으로 관리해 주는 상품을 만들었다. 여섯 달 뒤 구독 고객이 열 곳이 됐다.", 180], ["단가를 내리고 건수로 버틴다", "일은 늘었다. 시급은 내려갔다.", 0], ["하던 대로 견적을 낸다", "견적 답장이 늦어진다. 돌아오는 말은 \"조금만 더 싸게\"다."]] },
 };
 
-// 2차(15~18년 차). 투잡마다 a(길 A를 치는 사건)·b(길 B를 치는 사건) 둘 중 하나가 판마다 온다. 파티룸은 하나(전체가 맞는다, ch 형식).
-// pre: 예고 한 줄 · deep: 그 길을 더 깊게 파기(글, 결과, 비용) · half: 반만 대응(글, 결과, 비용) · stay: 버티기(글, 결과)
+ 
+ 
 export const WAVES2 = {
   pr: { head: "대기업이 파티룸 체인을 열었다", n: "대기업 파티룸 체인", pre: "대기업이 파티룸 체인 사업에 들어온다는 기사가 나와요. 파티룸 전체가 흔들릴 수 있어요",
     text: "대기업이 역마다 파티룸 체인을 열었다. 앱 하나로 예약하고, 값은 내 지점의 칠 할이고, 청소 로봇이 돈다. 검색 첫 줄이 전부 그 간판이다. 컨셉이 무엇이든, 방만 빌려줘서는 해마다 예약이 준다.",
@@ -167,7 +167,7 @@ export const WAVES2 = {
       text: "교육청이 학습 관리 앱을 전교생에게 풀었다. 계획표를 짜 주고, 진도를 재고, 학부모에게 보고서를 보낸다. 내가 돈 받고 하던 일이다. 관리만 해 주는 과외는 해마다 줄 판이다.",
       deep: ["성인 수강생으로 간다(직장인 영어·자격증)", "퇴근 뒤 반을 열었다. 여섯 달 뒤 직장인 수강생이 학생 수를 넘었다.", 200], half: ["형제 할인과 그룹 수업을 만든다", "빈 시간 몇 개는 채웠다. 시간당 받는 돈은 줄었다.", 30], stay: ["하던 대로 가르친다", "지금 학생은 졸업까지 간다. 그 뒤가 비어 있다."] },
     b: { head: D.TU2_ON ? "입시가 바뀌어 면접·논술이 표준 문제가 된다" : "입시가 바뀌어 면접·논술이 사라진다", n: "입시 개편", pre: "교육부가 '면접·논술 축소'를 검토한다는 기사가 나와요. 면접·논술 전문 과외가 흔들릴 수 있어요",
-      text: D.TU2_ON ? "입시 개편안이 나왔다. 대학마다 따로 내던 면접과 논술 문항을 나라가 한 틀로 묶고 채점 기준을 모두 공개한다. 학교마다 달라서 사람이 봐 줘야 했던 것이 누구나 푸는 표준 문제가 됐다. \"말하고 쓰는 건 사람이 봐 줘야 한다\"던 내 간판이 흔해졌다. 해마다 문의가 줄 판이다. (수업안에서 '풀이 쓰기·말로 설명' 카드의 덤이 반으로 줄어요)" // 11-27 수업안(TU2_ON): 평가 개편 흐름(구술·대학 면접이 이어진다)과 말이 맞게
+      text: D.TU2_ON ? "입시 개편안이 나왔다. 대학마다 따로 내던 면접과 논술 문항을 나라가 한 틀로 묶고 채점 기준을 모두 공개한다. 학교마다 달라서 사람이 봐 줘야 했던 것이 누구나 푸는 표준 문제가 됐다. \"말하고 쓰는 건 사람이 봐 줘야 한다\"던 내 간판이 흔해졌다. 해마다 문의가 줄 판이다. (수업안에서 '풀이 쓰기·말로 설명' 카드의 덤이 반으로 줄어요)"  
         : "입시 개편안이 나왔다. 대학별 면접과 논술이 사라지고 시험 점수로만 뽑는다. \"말하고 쓰는 건 사람이 봐 줘야 한다\"던 내 간판이 쓸모없어졌다. 해마다 문의가 줄 판이다.",
       deep: ["학부모 진로 상담으로 간다", "학생 대신 학부모를 만나기 시작했다. 여섯 달 뒤 상담 한 번 값이 수업 네 번 값이 됐다.", 200], half: ["취업 면접 준비생을 받는다", "대학생 몇이 왔다. 고등학생만큼 오래 다니지는 않는다.", 30], stay: ["남은 전형에 매달린다", "지금 학생은 졸업까지 간다. 그 뒤가 비어 있다."] } },
   chicken: {
@@ -186,7 +186,7 @@ export const WAVES2 = {
       deep: ["실무자 교육·강의로 간다", "그 솔루션을 잘 쓰는 법을 가르치기 시작했다. 여섯 달 뒤 강의 문의가 외주 문의를 넘었다.", 150], half: ["그 솔루션에 붙이는 부가 기능을 만든다", "틈새 일은 생겼다. 큰 회사가 업데이트하면 사라질 일이다.", 30], stay: ["하던 대로 견적을 낸다", "오래된 고객사는 남았다. 새 문의가 없다."] } },
 };
 
-// 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 이 줄들이 없다): 1차 클래스 플랫폼이 묶어 판다(길 A 내 이름으로 모으는 정규 과정 · 길 B 기업 워크숍·출강), 2차 a 옛 취미가 다시 뜬다(정규 과정을 친다) · b 회사들이 워크숍을 영상 구독으로(출강을 친다). 세기 k·조건은 임시 값(총괄 측정 때 맞춘다)
+ 
 if (D.PIONEER_ON && D.PN4_ON) {
   WV_K.pioneer = 1;
   WV_REQ.pioneer = { a: ["write", 90], b: ["talk", 95], da: ["sense", 115], db: ["talk", 120] };
@@ -205,53 +205,53 @@ if (D.PIONEER_ON && D.PN4_ON) {
 const st = (s) => (s.wv = s.wv || {});
 const jobN = (j) => D.SIDEJOBS[j]?.n || j;
 const pct = (x) => Math.round(x * 100);
-const RK = (job, n) => (n === 2 ? job + "2" : job); // 상태 키
-const hitOf = (s, job) => s.wv?.[job + "2"]?.hit || s.wv?._hit?.[job] || "a"; // 2차에 어느 길이 맞나
-// 12-25 취미 개척: 만든다·기록한다·봐 준다 길은 위기 글이 다르다(값·조건은 원래 것 그대로 얹는다)
+const RK = (job, n) => (n === 2 ? job + "2" : job);  
+const hitOf = (s, job) => s.wv?.[job + "2"]?.hit || s.wv?._hit?.[job] || "a";  
+ 
 const pnW = (s, job) => (job === "pioneer" ? P5.altTx(s, "wave") : null), wc = (a, b) => [a[0], a[1], ...(b.length > 2 ? [b[2]] : [])];
 const W1x = (s, job) => { const b = WAVES[job], a = b && pnW(s, job)?.w1; return a ? { ...b, head: a.head, n: a.n, text: a.text, b: wc(a.b, b.b), ch: a.ch.map((c, i) => wc(c, b.ch[i])) } : b; };
 const W2 = (s, job) => { const w = WAVES2[job]; if (!w) return null; if (w.ch) return w; const h = hitOf(s, job), b = w[h], a = pnW(s, job)?.["w2" + h]; return a ? { ...b, head: a.head, n: a.n, pre: a.pre, text: a.text, deep: wc(a.deep, b.deep), half: wc(a.half, b.half), stay: wc(a.stay, b.stay) } : b; };
 const WV = (s, job, n) => (n === 2 ? W2(s, job) : W1x(s, job));
 const halfOf = (W) => W.half || W.ch[1], stayOf = (W) => W.stay || W.ch[2];
-// 지금 타고 있는 길. 컨설팅은 경력 이직 분야를 열었으면 a, 면접 전문을 골랐으면 b
+ 
 export function pathNow(s, job) {
   const x = s.wv?.[job];
   if (job === "cs") return s.cs?.niches?.includes("career") ? "a" : x?.path === "b" ? "b" : null;
   return x?.mode === "shift" ? x.path || "a" : null;
 }
-// 갈아탈 수 있는 길들: [{ key, t, res, cost, q(조건) }]
+ 
 function opts(s, job, n) {
   const W1 = W1x(s, job), R = WV_REQ[job] || {};
   if (n !== 2) return [{ key: "a", t: W1.ch[0][0], res: W1.ch[0][1], cost: W1.ch[0][2], q: rq(s, R.a, `${job}:a`) }, W1.b && { key: "b", t: W1.b[0], res: W1.b[1], cost: W1.b[2], q: rq(s, R.b, `${job}:b`) }].filter(Boolean);
   const W = W2(s, job); if (!W) return [];
   if (W.ch) { const out = [{ key: "r2", t: W.ch[0][0], res: W.ch[0][1], cost: W.ch[0][2], q: rq(s, R.r2, `${job}:r2`) }];
-    if (W.fill && s.sj?.dum?.k !== "pioneer" /* 12-22 모임 자리를 취미 개척에 물려준 판(club_pn.js): 덤 칸은 하나라 다시 데려오지 않는다 */ && !(D.SLOT15_ON && !SJ.isActive(s, "club") && !waveKinds(s).length)) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = D.SLOT15_ON || clubOk(s); /* 12-15 새 규칙: 파티룸에 모일 취미 모임에 다닐 때만 보인다(안 다니면 아예 없음) */ out.push({ key: "fill", t: D.SLOT15_ON ? "내 모임을 파티룸으로 데려와 내가 채운다" : W.fill[0], res: D.SLOT15_ON ? "토요일 저녁 빈 시간에 내 모임을 불렀다. 그날 예약표가 처음으로 꽉 찼다." : W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); } // 길 B: 취미 경험 + 매력
+    if (W.fill && s.sj?.dum?.k !== "pioneer"   && !(D.SLOT15_ON && !SJ.isActive(s, "club") && !waveKinds(s).length)) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = D.SLOT15_ON || clubOk(s);   out.push({ key: "fill", t: D.SLOT15_ON ? "내 모임을 파티룸으로 데려와 내가 채운다" : W.fill[0], res: D.SLOT15_ON ? "토요일 저녁 빈 시간에 내 모임을 불렀다. 그날 예약표가 처음으로 꽉 찼다." : W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); }  
     return out; }
   const hit = hitOf(s, job), other = hit === "a" ? "b" : "a", cur = pathNow(s, job), out = [];
   if (cur === hit && W.deep) out.push({ key: "d", t: W.deep[0], res: W.deep[1], cost: W.deep[2], q: rq(s, R["d" + hit], `${job}:d${hit}`) });
   const o = other === "a" ? W1.ch[0] : W1.b;
-  if (o && !(job === "cs" && other === "a")) out.push({ key: "x" + other, t: `길을 바꾼다: ${o[0]}`, res: o[1], cost: o[2] || 0, q: rq(s, R[other], `${job}:${other}`) }); // 컨설팅의 경력 이직은 분야 화면에서 연다
+  if (o && !(job === "cs" && other === "a")) out.push({ key: "x" + other, t: `길을 바꾼다: ${o[0]}`, res: o[1], cost: o[2] || 0, q: rq(s, R[other], `${job}:${other}`) });  
   return out;
 }
-// 한 차수의 감소율(0~cap). 컨설팅 1차는 cs.js 가 직접 줄이므로 0
+ 
 function cut1(s, job, n) {
   const W = WV(s, job, n), x = s.wv?.[RK(job, n)]; if (!W || (n !== 2 && W.own) || !x || !x.mode) return 0;
   const B = WV_BAL, J = bal(job);
   if (x.mode === "shift") return s.t - x.mt < B.shiftMo ? B.shiftDip : 0;
   let base = Math.min(J.cap, J.first + Math.max(0, (s.t - x.t) / 12) * J.perYear) * (x.mode === "half" ? B.half : 1);
-  if (x.mode === "fill") base *= 1 - prFill(s); // 파티룸 길 B: 유치한 모임과 내 모임 회원만큼 풀린다
-  if (x.dodge || (n === 2 && job === "cs" && x.hit && pathNow(s, job) && pathNow(s, job) !== x.hit)) base *= B.dodge; // 내 길을 비켜 갔다(컨설팅은 나중에 다른 길을 열어도)
+  if (x.mode === "fill") base *= 1 - prFill(s);  
+  if (x.dodge || (n === 2 && job === "cs" && x.hit && pathNow(s, job) && pathNow(s, job) !== x.hit)) base *= B.dodge;  
   return +base.toFixed(3);
 }
-// 그 투잡의 지금 감소율(1차·2차를 곱으로 합친다)
+ 
 export function cutOf(s, job) { return +(1 - (1 - cut1(s, job, 1)) * (1 - cut1(s, job, 2))).toFixed(3); }
-// 보드·안내용(2차가 왔으면 2차 이름으로)
+ 
 export function waveInfo(s, job) {
   const x2 = s.wv?.[RK(job, 2)], w2 = W2(s, job), cut = cutOf(s, job);
   const need = (n) => { const u = opts(s, job, n).map((o) => o.q).filter((q) => q && !q.ok); return u[0] || null; };
   if (x2 && w2) {
     const left = x2.mode === "shift" ? Math.max(0, WV_BAL.shiftMo - (s.t - x2.mt)) : 0, m1 = s.wv?.[job]?.mode;
-    const mode = x2.mode === "shift" && !left && cut > 0 && m1 && m1 !== "own" ? m1 : x2.mode || "stay"; // 2차는 갈아탔는데 1차가 남아 있으면 1차 상태로
+    const mode = x2.mode === "shift" && !left && cut > 0 && m1 && m1 !== "own" ? m1 : x2.mode || "stay";  
     return { n: w2.n, head: w2.head, cut, mode, left, round: 2, req: need(2), dodge: !!x2.dodge };
   }
   const W = W1x(s, job), x = s.wv?.[job]; if (!W || !x) return null;
@@ -259,39 +259,39 @@ export function waveInfo(s, job) {
   const left = x.mode === "shift" ? Math.max(0, WV_BAL.shiftMo - (s.t - x.mt)) : 0;
   return { n: W.n, head: W.head, cut, mode: x.mode, left, round: 1, req: need(1), path: x.path };
 }
-const tenure = (s, job) => { const p = s.sj?.rp?.[job]; if (p && typeof p.t0 === "number") return s.t - p.t0; const t = job === "pioneer" && WAVES.pioneer ? s.pioneer?.t0 ?? s.pioneer?.groups?.[0]?.t0 : null; return typeof t === "number" ? s.t - t : -1; }; // 12-18 취미 개척: 초반 고생 기록(rp.t0)이 없으면 모임을 시작한 달
+const tenure = (s, job) => { const p = s.sj?.rp?.[job]; if (p && typeof p.t0 === "number") return s.t - p.t0; const t = job === "pioneer" && WAVES.pioneer ? s.pioneer?.t0 ?? s.pioneer?.groups?.[0]?.t0 : null; return typeof t === "number" ? s.t - t : -1; };  
 const pathT = (job, k, s) => ((W) => (k === "a" ? W.ch[0][0] : W.b?.[0]) || "")(s ? W1x(s, job) : WAVES[job]);
 
 export function waveMonth(s, r, notes, scenes) {
-  if (typeof process !== "undefined" && process.env?.WVOFF) return; // 봇 시험용: 끄고 비교
+  if (typeof process !== "undefined" && process.env?.WVOFF) return;  
   const V = st(s), AT = (V._at = V._at || {}), HIT = (V._hit = V._hit || {}), PRE = (V._pre = V._pre || {}), B = WV_BAL;
-  if (scenes.some((q) => q.warn)) s.warnT = s.t; // 시장 충격 경고가 이번 달에 떴다
+  if (scenes.some((q) => q.warn)) s.warnT = s.t;  
   prWaveMonth(s, r, notes, scenes);
-  if (RD.isR1(s)) return; // 1회차는 맛보기: 판 변화 없음
+  if (RD.isR1(s)) return;  
   for (const job of s.sj?.active || []) {
     if (!WAVES[job]) continue;
     if (HIT[job] === undefined) HIT[job] = r.chance(0.5) ? "a" : "b";
-    // 1) 돈(1차·2차 합친 감소율)
+     
     const cut = cutOf(s, job);
     if (cut > 0) { const prof = profitOf(s, job); if (prof > 0) { const amt = Math.round(prof * cut); if (amt > 0) { s.cash -= amt; addMoney(s, "exp", WV_LABEL, amt); } } }
     if (s.cal === 1 && cut > 0) notes.push(`${jobN(job)}: 판이 바뀌어 이익이 ${pct(cut)}% 줄고 있어요. 하던 대로면 해마다 더 줄어요.`);
-    // 컨설팅 면접 전문(길 B)을 준비하던 사람: 조건을 채우면 바로 자리 잡는다
+     
     if (job === "cs" && V.cs?.wantB && V.cs.path !== "b") { const q = rq(s, WV_REQ.cs.b, "cs:b"); if (!q || q.ok) { V.cs.path = "b"; V.cs.wantB = 0; notes.push(`컨설팅: ${q ? `${q.n} ${q.need}을 채워 ` : ""}면접 전문으로 자리 잡았어요. 면접 코칭 문의는 AI 대세에도 줄지 않아요.`); } }
     for (const n of [1, 2]) {
       const W = WV(s, job, n); if (!W) continue;
       const key = RK(job, n), x = V[key];
-      if (AT[key] === undefined) AT[key] = r.int(B.at[n - 1][0], B.at[n - 1][1]); // 컨설팅 1차는 cs.js aiFrom 이 읽는다
+      if (AT[key] === undefined) AT[key] = r.int(B.at[n - 1][0], B.at[n - 1][1]);  
       if (x && x.mode === "shift" && s.t - x.mt === B.shiftMo) notes.push(`${jobN(job)}: 갈아탄 방식이 자리를 잡았어요. '${W.n}' 영향이 사라졌어요.`);
-      // 2차 예고: 어느 길이 흔들릴지 미리 귀띔
+       
       if (n === 2 && !x && !PRE[key] && W.pre && s.t >= AT[key] - B.pre - RD.preMore(s) && tenure(s, job) >= 0) { PRE[key] = s.t; notes.push(`[${jobN(job)} 업계 소식] ${W.pre}.`); log(s, `[업계 소식] ${W.pre}`, "work"); }
-      // 2) 경고 장면(한 달에 하나, 다른 선택 장면과 안 겹치게, 서로 석 달은 띄운다)
+       
       if (scenes.some((q) => q.kind === "event" || q.warn) || s.t - (s.warnT ?? -99) < B.gap) continue;
       const own = n === 1 && W.own;
       if (!x) {
-        const p1 = V[job], ok = n === 1 ? !W.off : WAVES[job].off || (p1 && s.t - p1.t >= B.between); // 2차는 1차가 지나고 3년 뒤부터
+        const p1 = V[job], ok = n === 1 ? !W.off : WAVES[job].off || (p1 && s.t - p1.t >= B.between);  
         const due = ok && s.t >= AT[key] && (own ? s.cs?.open && tenure(s, job) >= 6 : tenure(s, job) >= B.minTen);
         if (!due) continue;
-        if (n === 2 && !W.ch) { // 길이 갈리는 2차: 내 길을 비켜 갔나
+        if (n === 2 && !W.ch) {  
           const hit = HIT[job], cur = pathNow(s, job);
           if (cur && cur !== hit) { V[key] = { t: s.t, askT: s.t, mode: "stay", mt: s.t, hit, dodge: true }; log(s, `[판 변화] ${W.head} (${jobN(job)} · 비켜 감)`, "work");
             scenes.push({ kind: "story", tag: `${jobN(job)} 업계`, title: W.head, text: `${W.text}\n\n내가 고른 길: ${pathT(job, cur, s)}. 이번 파도는 옆길을 쳤다. 그때의 선택이 맞았다.\n(${jobN(job)} 이익이 조금 줄어요: 올해 −${pct(bal(job).first * B.dodge)}%, 최대 −${pct(bal(job).cap * B.dodge)}%. 맞은 길로 갔다면 세 배였어요)`, choices: [{ t: "가슴을 쓸어내린다", eff: { mental: 3 }, text: "" }] });
@@ -299,7 +299,7 @@ export function waveMonth(s, r, notes, scenes) {
           V[key] = { t: s.t, askT: s.t, hit };
         } else V[key] = { t: s.t, askT: s.t };
         s.warnT = s.t; scenes.push(scene(s, job, n, false));
-      } else if (!own && x.mode === "prep") { const o = opts(s, job, n).filter((o) => fitO(s, job, n, o)).filter((q) => (!q.q || q.q.ok) && (!x.prepFor || x.prepFor.includes(q.key))); if (o.length) { x.askT = s.t; s.warnT = s.t; scenes.push(scene(s, job, n, true)); } // 준비 끝: 채운 달에 바로
+      } else if (!own && x.mode === "prep") { const o = opts(s, job, n).filter((o) => fitO(s, job, n, o)).filter((q) => (!q.q || q.q.ok) && (!x.prepFor || x.prepFor.includes(q.key))); if (o.length) { x.askT = s.t; s.warnT = s.t; scenes.push(scene(s, job, n, true)); }  
       } else if (!own && !x.dodge && x.mode && x.mode !== "shift" && s.t - (x.askT || x.t) >= B.again && (x.askN || 0) < B.askMax) { x.askT = s.t; x.askN = (x.askN || 0) + 1; s.warnT = s.t; scenes.push(scene(s, job, n, true)); }
     }
   }
@@ -308,10 +308,10 @@ export function waveMonth(s, r, notes, scenes) {
 const fitO = (s, job, n, o) => !(job === "chicken" && n === 1 && (o.key === "a" ? "quick" : o.key === "b" ? "taste" : "-") === (s.chicken?.tr?.c1?.d || ""));
 function scene(s, job, n, late) {
   const W = WV(s, job, n), B = WV_BAL, J = bal(job), nm = jobN(job), x = s.wv[RK(job, n)];
-  if (n === 1 && W.own) { // 컨설팅 1차: 줄어드는 건 cs.js. 길 A = 경력 이직 분야(분야 화면에서 연다), 길 B = 면접 전문
+  if (n === 1 && W.own) {  
     const nc = D.NICHES.career.req, hasA = s.cs?.niches?.includes("career"), q = rq(s, WV_REQ.cs.b, "cs:b");
     const chB = !q || q.ok ? { t: W.b[0], eff: { mental: -1 }, text: W.b[1], wv: "csb" } : { t: `면접 전문을 준비한다 (${q.n} ${q.need} 필요 · 지금 ${q.cur})`, eff: { stat: { talk: 2 } }, text: "아직은 말이 모자라다. 모의 면접을 돌리며 그날을 준비하기로 했다.", wv: "cswantb" };
-    if (D.CS2_ON) { const X = c2Wave(s); // 11-27 처방형 개편: 길 A = 사람별 전략(종합·이직·공기업), 길 B = 면접 전문(면접 프리미엄 인원 +)
+    if (D.CS2_ON) { const X = c2Wave(s);  
       return { kind: "event", tag: "WARNING", warn: { head: W.head, sub: `${nm} · 판이 바뀐다` }, title: W.head, onChoose: "wv_ev", wvJob: job, wvN: n,
         text: `${X.text}\n(자소서·면접 같은 가벼운 상품 문의가 해마다 ${pct(CS_AI.perYear)}%p씩, 최대 ${pct(1 - CS_AI.floor)}%까지 줄어요. 강의는 버팀목이지만 강의료와 섭외도 같이 줄어요)\n${X.a}\n${X.b}${q ? `. ${q.n} ${q.need} 필요 · 지금 ${q.cur}` : ""})\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)`,
         choices: [{ t: X.ch0[0], eff: { stat: { career: 2 }, mental: -1 }, text: X.ch0[1] }, chB, { t: W.ch[1][0], eff: { hp: -3 }, text: W.ch[1][1], wv: "cslect" }, { t: "하던 대로 자소서를 본다", eff: {}, text: W.ch[2][1] }] }; }
@@ -319,7 +319,7 @@ function scene(s, job, n, late) {
       text: `${W.text}\n(신입 취업 쪽 문의가 해마다 ${pct(CS_AI.perYear)}%p씩, 최대 ${pct(1 - CS_AI.floor)}%까지 줄어요. 강의는 버팀목이지만 강의료와 섭외도 같이 줄어요)\n(길 A 경력 이직: 줄지 않아요. 커리어 ${nc.career}·회사 경력 ${nc.years}년이 돼야 분야 화면에서 열려요. ${hasA ? "이미 열었어요" : `지금 커리어 ${Math.floor(s.st?.career || 0)}`})\n(길 B 면접 전문: 면접 코칭 문의가 줄지 않아요${q ? `. ${q.n} ${q.need} 필요 · 지금 ${q.cur}` : ""})\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)`,
       choices: [{ t: W.ch[0][0], eff: { stat: { career: 2 }, mental: -1 }, text: W.ch[0][1] }, chB, { t: W.ch[1][0], eff: { hp: -3 }, text: W.ch[1][1], wv: "cslect" }, { t: W.ch[2][0], eff: {}, text: W.ch[2][1] }] };
   }
-  const rdy = late && x.mode === "prep", O = opts(s, job, n).filter((o) => fitO(s, job, n, o)) /* 12-27 배달 장사로 정한 가게에 홀 가게 보기를 안 낸다 */, can = O.filter((o) => !o.q || o.q.ok), no = O.filter((o) => o.q && !o.q.ok);
+  const rdy = late && x.mode === "prep", O = opts(s, job, n).filter((o) => fitO(s, job, n, o))  , can = O.filter((o) => !o.q || o.q.ok), no = O.filter((o) => o.q && !o.q.ok);
   const cur = pct(cut1(s, job, n)), H = halfOf(W), S2 = stayOf(W), c1 = H[2] ? M(s, H[2]) : 0;
   const tail = late && !rdy ? `(이 변화로 ${nm} 이익 −${cur}%. 하던 대로면 최대 −${pct(J.cap)}%까지 줄어요. ${(x.askN || 0) >= B.askMax ? "다시 고를 기회는 이번이 마지막이에요" : "늦게 갈아타면 돈이 더 들어요"})` : `(하던 대로면 ${nm} 이익이 올해 −${pct(J.first)}%, 해마다 ${pct(J.perYear)}%p씩 더, 최대 −${pct(J.cap)}%까지 줄어요. 갈아타면 ${B.shiftMo}달 동안 −${pct(B.shiftDip)}% 뒤 원래대로)`;
   const reqT = O.filter((o) => o.q).map((o) => `\n(${o.t.replace(/^길을 바꾼다: /, "")}: ${o.q.n} ${o.q.need} 필요 · 지금 ${o.q.cur}${o.q.ok ? " · 채웠어요" : ""})`).join("") + (no.length ? "\n(조건을 채우는 달에 다시 물어요. 그동안은 하던 대로와 똑같이 줄어요)" : "") + (n === 1 && O.length > 1 ? "\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)" : "");
@@ -337,15 +337,15 @@ export const WV_CHOOSE = {
   wv_ev(s, r, i, okv, sc) {
     const job = sc?.wvJob, n = sc?.wvN === 2 ? 2 : 1, W = WV(s, job, n), V = st(s), x = V[RK(job, n)]; if (!W || !x) return [];
     const c = sc.choices[i] || {}, was = x.mode, B = WV_BAL;
-    if (c.wv === "go" || c.wv === "csb") { const req = n === 1 ? (c.wv === "csb" ? "b" : c.key) : c.key === "d" ? "d" + hitOf(s, job) : c.key === "xa" ? "a" : c.key === "xb" ? "b" : c.key; (s.wvTook = s.wvTook || []).push({ job, n, req, t: s.t, title: String(c.t || "").replace(/^길을 바꾼다: /, "").replace(/ \(.*\)$/, "") }); } // 11-25 이번 판에 간 길(엔딩·앨범, 다음 회차 특전)
-    if (n === 1 && W.own) { // 컨설팅 1차
+    if (c.wv === "go" || c.wv === "csb") { const req = n === 1 ? (c.wv === "csb" ? "b" : c.key) : c.key === "d" ? "d" + hitOf(s, job) : c.key === "xa" ? "a" : c.key === "xb" ? "b" : c.key; (s.wvTook = s.wvTook || []).push({ job, n, req, t: s.t, title: String(c.t || "").replace(/^길을 바꾼다: /, "").replace(/ \(.*\)$/, "") }); }  
+    if (n === 1 && W.own) {  
       x.mode = "own"; log(s, `[판 변화] ${W.head}`, "work");
       if (c.wv === "csb") { x.path = "b"; return ["면접 전문으로 간판을 바꿨어요", D.CS2_ON ? c2Wave(s).bDone : "면접 코칭 문의는 AI 대세에도 줄지 않아요"]; }
       if (c.wv === "cswantb") { x.wantB = 1; return ["조건을 채우면 면접 전문으로 자리 잡아요"]; }
       if (c.wv === "cslect" && s.cs) { s.cs.offers = Math.min(D.CS_LECT.maxOffers, (s.cs.offers || 0) + 1); return ["강의 섭외 +1"]; }
       return [];
     }
-    if (c.wv === "go" && c.key === "fill" && D.SLOT15_ON && s.sj?.dum?.k !== "pioneer" && !SJ.isActive(s, "club") && waveKinds(s).length) { // 12-15 대표 "벽 넘는 데서 고르면 투잡을 두 개": 내 취미 모임을 데려와 덤 칸으로 모임 투잡 시작
+    if (c.wv === "go" && c.key === "fill" && D.SLOT15_ON && s.sj?.dum?.k !== "pioneer" && !SJ.isActive(s, "club") && waveKinds(s).length) {  
       x.mode = "fill"; x.mt = s.t; const sj = s.sj; sj.dum = { k: "club", host: job, t: s.t }; sj.int.club = Math.max(sj.int.club || 0, 100); SJ.found(s, "club", "파티룸 고비에서");
       const st = SJ.start(s, "club"), w = st.ok ? fromWave(s) : null; if (!st.ok) delete sj.dum;
       log(s, `[판 변화] ${W.head} (${jobN(job)} · 모임으로 채운다)`, "work");
@@ -356,7 +356,7 @@ export const WV_CHOOSE = {
     if (c.wv === "go") {
       x.mode = "shift"; x.mt = s.t;
       if (n === 1) x.path = c.key;
-      else if (c.key === "xa" || c.key === "xb") { const to = c.key[1]; if (job === "cs") { (V.cs = V.cs || { t: s.t, mode: "own" }).path = to; } else V[job] = { ...(V[job] || { t: s.t }), mode: "shift", mt: s.t, path: to }; } // 길을 바꾸면 1차 감소도 같이 풀린다
+      else if (c.key === "xa" || c.key === "xb") { const to = c.key[1]; if (job === "cs") { (V.cs = V.cs || { t: s.t, mode: "own" }).path = to; } else V[job] = { ...(V[job] || { t: s.t }), mode: "shift", mt: s.t, path: to }; }  
     } else if (c.wv === "prep") { x.mode = "prep"; x.prepFor = c.prepFor; if (!was) x.mt = s.t; }
     else if (c.wv === "half") { x.mode = "half"; x.mt = s.t; }
     else if (!was || was === "prep") { x.mode = "stay"; if (!was) x.mt = s.t; }
@@ -367,7 +367,7 @@ export const WV_CHOOSE = {
   },
 };
 
-// 시험용: 조건 없이 경고 장면을 만든다(n: 1차·2차, hit: 2차에 맞을 길, path: 1차에 탄 길로 해 두기)
+ 
 export function waveScene(s, job, late, n = 1, hit, path) {
   const V = st(s), k = RK(job, n); if (!WAVES[job]) return null;
   V._hit = V._hit || {}; if (hit) V._hit[job] = hit; else if (!V._hit[job]) V._hit[job] = "a";
@@ -378,6 +378,6 @@ export function waveScene(s, job, late, n = 1, hit, path) {
   return scene(s, job, n, !!late);
 }
 
-// 11-25 이번 판에 간 길: 엔딩 결산·앨범 기록 줄("파티룸 · 모임으로 채운다 (35세)")과, 다음 회차에 넘길 "투잡:길" 목록
+ 
 export function tookList(s) { return (s.wvTook || []).map((x) => `${jobN(x.job)} · ${x.title}${x.t != null && s.startAge ? ` (${Math.floor(s.startAge + x.t / 12)}세)` : ""}`); }
 export function goneOut(s) { return [...new Set((s.wvTook || []).map((x) => `${x.job}:${x.req}`))]; }

@@ -1,12 +1,12 @@
-// 미니게임 2탄(pioneer2) "클래스 진행": 취미 개척(12-18 4묶음). 원데이 클래스(pn_class)를 할 때 1년에 두 번 나온다(ui.js MGJ ← 엔진 플러그인 mg).
-// 수강생 여섯 명. 🐢 천천히 배우는 사람 · 🚶 보통 · 🐇 빨리 배우는 사람이 섞여 있다. 아래 속도 버튼으로 반 전체 빠르기를 고른다.
-// 속도가 너무 빠르면 🐢 쪽이 😵 벅차하고, 너무 느리면 🐇 쪽이 😴 지루해한다. 그 사람을 톡 하면 옆에서 도와준다(그동안 진도는 잠깐 멈춘다).
-// ❓ 질문은 사라지기 전에 톡. 다섯 단계를 끝내면 바로 끝(남은 시간만큼 조금 더). 점수 = 수강생 만족 · 진도 · 질문 답하기.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
-const HB = { vibe: ["💻", "바이브코딩 모임"], scent: ["🌿", "나만의 향 만들기"], boulder: ["🧗", "도심 볼더링 산책"], bgmake: ["🎲", "보드게임 직접 만들기"], zine: ["📮", "한 장짜리 동네 신문"], brew: ["🍶", "집에서 술 빚기"], impro: ["🎭", "직장인 즉흥연기"], plant: ["🪴", "희귀 식물 들이고 나누기"] }; // pioneer1.js 와 같은 표(미니게임 파일은 따로 받으므로 서로 부르지 않는다)
+const HB = { vibe: ["💻", "바이브코딩 모임"], scent: ["🌿", "나만의 향 만들기"], boulder: ["🧗", "도심 볼더링 산책"], bgmake: ["🎲", "보드게임 직접 만들기"], zine: ["📮", "한 장짜리 동네 신문"], brew: ["🍶", "집에서 술 빚기"], impro: ["🎭", "직장인 즉흥연기"], plant: ["🪴", "희귀 식물 들이고 나누기"] };  
 
-// 취미마다 클래스 다섯 단계
+ 
 const STEPS = {
   vibe: ["아이디어 정하기", "AI에게 말 걸기", "화면 만들기", "고치기", "친구에게 보내기"],
   scent: ["향 맡아 보기", "향료 고르기", "섞기", "병에 담기", "이름 붙이기"],
@@ -20,12 +20,12 @@ const STEPS = {
 };
 const FACES = ["c010", "c013", "c020", "c028", "c031", "c037", "c039", "c044", "c052", "c054", "c055", "c057", "c061", "c063"];
 const SPD = { 1: ["🐢", "천천히"], 2: ["🚶", "보통"], 3: ["🐇", "빨리"] };
-const RATE = { 1: 100 / 50, 2: 100 / 31, 3: 100 / 23 }; // 반 속도별 진도(100 = 다섯 단계 끝) / 초
-const LOST = 0.2, BORED = 0.16, DRAIN = 7, Q_GAP = [3.4, 5.4], Q_T = 4.4, SEC = 48, HELP = 0.3; // 벅참·지루함이 차는 빠르기 · 못 챙기면 만족이 깎이는 빠르기(초당) · 질문 간격 · 질문 기다림 · 판 시간 · 도와주는 동안 진도 멈춤(초)
+const RATE = { 1: 100 / 50, 2: 100 / 31, 3: 100 / 23 };  
+const LOST = 0.2, BORED = 0.16, DRAIN = 7, Q_GAP = [3.4, 5.4], Q_T = 4.4, SEC = 48, HELP = 0.3;  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 }, exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 const QS = ["이거 맞게 한 거예요?", "여기서 왜 이렇게 해요?", "집에서도 할 수 있어요?", "재료는 어디서 사요?", "한 번만 다시 보여 주세요!", "이거 망한 거 아니죠?"];
 
-// 반 구성: 보통이 많고, 판마다 🐢·🐇 쪽으로 조금 기운다
+ 
 export function classOf() { const lean = rint(3); return shuffle([1, 2, 2, 3, lean === 0 ? 1 : lean === 2 ? 3 : 2, rint(3) + 1]); }
 
 const CSS = `
@@ -93,7 +93,7 @@ export const GAME = {
       const bar = el.querySelector(".sat"); bar.firstChild.style.transform = `scaleX(${clamp(x.sat / 100, 0, 1)})`; bar.classList.toggle("low", x.sat < 45);
     };
     const drawProg = () => { SG.forEach((el, k) => { el.firstChild.style.transform = `scaleX(${clamp((prog - k * 20) / 20, 0, 1)})`; el.classList.toggle("now", phase !== "end" && Math.floor(prog / 20) === k); }); pc.textContent = `${Math.round(clamp(prog, 0, 100))}%`; };
-    // 사람을 톡: 질문 먼저, 그다음 벅참·지루함
+     
     const tap = (i) => {
       if (over || (phase !== "play" && phase !== "tut")) return; const x = ST[i], el = CE[i];
       if (x.q) { x.q = 0; x.sat = Math.min(100, x.sat + 4); hold = Math.max(hold, HELP * 0.7); if (phase === "play") qa++; F.hit(el, 1, "#ffd166"); F.float(el, "답했어요", ""); }
@@ -103,7 +103,7 @@ export const GAME = {
       if (phase === "tut") tutStep(tut + 1);
     };
     CE.forEach((el, i) => el.addEventListener("pointerdown", (e) => { e.preventDefault(); tap(i); }));
-    // ── 리허설: 벅찬 사람 톡 → 질문 톡 → 속도 버튼. 진도는 안 간다 ──
+     
     const tutStep = (n) => {
       tut = n; CE.forEach((el) => el.classList.remove("hint"));
       if (n === 1) { const i = ST.findIndex((x) => x.sp === 1) >= 0 ? ST.findIndex((x) => x.sp === 1) : 0; ST[i].st = "lost"; look(ST[i], i); CE[i].classList.add("hint"); say(`<span class="a6pn2-tut">리허설 1/3</span><b>😵 벅찬 사람</b>이 있어요. 그 사람을 <b>톡</b> 해서 옆에서 다시 보여 줘요.`); if (auto) later(() => tap(i), 400); }

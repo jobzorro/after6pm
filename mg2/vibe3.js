@@ -1,16 +1,16 @@
-// 바이브코딩 3탄: 이게 왜 터져? (도트 캔버스 160xH)
-// 코딩 AI '코디'랑 만든 내 작은 앱이 커뮤니티에서 떡상! 밤 9시~아침 7시, 서버실 대시보드를 지킨다.
-// 사용자 도트가 양옆에서 몰려와 로드밸런서를 지나 케이블을 타고 서버 랙으로 들어간다.
-// 과부하된(빨간) 랙을 누르고 한가한 랙을 누르면(또는 잡고 끌면) 트래픽이 옮겨 간다. 꽉 찬 채로 버티면 503으로 터지고 사용자가 떠난다.
-// 서버 추가(월 비용↑)·성능 UP, 캐시(쿨타임), 해킹 점 톡 막기, DB 백업 톡, 새벽 3시 졸음엔 커피 톡.
-// 마지막: 아침이 밝고, 의자에서 꾸벅 졸던 내가(opts.avatar) 알림에 깨며 가입자·구독 수익 결산.
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
 const W = 160, SW = 36, SX = [2, 42, 82, 122], RT = 76, LBX = 80, LBY = 48, CBY = 62;
 let H = 280;
-const PRICE = 4900, UPU = 150, SUBR = 0.05; // 구독료, 부하 1당 사용자 수, 구독 전환율
-const COST0 = 12, COST_ADD = 18, COST_UP = 22; // 만원/월
-const DRAIN = 0.3; // 랙 하나가 1초에 처리하는 부하
+const PRICE = 4900, UPU = 150, SUBR = 0.05;  
+const COST0 = 12, COST_ADD = 18, COST_UP = 22;  
+const DRAIN = 0.3;  
 const UCOL = ["#ff9ad0", "#7fd8ff", "#ffd166", "#9be08a", "#c9a8ff", "#ffb38a", "#f4f4f8", "#5fe0c0"];
 const CURVE = [[0, 0], [0.14, 0.08], [0.3, 0.55], [0.5, 0.74], [0.68, 0.96], [0.86, 0.9], [1, 0.7]];
 const EVENTS = [[0.14, "viral"], [0.24, "hack"], [0.34, "backup"], [0.46, "hack"], [0.58, "drowsy"], [0.71, "hack2"], [0.79, "backup"], [0.88, "hack"]];
@@ -18,19 +18,19 @@ const wonS = (n) => Math.round(n).toLocaleString("ko-KR");
 const manS = (won) => { const m = won / 10000; return (Math.abs(m) >= 10 ? Math.round(m) : Math.round(m * 10) / 10).toLocaleString("ko-KR"); };
 
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.replace(/\s*\n\s*/g, ""));
-// 할 일 안내 손가락(벡터). down: 아래를 가리킴
+ 
 const HAND = `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd25a"/></linearGradient></defs>
   <path d="M14.5 4.5c0-2 3.5-2 3.5 0v13l1-.4c.2-2.2 3.6-2.2 3.6.2l.2.6c.6-2 3.6-1.8 3.6.4l.2.8c.8-1.8 3.4-1.4 3.4.8v8.6c0 5-3.6 9-8.6 9h-1.8c-3 0-5-1.4-6.6-4l-5.4-8.6c-1.2-2 1.4-3.8 3-2.2l3.9 3.8z" fill="url(#k)" stroke="#5a3a0a" stroke-width="1.6" stroke-linejoin="round"/>
   <path d="M19 18v6M22.8 18.6v5.6M26.6 19.6v4.6" stroke="#c9952a" stroke-width="1.2" stroke-linecap="round"/><path d="M16 5.6v8" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`;
 function fingerURL(down) { return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${down ? `<g transform="rotate(180 20 20)">${HAND}</g>` : HAND}</svg>`); }
-// ── 그리기 도구(논리 좌표, 캔버스에 배율이 걸려 있음) ──
+ 
 const hex = (c) => { const n = parseInt(c.slice(1, 7), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgba = (c, a) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${a})`; };
 const rr = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else g.rect(x, y, w, h); };
 const lg = (g, x0, y0, x1, y1, st) => { const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
 const glow = (g, x, y, r, c, a = 1) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, rgba(c, a)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
 const txt = (g, s, x, y, col, size, al = "center", wt = 900) => { g.font = `${wt} ${size}px "Noto Sans KR",sans-serif`; g.textAlign = al; g.textBaseline = "middle"; g.fillStyle = col; g.fillText(s, x, y); };
-// 해킹 점(바이러스): 가시 달린 빨간 공
+ 
 function virus(g, x, y, r, bl) {
   glow(g, x, y, r * 3, "#ff3a4a", bl ? 0.55 : 0.3);
   g.strokeStyle = bl ? "#ff6a5a" : "#ff3a4a"; g.lineWidth = r * 0.3; g.lineCap = "round";
@@ -40,7 +40,7 @@ function virus(g, x, y, r, bl) {
   g.fillStyle = "#fff"; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.1, r * 0.24, 0, 6.29); g.arc(x + r * 0.35, y - r * 0.1, r * 0.24, 0, 6.29); g.fill();
   g.fillStyle = "#2a0008"; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.05, r * 0.11, 0, 6.29); g.arc(x + r * 0.4, y - r * 0.05, r * 0.11, 0, 6.29); g.fill();
 }
-// 방법 화면 그림(벡터 SVG)
+ 
 const SV_RACK = (x, y, h, st) => {
   const col = st === "hot" ? "#ff4a4a" : st === "mid" ? "#ffd23f" : "#4dff88", n = Math.floor((h - 7) / 6);
   let s = `<rect x="${x}" y="${y}" width="17" height="${h}" rx="2.5" fill="url(#rk)" stroke="#05060e" stroke-width="1"/><rect x="${x + 1.5}" y="${y + 1.5}" width="14" height="3" rx="1" fill="#4a5280"/>`;
@@ -189,7 +189,7 @@ function runGame(host, ez, finish, opts = {}) {
     Object.assign(dashEl.style, { left: px(100), top: px(1), width: px(59), height: px(39) });
     Object.assign(ctlEl.style, { left: px(3), top: px(H - 31), width: px(154), height: px(28) });
     Object.assign(alertEl.style, { top: px(57) });
-    // 내 화상 카메라(책상 왼쪽): 표시 칸 = 얼굴~어깨(칸 240x540 중 x 40~200, y 22~)
+     
     const cw = Math.round(29 * K), ch = Math.round(25 * K), cs = cw / 160;
     Object.assign(camEl.style, { left: px(3), top: px(DY + 4), width: cw + "px", height: ch + "px" });
     camEl.dataset.s = cs; camI.style.backgroundSize = `${720 * cs}px ${1080 * cs}px`;
@@ -197,7 +197,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const P = (x, y, w, h, col) => { if (w <= 0 || h <= 0) return; g.fillStyle = col; g.fillRect(x, y, w, h); };
 
-  // ── 배경: 서버실 벽·바닥(기기 해상도 벡터, 한 번만) ──
+   
   function hiC(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * KS)); c.height = Math.max(1, Math.round(h * KS)); const d = c.getContext("2d"); d.setTransform(KS, 0, 0, KS, 0, 0); return [c, d]; }
   function makeBg() {
     const [c, d] = hiC(W, H);
@@ -206,39 +206,39 @@ function runGame(host, ez, finish, opts = {}) {
     d.fillStyle = "rgba(255,255,255,.035)"; for (let x = 0; x < W; x += 20) d.fillRect(x, 56, 0.4, RB - 56);
     d.fillStyle = "rgba(0,0,0,.3)"; for (let x = 0.4; x < W; x += 20) d.fillRect(x, 56, 0.4, RB - 56);
     d.fillStyle = "rgba(120,140,230,.12)"; d.fillRect(0, 56, W, 0.4);
-    // 벽 환기구
+     
     for (const vx of [6, 140]) { d.fillStyle = "#10132a"; rr(d, vx, 60, 14, 9, 1.5); d.fill(); d.fillStyle = "rgba(120,140,220,.18)"; for (let k = 0; k < 4; k++) d.fillRect(vx + 1.5, 61.6 + k * 2, 11, 0.5); }
-    // 천장 케이블 트레이
+     
     d.fillStyle = lg(d, 0, 40, 0, 43.5, [[0, "#2e3660"], [1, "#121630"]]); d.fillRect(0, 40, W, 3.5);
     d.fillStyle = "rgba(140,160,240,.28)"; for (let x = 4; x < W; x += 9) { rr(d, x, 40.9, 3, 1.1, 0.5); d.fill(); }
-    // 바닥(이중 마루, 원근)
+     
     d.fillStyle = lg(d, 0, RB + 2, 0, DY, [[0, "#20264a"], [1, "#10132a"]]); d.fillRect(0, RB + 2, W, DY - RB - 2);
     d.strokeStyle = "rgba(0,0,0,.35)"; d.lineWidth = 0.4; d.beginPath();
     for (let x = -96; x <= W + 96; x += 16) { d.moveTo(W / 2 + (x - W / 2) * 0.7, RB + 2); d.lineTo(x, DY); }
     d.moveTo(0, RB + 6.5); d.lineTo(W, RB + 6.5); d.stroke();
     d.fillStyle = "rgba(140,160,255,.22)"; d.fillRect(0, RB + 2, W, 0.5);
-    // 비상등 자리
+     
     for (const ex of [4, 152]) { d.fillStyle = "#4a1820"; rr(d, ex, 46, 4, 2, 1); d.fill(); }
-    // 위 대시보드 판
+     
     d.fillStyle = lg(d, 0, 0, 0, 40, [[0, "#0e1126"], [1, "#080a16"]]); d.fillRect(0, 0, W, 40);
     d.fillStyle = "#2e3460"; d.fillRect(0, 39.5, W, 0.5); d.fillRect(98, 3, 0.4, 34);
     rr(d, 3, 11, 94, 27, 2.5); d.fillStyle = "#0a0f22"; d.fill(); d.strokeStyle = "rgba(100,120,220,.3)"; d.lineWidth = 0.4; d.stroke();
     d.fillStyle = "rgba(100,120,220,.12)"; for (let y = 14; y < 38; y += 6) d.fillRect(3.5, y, 93, 0.3); for (let x = 15; x < 97; x += 12) d.fillRect(x, 11.5, 0.3, 26);
     return c;
   }
-  // 책상 띠(키보드·쪽지·에너지 음료). 왼쪽은 내 화상 카메라 칸
+   
   function makeDesk() {
     const DH = H - DY, [c, d] = hiC(W, DH);
     d.fillStyle = lg(d, 0, 0, 0, DH, [[0, "#57445f"], [0.06, "#3e3048"], [1, "#1e1626"]]); d.fillRect(0, 0, W, DH);
     d.fillStyle = "#8a76a0"; d.fillRect(0, 0, W, 0.6); d.fillStyle = "rgba(0,0,0,.35)"; d.fillRect(0, 2.4, W, 0.5);
     d.strokeStyle = "rgba(255,255,255,.035)"; d.lineWidth = 0.5; for (let k = 0; k < 5; k++) { d.beginPath(); d.moveTo(0, 6 + k * 6); d.bezierCurveTo(W * 0.3, 4 + k * 6, W * 0.6, 9 + k * 6, W, 6 + k * 6); d.stroke(); }
-    // 키보드
+     
     d.save(); d.shadowColor = "rgba(0,0,0,.55)"; d.shadowBlur = 3 * KS; d.shadowOffsetY = 1 * KS; rr(d, 44, 6, 62, 14, 2.5); d.fillStyle = lg(d, 0, 6, 0, 20, [[0, "#363a4c"], [1, "#1c1e2a"]]); d.fill(); d.restore();
     for (let r = 0; r < 3; r++) for (let k = 0; k < 14; k++) { const kx = 45.8 + k * 4.2 + (r % 2) * 0.8, ky = 7.6 + r * 4, ac = (k + r) % 7 === 3; rr(d, kx, ky, 3.4, 3.2, 0.7); d.fillStyle = ac ? "#7c9cff" : "#4c5066"; d.fill(); d.fillStyle = ac ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.12)"; d.fillRect(kx + 0.5, ky + 0.4, 2.4, 0.4); }
-    // 쪽지
+     
     d.save(); d.translate(39, 12); d.rotate(-0.12); d.shadowColor = "rgba(0,0,0,.4)"; d.shadowBlur = 2 * KS; d.fillStyle = lg(d, 0, -5, 0, 5, [[0, "#ffb8de"], [1, "#ff8fc8"]]); d.fillRect(-4, -5, 8, 10); d.restore();
     d.save(); d.translate(39, 12); d.rotate(-0.12); d.strokeStyle = "#a04a70"; d.lineWidth = 0.45; d.beginPath(); d.moveTo(-2.6, -2); d.lineTo(2.2, -2); d.moveTo(-2.6, 0.4); d.lineTo(1.4, 0.4); d.moveTo(-2.6, 2.8); d.lineTo(2, 2.8); d.stroke(); d.restore();
-    // 에너지 음료 캔
+     
     d.fillStyle = lg(d, 113.5, 0, 121.5, 0, [[0, "#1f8a5a"], [0.4, "#6ff0b0"], [1, "#156a44"]]); rr(d, 113.5, 5, 8, 13, 1.5); d.fill();
     d.fillStyle = lg(d, 113.5, 0, 121.5, 0, [[0, "#8a8a96"], [0.5, "#f0f0f6"], [1, "#7a7a86"]]); d.beginPath(); d.ellipse(117.5, 5.2, 4, 1.1, 0, 0, 6.29); d.fill();
     d.fillStyle = "#14141c"; rr(d, 115.4, 9, 4.2, 5, 1); d.fill(); d.fillStyle = "#6ff0b0"; d.beginPath(); d.moveTo(117.9, 9.6); d.lineTo(116.4, 11.8); d.lineTo(117.6, 11.8); d.lineTo(117, 13.4); d.lineTo(118.8, 11); d.lineTo(117.6, 11); d.closePath(); d.fill();
@@ -246,10 +246,10 @@ function runGame(host, ez, finish, opts = {}) {
   }
   fit();
   const FDN = fingerURL(true), FUP = fingerURL(false);
-  // 아침 장면 그림 미리 불러오기
+   
   const ENDBG = new Image(); let endBgOk = false; ENDBG.onload = () => (endBgOk = true); ENDBG.src = "img/bg/desk.webp";
 
-  // ── 소리 ──
+   
   const S = {
     coin: (at = 0) => { tone(1568, 0.06, "square", 0.045, 0, at); tone(2093, 0.13, "square", 0.045, 0, at + 0.06); },
     beep: () => tone(1046, 0.07, "square", 0.04),
@@ -266,9 +266,9 @@ function runGame(host, ez, finish, opts = {}) {
     yay: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.1, "triangle", 0.1, 0, i * 0.07)); },
   };
 
-  // ── 상태 ──
+   
   const T = 36 * ez;
-  const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 시간이 천천히 흐른다(놀이 시계는 그대로, 실제 시간만 늘림)
+  const slow = clamp(+opts.slow || 1, 1, 2);  
   const mkRack = (i, on) => ({ i, on, L: 0, heat: 0, down: 0, boost: 0, drop: 0, flash: 0, bk: 0, bkp: 0, acc: 0, crashN: 0 });
   let racks = [0, 1, 2, 3].map((i) => mkRack(i, i < 3));
   let tut = 0, inited = false, over = false, last = 0, el = 0, p = 0, tm0 = null, endT = -1;
@@ -301,7 +301,7 @@ function runGame(host, ez, finish, opts = {}) {
     cacheB.style.setProperty("--cd", cacheCd > 0 ? (cacheCd / (9 * 1)).toFixed(3) : 0);
   };
 
-  // ── 내 화상 카메라: 상황에 따라 표정이 바뀐다 ──
+   
   const CEX = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
   let camF = "", camTmp = null, camCls = "";
   { const AVc = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1"; const im = new Image(); im.onload = () => (camI.style.backgroundImage = `url("${im.src}")`); im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AVc + ".webp"; }
@@ -315,7 +315,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (cl !== camCls) { camCls = cl; camEl.className = cl; }
   };
 
-  // ── 길 따라 움직이는 점 ──
+   
   const pathTo = (i, sx, sy) => [[sx, sy], [LBX + (sx < LBX ? -6 : 6), LBY], [LBX, LBY + 6], [LBX, CBY], [cx(i), CBY], [cx(i), RT - 1]];
   const spawnUser = (i, cached) => {
     if (dots.length > 160) return;
@@ -332,7 +332,7 @@ function runGame(host, ez, finish, opts = {}) {
     return o.s >= o.pts.length;
   };
 
-  // ── 조작 ──
+   
   const doMove = (a, b) => {
     if (over || a === b) return false;
     const A = racks[a], B = racks[b];
@@ -389,10 +389,10 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const startBackup = (r) => { r.bk = 0; r.bkp = 0.001; S.beep(); lastAct = el; alertMsg("DB 백업 중…", "b"); };
 
-  // 포인터: 랙 잡고 끌기, 톡(선택→다른 랙 톡), 해킹 점·커피·백업 톡
+   
   const toL = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H]; };
   const rackAt = (x, y) => { for (let i = 0; i < 4; i++) if (racks[i].on && x >= SX[i] - 2 && x <= SX[i] + SW + 2 && y >= RT - 18 && y <= RB + 12) return i; return -1; };
-  // 고른 서버에서 옮길 수 있는 곳(부하 차이가 있는 켜진 서버)·그중 가장 한가한 곳
+   
   const canTo = (a, b) => a >= 0 && a !== b && rackUp(racks[a]) && rackUp(racks[b]) && (racks[a].L - racks[b].L) * 0.55 >= 0.05;
   const coolest = (a) => { let q = -1; racks.forEach((r, i) => { if (canTo(a, i) && (q < 0 || r.L < racks[q].L)) q = i; }); return q; };
   const mugHit = (x, y) => x >= 126 && x <= 156 && y >= DY - 6 && y <= DY + 22;
@@ -419,7 +419,7 @@ function runGame(host, ez, finish, opts = {}) {
   const up = (e, cancel) => {
     if (!drag) return; const d = drag; drag = null; if (cancel || over) return;
     const [x, y] = toL(e), t = rackAt(x, y);
-    // 끌었어도 같은 서버 위에서 뗐으면 누른 것으로 친다(손 떨림)
+     
     if (d.moved && t !== d.from) { if (t >= 0) doMove(d.from, t); else SFX.tok(); sel = -1; return; }
     if (sel >= 0 && sel !== d.from) { doMove(sel, d.from); sel = -1; return; }
     if (sel === d.from) { sel = -1; return; }
@@ -430,7 +430,7 @@ function runGame(host, ez, finish, opts = {}) {
   addB.addEventListener("pointerdown", (e) => { e.preventDefault(); addServer(); });
   cacheB.addEventListener("pointerdown", (e) => { e.preventDefault(); useCache(); });
 
-  // ── 사건 ──
+   
   const spawnHack = (target, spd) => {
     const ups = racks.filter(rackUp); if (!ups.length) return;
     const i = target != null ? target : pick(ups).i, left = rnd() < 0.5, sx = left ? -3 : W + 2, sy = 46;
@@ -448,7 +448,7 @@ function runGame(host, ez, finish, opts = {}) {
     } else if (k === "drowsy") { drowsy = { t: 0 }; drowsyN++; S.yawn(); F.msg("새벽 3시… 눈꺼풀이 무거워요"); }
   };
 
-  // ── 할 일 손가락 ──
+   
   let goKey = "";
   const guide = (o) => {
     const k = o ? `${o.x | 0},${o.y | 0},${o.t},${o.dx | 0},${o.dy | 0}` : "";
@@ -462,7 +462,7 @@ function runGame(host, ez, finish, opts = {}) {
     goEl.className = "v3-go on" + (upw ? " up" : "") + (o.dx != null ? " drag" : "");
   };
   const atL = (x, y, t, extra = {}) => ({ x: x * K, y: y * K, t, ...extra });
-  // 두 번 누르기 안내: 고르기 전에는 빨간 서버, 고른 뒤에는 한가한 서버를 짚는다
+   
   const tapGuide = (a) => { const q = sel >= 0 ? coolest(sel) : -1; return q >= 0 ? atL(cx(q), RT + 26, "여기를 <b>톡!</b>") : atL(cx(sel >= 0 && sel !== a ? sel : a), RT + 26, sel >= 0 && sel !== a ? "다시 눌러 <b>취소</b>" : "빨간 서버 <b>톡!</b>"); };
   const hottest = () => { let a = -1, b = -1; racks.forEach((r, i) => { if (!rackUp(r)) return; if (a < 0 || r.L > racks[a].L) a = i; if (b < 0 || r.L < racks[b].L) b = i; }); return [a, b]; };
   const taskNow = () => {
@@ -482,7 +482,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
 
-  // ── 리허설 ──
+   
   const SKIP = `<button class="v3-skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -514,7 +514,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-  // ── 그리기(논리 좌표, 기기 해상도 벡터) ──
+   
   const drawGraph = (tm) => {
     g.save(); rr(g, 3, 11, 94, 27, 2.5); g.clip();
     const n = hist.length, base = 37.5;
@@ -540,7 +540,7 @@ function runGame(host, ez, finish, opts = {}) {
       cablePath(x); g.strokeStyle = "rgba(160,180,255,.18)"; g.lineWidth = 0.4; g.stroke();
       if (isHot) { g.setLineDash([1.6, 3.2]); g.lineDashOffset = -tm * 26; cablePath(x); g.strokeStyle = "#ffa24a"; g.lineWidth = 1; g.stroke(); g.setLineDash([]); }
     });
-    // 로드밸런서
+     
     g.save(); g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 3 * KS; rr(g, LBX - 15, LBY - 6, 30, 12, 3); g.fillStyle = lg(g, 0, LBY - 6, 0, LBY + 6, [[0, "#46507e"], [1, "#1e2442"]]); g.fill(); g.restore();
     rr(g, LBX - 15, LBY - 6, 30, 12, 3); g.strokeStyle = "#05060e"; g.lineWidth = 0.6; g.stroke();
     g.fillStyle = "rgba(255,255,255,.22)"; rr(g, LBX - 13.5, LBY - 4.8, 27, 0.6, 0.3); g.fill();
@@ -563,7 +563,7 @@ function runGame(host, ez, finish, opts = {}) {
     }
     const oy = r.drop > 0 ? -r.drop * r.drop * 150 : 0, top = RT + oy, bot = RB + oy, h = bot - top, down = r.down > 0;
     if (r.drop > 0) { const s = (1 - r.drop) * 30; g.fillStyle = "rgba(0,0,0,.6)"; g.beginPath(); g.ellipse(x + 18, RB + 2, s / 2, 1.4, 0, 0, 6.29); g.fill(); }
-    // 캐비닛
+     
     g.save(); g.shadowColor = "rgba(0,0,0,.65)"; g.shadowBlur = 4 * KS; g.shadowOffsetY = 1.5 * KS;
     rr(g, x, top, 36, h, 3); g.fillStyle = lg(g, x, 0, x + 36, 0, [[0, "#323a5c"], [0.12, "#252b48"], [0.85, "#1a1f36"], [1, "#10132a"]]); g.fill(); g.restore();
     rr(g, x, top, 36, h, 3); g.strokeStyle = "#05060e"; g.lineWidth = 0.6; g.stroke();
@@ -590,7 +590,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (Math.floor(tm * 6) % 2) { glow(g, x + 18, top + h / 2, 30, "#ff3030", 0.18); rr(g, x - 0.3, top - 0.3, 36.6, h + 0.6, 3.2); g.strokeStyle = "#ff4a4a"; g.lineWidth = 0.8; g.stroke(); }
       if (r.L > 1) { const fl = Math.floor(tm * 8) % 2, wx = x + 29.5, wy = top + 4.3; g.fillStyle = fl ? "#ffd23f" : "#ff4a4a"; g.beginPath(); g.moveTo(wx, wy - 3); g.lineTo(wx + 3.2, wy + 2.4); g.lineTo(wx - 3.2, wy + 2.4); g.closePath(); g.fill(); txt(g, "!", wx, wy + 0.6, "#2a0a00", 3.8); }
     }
-    // 과열 연기
+     
     if (!down && r.heat > 0) for (let k = 0; k < 5; k++) { const t = (tm * 1.3 + k * 0.2) % 1; g.fillStyle = `rgba(190,190,205,${0.45 * (1 - t) * Math.min(1, r.heat)})`; g.beginPath(); g.arc(x + 7 + k * 5.5 + Math.sin(t * 6 + k) * 2, top - 2 - t * 15, 1.4 + t * 2.6, 0, 6.29); g.fill(); }
     if (down) {
       const my = top + h / 2 - 9;
@@ -600,7 +600,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (rnd() < 0.3) sparks.push({ x: x + 4 + rnd() * 28, y: top + 2, vx: rnd() * 40 - 20, vy: -20 - rnd() * 30, t: 0.4, c: pick(["#ffd23f", "#ff7a3a"]) });
       const rb = clamp(1 - r.down / 4.5, 0, 1); rr(g, x + 5, my + 15.4, 26, 1.8, 0.9); g.fillStyle = "#2a0c14"; g.fill(); if (rb > 0.02) { rr(g, x + 5, my + 15.4, 26 * rb, 1.8, 0.9); g.fillStyle = "#5fb8ff"; g.fill(); }
     }
-    // 백업 알림(DB 아이콘)·진행
+     
     if (r.bk > 0) {
       const by = top - 9 + (Math.floor(tm * 4) % 2) * 0.8, bx = x + 18;
       glow(g, bx, by, 9, "#ffd23f", 0.5);
@@ -610,16 +610,16 @@ function runGame(host, ez, finish, opts = {}) {
       const left = clamp(r.bk / (5 * ez), 0, 1); rr(g, x + 2, top - 2.6, 32 * left, 1.2, 0.6); g.fillStyle = "#ffd23f"; g.fill();
     }
     if (r.bkp > 0) { rr(g, x + 3, top + 7.4, 30, 1.6, 0.8); g.fillStyle = "#10142a"; g.fill(); rr(g, x + 3, top + 7.4, 30 * r.bkp, 1.6, 0.8); g.fillStyle = "#5fb8ff"; g.fill(); }
-    // 선택·끌기 표시
+     
     const isSrc = (drag && drag.from === i && drag.moved) || sel === i;
     const isDst = drag && drag.moved && drag.from !== i && rackAt(drag.x, drag.y) === i;
     if (isSrc || isDst) { const c = isDst ? "#5ff0a0" : Math.floor(tm * 6) % 2 ? "#ffd23f" : "#fff0a0"; glow(g, x + 18, top + h / 2, 32, c, 0.15); rr(g, x - 1, top - 1, 38, h + 2, 4); g.strokeStyle = c; g.lineWidth = 0.9; g.stroke(); }
-    // 고른 뒤 놓을 수 있는 서버: 초록 점선, 가장 한가한 곳에는 이름표
+     
     if (sel >= 0 && !(drag && drag.moved) && canTo(sel, i)) {
       const bst = coolest(sel) === i; g.setLineDash([2.6, 1.8]); g.lineDashOffset = -tm * 8; rr(g, x - 1, top - 1, 38, h + 2, 4); g.strokeStyle = "#5ff0a0"; g.lineWidth = bst ? 1.4 : 0.8; g.stroke(); g.setLineDash([]); g.lineDashOffset = 0;
       if (bst) { glow(g, x + 18, top + h / 2, 30, "#5ff0a0", 0.2); rr(g, x + 4, bot - 17, 28, 10, 5); g.fillStyle = "#1f9a5a"; g.fill(); txt(g, "여기로", x + 18, bot - 11.8, "#ffffff", 6.2); }
     }
-    // 부하 게이지
+     
     const gy = RB + 3;
     if (r.drop <= 0) {
       rr(g, x, gy, 36, 7, 2); g.fillStyle = "#05060e"; g.fill(); rr(g, x + 0.8, gy + 0.8, 34.4, 5.4, 1.6); g.fillStyle = "#141830"; g.fill();
@@ -654,7 +654,7 @@ function runGame(host, ez, finish, opts = {}) {
     g.save(); g.translate(sx, 0);
     g.drawImage(BG, 0, 0, W, H);
     drawGraph(tm);
-    // 경고등
+     
     const anyHot = racks.some((r) => r.on && (r.L > 1 || r.down > 0));
     for (const ex of [6, 154]) { const on = anyHot && Math.floor(tm * 4) % 2; if (on) glow(g, ex, 47, 9, "#ff3a4a", 0.6); g.fillStyle = on ? "#ff5a5a" : "#4a1820"; rr(g, ex - 2, 46, 4, 2, 1); g.fill(); }
     drawCables(tm);
@@ -670,7 +670,7 @@ function runGame(host, ez, finish, opts = {}) {
     drawMug(tm);
     for (const s of sparks) { g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 0.9, 0, 6.29); g.fill(); }
     g.restore();
-    // 졸음: 눈꺼풀(둥근 곡선)
+     
     if (drowsy) {
       const lid = clamp(drowsy.t / 3.6, 0, 0.9) * (0.9 + 0.1 * Math.sin(tm * 3)), hh = (H / 2) * lid;
       g.fillStyle = `rgba(5,6,20,${0.35 * lid})`; g.fillRect(0, 0, W, H);
@@ -682,7 +682,7 @@ function runGame(host, ez, finish, opts = {}) {
     }
   };
 
-  // ── 끝: 아침 결산 ──
+   
   const endGame = () => {
     if (over) return; over = true; guide(null); endT = 0;
     if (tm0) tm0.stop(); drag = null; sel = -1; updBtns();
@@ -695,7 +695,7 @@ function runGame(host, ez, finish, opts = {}) {
     const score = clamp(0.6 * upN + 0.25 * secN + 0.15 * profitN, 0, 1);
     const happy = score >= 0.5;
     F.msg("아침 7시! 밤샘 끝");
-    // 장면 캔버스: 뒤 = 실제 사무실 그림(창밖 해 뜨는 도시) + 의자, 앞 = 책상 소품(매 프레임)
+     
     const deskY = Math.round(H * 0.76);
     const [eb, ed] = hiC(W, H);
     {
@@ -703,7 +703,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (endBgOk) { const iw = ENDBG.naturalWidth, ih = ENDBG.naturalHeight, s = Math.max(W / iw, H / ih), sw = W / s, sh = H / s; d.drawImage(ENDBG, clamp(iw * 0.62 - sw / 2, 0, iw - sw), clamp(ih * 0.4 - sh / 2, 0, ih - sh), sw, sh, 0, 0, W, H); }
       else { d.fillStyle = lg(d, 0, 0, 0, H, [[0, "#5a6aa8"], [0.5, "#e8a878"], [1, "#3a3048"]]); d.fillRect(0, 0, W, H); }
       d.fillStyle = "rgba(20,16,40,.18)"; d.fillRect(0, 0, W, H);
-      // 의자 등받이
+       
       const cy0 = Math.round(H * 0.5);
       d.save(); d.shadowColor = "rgba(0,0,0,.5)"; d.shadowBlur = 5 * KS; rr(d, 44, cy0, 72, deskY - cy0 + 8, 10); d.fillStyle = lg(d, 44, 0, 116, 0, [[0, "#1a1b24"], [0.3, "#353848"], [1, "#15161e"]]); d.fill(); d.restore();
       rr(d, 49, cy0 + 4, 62, deskY - cy0, 8); d.fillStyle = lg(d, 0, cy0, 0, deskY, [[0, "#3a3d50"], [1, "#24262f"]]); d.fill();
@@ -714,7 +714,7 @@ function runGame(host, ez, finish, opts = {}) {
     const cb = endEl.querySelector(".v3-eb"), cf = endEl.querySelector(".v3-ef"), meEl = endEl.querySelector(".v3-me"), dkEl = endEl.querySelector(".v3-dk"), sayEl = endEl.querySelector(".v3-say"), rep = endEl.querySelector(".v3-rep");
     cb.width = cf.width = eb.width; cb.height = cf.height = eb.height; cb.getContext("2d").drawImage(eb, 0, 0);
     const Hc = H * K;
-    // 내 캐릭터(표정 시트 3x2, 칸 240x540 중 위 312만)
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     const avH = Math.round(Hc * 0.5), avW = Math.round(avH * 240 / 312);
     Object.assign(meEl.style, { width: avW + "px", height: avH + "px", left: Math.round(W * K / 2 - avW / 2) + "px", top: Math.round(Hc * 0.88 - avH) + "px" });
@@ -722,7 +722,7 @@ function runGame(host, ez, finish, opts = {}) {
     face(0); meEl.classList.add("doze");
     { const im = new Image(); im.onload = () => { meEl.style.backgroundImage = `url("${im.src}")`; meEl.classList.add("on"); }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp"; }
     Object.assign(sayEl.style, { top: Math.round(Hc * 0.88 - avH - 30) + "px" });
-    // 앞 캔버스: 책상·모니터·커피컵·폰(매 프레임)
+     
     const fg = cf.getContext("2d");
     endScene = { fg, deskY, t: 0, buzz: 0, woke: false, happy };
     requestAnimationFrame(() => endEl.classList.add("on"));
@@ -747,14 +747,14 @@ function runGame(host, ez, finish, opts = {}) {
     const E = endScene; if (!E) return; E.t += dt; if (E.buzz > 0) E.buzz = Math.max(0, E.buzz - dt * 0.6);
     const d = E.fg, dy = E.deskY;
     d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, d.canvas.width, d.canvas.height); d.setTransform(KS, 0, 0, KS, 0, 0);
-    // 책상
+     
     d.fillStyle = lg(d, 0, dy, 0, H, [[0, "#8a6446"], [0.06, "#6a4a34"], [1, "#3a2820"]]); d.fillRect(0, dy, W, H - dy);
     d.fillStyle = "#b08a68"; d.fillRect(0, dy, W, 0.7); d.fillStyle = "rgba(0,0,0,.35)"; d.fillRect(0, dy + 3, W, 0.6);
     d.strokeStyle = "rgba(255,230,200,.06)"; d.lineWidth = 0.5; for (let k = 0; k < 5; k++) { d.beginPath(); d.moveTo(0, dy + 6 + k * 9); d.bezierCurveTo(W * 0.35, dy + 4 + k * 9, W * 0.65, dy + 10 + k * 9, W, dy + 6 + k * 9); d.stroke(); }
-    // 키보드
+     
     rr(d, 52, dy - 3, 56, 6.5, 1.6); d.fillStyle = lg(d, 0, dy - 3, 0, dy + 3.5, [[0, "#454a5e"], [1, "#22242e"]]); d.fill();
     d.fillStyle = "#62677e"; for (let k = 0; k < 13; k++) { rr(d, 54 + k * 4, dy - 1.6, 3.2, 2.2, 0.5); d.fill(); }
-    // 모니터(오른쪽, 대시보드: 초록 그래프)
+     
     const mx = 114, my = dy - 34;
     d.fillStyle = "#2a2c3a"; rr(d, mx + 18, my + 27, 6, 6, 1); d.fill(); rr(d, mx + 11, dy - 2.4, 20, 2.4, 1); d.fill();
     d.save(); d.shadowColor = "rgba(0,0,0,.5)"; d.shadowBlur = 4 * KS; rr(d, mx, my, 42, 28, 2.5); d.fillStyle = "#06070f"; d.fill(); d.restore();
@@ -763,26 +763,26 @@ function runGame(host, ez, finish, opts = {}) {
     d.beginPath(); d.moveTo(pts[0][0], my + 25.5); pts.forEach((p) => d.lineTo(p[0], p[1])); d.lineTo(pts[17][0], my + 25.5); d.closePath(); d.fillStyle = lg(d, 0, my + 4, 0, my + 26, [[0, "rgba(95,240,160,.55)"], [1, "rgba(95,240,160,.05)"]]); d.fill();
     d.beginPath(); pts.forEach((p, k) => (k ? d.lineTo(p[0], p[1]) : d.moveTo(p[0], p[1]))); d.strokeStyle = "#5ff0a0"; d.lineWidth = 0.7; d.stroke();
     d.fillStyle = "rgba(255,255,255,.06)"; d.beginPath(); d.moveTo(mx + 1.2, my + 1.2); d.lineTo(mx + 18, my + 1.2); d.lineTo(mx + 6, my + 26.8); d.lineTo(mx + 1.2, my + 26.8); d.fill();
-    // 빈 커피컵 3개(밤샘의 흔적)
+     
     for (let k = 0; k < 3; k++) {
       const x = 8 + k * 11, y = dy - 11 + (k === 1 ? 2 : 0);
       d.fillStyle = lg(d, x, 0, x + 9, 0, [[0, "#d8d4cc"], [0.4, "#ffffff"], [1, "#c8c2b8"]]); d.beginPath(); d.moveTo(x, y); d.lineTo(x + 9, y); d.lineTo(x + 8, y + 10); d.lineTo(x + 1, y + 10); d.closePath(); d.fill();
       d.fillStyle = "#7c9cff"; d.beginPath(); d.moveTo(x + 0.4, y + 3.6); d.lineTo(x + 8.6, y + 3.6); d.lineTo(x + 8.3, y + 6.6); d.lineTo(x + 0.7, y + 6.6); d.closePath(); d.fill();
       d.fillStyle = "#4a3a30"; rr(d, x - 0.5, y - 1.2, 10, 1.6, 0.8); d.fill();
     }
-    // 폰(알림 진동)
+     
     const bz = E.buzz > 0 ? Math.sin(E.t * 60) * 1.5 : 0, px0 = 40 + bz, py0 = dy + 6, lit = E.buzz > 0 && Math.floor(E.t * 8) % 2;
     rr(d, px0, py0, 15, 8.5, 1.8); d.fillStyle = "#06070f"; d.fill();
     rr(d, px0 + 1, py0 + 1, 13, 6.5, 1.2); d.fillStyle = lit ? "#ffd23f" : "#2a3058"; d.fill();
     if (lit) glow(d, px0 + 7.5, py0 + 4, 12, "#ffd23f", 0.45);
     if (E.buzz > 0) { d.strokeStyle = "#ffd23f"; d.lineWidth = 0.6; d.lineCap = "round"; d.beginPath(); d.arc(px0 + 7.5, py0 + 4.2, 10, 2.6, 3.7); d.moveTo(px0 + 17.5, py0 - 1); d.arc(px0 + 7.5, py0 + 4.2, 10, -0.55, 0.55); d.stroke(); }
-    // 졸 때 Z
+     
     if (!E.woke) { const b = H * 0.4; for (let k = 0; k < 3; k++) { const t = (E.t * 0.6 + k / 3) % 1, zx = 100 + k * 7 + t * 10, zy = b - t * 26, zs = k ? 9 : 7; txt(d, "Z", zx + 0.5, zy + 0.5, `rgba(10,12,40,${0.8 * (1 - t)})`, zs); txt(d, "Z", zx, zy, `rgba(240,244,255,${1 - t})`, zs); } }
-    // 아침 햇살
+     
     if (E.t > 1.7) { const a = clamp((E.t - 1.7) / 1.5, 0, 1) * 0.2; d.fillStyle = lg(d, 0, 0, 0, H, [[0, `rgba(255,224,160,${a})`], [1, `rgba(255,200,140,${a * 0.3})`]]); d.beginPath(); d.moveTo(40, 0); d.lineTo(120, 0); d.lineTo(150, H); d.lineTo(20, H); d.fill(); }
   };
 
-  // ── 반복 ──
+   
   let raf = 0;
   const loop = (now) => {
     if (!cv.isConnected) return;
@@ -794,12 +794,12 @@ function runGame(host, ez, finish, opts = {}) {
       if (tut < 0) { el += dt; p = clamp(el / T, 0, 1); }
       if (shake > 0) shake -= dt;
       if (sel >= 0) { selT += dt; if (selT > 5 && tut < 0) sel = -1; }
-      // 사건
+       
       if (tut < 0) while (evI < EVENTS.length && p >= EVENTS[evI][0]) runEvent(EVENTS[evI++][1]);
-      // 핫스팟
+       
       if (tut < 0) { hotT -= dt; if (hotT <= 0) { const c = racks.filter((r) => r.on && r.i !== hot); if (c.length) hot = pick(c).i; hotT = 3.6 + rnd() * 2.4; } }
       if (cacheOn > 0) cacheOn -= dt; if (cacheCd > 0) cacheCd = Math.max(0, cacheCd - dt);
-      // 부하 계산
+       
       const I = inRate(), cm = cacheOn > 0 ? 0.5 : 1;
       const ws = racks.map((r) => (r.on && r.drop <= 0 ? (tut >= 0 ? 1 : r.i === hot ? 2.8 : 1) : 0)), wsum = ws.reduce((a, b) => a + b, 0) || 1;
       let sv = 0, ls = 0;
@@ -830,7 +830,7 @@ function runGame(host, ez, finish, opts = {}) {
         } else r.heat = Math.max(0, r.heat - dt * 1.5);
       });
       if (tut < 0) {
-        // 캐시가 받아 준 몫도 손님은 손님
+         
         const cached = cacheOn > 0 ? I * 0.5 * dt : 0;
         sv += cached; cacheAcc += cached * 14; while (cacheAcc >= 1) { cacheAcc -= 1; spawnUser(0, true); }
         served += sv * UPU; lost += ls * UPU;
@@ -838,17 +838,17 @@ function runGame(host, ez, finish, opts = {}) {
         if (ns > subs) { subs = ns; dingN++; if (el - dingT > 0.32) { dingT = el; S.coin(); if (dingN % 3 === 0) F.float(stageXY(128, 30), "+4,900원"); dk.s.classList.remove("bump"); void dk.s.offsetWidth; dk.s.classList.add("bump"); } updSc(); }
         histAcc.s += sv * UPU; histAcc.l += ls * UPU; histAcc.t += dt;
         if (histAcc.t >= 0.4) { hist.push({ s: histAcc.s / histAcc.t, l: histAcc.l / histAcc.t }); if (hist.length > 46) hist.shift(); histAcc = { s: 0, l: 0, t: 0 }; }
-        // 과부하 삑
+         
         alarmT -= dt; if (alarmT <= 0 && racks.some((r) => r.on && r.L > 1 && r.down <= 0)) { alarmT = 0.5; S.beep(); }
-        // 백업
+         
         racks.forEach((r) => {
           if (r.bk > 0) { r.bk -= dt; if (r.bk <= 0 || r.down > 0) { r.bk = 0; alertMsg("백업을 놓쳤어요…", ""); SFX.fail(); camSet("sad", 1.2); } }
           if (r.bkp > 0) { r.bkp += dt / 1.2; if (r.bkp >= 1) { r.bkp = 0; bkOk++; S.backup(); alertMsg("백업 완료!", "g"); camSet("smile", 1); F.float(stageXY(cx(r.i), RT - 6), "백업 완료"); } }
         });
-        // 졸음
+         
         if (drowsy) { drowsy.t += dt; if (drowsy.t > 7) { drowsy = null; F.msg("헉! 깜빡 졸았다"); SFX.fail(); } }
       }
-      // 점·해킹 이동
+       
       for (let k = dots.length - 1; k >= 0; k--) {
         const d = dots[k];
         if (d.k === "m") { d.t += dt * 2.4; if (d.t >= 1) dots.splice(k, 1); continue; }
@@ -871,7 +871,7 @@ function runGame(host, ez, finish, opts = {}) {
         }
       }
       hacks = hacks.filter((h) => !h.dead);
-      // 손가락
+       
       if (tut === 1) { guide(tapGuide(0)); }
       else if (tut === 2) { const h = hacks[0]; guide(h ? atL(h.x, h.y - 3, "빨간 점 <b>톡!</b>") : null); }
       else if (tut === 3) { const [x, y] = elXY(cacheB, 6); guide({ x, y, t: "<b>캐시</b> 톡!" }); }

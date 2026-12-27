@@ -1,14 +1,14 @@
-// 취업컨설팅 첨삭 책상 화면(11-28, 스위치 CSDESK_ON). 엔진은 engine/cs.js 의 deskView · deskInfo · deskPrices · deskBurstInfo, 조작은 CS.setPolicy(S, "desk:…").
-// ui.js 가 부르는 것: deskWin(S, api) 책상 창 · deskBoard(S) 보드 칸(이어 보기 · 내 가격표 · 문의 막대 · 손에 익은 처방 · 합격 노트) · chanNote(S, 키) 채널 칸의 '터짐' 조건 한 줄
-// 클래스 이름은 a6desk- 로 시작한다(사이트 공통 CSS 와 겹치지 않게).
-import * as CSTU from "./jobs/cs_tree_ui.js"; // 12-22 스킬 트리
-import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
+ 
+ 
+ 
+import * as CSTU from "./jobs/cs_tree_ui.js";  
+import { plain as tagOff } from "./engine/extras.js";  
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
-import { s2Card } from "./goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(후배 양성)
-import * as VODU from "./cs_vod_ui.js"; // 12-23 VOD 컬렉션(보드 카드 + 꽉 차는 창)
+import { s2Card } from "./goal_ui.js";  
+import * as VODU from "./cs_vod_ui.js";  
 export const vodWin = VODU.vodWin;
-import * as MTU from "./cs_mentee_ui.js"; // 12-19 멘티 장부: 문의함 · 멘티 목록 칸, 채널 칸의 [보기] 단추(스위치 CS_MENTEE_ON 이 꺼져 있으면 모두 빈 글)
+import * as MTU from "./cs_mentee_ui.js";  
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = (v) => `${(Math.round((v || 0) * 10) / 10).toLocaleString("ko-KR")}만`;
@@ -86,7 +86,7 @@ function winHtml(S) {
   const full = !!(S.co?.quit || S.co?.fired), left = v.todo.length, usedTodo = v.todo.reduce((a, c) => a + c.units, 0), can = !v.end && usedTodo < v.rem;
   const top = `<div class="a6desk-top"><span>${full ? "오늘" : "오늘 저녁"} <b>${v.n}칸</b></span><span>대기 <b>${v.wait}명</b></span>${v.end ? "" : `<span>예상 <b>+${won(v.est)}</b></span>`}</div>
     <div class="tiny muted a6desk-why">${esc(v.why)}${v.c2n ? ` · 전략 고객 상담 ${v.c2u}칸(${v.c2n}명)` : ""}</div>${slotsHtml(v)}`;
-  if (v.end) { // 영수증은 끝내기를 누른 뒤에만(마지막 처방의 결과를 보고 넘어가게)
+  if (v.end) {  
     const hit = v.rec.filter((x) => x.hit && !x.auto).length, auto = v.rec.filter((x) => x.auto).length, miss = v.rec.filter((x) => !x.hit).length;
     return `<h2>오늘의 첨삭 영수증</h2>${top}
       <div class="a6desk-card">${v.rec.length ? v.rec.map((x) => `<div class="a6desk-rc"><span><b>${esc(x.who)}</b> <i class="tiny muted" style="font-style:normal">${esc(x.prod)} · ${x.auto ? (x.deep ? "자동 · 깊게" : "자동") : x.hit ? "적중" : "빗나감"}${x.ad ? " · 광고로 옴" : ""}</i></span><b>${x.part ? "이어서" : "+" + won(x.pay)}</b></div>`).join("") : `<div class="small muted">오늘은 본 고객이 없어요.</div>`}
@@ -96,21 +96,21 @@ function winHtml(S) {
       <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-deskclose>책상 정리하기</button>`;
   }
   return `<h2>첨삭 책상 <button class="x" data-desklater aria-label="잠깐 덮기">✕</button></h2>${top}
-    ${(v.order || []).map((id) => { const x = v.rec.find((r) => r.id === id); if (x) return doneCard(x); const c = v.todo.find((k) => k.id === id); return c ? todoCard(c) : ""; }).join("") /* 고른 자리에서 바로 결과가 보이게 순서를 지킨다 */}
+    ${(v.order || []).map((id) => { const x = v.rec.find((r) => r.id === id); if (x) return doneCard(x); const c = v.todo.find((k) => k.id === id); return c ? todoCard(c) : ""; }).join("")  }
     ${v.rest.length ? `<div class="sec" style="margin-top:12px">아직 줄 서 있는 고객</div><div class="a6desk-card" style="margin-top:6px">${v.rest.map((c) => restRow(c, can)).join("")}</div>` : ""}
     <button class="btn ${left ? "" : "gold"}" style="width:100%;margin-top:12px;padding:12px" data-deskend>${left ? `남은 ${left}명은 대충 보고 끝내기` : "오늘은 여기까지 · 영수증 보기"}</button>`;
 }
 
-// 책상 창. api = { openWin, closeWin, save, render, toast }
+ 
 export function deskWin(S, api) {
   if (!D.CSDESK_ON || !CS.deskView || !CS.deskView(S)) return;
   css();
-  // 11-29 깜빡임 고침: 처방 · 넣고 빼기 · 끝내기는 창을 새로 열지 않고 안쪽만 바꿔 그린다(등장 효과가 다시 돌지 않고 스크롤도 그대로)
+   
   const bindWin = (w) => {
     const pol = (k) => { const r = CS.setPolicy(S, "desk:" + k); if (r && r.msg) api.toast([], r.msg); api.save(); };
     w.querySelectorAll("[data-rx]").forEach((b) => b.onclick = () => { pol("rx:" + b.dataset.rx); draw(true); });
     w.querySelectorAll("[data-tg]").forEach((b) => b.onclick = () => { pol("tg:" + b.dataset.tg); draw(true); });
-    w.querySelectorAll("[data-dp]").forEach((b) => b.onclick = () => { pol("dp:" + b.dataset.dp); draw(true); }); // 12-21 깊게 고치기
+    w.querySelectorAll("[data-dp]").forEach((b) => b.onclick = () => { pol("dp:" + b.dataset.dp); draw(true); });  
     w.querySelectorAll("[data-deskend]").forEach((b) => b.onclick = () => { pol("end"); draw(false); });
     w.querySelectorAll("[data-deskclose]").forEach((b) => b.onclick = () => { pol("close"); api.closeWin(); api.render(); });
     w.querySelectorAll("[data-desklater]").forEach((b) => b.onclick = () => { api.closeWin(); api.render(); });
@@ -124,10 +124,10 @@ export function deskWin(S, api) {
   draw(false);
 }
 
-// 채널 칸의 '터짐' 조건 한 줄
+ 
 export function chanNote(S, key) { if (!D.CSDESK_ON || !CS.deskBurstInfo || !S.cs?.open) return ""; css(); const I = CS.deskBurstInfo(S); return I[key] ? `<span class="a6desk-note">${esc(I[key])}</span>` : ""; }
 
-// 보드 칸: 이어 보기 · 내 가격표 · 이번 달 문의(채널별 막대) · 손에 익은 처방 · 합격 노트
+ 
 export function deskBoard(S) {
   if (!D.CSDESK_ON || !CS.deskInfo || !S.cs?.open) return "";
   css();
@@ -144,9 +144,9 @@ export function deskBoard(S) {
   return cont + price + lead + ms;
 }
 
-// ───────── 11-29 컨설팅 보드 재정비(CSDESK_ON): 단계가 오르면 그제서야 칸이 나온다 ─────────
-// 맨 위는 늘 "오늘 저녁 책상", 맨 아래는 늘 "다음 단계까지". 칸마다 항상 보이는 글은 한 줄, 나머지는 펼치기.
-// h: ui.js 가 넘겨 주는 조각과 도우미({ head, actRow, actRows, more, meter, nick, nickN, niche, agency, f30, peak, grow, ads })
+ 
+ 
+ 
 const CSS2 = `
 .a6cs h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .a6cs h3 small{margin-left:auto}
@@ -172,8 +172,8 @@ const CSS2 = `
 `;
 let css2Done = false;
 function css2() { if (css2Done || typeof document === "undefined") return; css2Done = true; if (document.getElementById("a6cs-css")) return; const st = document.createElement("style"); st.id = "a6cs-css"; st.textContent = CSS2; document.head.appendChild(st); }
-const KEEP = {}; // 펼쳐 둔 접이 칸(다시 그려도 열린 채로)
-// 12-10 그룹 스터디: 석 달에 한 번 기수를 연다. 주제(시즌 궁합) · 정원 · 회비를 고르면 예상 모집과 폐강 위험이 바로 보인다
+const KEEP = {};  
+ 
 const SE_N = { peak: "성수기", mid: "보통", off: "비수기" };
 function grpCard(S, h) {
   const I = CS.grpInfo ? CS.grpInfo(S) : null; if (!I) return ""; const g = I.g, pc = (x) => Math.round(x * 100);
@@ -198,7 +198,7 @@ export function board2(S, h) {
   const card = (k, title, small, body) => `<div class="card a6desk a6cs" data-aim="${k}"${at(k)}><h3><span>${title}</span>${nw(k)}${small ? `<small>${small}</small>` : ""}</h3>${body}</div>`;
   const box = (k, key, sum, body, open) => (body ? `<details class="more a6cs-box" data-a6keep="${key}"${at(k)}${KEEP[key] || open ? " open" : ""}><summary>${sum}${nw(k)} ▾</summary><div class="more-b">${body}</div></details>` : "");
   const r1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
-  // 1) 오늘 저녁 책상
+   
   const Q = [...cs.queue].sort((a, b) => (b.wait || 0) - (a.wait || 0) || a.id - b.id); let rem = sl.n, est = 0, fin = 0; for (const q of Q) { if (rem <= 0) break; if (q.left <= rem) { est += q.price; fin++; } rem -= Math.min(rem, q.left); }
   const late = cs.queue.filter((q) => q.wait >= 1).length, auto = I.ms.filter((m) => m.auto).length;
   const ms = `<div class="a6desk-ms">${I.ms.map((m) => `<span class="${m.auto ? "auto" : ""}">${esc(m.n)} ${m.auto ? "자동" : `${m.c}/${m.need}`}</span>`).join("")}</div><div class="a6cs-one">같은 증상을 ${I.ms[0]?.need || 5}번 맞히면 누르지 않아도 적중이에요. 전형이 바뀌면 몇 개가 풀려요.</div>`;
@@ -206,47 +206,47 @@ export function board2(S, h) {
     `${I.open ? `<button class="btn gold" style="width:100%;margin-top:4px" data-deskopen>펴 놓은 책상 이어 보기</button>` : `<div class="acts" style="padding:0">${h.actRow("cs_work", undefined, cs.queue.length ? `첨삭하러 가기 · ${sl.n}칸 · ${fin}명${est ? ` +${won(est)}` : ""}` : "첨삭하러 가기")}</div>`}
     <div class="a6cs-one">${late ? `<b class="bad">${late}명이 오래 기다렸어요.</b> ` : ""}${N.focus ? `집중 첨삭 효과 ${N.focus}달 남음 · ` : ""}칸: ${esc(sl.why)}</div>
     ${h.more(`손에 익은 처방 ${auto}/${I.ms.length}${g >= 2 && N.tmpl < 3 ? " · 책상 넓히기" : ""}`, (g >= 2 && N.tmpl < 3 ? `<div class="acts" style="padding:0 0 8px">${h.actRow("cs_template", undefined, `첨삭 템플릿 만들기 (${N.tmpl.toFixed(1)}/3) · 다 만들면 +1칸`)}</div>` : "") + ms)}`);
-  // 2) 전략 고객(3단계부터)
+   
   const strat = g >= 3 && C ? card("strat", "전략 고객", `${C.n}명${C.wait ? ` · 대기 ${C.wait}` : ""}`,
     `${C.cases ? `<div class="c2l">${C.cases}</div>` : `<div class="a6cs-one">${C.any ? "지금 맡은 전략 고객이 없어요. 문의는 값과 평판을 따라 와요." : "종합컨설팅 고객이 오면 여기에 떠요."}</div>`}
     ${C.due || C.pre ? `<div class="acts" style="padding:6px 0 0">${C.due ? h.actRow("cs_c2up", undefined, D.CS_HANDS_ON ? `이번 달 상담 · 남은 ${C.due}명 ⚡${C.dueAp}` : `이번 달 상담 ${C.due}명 한 번에`) : ""}</div>${C.pre ? `<button class="btn sm gold" style="width:100%;margin-top:6px" data-cspol="c2:goall">추천대로 모두 확정 (${C.pre}명)</button>` : ""}` : ""}${CS.missLine ? CS.missLine(S, won) : ""}
     ${C.cases ? `<div class="a6cs-one">고객을 누르면 전략을 짜요. ${D.CS_HANDS_ON ? "결과가 날 때까지 달마다 상담이 들어요. " + (D.CS_LECT2_ON && (S.co.quit || S.co.fired) ? "본업이라 ⚡1로 프리미엄 두 명이나 최고가 한 명을 챙겨요." : "표준 두 명에 ⚡1 · 프리미엄 한 명에 ⚡1 · 최고가 한 명에 ⚡2예요.") : "달마다 상담은 [전략 고객 상담] 한 번으로 모두 챙겨요."} 첨삭 책상 칸은 쓰지 않아요.</div>` : ""}${h.more("인원과 최근 결과", (C.cap ? `<div class="row wrap" style="gap:4px">${C.cap}</div>` : "") + (C.log || ""))}${C.pt ? box("strat", "ptnote", "고객 유형 노트 · 이런 사람은 이렇게", C.pt) : ""}`) + (C.edit || "") : "";
-  // 3) 들어온 제안(4단계부터)
+   
   const offer = (g >= 4 || C?.lect) && C ? card("offer", "들어온 제안", "", CS.lectCard ? CS.lectCard(S, esc, won) : C.lect || `<div class="a6cs-one">지금은 들어온 강의 제안이 없어요.</div>`) : "";
-  const grp = g >= 4 ? grpCard(S, h) : ""; // 12-10 그룹 스터디 기수제
-  // 4) 내 상품
+  const grp = g >= 4 ? grpCard(S, h) : "";  
+   
   const prod = card("prod", "내 상품", g >= 2 ? "" : "지금은 저가로만",
     `${P.length ? P.map((x) => `<div class="a6desk-pt"><span>${esc(x.n)}</span><b class="${x.light ? "" : "gold"}">${won(x.v)}</b></div>`).join("") : `<div class="a6cs-one">아직 파는 상품이 없어요.</div>`}${C?.ease || ""}
     ${g >= 2 && C ? `<div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm" data-cspol="c2:view:shop">값 바꾸기 ${C.shopOn ? "▴" : "▾"}</button></div>` : `<div class="a6cs-one">후기와 고객이 쌓이면 값을 올려 받을 수 있어요.</div>`}
     ${g >= 3 && cs.lv >= 3 ? h.more("포지션 추가", h.niche) : ""}`) + (g >= 2 && C?.shopOn ? `<div class="a6cs-fold">${C.shop}<button class="a6desk-link" data-a6more>설명 보기 ⓘ</button></div>` : "");
-  // 5) 이번 달 문의(1단계) / 고객 모으기(2단계부터)
+   
   const mx = Math.max(0.1, ...I.src.map((x) => x.v)), gl = I.gl;
   const bars = `${I.src.map((x) => `<div class="a6desk-bar"><span>${esc(x.k)}</span><div><i style="width:${Math.round(x.v / mx * 100)}%"></i></div><b>${x.v}</b></div>`).join("")}${gl ? `<div class="a6cs-one">쌓인 몫 ${(gl.y ?? gl.x).toFixed(1)}명분 → 새 고객 ${gl.n}명. 남은 ${gl.c.toFixed(1)}명분은 다음 달로 넘어가요.</div>` : ""}`;
   const tile = (k, n, v, act, lab, note = "") => `<div class="ch"><b>${n}</b><span class="v">${v}</span>${note}<button class="btn sm" data-act="${act}">${lab}</button>${MTU.tileBtn(S, k)}</div>`;
   const tiles = g >= 2 ? `<div class="chs">${tile("kmong", "크멍", cs.ch.kmong.on ? `상세페이지 ${Math.round(cs.ch.kmong.q)} · 수수료 20%` : "입점 전", "cs_kmong", `${cs.ch.kmong.on ? "상세페이지 개선" : "입점"} ⚡1`)}${tile("blog", "네이바 블로그", `글 ${cs.ch.blog.posts}개 · 검색 지수 ${Math.round(cs.ch.blog.idx)}`, "cs_blog", "글쓰기 ⚡1", chanNote(S, "blog"))}${tile("soomgo", "숨꼬", "견적 보내면 바로 고객", "cs_soomgo", "견적 ⚡1")}${g >= 3 ? tile("insta", "인별그램", `팔로워 ${cs.ch.insta.f.toLocaleString()}`, "cs_insta", "카드뉴스 ⚡1", chanNote(S, "insta")) + tile("kakao", "카카우 오픈채팅", `${cs.ch.kakao.m.toLocaleString()}명`, "cs_kakao", "방 운영 ⚡1") + tile("yt", "너튜브", `구독자 ${cs.ch.youtube.subs.toLocaleString()} · 영상 ${cs.ch.youtube.videos}`, "cs_youtube", "영상 ⚡2", chanNote(S, "yt")) : ""}</div>` : "";
   const lead1 = `${r1(I.leads)}건`, srcLine = I.src.slice(0, 3).map((x) => `${esc(x.k)} ${x.v}`).join(" · ");
-  const agOn = g >= 4 || !!cs.agency; // 예전 저장: 대행 계약이 있으면 단계와 상관없이 끊을 수 있게(광고는 따로 광고 칸)
+  const agOn = g >= 4 || !!cs.agency;  
   const gather = g < 2 ? card("lead", "이번 달 문의", lead1, `<div class="a6cs-one">${srcLine || "아직 문의가 없어요."}${gl ? ` → 새 고객 <b class="gold">${gl.n}명</b>` : ""}</div>`)
     : card("gather", "고객 모으기", `문의 ${lead1} · 성수기 ${h.peak}월`, `${tiles}<div class="a6cs-one">채널을 키운 만큼 문의가 쌓여요. 결제는 ${Math.round(I.conv * 100)}%쯤.</div>
       ${h.more("채널별 문의", bars)}${g >= 3 ? h.more("무료 특강", `<div class="acts" style="padding:0">${h.actRow("cs_seminar")}</div>`) : ""}${agOn ? h.more("마케팅 대행", h.agency || "") : ""}`);
-  const adsCard = adCard(S, nw("ad"), at("ad")) + (g < 2 && agOn ? card("ads", "마케팅 대행", "", h.agency || "") : ""); // 11-30 광고는 따로 뺀 칸(요약 한 줄 + 설정)
-  // 6) 판 키우기 · 7) 본업으로 가려면(4단계부터)
+  const adsCard = adCard(S, nw("ad"), at("ad")) + (g < 2 && agOn ? card("ads", "마케팅 대행", "", h.agency || "") : "");  
+   
   const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
   const full = g >= 4 && C?.full ? card("full", "본업으로 가려면", "", C.full.replace("<b>본업으로 가려면</b>", "").replace("<br>", "")) : "";
-  // 8) 접어 두는 것: 합격 장부 · 방법론 카드(3단계부터) / 운영 원칙(4단계 또는 사건이 온 뒤)
+   
   const notes = I.notes.length ? I.notes.map((n) => `<div class="tiny" style="margin-top:4px">${esc(n.w)} <span class="muted">· ${esc(n.prod)} · ${n.rx ? `${esc(n.sym)} 적중` : "처방은 빗나갔지만 합격"}</span></div>`).join("") : `<div class="tiny muted">${N.pass ? "책상에서 처방한 합격부터 여기에 적혀요." : "아직 합격 기록이 없어요."}</div>`;
   const book = g >= 3 && C ? box("book", "book", `합격 장부 · 방법론 카드 ${C.cards}/${C.cardsAll}`, `<div class="tiny"><b>합격 누적 ${N.pass}명</b> · 후기 ${N.rev}개 · 합격 사례집 ${C.notes}장</div>${notes}<div class="row wrap" style="gap:6px;margin-top:8px"><button class="btn sm" data-cspol="c2:view:deck">방법론 카드와 사례집 ${C.deckOn ? "▴" : "▾"}</button></div>${C.deckOn ? C.deck : ""}`, C.deckOn) : "";
   const rule = (g >= 4 || cs.formSeen || cs.cold?.on || cs.cold?.warned) && h.f30 ? box("rule", "rule", "운영 원칙 · AI와 전형 변화", h.f30) : "";
-  // 9) 다음 단계까지(늘 맨 아래)
+   
   const X = N.next, next = `<div class="card a6desk a6cs"><h3><span>${X ? `다음 ${g < 4 ? "단계" : "목표"}: ${esc(X.name)}` : "끝 단계예요"}</span><small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
     ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · 이 단계에서 ${CS.DESK_BAL.s2Wait - X.wait}/${CS.DESK_BAL.s2Wait}달</div>` : ""}` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
-  const jobT = CS.rpgView ? rpgCard(S, h, box) : ""; // 12-14 직무 RPG 직군 표(스위치를 켤 때만. 접힌 칸 하나)
-  const mtC = MTU.cards(S, g); // 12-19 멘티 장부: 문의함(전략 고객 아래) · 멘티 목록
+  const jobT = CS.rpgView ? rpgCard(S, h, box) : "";  
+  const mtC = MTU.cards(S, g);  
   return `${h.head || ""}${C?.css || ""}${desk}${strat}${mtC.inbox}${mtC.list}${jobT}${offer}${grp}${prod}${gather}${adsCard}${VODU.vodCard(S, card)}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
 }
-// ───────── 12-14 직무 RPG 직군 표(스위치 CS_RPG_ON). 엔진은 engine/cs.js rpgView · 조작은 data-cspol="rpg:…" 와 cs_jstudy 행동 ─────────
-// 손님을 받아 본 직군과 본업 직군만 줄이 있다. 벽에 부딪힌 직군만 벽 칸을 연다. 미리 알리는 말은 쓰지 않는다.
+ 
+ 
 const CSS_RPG = `
 .cs3-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--panel3);color:var(--muted);border:1px solid var(--line);vertical-align:1px}
 .cs3-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
@@ -283,20 +283,20 @@ function rpgRow(V, x, h) {
 }
 function rpgCard(S, h, box) {
   const V = CS.rpgView(S); if (!V || !V.rows.length) return "";
-  cssRpg(); const TV = CS.treeView(S); if (TV) CSTU.css(); const tree = TV ? CSTU.card({ S, esc }, { tree: TV }) : ""; // 12-22 스킬 트리
+  cssRpg(); const TV = CS.treeView(S); if (TV) CSTU.css(); const tree = TV ? CSTU.card({ S, esc }, { tree: TV }) : "";  
   const top = V.rows.slice(0, 3), rest = V.rows.slice(3), wallN = V.rows.filter((x) => x.wall).length, best = V.rows[0];
   const free = V.rows.find((x) => !x.wall && x.L <= 3) || V.rows[0];
-  const sk = (V.rows.find((x) => x.focus) || free).k, vid = V.vidLeft > 0 ? `<button class="btn sm" data-cspol="rpg:vid:${sk}">채용 설명회 영상 (${V.vidLeft})</button>` : ""; // 12-14 QA: 영상 단추는 직무 공부를 해도 남김 · ⚡ 겹침 뺌
+  const sk = (V.rows.find((x) => x.focus) || free).k, vid = V.vidLeft > 0 ? `<button class="btn sm" data-cspol="rpg:vid:${sk}">채용 설명회 영상 (${V.vidLeft})</button>` : "";  
   const study = V.study ? `<div class="cs3-btns">${h.actRow("cs_jstudy", `${sk}:jd`, "직무 공부 · JD 10개 해부")}${vid}</div>` : `<div class="tiny muted" style="margin-top:6px">이번 달 직무 공부는 했다</div>${vid ? `<div class="cs3-btns">${vid}</div>` : ""}`;
   const body = `${top.map((x) => rpgRow(V, x, h)).join("")}${rest.length ? h.more(`나머지 직군 ${rest.length}개`, rest.map((x) => rpgRow(V, x, h)).join("")) : ""}${study}
     <div class="a6cs-one">같은 직군 손님을 볼수록 그 직군 눈이 트인다. 세부 직무 합격 3명이면 ★ (${V.stars}/${V.subN})${V.focus ? "" : " · 간판 직군을 정하면 그 직군 손님이 더 온다"}</div>`;
   return tree + box("rpg", "rpg", `직군 표 · ${V.rows.length}개 직군 · ${esc(best.n)} Lv${best.L}${wallN ? ` · 벽 ${wallN}` : ""}`, body, false);
 }
-// 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
+ 
 const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };
 export function tips(T) { if (!D.CSDESK_ON || !T?.tips || T.tips.length < 6) return T; return { ...T, tips: T.tips.map((x, i) => TIPS2[i] || x) }; }
 
-// ───────── 11-30 광고 창: 보드에는 한 줄 요약과 [설정]만. 금액은 창에서 [이대로 정하기]를 눌러야 바뀐다 ─────────
+ 
 const CSS3 = `
 .a6cs-adm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .a6cs-adm button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;min-width:0}
@@ -319,7 +319,7 @@ let css3Done = false;
 function css3() { if (css3Done || typeof document === "undefined") return; css3Done = true; if (document.getElementById("a6cs-ad-css")) return; const st = document.createElement("style"); st.id = "a6cs-ad-css"; st.textContent = CSS3; document.head.appendChild(st); }
 const AD_N = { self: "직접 운영", ag: "광고 대행사" };
 const n0 = (v) => Math.round(v).toLocaleString("ko-KR"), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
-// 보드의 광고 칸: 요약 한 줄 + [설정]
+ 
 export function adCard(S, nwTag = "", attr = "") {
   const A = CS.adInfo ? CS.adInfo(S) : null; if (!A || !A.show) return ""; css(); css3();
   const sum = A.on ? `월 ${won(A.total)} · ${AD_N[A.mode] || "방식 미정"}${A.fee ? ` <span class="muted">(수수료 ${won(A.fee)} 포함)</span>` : A.mode === "ag" && A.free ? ` <span class="muted">(마케팅 대행 중이라 수수료 없음)</span>` : ""}` : "광고 꺼짐";
@@ -329,7 +329,7 @@ export function adCard(S, nwTag = "", attr = "") {
 let adSel = null;
 function adHtml(S) {
   const A = CS.adInfo(S); if (!A) return ""; if (!adSel) adSel = { mode: A.mode && (A.mode !== "self" || A.self.ok) ? A.mode : A.self.ok ? "self" : "ag", amt: A.on ? A.ads : 0 };
-  const odd = A.on && !A.steps.includes(A.ads) ? A.ads : 0; /* 예전 저장에서 옮겨 온 금액: 바꾸기 전까지 그대로 */
+  const odd = A.on && !A.steps.includes(A.ads) ? A.ads : 0;  
   if (!A.steps.includes(adSel.amt) && adSel.amt !== odd) adSel.amt = A.steps.reduce((a, b) => (Math.abs(b - adSel.amt) < Math.abs(a - adSel.amt) ? b : a), 0);
   const H = A.hist, L = H[H.length - 1], whyLow = (dq, dd) => (dd != null && dd < 0.7 ? `<div class="tiny" style="margin-top:6px"><b class="bad">값이 시세보다 높아 자소서·면접 문의가 결제로 덜 이어져요</b>(지금 시세의 ${dq}% · 결제가 평소의 ${Math.round(dd * 100)}%). 광고는 종합 문의 쪽으로 보거나 [값 바꾸기]를 봐요.</div>` : "");
   const vd = (h) => (h.verdict === "good" ? `<b class="good">남는 광고</b>예요. 쓴 돈의 ${n1(h.x)}배를 벌었어요.` : h.verdict === "even" ? `본전 근처예요(쓴 돈의 ${n1(h.x)}배). 금액이나 방식을 바꿔 가며 보세요.` : `<b class="bad">손해 보는 광고</b>예요(쓴 돈의 ${n1(h.x)}배). 금액을 줄이거나 방식을 바꿔 보세요.`);

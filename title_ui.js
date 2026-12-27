@@ -1,18 +1,19 @@
-import { VERSION, BUILD } from "./version.js"; // 11-27 시작 화면 아래 버전 표시
-// After 6PM · 시작 화면(B안, 11-23). 같은 화면이 사람에 따라 세 모습:
-//   first = 저장·끝낸 판 없음 / cont = 하던 인생 있음 / ng = 끝낸 판 있음(하던 인생도 있으면 이어 하기 카드가 먼저)
-// ui.js 의 renderTitle 이 재료(c)를 넘기고, 여기서 그리고 누르는 곳을 잇는다. 저장 형식·메타는 읽기만 한다.
-// 클래스는 모두 a6t- 로 시작(사이트 공통 CSS 와 겹치지 않게). CSS 도 이 파일이 넣는다.
+import { VERSION, BUILD } from "./version.js";  
+ 
+ 
+ 
+ 
 
-const SHORT = { insta: "인별", chicken: "치킨" }; // 간판 줄에서만 쓰는 짧은 이름. 없으면 D.SIDEJOBS 의 이름 그대로
-const MALE_K = 1.15; // 남자 인물은 여자보다 이만큼 크게(발 위치는 같음)
-const PEEK = new Map(); // 칸+저장 시각 → 불러온 인생 요약(얼굴·목표). 화면을 다시 그릴 때 깜빡이지 않게
+const SHORT = { insta: "인별", chicken: "치킨" };  
+const MALE_K = 1.15;  
+const PEEK = new Map();  
 let introSeen = false;
 
-function css() {
-  if (document.getElementById("a6tcss")) return;
-  const s = document.createElement("style"); s.id = "a6tcss";
-  s.textContent = `.title.a6t{--a6t-h:46vh;--a6t-h:46svh;min-height:100vh;min-height:100dvh;margin-bottom:-84px;padding:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#141233 url(img/keyvisual.webp) center top/cover}
+ 
+ 
+ 
+export const SHELL_LS = "after6pm_shell";
+export const cssText = () => `.title.a6t{--a6t-h:46vh;--a6t-h:46svh;min-height:100vh;min-height:100dvh;margin-bottom:-84px;padding:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#141233 url(img/keyvisual.webp) center top/cover}
 html.big .title.a6t{min-height:calc(100vh / 1.12);min-height:calc(100dvh / 1.12)}
 html.app .title.a6t{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 .title.a6t::before{background:linear-gradient(180deg,rgba(8,6,25,.18),rgba(8,6,25,.05) 30%,rgba(8,6,25,.3));z-index:0}
@@ -100,34 +101,37 @@ html.app .title.a6t{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(
 .a6t-tour .a6t-dots{display:flex;gap:5px}.a6t-tour .a6t-dots i{height:4px;flex:1;border-radius:3px;background:#ffffff22}.a6t-tour .a6t-dots i.on{background:var(--gold)}
 .a6t-ends{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .a6t-ends span{font-size:12px;border-radius:999px;padding:3px 10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
-.a6t-ends span.on{color:var(--gold);border-color:var(--gold);background:rgba(245,192,78,.1)}`;
-  document.head.appendChild(s);
+.a6t-ends span.on{color:var(--gold);border-color:var(--gold);background:rgba(245,192,78,.1)}
+.a6t .a6t-tap{filter:brightness(1.25);animation:a6tTap .7s ease-in-out infinite alternate}@keyframes a6tTap{to{filter:brightness(.92)}}`;
+function css() {
+  if (document.getElementById("a6tcss")) return;
+  const s = document.createElement("style"); s.id = "a6tcss"; s.textContent = cssText(); document.head.appendChild(s);
 }
 
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 const pctOf = (nw, target) => Math.max(0, Math.min(100, Math.round(((nw || 0) / Math.max(1, target)) * 100)));
 
-// 서 있는 인물 세 명: 그림이 있는 사람만. 도감에서 만난 사람 먼저, 모자라면 아무나
+ 
 function pickCast(c) {
   const ok = Object.keys(c.CHAR).filter((id) => c.BODY[id]);
   const met = shuffle(ok.filter((id) => (c.m.dex || {})[id])), rest = shuffle(ok.filter((id) => !(c.m.dex || {})[id]));
   const all = [...met, ...rest], g = (id) => (c.CHAR[id].gender === "M" ? "M" : "F"), pick = all.slice(0, 3);
-  // 세 명이 모두 같은 성별이면 한 명을 다른 성별로 바꾼다(남 1·여 1 이상)
+   
   if (pick.length === 3 && pick.every((id) => g(id) === g(pick[0]))) { const o = all.find((id) => g(id) !== g(pick[0])); if (o) pick[2] = o; }
   return shuffle(pick).map((id) => ({ id, g: g(id) }));
 }
 const bodyUrl = (c, id) => `img/body/${(c.IMG_OF && c.IMG_OF[id]) || id}.webp`;
-// 그림을 다 받은 뒤에 붙인다(자리는 처음부터 잡혀 있어 흔들리지 않는다)
+ 
 function figLoad(el, url) { const im = new Image(); im.onload = () => { if (!el.isConnected) return; el.style.backgroundImage = `url("${url}")`; el.classList.add("a6t-on"); }; im.src = url; }
-function castHtml(list) {
-  // 가운데가 앞, 양옆은 조금 작게. 한 명이면 가운데만
+function castHtml(list, on) {  
+   
   const ord = list.length === 3 ? [[list[1], 1], [list[0], 0], [list[2], 1]] : list.map((x) => [x, 0]);
-  return ord.map(([x, side]) => `<i class="a6t-fig${side ? " a6t-s" : ""}${x.g === "M" ? " a6t-m" : ""}" data-fig="${x.id}"></i>`).join("");
+  return ord.map(([x, side]) => `<i class="a6t-fig${side ? " a6t-s" : ""}${x.g === "M" ? " a6t-m" : ""}" data-fig="${x.id}"${on ? ` data-u="${on(x.id)}"` : ""}></i>`).join("");
 }
 
-export function draw(root, c) {
-  css();
+ 
+export function html(c, o = {}) {
   const { esc, won, D, m, u, slots } = c;
   const saved = slots.filter((x) => !x.empty), empty = slots.find((x) => x.empty);
   const live = saved.filter((x) => !x.summary?.end).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.slot - b.slot);
@@ -135,19 +139,19 @@ export function draw(root, c) {
   const mode = hasRuns ? "ng" : last ? "cont" : "first";
   const collected = c.n.album + c.n.mg + c.n.dex > 0;
   const target0 = D.FIRE_TARGET.single, years = D.endAge("M") - 27;
-  const jobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")) /* 12-24 숨은 투잡은 시작 화면에 적지 않는다 */.map(([k, j]) => SHORT[k] || j.n);
+  const jobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer"))  .map(([k, j]) => SHORT[k] || j.n);
   const marq = jobs.map(esc).join(" · ") + " · ";
   const othL = saved.filter((x) => x !== last).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.slot - b.slot), others = othL.length;
 
-  // ── 조각 ──
+   
   const sm = last?.summary || {};
-  const pk = last ? PEEK.get(last.slot + "|" + (last.updatedAt || "")) : null;
+  const pk = last ? o.pk || null : null, peekOf = (sl) => (o.pks ? o.pks(sl) : null);
   const contCard = last ? `<button class="a6t-cont" data-sload="${last.slot}"><span class="a6t-face" data-a6face>${pk?.face || esc((sm.name || "나").slice(0, 1))}</span>
     <b>이어 하기 · ${sm.age ?? "?"}세${sm.ym ? " " + esc(String(sm.ym).replace(/^\d+년\s*/, "")) : ""}</b><span>${esc([sm.name, sm.job, sm.side].filter(Boolean).join(" · "))}</span>
     <div class="a6t-bar"><u data-a6bar style="width:${pctOf(pk?.nw ?? sm.nw, pk?.target || target0)}%"></u></div>
     <div class="a6t-barl"><span>순자산 ${won(sm.nw || 0)}</span><span data-a6pct>파이어까지 ${pctOf(pk?.nw ?? sm.nw, pk?.target || target0)}%</span></div></button>` : "";
-  // 11-25 다른 칸 인생도 시작 화면에 바로 보인다(누르면 이어 하기). 얼굴은 불러온 뒤 채운다
-  const othCards = othL.length ? `<div class="a6t-oth">${othL.map((sl) => { const o = sl.summary || {}, op = PEEK.get(sl.slot + "|" + (sl.updatedAt || "")); return `<button data-sload="${sl.slot}"><span class="a6t-face" data-a6oface="${sl.slot}">${op?.face || esc((o.name || "나").slice(0, 1))}</span><b>${sl.slot}번 칸 · ${esc(o.name || "나")} · ${o.age != null ? Math.floor(o.age) : "?"}세${o.end ? " · 끝난 인생" : ""}</b><span class="l2">${esc([o.job, o.side ? "투잡 " + o.side : ""].filter(Boolean).join(" · ") || "이어 하기")}</span><em>${won(o.nw || 0)}</em></button>`; }).join("")}</div>` : "";
+   
+  const othCards = othL.length ? `<div class="a6t-oth">${othL.map((sl) => { const o = sl.summary || {}, op = peekOf(sl); return `<button data-sload="${sl.slot}"><span class="a6t-face" data-a6oface="${sl.slot}">${op?.face || esc((o.name || "나").slice(0, 1))}</span><b>${sl.slot}번 칸 · ${esc(o.name || "나")} · ${o.age != null ? Math.floor(o.age) : "?"}세${o.end ? " · 끝난 인생" : ""}</b><span class="l2">${esc([o.job, o.side ? "투잡 " + o.side : ""].filter(Boolean).join(" · ") || "이어 하기")}</span><em>${won(o.nw || 0)}</em></button>`; }).join("")}</div>` : "";
   const lastRun = runs[runs.length - 1];
   const lastTxt = !lastRun ? "" : lastRun.fireAt ? `${lastRun.fireAt}세 파이어` : lastRun.kind === "over" ? `${lastRun.age}세에 멈춤` : `${lastRun.age}세 결산`;
   const ngLine = hasRuns ? `<div class="a6t-ng"><span>지난 인생 <b>${esc(lastTxt)}</b></span><span>내 최고 <b>${m.best ? m.best + "세" : "아직"}</b></span></div>` : "";
@@ -160,21 +164,16 @@ export function draw(root, c) {
   const cAlbum = card("data-album", "인생 앨범", `${c.n.album}장`), cMg = card("data-mgre", "미니게임", `${c.n.mg}/${c.n.mgAll}`), cDex = card("data-dex", "인물 도감", `<span data-a6dex>${c.n.dex}</span>/${c.n.dexAll}`);
   const mini = mode === "ng" ? `<div class="a6t-mini">${cAlbum}${card("data-ends", "엔딩", `${c.n.end}/${c.n.endAll}`)}${card("data-hall", "명예의 전당", esc(myHall))}</div>`
     : mode === "cont" || collected ? `<div class="a6t-mini">${cAlbum}${cMg}${cDex}</div>` : "";
-  const slotsBtn = saved.length ? `<button class="a6t-line" data-others>저장 칸 관리 · ${saved.length}/${slots.length}칸</button>` : ""; // 11-25 다른 인생은 위에 바로 보이니 버튼은 관리(지우기·빈 칸)로
+  const slotsBtn = saved.length ? `<button class="a6t-line" data-others>저장 칸 관리 · ${saved.length}/${slots.length}칸</button>` : "";  
   const row = mode === "ng" ? `<div class="a6t-rowb${slotsBtn ? " a6t-n3" : ""}">${slotsBtn}<button class="a6t-line" data-mgre>미니게임 연습</button><button class="a6t-line" data-dex>인물 도감</button></div>`
     : mode === "cont" ? `<div class="a6t-rowb">${slotsBtn}<button class="a6t-line" data-new>새 인생 시작</button></div>`
     : `<button class="a6t-line" data-tour>어떤 게임인지 30초만 보기</button>`;
-  const foot = [u ? `<span class="a6t-who">${esc(u.nick || u.id)}님의 저장 칸</span>` : "", c.ttl ? `<span class="a6t-who" title="대표 칭호 · 인생 앨범에서 바꿔요">◆ ${esc(c.ttl)}</span>` : "", // 12-11 대표 칭호 mode !== "first" ? `<button data-tour>게임 소개</button>` : "",
+  const foot = [u ? `<span class="a6t-who">${esc(u.nick || u.id)}님의 저장 칸</span>` : "", c.ttl ? `<span class="a6t-who" title="대표 칭호 · 인생 앨범에서 바꿔요">◆ ${esc(c.ttl)}</span>` : "",  
     `<button data-install ${c.app.canInstall() ? "" : "hidden"}>앱으로 설치</button>`, c.app.isIOS() ? `<button data-ios>아이폰 홈 화면에 추가</button>` : ""].filter(Boolean).join("");
-
-  const cast = last ? [] : pickCast(c); // 하던 인생이 있으면 그 주인공(불러온 뒤 세움)
-  const intro = !introSeen && !reduced() && (() => { try { return !sessionStorage.getItem("a6t_intro"); } catch (e) { return true; } })();
-  introSeen = true; try { sessionStorage.setItem("a6t_intro", "1"); } catch (e) {}
-
-  root.innerHTML = `<div class="title a6t a6t-is-${mode}${intro ? " a6t-intro" : ""}">
-    <div class="a6t-clock" data-a6clock aria-hidden="true">${intro ? "17:59" : "18:00"}</div>
+  return { mode, last, othL, saved, empty, hasRuns, html: `<div class="title a6t a6t-is-${mode}${o.intro ? " a6t-intro" : ""}">
+    <div class="a6t-clock" data-a6clock aria-hidden="true">${o.intro ? "17:59" : "18:00"}</div>
     <button class="a6t-gear" data-set aria-label="설정"><i>⚙</i></button>
-    <div class="a6t-cast" data-a6cast aria-hidden="true">${castHtml(cast)}</div>
+    <div class="a6t-cast" data-a6cast aria-hidden="true">${o.cast ? castHtml(o.cast, o.url) : ""}</div>
     <div class="a6t-pb">
       <h1 class="a6t-logo">After <span>6</span>PM</h1>
       <div class="a6t-sub">파이어족을 꿈꾸는 퇴근 후 사장님</div>
@@ -185,11 +184,31 @@ export function draw(root, c) {
       ${mini}${row}
       ${foot ? `<div class="a6t-foot">${foot}</div>` : ""}
       <div class="a6t-ver">${esc(VERSION)}${BUILD ? ` · ${esc(BUILD.replace(/^a6-/, ""))}` : ""}</div>
-    </div></div>`;
+    </div></div>` };
+}
+ 
+export function saveShell(c, p) {
+  try {
+    const H = html(c); let cast = []; if (H.last && !p) { p = PEEK.get(H.last.slot + "|" + (H.last.updatedAt || "")); if (!p) return; } if (H.last) { if (p?.avatar && c.BODY[p.avatar]) cast = [{ id: p.avatar, g: p.gender === "M" ? "M" : "F" }]; } else cast = pickCast(c);
+    const dom = html(c, { cast, url: (id) => bodyUrl(c, id), pk: H.last ? p : null, pks: (sl) => PEEK.get(sl.slot + "|" + (sl.updatedAt || "")) }).html;
+    if (dom.length < 400000) localStorage.setItem(SHELL_LS, JSON.stringify({ v: BUILD || VERSION, h: H.html, d: dom, c: cast })); else localStorage.removeItem(SHELL_LS);
+  } catch (e) { try { localStorage.removeItem(SHELL_LS); } catch (e2) {} }
+}
+export function draw(root, c) {
+  css();
+  const { esc, won, slots } = c, SH = window.__A6SHELL || null; window.__A6SHELL = null;  
+  const H = html(c), { mode, last, othL, saved, empty, hasRuns } = H, pk = last ? PEEK.get(last.slot + "|" + (last.updatedAt || "")) : null;
+  const cast = last ? [] : SH?.c?.length && SH.c.every((x) => c.BODY[x.id]) ? SH.c : pickCast(c);  
+  const intro = !SH && !introSeen && !reduced() && (() => { try { return !sessionStorage.getItem("a6t_intro"); } catch (e) { return true; } })();
+  introSeen = true; try { sessionStorage.setItem("a6t_intro", "1"); } catch (e) {}
+  const same0 = (h) => { const d = document.createElement("template"); d.innerHTML = h; return d.innerHTML.trim(); };  
+  const keep = !!SH && (SH.h ? SH.h === H.html : !!SH.b && SH.b === same0(H.html)) && !!root.querySelector(".title.a6t");  
+  if (!keep) { const old = SH && root.querySelector("[data-a6cast]"), figs = old ? old.innerHTML : null, same = figs != null && (last ? true : SH.c?.length); root.innerHTML = html(c, { intro, cast, pks: (sl) => PEEK.get(sl.slot + "|" + (sl.updatedAt || "")), pk }).html; if (same) root.querySelector("[data-a6cast]").innerHTML = figs; }
+  root.querySelector(".title.a6t")?.removeAttribute("data-shell");
   const el = root.querySelector(".a6t"), $ = (s) => el.querySelector(s), on = (s, fn) => el.querySelectorAll(s).forEach((b) => (b.onclick = () => fn(b)));
-  el.querySelectorAll("[data-fig]").forEach((f) => figLoad(f, bodyUrl(c, f.dataset.fig)));
+  el.querySelectorAll("[data-fig]").forEach((f) => f.classList.contains("a6t-on") || figLoad(f, bodyUrl(c, f.dataset.fig)));
 
-  // ── 여는 연출: 한 세션에 한 번. 어디든 누르면 건너뜀(누른 버튼은 그대로 눌린다) ──
+   
   if (intro) {
     const clock = $("[data-a6clock]"); let t1, t2;
     const strike = () => { if (clock.textContent === "18:00") return; clock.textContent = "18:00"; clock.classList.add("a6t-tick"); };
@@ -198,7 +217,7 @@ export function draw(root, c) {
     el.addEventListener("pointerdown", done, true);
   }
 
-  // ── 하던 인생: 칸을 읽어 얼굴·주인공·목표(결혼·어려움 모드면 다름)를 채운다 ──
+   
   if (last) {
     const key = last.slot + "|" + (last.updatedAt || "");
     const fill = (p) => {
@@ -208,15 +227,16 @@ export function draw(root, c) {
         if (p.face) $("[data-a6face]").innerHTML = p.face;
         const pc = pctOf(p.nw, p.target); $("[data-a6bar]").style.width = pc + "%"; $("[data-a6pct]").textContent = `파이어까지 ${pc}%`;
       }
-      const list = p?.avatar && c.BODY[p.avatar] ? [{ id: p.avatar, g: p.gender === "M" ? "M" : "F" }] : pickCast(c); // 도트 얼굴로 사는 인생이면 인물 세 명
-      castEl.innerHTML = castHtml(list); castEl.querySelectorAll("[data-fig]").forEach((f) => figLoad(f, bodyUrl(c, f.dataset.fig)));
+      const list = p?.avatar && c.BODY[p.avatar] ? [{ id: p.avatar, g: p.gender === "M" ? "M" : "F" }] : pickCast(c);  
+      if ([...castEl.querySelectorAll("[data-fig]")].map((f) => f.dataset.fig).join() !== list.map((x) => x.id).join()) { castEl.innerHTML = castHtml(list); castEl.querySelectorAll("[data-fig]").forEach((f) => figLoad(f, bodyUrl(c, f.dataset.fig))); }  
+      saveShell(c, p);
     };
     if (pk) fill(pk); else c.peek(last.slot).then((p) => { if (p) PEEK.set(key, p); fill(p); }).catch(() => fill(null));
   }
   for (const sl of othL) { const k = sl.slot + "|" + (sl.updatedAt || ""); if (PEEK.has(k)) continue;
     c.peek(sl.slot).then((p) => { if (!p) return; PEEK.set(k, p); const f = el.isConnected && el.querySelector(`[data-a6oface="${sl.slot}"]`); if (f && p.face) f.innerHTML = p.face; }).catch(() => {}); }
 
-  // ── 누르는 곳 ──
+   
   on("[data-set]", () => c.act.set());
   on("[data-album]", () => c.act.album());
   on("[data-mgre]", () => c.act.mg());
@@ -228,15 +248,17 @@ export function draw(root, c) {
   on("[data-others]", () => slotsWin(c, last, (slot) => begin(slot)));
   on("[data-ios]", () => c.toast([], "아이폰: 공유 버튼 → '홈 화면에 추가'로 앱처럼 쓸 수 있어요"));
   on("[data-install]", async (b) => { if (await c.app.install()) c.toast([], "설치했어요! 홈 화면에서 열어 보세요"); b.hidden = true; });
-  // 새 인생: 빈 칸이 없으면 덮어쓸 칸을 먼저 고른다(새 인생이 실제로 시작될 때 덮어쓴다) → 끝낸 판이 있으면 선물 고르기부터, 처음이면 바로 시작/직접 만들기
+   
   const begin = (slot) => (hasRuns ? c.act.wizard(slot) : startWin(c, slot));
   const newLife = () => empty ? begin(empty.slot) : c.openWin(`<h2>칸이 다 찼어요 <button class="x" data-close>✕</button></h2><div class="small muted">새 인생을 넣을 칸을 골라 주세요. 새 인생이 시작되면 그 칸의 인생은 사라지고, 되돌릴 수 없어요.</div><div class="a6t-sl">${slots.map((sl) => `<div><button class="a6t-go" data-a6over="${sl.slot}"><b>${sl.slot}번 칸 · ${esc(sl.summary?.name || "")}</b><span>${sl.summary?.end ? "끝난 인생 · " : ""}${sl.summary?.age ?? "?"}세 · 순자산 ${won(sl.summary?.nw || 0)}</span></button></div>`).join("")}</div>`,
     (w) => w.querySelectorAll("[data-a6over]").forEach((b) => (b.onclick = () => { c.closeWin(); const sl = slots.find((x) => +x.slot === +b.dataset.a6over); askTwice(c, sl, "새 인생을 시작하면 이 칸의 인생 위에 덮어써요.", () => begin(sl.slot)); })));
   on("[data-new]", () => newLife());
+  if (!last) saveShell(c, null);
+  { const tap = window.__A6TAP; window.__A6TAP = null; window.__A6READY = 1; const b = tap && [...el.querySelectorAll("button")].find((x) => x.matches(tap)); el.querySelectorAll(".a6t-tap").forEach((x) => x.classList.remove("a6t-tap")); if (b) setTimeout(() => b.click(), 0); }  
 }
 
-// 저장 칸 목록: 불러오기 + 지우기(시작 화면에서는 지우기를 밖에 두지 않는다)
-// 지우기 전에 두 번 묻는다(대표 요청 11-25): 칸 지우기와, 꽉 찬 칸에 새 인생을 덮어쓸 때
+ 
+ 
 function askTwice(c, sl, what, yes) {
   const { esc, won } = c, who = `${sl.slot}번 칸${sl.summary?.name ? " · " + esc(sl.summary.name) : ""}`, info = sl.summary ? `${sl.summary.age ?? "?"}세 · 순자산 ${won(sl.summary.nw || 0)}` : "";
   const step = (n) => c.openWin(`<h2>${n === 1 ? `${sl.slot}번 칸을 지울까요?` : "정말 지울까요?"} <button class="x" data-close>✕</button></h2><div class="small muted">${n === 1 ? `${what ? what + " " : ""}지운 인생은 되돌릴 수 없어요.` : `마지막 확인이에요. <b>${who}</b>${info ? ` (${info})` : ""}의 인생이 완전히 사라져요.`}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn danger grow" data-yes>${n === 1 ? "지우기" : "네, 정말 지워요"}</button></div>`,
@@ -244,7 +266,7 @@ function askTwice(c, sl, what, yes) {
   step(1);
 }
 function slotsWin(c, last, begin) {
-  const { esc, won } = c, saved = c.slots.filter((x) => !x.empty), free = begin ? c.slots.filter((x) => x.empty) : []; // 11-25 빈 칸도 보여 준다(QA 모드·저장 칸 추가로 칸이 늘었을 때)
+  const { esc, won } = c, saved = c.slots.filter((x) => !x.empty), free = begin ? c.slots.filter((x) => x.empty) : [];  
   c.openWin(`<h2>저장한 인생 <span class="tag gold">${saved.length}/${c.slots.length}칸</span> <button class="x" data-close>✕</button></h2><div class="small muted">누르면 그 인생을 이어서 해요. 기본 1칸이고, 저장 칸 추가로 3칸까지 늘릴 수 있어요.</div>
     <div class="a6t-sl">${saved.map((sl) => `<div class="${sl === last ? "a6t-cur" : ""}"><button class="a6t-go" data-a6go="${sl.slot}"><b>${sl.slot}번 칸 · ${esc(sl.summary?.name || "")}${sl === last ? ' <span class="tag gold">마지막에 하던 인생</span>' : ""}</b><span>${sl.summary?.end ? "끝난 인생 · " : ""}${sl.summary?.age ?? "?"}세 · ${esc(sl.summary?.ym || "")} · 순자산 ${won(sl.summary?.nw || 0)}</span><span class="tiny muted">${esc(sl.summary?.job || "")}${sl.summary?.side ? " · 투잡 " + esc(sl.summary.side) : ""}</span></button><button class="a6t-del" data-a6del="${sl.slot}">지우기</button></div>`).join("")}${free.map((sl) => `<div><button class="a6t-go" data-a6new="${sl.slot}"><b>${sl.slot}번 칸 · 비어 있음</b><span>여기서 새 인생을 시작해요</span></button></div>`).join("")}</div>`, (w) => {
     w.querySelectorAll("[data-a6go]").forEach((b) => (b.onclick = () => { c.closeWin(); c.act.load(+b.dataset.a6go); }));
@@ -254,7 +276,7 @@ function slotsWin(c, last, begin) {
   });
 }
 
-// 새 인생: 바로 시작 / 직접 만들기
+ 
 function startWin(c, slot) {
   c.openWin(`<h2>새 인생 시작 <button class="x" data-close>✕</button></h2><div class="small muted">어떻게 시작할까요? 어느 쪽이든 같은 규칙으로 살아요.</div>
     <div class="a6t-ch"><button class="a6t-rec" data-a6quick><b>추천 캐릭터로 바로 시작</b><span>성별과 이름만 정하면 첫 달로 가요. 능력치·전공·직무·성향 카드는 한 번씩 뽑아 드려요.</span></button>
@@ -277,7 +299,7 @@ function quickWin(c, slot) {
   paint();
 }
 
-// 어떤 게임인지 30초만 보기: 넉 장
+ 
 function tourWin(c, onStart) {
   const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")).length, nPpl = Object.keys(c.CHAR).length;
   const ppl = pickCast(c);
@@ -299,12 +321,12 @@ function tourWin(c, onStart) {
   paint();
 }
 
-// 엔딩 도감: 본 엔딩은 이름, 못 본 엔딩은 ???
+ 
 function endsWin(c) {
   const { esc, m } = c, got = new Set(m.endings || []);
   c.openWin(`<h2>엔딩 <span class="tag gold">${c.n.end}/${c.n.endAll}</span> <button class="x" data-close>✕</button></h2><div class="small muted">인생을 끝낼 때마다 본 엔딩이 여기에 올라요. 새 엔딩을 보면 기억 포인트를 받아요.</div>
     ${c.collection || ""}<div class="a6t-ends">${c.endings.map(([k, n]) => `<span class="${got.has(k) ? "on" : ""}">${got.has(k) ? esc(n) : "???"}</span>`).join("")}</div>`, null, false, true);
 }
 
-// 도감을 뒤늦게 채웠을 때 숫자만 바꾼다
+ 
 export function setDex(root, n) { root.querySelectorAll("[data-a6dex]").forEach((x) => (x.textContent = n)); }

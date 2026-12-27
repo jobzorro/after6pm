@@ -1,4 +1,4 @@
-// 타로 스킬 트리: 공통 화면(tree_ui.js)에 타로 자료를 끼운다. 그림은 web/img/tr(art/tools/make_tr.py)
+ 
 import * as TR from "../engine/jobs/tarot.js";
 import * as TT from "../engine/tr_tree.js";
 import { make, isOpen as anyOpen, back as anyBack } from "./tree_ui.js";

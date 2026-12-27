@@ -1,8 +1,8 @@
-// 12-20 대표 "좋아 새로운 동네가 늘어나게 해줘": 시기마다 새 동네 하나가 지도에 열린다(defs.js REGIONS 의 openT 칸).
-// - 7년 차(s.t 72) 강변 공원(river) · 14년 차(s.t 156) 병원·학원가(medi). 시기 스위치 D.ERA_ON 을 끄면 둘 다 안 열린다.
-// - 열리는 달 머리에 '새 동네가 열렸다' 장면 한 장 + 알림·기록 한 줄(일어난 뒤의 기록. 미리 알려 주지 않는다).
-// - 저장: 새 칸 없음. 장면을 본 달을 s.seen.rgo_<동네 id> 에 적는다(예전 저장은 처음 맞는 달 머리에 장면이 뜬다).
-// - 한 달에 한 장만(예전 저장을 14년 차 뒤에 불러와 둘이 한꺼번에 열리면 다음 달에 하나 더). 난수 안 씀.
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 
 export const NEW_IDS = ["river", "medi"];
@@ -29,8 +29,8 @@ const TX = {
   },
 };
 
-// 달 머리(core.js monthStart)에서 한 번 부른다. 장면을 넣었으면 알림 글을 돌려준다
-const SPOT_BG1 = { lawn: "riverside", stage: "riverside", runway: "riverside", hosp: "hospital", care: "hospital", acad: "studyst" }; // 12-24 새 동네 첫 장면의 배경
+ 
+const SPOT_BG1 = { lawn: "riverside", stage: "riverside", runway: "riverside", hosp: "hospital", care: "hospital", acad: "studyst" };  
 export function hello(s) {
   if (!D.ERA_ON || !s || s.over || s.ended) return null;
   s.seen = s.seen || {};

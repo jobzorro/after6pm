@@ -1,17 +1,17 @@
-// 미니게임(buying2) "한 상자에 다 넣기": 구매대행 묶음 배송이 열린 뒤 '큰 일'에 섞여 나오는 판(12-19 미니게임 페이즈 18번. 규칙 engine/mg_phase.js).
-// 한 손님의 물건 6~8개를 상자 한 개(세로로 쌓는 줄 둘 × 네 칸)에 넣는다. 물건을 누르고 → 넣을 줄을 누르면 그 줄 맨 위에 쌓인다(끌기 없음). 맨 위 물건을 누르면 도로 꺼낸다.
-// 지킬 것: ① 깨지는 물건 위(같은 줄)에 무거운 것을 올리지 않는다 ② 상자를 하나 더 쓰지 않는다 ③ 담은 무게가 5kg 선을 넘지 않는다.
-// 다 넣으면 선을 넘는 판이 섞여 나온다. 그 판은 물건 하나를 '다음 배송으로 미루기' 칸에 빼 두는 것이 정답이다(안 넘는 판에서 미루면 못 넣은 것으로 친다).
-// [테이프 붙이기] → 검사 네 줄 → 결과. 다 지켜야 대성공.
-// opts.ctx: { job, n(6~8 물건 수), over(1 무게 넘는 판 · 0 안 넘는 판), set(물건 벌 번호 0~5) }  모두 없어도 된다(없으면 뽑는다).
-// 자동 조작 window.__mgdbg.buying2: good(다 지킴) · bad(깨지는 것 위에 무거운 것, 나머지는 안 넣음) · crack(금 1건) · two(상자 둘) · half(반만 넣음) · over(안 미루고 다 넣음)
-// 그림 파일 없음(DOM 만). mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-const LIM = 50, ROWS = 4, TWO_MAX = 4, SEC = 45; /* 무게는 0.1kg 단위 정수로 다룬다(50 = 5kg) */
+const LIM = 50, ROWS = 4, TWO_MAX = 4, SEC = 45;  
 const KG = (w) => (w / 10).toFixed(1);
 const TAG = { f: "🥚 깨짐", h: "🧱 무거움", n: "보통" }, ICO = { f: "🥚 ", h: "🧱 ", n: "" }, RANK = { h: 0, n: 1, f: 2 };
-// 물건 벌: [이름, 꼬리표(f 깨짐 · h 무거움 · n 보통), 가장 가벼울 때, 가장 무거울 때]. 이름은 다섯 글자 안쪽(칸에서 안 잘리게), 상표 이름 없음
+ 
 const SETS = [
   { n: "집들이 선물", it: [["유리 디퓨저", "f", 3, 5], ["와인잔 세트", "f", 4, 6], ["도자기 컵", "f", 2, 4], ["유리 화병", "f", 4, 6], ["주물 냄비", "h", 13, 16], ["무쇠 팬", "h", 11, 14], ["돌 절구", "h", 12, 15], ["스텐 주전자", "h", 9, 11], ["행주 묶음", "n", 1, 3], ["나무 주걱", "n", 1, 2], ["앞치마", "n", 2, 3], ["실리콘 장갑", "n", 1, 3], ["식탁 매트", "n", 2, 4]] },
   { n: "캠핑 준비", it: [["랜턴 유리갓", "f", 2, 4], ["유리 물병", "f", 3, 5], ["유리 드리퍼", "f", 2, 4], ["캠핑 와인잔", "f", 2, 4], ["무쇠 그릴", "h", 13, 16], ["더치 오븐", "h", 13, 16], ["망치 세트", "h", 10, 13], ["화로대", "h", 11, 14], ["팩 묶음", "h", 9, 11], ["타프 줄", "n", 1, 3], ["방수 주머니", "n", 1, 2], ["접이 컵", "n", 1, 2], ["머리 전등", "n", 1, 3], ["양모 양말", "n", 1, 3]] },
@@ -96,7 +96,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.a6bx *,.a6bx-box.tp::after{animation:none!important}}
 `;
 
-// 한 판의 물건: n개. over 면 다 넣었을 때 5kg 선을 0.4~0.9kg 넘고, 하나를 미루면 선 안으로 들어온다(미뤄서 풀리는 물건이 1개 이상, n−3개 이하)
+ 
 function deal(n, over, si) {
   const S = SETS[si] || SETS[0], by = (k) => shuffle(S.it.filter((x) => x[1] === k));
   for (let g = 0; g < 400; g++) {
@@ -107,7 +107,7 @@ function deal(n, over, si) {
     const okN = its.filter((x) => x.w >= d).length;
     if (d >= 4 && d <= 9 && okN >= 1 && okN <= n - 3) return its;
   }
-  /* 못 뽑았을 때(거의 없다): 같은 벌에서 무게를 손으로 맞춘 한 판. 넘는 판은 여덟 개(5.6kg), 안 넘는 판은 n개(4.3kg 아래) */
+   
   const nh = over ? 3 : 2, cut = (k, c) => S.it.filter((x) => x[1] === k).slice(0, c);
   return [...cut("h", nh).map((x, i) => [x, over ? [14, 13, 13][i] : 13 - i]), ...cut("f", 3).map((x) => [x, 4]), ...cut("n", 5 - nh).map((x) => [x, 2])].slice(0, over ? 8 : n).map(([x, w]) => ({ nm: x[0], k: x[1], w }));
 }
@@ -122,10 +122,10 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.buying2;
     const X = (opts && opts.ctx) || {};
-    const n0 = [6, 7, 8].includes(+X.n) ? +X.n : pick([8, 8, 8, 8, 7, 7, 6]), ovr = X.over != null ? !!+X.over : n0 >= 7 && rint(100) < 45, N0 = ovr ? Math.max(7, n0) : n0; /* 무게 넘는 판은 일곱 개부터 */
+    const n0 = [6, 7, 8].includes(+X.n) ? +X.n : pick([8, 8, 8, 8, 7, 7, 6]), ovr = X.over != null ? !!+X.over : n0 >= 7 && rint(100) < 45, N0 = ovr ? Math.max(7, n0) : n0;  
     const si = Number.isInteger(+X.set) && X.set !== "" && X.set != null && SETS[+X.set] ? +X.set : rint(SETS.length);
     const items = shuffle(deal(N0, ovr, si)).map((x, id) => ({ ...x, id, at: "tray" })), N = items.length;
-    const total = items.reduce((s, x) => s + x.w, 0), need = total > LIM; /* need = 하나를 미뤄야 하는 판 */
+    const total = items.reduce((s, x) => s + x.w, 0), need = total > LIM;  
     const sec = SEC * (1 + (ez - 1) * 0.5);
     const F = frame(host, "buying2", "한 상자에 다 넣기", "", "", `<button class="mg-btn gold" data-go disabled>테이프 붙이기</button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6bx"><div class="a6bx-top"><span>📦 ${SETS[si].n} · ${N}개</span><em data-all></em></div>
@@ -136,10 +136,10 @@ export const GAME = {
     const IN = F.stage.querySelector(".a6bx"), box = IN.querySelector(".a6bx-box"), colE = [...IN.querySelectorAll(".a6bx-col")], holdE = IN.querySelector(".a6bx-hold"), twoE = IN.querySelector(".a6bx-two");
     const tip = IN.querySelector(".a6bx-tip"), tray = IN.querySelector(".a6bx-tray"), gE = IN.querySelector(".a6bx-g"), gW = IN.querySelector("[data-w]"), gBar = gE.querySelector(".bar i"), allE = IN.querySelector("[data-all]"), go = F.foot.querySelector("[data-go]");
     const cols = [[], []], two = []; let hold = null, sel = null, last = -1, phase = "wait", done = false, tm = null;
-    const later = (fn, ms) => setTimeout(() => { if (!done && host.isConnected && IN.isConnected) fn(); }, ms); /* 창이 닫혔거나 다른 판이 이 자리에 들어온 뒤에는 돌지 않는다 */
+    const later = (fn, ms) => setTimeout(() => { if (!done && host.isConnected && IN.isConnected) fn(); }, ms);  
     const say = (h, cls = "") => { tip.className = "a6bx-tip " + cls; tip.firstElementChild.innerHTML = h; };
     const wOf = (ids) => ids.reduce((s, id) => s + items[id].w, 0), wPack = () => wOf(cols[0]) + wOf(cols[1]) + wOf(two);
-    // 금 간 물건: 깨지는 물건 → 같은 줄에서 그 위에 올라간 무거운 물건
+     
     const cracks = () => { const m = new Map(); cols.forEach((a) => a.forEach((id, r) => { if (items[id].k !== "f") return; const hv = a.slice(r + 1).find((j) => items[j].k === "h"); if (hv != null) m.set(id, hv); })); return m; };
     const judge = () => {
       const cr = cracks(), nIn = cols[0].length + cols[1].length + two.length, holdOk = hold != null && need, left = N - nIn - (holdOk ? 1 : 0), wp = wPack(), ov = wp > LIM, n2 = two.length;
@@ -165,7 +165,7 @@ export const GAME = {
       F.sc.textContent = `${cols[0].length + cols[1].length + two.length}/${N}개`;
       last = -1;
     };
-    // 넣거나 뺀 뒤의 한 줄 안내
+     
     const note = (id, wBefore) => {
       const J = judge(), x = id != null ? items[id] : null, mine = x && x.k === "h" ? [...J.cr].filter(([, h]) => h === id) : [];
       if (mine.length) { tone(170, 0.2, "sawtooth", 0.1, -60); vib([25, 30, 25]); return say(pick(CRK)(items[mine[mine.length - 1][0]].nm, x.nm) + " 맨 위부터 꺼내요.", "ng"); }
@@ -219,13 +219,13 @@ export const GAME = {
       if (t.dataset.hold != null) return tapHold();
       tapTwo();
     });
-    // 테이프 → 검사 네 줄 → 결과
+     
     const tape = (timeUp) => {
       if (phase !== "play") return; const left = tm ? tm.left() : 0; if (tm) tm.stop();
       sel = null; phase = "lock"; go.disabled = true; render();
-      if (!host.isConnected || !IN.isConnected) return; /* 그만하기로 창이 닫힌 뒤 */
+      if (!host.isConnected || !IN.isConnected) return;  
       const J = judge(), spd = clamp(left / sec, 0, 1), any = J.nIn > 0, fr = items.filter((x) => x.k === "f"), nc = J.cr.size;
-      const score = clamp(0.87 - J.left / N - [0, 0.22, 0.42, 0.6][Math.min(nc, 3)] - (J.n2 ? 0.18 + 0.03 * (J.n2 - 1) : 0) - (J.ov ? 0.2 : 0) + (J.perfect ? 0.13 : 0.05) * spd, 0.1 * (N - J.left) / N, 1); /* 넣은 만큼은 바닥 점수를 준다 */
+      const score = clamp(0.87 - J.left / N - [0, 0.22, 0.42, 0.6][Math.min(nc, 3)] - (J.n2 ? 0.18 + 0.03 * (J.n2 - 1) : 0) - (J.ov ? 0.2 : 0) + (J.perfect ? 0.13 : 0.05) * spd, 0.1 * (N - J.left) / N, 1);  
       const rows = [
         ["📦 다 넣었나", !J.left, J.left ? `${J.left}개 남음` : J.holdOk ? `${J.nIn}개 + 미룸 1개` : `${N}개 모두`],
         ["🥚 깨지는 물건", any && !nc, !any ? "넣은 게 없어요" : nc ? `금 ${nc}건` : "금 0건"],
@@ -234,7 +234,7 @@ export const GAME = {
       ];
       box.classList.add("tp"); SFX.scratch(0.35); say(timeUp ? "시간이 다 됐어요. 그대로 테이프를 붙였어요." : "테이프를 붙였다. 송장 붙이기 전에 한 번 본다.");
       tray.innerHTML = rows.map(([n]) => `<div class="a6bx-ck"><span>${n}</span><b>…</b></div>`).join("");
-      const cks = [...tray.children]; IN.scrollTop = IN.scrollHeight; /* 낮은 화면: 검사 줄이 보이게 게임 안에서만 내린다 */
+      const cks = [...tray.children]; IN.scrollTop = IN.scrollHeight;  
       rows.forEach(([, ok, t], k) => later(() => { cks[k].classList.add(ok ? "ok" : "ng"); cks[k].lastElementChild.textContent = (ok ? "✓ " : "✕ ") + t; if (ok) SFX.ding(k); else { tone(210, 0.14, "sawtooth", 0.09, -50); vib(20); } }, 600 + k * 430));
       later(() => {
         if (J.perfect) { SFX.stamp(); if (!RM()) F.burst(box, "#ffd166", 14); return say(pick(END_OK), "ok"); }
@@ -251,7 +251,7 @@ export const GAME = {
       setTimeout(() => { done = true; phase = "end"; if (!host.isConnected || !IN.isConnected) return; finish(score, bits.join(" · ") + (timeUp ? " (시간 끝)" : ""), extra, [["다 넣기", (N - J.left) / N], ["깨짐 막기", fr.length ? safe / fr.length : 1], ["상자 · 무게", any ? (J.n2 ? 0 : 0.5) + (J.ov ? 0 : 0.5) : 0]]); }, 600 + rows.length * 430 + 950);
     };
     go.onclick = () => tape(false);
-    // 자동 조작(시험용)
+     
     const runAuto = () => {
       const acts = [], put = (x, c) => acts.push(() => tapItem(x.id), () => tapCol(c, -1));
       let rest = items.slice(); const d = total - LIM;

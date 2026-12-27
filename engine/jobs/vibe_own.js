@@ -1,29 +1,29 @@
-// 12-20 바이브코딩 '내 것을 만들어야 한다'(스위치 D.VB_OWN_ON, 끄기 VBOWN2=0 · 주소 -vbownoff)
-//   대표 "바이브코딩은 본인의 것 만드냐 못만드냐에 따라 되냐안되냐가 판가름" · "이벤트로 내꺼 만드는걸 해야 된다는 컨셉" · "잡아줘야할듯 13~15년차때"
-//   · "진입자는 셀수없고, 개발자출신들이 이미 가득 메웠다(개발자 출신이라면 이 말은 바꿔도 됨) 단가경쟁은 더 심해질 것이기에 내 앱을 만들지않는다면 이 투잡은 미래가 없다"
-//   규칙: 시장 온도(하락, curve.js)는 남의 일(외주·유지보수)에만 걸리고, 내 앱 매출은 VB_OWN.k 배(vibe.js). 장면 셋:
-//   hint  4~8년 차, 앱을 한 번도 안 냈으면 — 거래처 사장님 "직접 팔아 보지 그래요?"
-//   turn  13~15년 차(늦어도 16년 차) — 내 앱이 잘되고 있는지에 따라 두 갈래. '내 앱에 건다'면 그 뒤 내 앱 매출 × OWN.goK
-//   free  내 앱 매출이 남의 일 수입보다 처음 많아진 달 — 한 장면(고르기 없음)
-//   저장: s.vibe.own = { hint, turn, free, go } (달) · s.vibe._om = [내 앱, 남의 일] 이번 달 수입(달마다 새로)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
 import * as CV from "../curve.js";
 import { log, jo } from "../core.js";
 export const OWN = { hint: [48, 96], turn: [156, 180], turnMax: 192, goK: 1.2, freeMin: 100 };
 export const on = () => !!D.VB_OWN_ON;
-const NOTICK = typeof process !== "undefined" && process.env?.VOTICK === "0"; /* 시험·측정용: 장면만 끈다 */
+const NOTICK = typeof process !== "undefined" && process.env?.VOTICK === "0";  
 const O = (V) => (V.own ||= {});
 const apps = (V) => [...(V.apps || []), ...(V.appLog || [])];
 const goodApp = (V) => (V.apps || []).find((A) => A.st === "live" && (A.vd === "buzz" || A.vd === "hit"));
 const isDev = (s) => s.me?.job === "dev" || s.me?.major === "sw";
 export const goK = (s) => (on() && s.vibe?.own?.go != null ? OWN.goK : 1);
-// 수입 한 건(vibe.js income 이 부른다): 구독 매출 = 내 앱, 나머지 = 남의 일
+ 
 export function track(V, name, v) { if (!on() || !v) return; const m = (V._om ||= [0, 0]); if (/구독 매출/.test(name)) m[0] += v; else if (v > 0 && /외주|유지보수|재능마켓|패키지/.test(name)) m[1] += v; }
 export const monthStart = (V) => { if (on()) V._om = [0, 0]; };
-// 달 끝: 때가 된 장면 하나(다른 사건 장면이 있으면 다음 달로)
+ 
 export function tick(s, scenes) {
   const V = s.vibe; if (!on() || !V || NOTICK) return; const o = O(V), a = CV.ageOf(s, "vibe"), m = V._om || [0, 0], pi = s.pi || 1;
-  if (scenes.some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || (s.sceneQ || []).some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || s.pending?.kind === "event") return; /* 그달 다른 사건·바이브 장면이 있으면 다음 달로 */
+  if (scenes.some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || (s.sceneQ || []).some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || s.pending?.kind === "event") return;  
   if (o.free == null && m[0] >= OWN.freeMin * pi && m[0] > m[1]) { o.free = s.t; log(s, "바이브코딩: 내 앱 매출이 남의 일 수입보다 많아졌다", "work"); scenes.push(freeScene(s, m)); return; }
   if (o.turn == null && a >= OWN.turn[0] && a <= OWN.turnMax) { o.turn = s.t; scenes.push(turnScene(s)); return; }
   if (o.hint == null && o.turn == null && a >= OWN.hint[0] && a <= OWN.hint[1] && (V.lv || 1) >= 3 && !apps(V).length) { o.hint = s.t; scenes.push(hintScene(s)); }
@@ -56,7 +56,7 @@ function freeScene(s, m) {
   return { kind: "story", tag: "바이브코딩", title: "남의 일 없는 달",
     text: `이번 달 통장을 보니 내 앱 구독 매출이 외주보다 많았다. 처음으로 남의 일정표가 아니라 내 앱 업데이트 일정으로 한 달을 짰다.` };
 }
-// 고르기(vibe.js choose.vb_own)
+ 
 export function pick(s, i, sc) {
   const V = s.vibe; if (!on() || !V) return []; const o = O(V), k = sc?.choices?.[i]?.key;
   if (sc?.vbOwn === "hint") { if (i === 0) log(s, "바이브코딩: 내 앱 기획 메모를 시작했다", "work"); return []; }

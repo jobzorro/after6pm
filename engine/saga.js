@@ -1,19 +1,19 @@
-// 12-08 중심 줄기(대표 "라이벌 줄기, 스승 줄기 너무 재밌다. 추천대로 가자") — 결정 문서 docs/saga_v1/(26-12-08) 중심줄기_결정과자료꼴_v1.md
-//   줄기 둘: 라이벌(R) · 스승(M). 이른 라이벌 등장(29~34)·스승 4턴(28~31)은 1막으로 그대로 두고, 줄기는 2막부터.
-//   여는 때: 투잡이 '두각'에 닿은 달 = 지금까지 번 투잡 이익(이익 난 달만 더함)이 월급 × DK.m 달 치에 닿은 달(35세부터 해마다 DK.d 씩 낮아짐, 회사를 나왔으면 마지막 월급).
-//     봇(사람 흉내 h2 168판)으로 맞춤: S=35 42% · 36~39 34% · 40 늦깎이 24%(대표 목표 35~45 / 30~40 / 나머지).
-//     시작 나이 S 는 35~40 으로 묶는다 — 35 전 두각이면 35세에, 35~40 사이면 그달, 40까지 못 닿았어도 투잡을 하고 있으면 40세에 '늦깎이'(신인 라이벌이 중심).
-//     투잡을 거의 안 한 판(투잡 이익이 난 달이 DK.minM 미만이거나 40세에 투잡이 없음)은 줄기가 없다.
-//   막 시간표(S 기준): 2막 S · 3막 S+3(S=40 이면 42) · 4막 (3막+47)/2 반올림(45면 44) · 45세 B 장면 뒤 줄기 결말 방향 · 5막 47~48 · M6 48~49 · 엔딩 한 줄.
-//   교차: 40세 마흔 생일(S=40 이면 시작 장면에 녹임) · 5막 스승의 은퇴식/장례 다음 달 라이벌과 마주침. 작은 낌새: 막 사이 반기마다 한 줄, 그달 새 장면이 없는 '조용한 달'에.
-//   40대 달력(cal40.js)과: 줄기 막이 있는 해는 줄기 막이 그해 큰일 칸을 먼저 차지하고, 40대 달력의 큰일은 반기 작은 칸으로 내려간다(bigYear).
-//   글은 data/saga/{rival,mentor,cross}.json(→ gen SAGA). 비어 있거나 일부만 있어도 돈다 — 맞는 글이 없으면 아래 FB(짧은 기본 글)를 쓴다.
-//   새 인물 data/saga/people.json(c145 석재겸 · c146~c149 신인)은 tools/build.py 가 CHAR 에 넣는다(판의 무작위 인물 풀에는 안 들어감, c.saga).
-// 저장 s.saga = { v, dk 두각 달, off 줄기 없음(이유), S 시작 나이, t0 연 달, late 늦깎이, job 주 투잡,
-//   rv { id 인물 id|null, n 이름, shop, kind face|senior|rookie|lover, rx 라이벌 목록 id }, rk { id, n, shop } 신인, ms { id|null, n, age old|mid|young, met, need mentor|late|none },
-//   R { a 지난 막, br 갈래, h [{a, t 제목, br, at 달}], win true|false|"co" }, M { 같은 꼴, v5 retire|funeral|keys, pupil 첫 제자, grade good|mid|odd },
-//   pl { 열쇠(R2·M2·R3…·X40·X47·M6): 달 }, dn { 열쇠: 본 달 }, ht { R|M: 다음 낌새 달 }, hn { "R3": 쓴 낌새 수 }, hu [쓴 낌새 글 해시], e45 R|M|none(45세에 고른 결말 방향), q45 띄운 달 }
-import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+import * as P5 from "./jobs/pioneer5.js";  
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -21,19 +21,19 @@ import { CHAR, jo, ensureRel, log } from "./core.js";
 import { MENTOR_OF } from "./mentor.js";
 import { SENIOR_RIVAL, RIVAL_WHO, callOf, profitOf, WORDS } from "./rival.js";
 import * as SJ from "./sj.js";
-import * as CLB from "./jobs/club.js"; // 12-08 3차: 취미 모임 종류 이름({myShop}). 함수 안에서만 읽는다(불러오는 차례가 돌아도 안전)
+import * as CLB from "./jobs/club.js";  
 import { CG } from "../gen/cg.js";
 import { hashStr } from "./rng.js";
 
-// ───────── 손잡이 ─────────
-export const DK = { m: 30, d: 0.08, lo: 0.2, from: 30, minM: 24 }; // 두각: 누적 투잡 이익 ≥ 월급 × m 달(35세 뒤 해마다 ×(1−d), 하한 lo) · 30세부터 본다 · 투잡 이익 난 달 minM 미만이면 줄기 없음
-export const SG = { lateP: 70, s0: 35, s1: 40, late: 40, hintGap: 24 /* 12-21 라이벌·스승 낌새는 합쳐 2년에 한 번(판당 10~14번 → 3~4번) */, hintWait: 3, actLate: 4, cash: 300 }; // 시작 나이 범위 · 낌새 간격(달)·조용한 달 기다림 · 막이 붐벼 미뤄질 수 있는 달 · 한 장면 돈 상한(만)
-const OLD = new Set(["c113", "c115", "c126", "c131", "c137"]); // 70대가 되는 스승(병환·장례 글은 이들만)
+ 
+export const DK = { m: 30, d: 0.08, lo: 0.2, from: 30, minM: 24 };  
+export const SG = { lateP: 70, s0: 35, s1: 40, late: 40, hintGap: 24  , hintWait: 3, actLate: 4, cash: 300 };  
+const OLD = new Set(["c113", "c115", "c126", "c131", "c137"]);  
 const YOUNG = new Set(["s001", "c117", "c119"]);
 const MS_CALL = { c111: "대표님", c112: "대표님", c113: "대표님", c114: "대표님", c115: "사장님", c116: "원장님", c117: "작가님", c118: "선생님", c119: "대표님", c126: "원장님", c131: "사장님", c137: "관세사님", s001: "언니" };
 export const ACT_N = { R: { 2: "첫 정면 승부", 3: "엇갈림", 4: "몰락과 찾아옴", 5: "마지막 승부", 6: "50세의 맞수" }, M: { 2: "스승의 부탁", 3: "독립 시험", 4: "스승의 고비", 5: "스승의 마지막 무대", 6: "내가 스승이 된다" } };
 export const KIND_N = { face: "얼굴 라이벌", senior: "돌아온 선배", rookie: "20대 신인", lover: "연인 라이벌" };
-export const BR_CODE = { suk: "숙적", ally: "동맹", far: "거리", buy: "인수", co: "동업", back: "재기", lover: "연인", side: "곁", late: "늦은제자", solo: "혼자", heir: "계승", indep: "독립", brk: "결별" }; // 시험 주소용
+export const BR_CODE = { suk: "숙적", ally: "동맹", far: "거리", buy: "인수", co: "동업", back: "재기", lover: "연인", side: "곁", late: "늦은제자", solo: "혼자", heir: "계승", indep: "독립", brk: "결별" };  
 
 const hn = (str) => hashStr(String(str)) >>> 0;
 const YR = (t) => Math.floor(t / 12) + 1;
@@ -49,8 +49,8 @@ const pi = (s) => s.pi || 1;
 export function st(s) { if (!s.saga || typeof s.saga !== "object") s.saga = { v: 1 }; const G = s.saga; G.dn = G.dn || {}; G.ht = G.ht || {}; G.hn = G.hn || {}; return G; }
 export const isOpen = (s) => !!(s?.saga && s.saga.S && !s.saga.off);
 
-// ───────── 두각 ─────────
-// hist 한 줄 = { side, sal }. 처음부터 훑어 두각에 닿은 달(t)을 돌려준다(없으면 null). 예전 저장도 같은 함수로 합류한다
+ 
+ 
 export function dkScan(s) {
   const h = s.hist || []; let cum = 0, sal = 0;
   for (let i = 0; i < h.length; i++) {
@@ -63,90 +63,90 @@ export function dkScan(s) {
 }
 const sjMonths = (s) => (s.hist || []).filter((h) => (+h.side || 0) > 0).length;
 
-// ───────── 사람 고르기 ─────────
+ 
 function mainJob(s) {
   const L = (s.sj?.active || []).filter((j) => D.SIDEJOBS[j]); if (!L.length) return null;
   let b = L[0], bp = -1e9; for (const j of L) { let p = 0; try { p = profitOf(s, j) || 0; } catch (e) {} if (p > bp) { bp = p; b = j; } }
   return b;
 }
 const peopleOf = (role, job) => Object.entries(PEOPLE()).filter(([id, p]) => id.startsWith("c") && p && p.role === role && p.job === job && CHAR[id]).map(([id, p]) => ({ id, ...p }));
-function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "막내 사장", shop: job === "pioneer" && D.PN4_ON ? (P5.solo(s) ? "새로 생긴 공방" : "새로 생긴 원데이 클래스") : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
+function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "막내 사장", shop: job === "pioneer" && D.PN4_ON ? (P5.solo(s) ? "새로 생긴 공방" : "새로 생긴 원데이 클래스") : `새로 문을 연 ${JN(job)}` }; }  
 function pickRival(s, job, late) {
-  // ① 라이벌이 연인·배우자가 된 판
+   
   for (const [id, x] of Object.entries(s.rel || {})) if (x?.rival && (x.lover || x.spouse) && CHAR[id]) { const rx = (s.rv?.list || []).find((q) => q.who === id); return { id, n: CHAR[id].name, shop: rx?.n || PEOPLE()[id]?.shop || "", kind: "lover", rx: rx?.id || null }; }
   if (late) { const k = rookieOf(s, job); return { ...k, kind: "rookie", rx: null }; }
   const L = (s.rv?.list || []).filter((x) => x.job === job);
   const okW = (w) => w && CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
-  // ② 투잡 얼굴 라이벌(인물이 있는 라이벌, 선배 출신이 아닌) — 구매대행은 석재겸(c145)
-  // 12-08 3차: rival.js 목록에 인물이 없으면 people.json 의 role rival(구매대행 석재겸 c145 → rx by_big · 취미 모임 옥지선 c159 → rx 없음)
-  // 12-18 취미 개척 4묶음: rival.js 라이벌 대신 2묶음의 '따라 하는 사람' 공하람(c163)이 줄기 라이벌이 된다(그가 내 모임을 따라 한 판만. 가게 이름 = 그가 차린 모임)
+   
+   
+   
   if (job === "pioneer" && D.PIONEER_ON && D.PN4_ON) { const cp = (s.pioneer?.cp?.L || []).find((x) => x.who === CHAR.c163?.name); if (cp && okW("c163")) return { id: "c163", n: CHAR.c163.name, shop: cp.nm || "", kind: "face", rx: null }; }
   const pp = peopleOf("rival", job).find((p) => okW(p.id)), ppRx = pp ? Object.keys(RIVAL_WHO).find((k) => RIVAL_WHO[k] === pp.id) || null : null;
   const face = L.find((x) => x.st !== "gone" && okW(x.who) && !x.sen) || (pp ? { id: ppRx, who: pp.id, n: CHAR[pp.id].name } : null);
   if (face) return { id: face.who, n: CHAR[face.who].name, shop: PEOPLE()[face.who]?.shop || face.n || "", kind: "face", rx: face.id };
-  // ③ 선배가 돌아온 라이벌(지금 있든 떠났든)
+   
   const sw = RIVAL_WHO[SENIOR_RIVAL[job]], sx = L.find((x) => x.sen) || null;
   if (okW(sw)) return { id: sw, n: CHAR[sw].name, shop: sx?.n || "", kind: "senior", rx: SENIOR_RIVAL[job] };
-  // ④ 인물 없는 라이벌이라도 있으면 그 가게
+   
   const any = L.find((x) => x.st !== "gone") || L[0];
   if (any) return { id: null, n: callOf(any), shop: any.n || "", kind: "face", rx: any.id };
-  // ⑤ 새 세대 신인
+   
   const k = rookieOf(s, job); return { ...k, kind: "rookie", rx: null };
 }
 function pickMentor(s, job) {
-  // 12-08 3차: mentor.js 에 스승이 없는 투잡(취미 모임)은 people.json 의 role mentor(c160 육만석). 이른 4턴 만남이 없어서 늘 '늦은 만남 기회'(late)로 시작한다 — 받으면 늦은 제자, 안 받으면 혼자. 나이 층은 band, 부르는 말은 call
+   
   const pm = !MENTOR_OF[job] ? peopleOf("mentor", job)[0] || null : null;
   const id = MENTOR_OF[job] || pm?.id; const ok = !!(id && CHAR[id]);
   const met = ok && !pm && !!s.ms?.met?.[job];
   const age = pm ? (/^(old|mid|young)$/.test(pm.band || "") ? pm.band : "mid") : OLD.has(id) ? "old" : YOUNG.has(id) ? "young" : "mid";
-  return { id: ok ? id : null, n: ok ? CHAR[id].name : "", age, met, need: met ? "mentor" : ok && pm ? "late" : ok && hn(`${s.seed}|sg|late`) % 100 < SG.lateP ? "late" : "none", ...(ok && pm ? { pp: 1 } : {}) }; // need: M2 글 조건(mentor 제자 · late 늦은 만남 기회 · none 기회도 없음) · pp: people.json 스승
+  return { id: ok ? id : null, n: ok ? CHAR[id].name : "", age, met, need: met ? "mentor" : ok && pm ? "late" : ok && hn(`${s.seed}|sg|late`) % 100 < SG.lateP ? "late" : "none", ...(ok && pm ? { pp: 1 } : {}) };  
 }
 
-// ───────── 막 시간표 ─────────
+ 
 function plan(s) {
   const G = st(s), S = G.S, sd = s.seed, a3 = S >= 40 ? 42 : S + 3; let a4 = Math.round((a3 + 47) / 2); if (a4 >= 45) a4 = 44;
   const a5 = 47 + (hn(`${sd}|sg|a5`) % 2), mo = (k, lo, hi) => lo + (hn(`${sd}|sg|${k}`) % (hi - lo + 1));
   const P = {}, t0 = G.t0;
-  P.R2 = t0; P.M2 = t0 + 2; // 2막: 두각 달에 라이벌, 두 달 뒤 스승
+  P.R2 = t0; P.M2 = t0 + 2;  
   const rFirst = hn(`${sd}|sg|ord`) % 2 === 0;
   P[rFirst ? "R3" : "M3"] = tOfAge(s, a3, mo("b3", 1, 3)); P[rFirst ? "M3" : "R3"] = tOfAge(s, a3, mo("s3", 5, 9));
   P[rFirst ? "M4" : "R4"] = tOfAge(s, a4, mo("b4", 1, 3)); P[rFirst ? "R4" : "M4"] = tOfAge(s, a4, mo("s4", 5, 9));
   P.M5 = tOfAge(s, a5, mo("b5", 1, 3)); P.X47 = P.M5 + 1; P.R5 = tOfAge(s, a5, mo("s5", 6, 9));
   P.M6 = tOfAge(s, Math.min(49, a5 + 1), mo("b6", 1, 3) + (a5 === 48 ? 4 : 0));
   if (S < 40 && t0 < tOfAge(s, 40)) P.X40 = tOfAge(s, 40, mo("x40", 0, 1));
-  // 예전 저장에서 늦게 합류: 지난 막은 지금부터 차례로 넉 달씩 띄워 다시 놓는다(순서 유지)
-  //   40대 중반에 합류하면 너무 몰리지 않게 지난 막 일부를 건너뛴다(41+ 마흔 생일 · 44+ 3막 · 46+ 4막, dn = −1)
+   
+   
   const now = Math.max(s.t, t0), RK = { R2: 2, M2: 2.1, X40: 2.5, R3: 3, M3: 3.1, R4: 4, M4: 4.1, M5: 5, X47: 5.1, R5: 5.2, M6: 6 }, age = ageAt(s, now);
   G.dn = G.dn || {}; const drop = (k) => { if (P[k] != null && P[k] < now) { delete P[k]; G.dn[k] = -1; } };
   if (age >= 41) drop("X40"); if (age >= 44) { drop("R3"); drop("M3"); } if (age >= 46) { drop("R4"); drop("M4"); }
-  // 차례(12-08 QA): 지난 막이 지금으로 당겨져도 같은 줄기 앞 막을 앞지르지 않게(X47 은 M5 뒤 스승 줄기 차례)
+   
   const v = {}, lastS = {};
   for (const k of Object.keys(P).sort((a, b) => RK[a] - RK[b])) { const sd = k === "X47" ? "M" : k[0] === "X" ? null : k[0]; let x = Math.max(P[k], now); if (sd && lastS[sd] != null) x = Math.max(x, lastS[sd] + 0.01); v[k] = x; if (sd) lastS[sd] = x; }
   const order = Object.keys(P).sort((a, b) => v[a] - v[b] || RK[a] - RK[b]); let last = -99;
   for (const k of order) { let t = Math.max(P[k], now); if (t - last < 2 && k !== "X47") t = last + 2; if (k === "X47") t = Math.max(t, last + 1); if ((t % 12) === 11) t++; P[k] = t; last = t; }
   G.pl = P;
 }
-// 40대 달력: 그해(연차 y)에 줄기 막이 있으면 true — 줄기 막이 그해 큰일 칸을 먼저 차지한다
+ 
 export function bigYear(s, y) { const G = s?.saga; if (!G || !G.pl || G.off || !onJob(s, G.job)) return false; return Object.entries(G.pl).some(([k, t]) => YR(t) === y && !/^(R2|M2|X40)$/.test(k) || (YR(t) === y && G.late)); }
 
-// ───────── 열기 ─────────
+ 
 function open(s, late) {
   const G = st(s), job = mainJob(s); if (!job) { G.off = "nojob"; return false; }
-  G.S = Math.max(SG.s0, Math.min(SG.s1, Math.floor(s.age))); G.ja = Math.floor(s.age) > SG.s1 ? Math.floor(s.age) : null; G.t0 = s.t; G.late = !!late; G.job = job; // ja: 예전 저장에서 41세+에 합류한 나이(카드 표시)
+  G.S = Math.max(SG.s0, Math.min(SG.s1, Math.floor(s.age))); G.ja = Math.floor(s.age) > SG.s1 ? Math.floor(s.age) : null; G.t0 = s.t; G.late = !!late; G.job = job;  
   G.rv = pickRival(s, job, late); G.ms = pickMentor(s, job);
   const rk = rookieOf(s, job); G.rk = G.rv.kind === "rookie" ? { id: G.rv.id, n: G.rv.n, shop: G.rv.shop } : rk;
   G.R = { a: 1, br: G.rv.kind === "lover" ? "연인" : null, h: [] }; G.M = { a: 1, br: null, h: [] };
   for (const id of [G.rv.id, G.rk.id]) if (id && CHAR[id]) { if (!s.cast.includes(id)) s.cast.push(id); const q = ensureRel(s, id); q.rival = true; }
   plan(s);
-  // 12-08 대표: 줄기가 열렸다는 알림은 띄우지 않는다(일이 일어난 뒤 기록으로만 남긴다)
+   
   return true;
 }
 
-// ───────── 자리표 ─────────
+ 
 function V(s) {
   const G = s.saga || {}, rv = G.rv || {}, ms = G.ms || {}, rk = G.rk || {}, sn = SJ.ENTRY?.[G.job]?.who;
   const sp = s.fam?.spouse && CHAR[s.fam.spouse] ? CHAR[s.fam.spouse].name : "배우자";
-  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : G.job === "club" ? CLB.KINDS?.[s.club?.kind]?.n || "내 모임" : G.job === "pioneer" && D.PN4_ON ? (s.pioneer?.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」` : "내 모임") : null; // 12-08 3차: 취미 모임은 모임 종류 이름(와인 모임·러닝 크루…, 받침이 갈려서 글에서는 조사를 바로 붙이지 않는다)
+  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : G.job === "club" ? CLB.KINDS?.[s.club?.kind]?.n || "내 모임" : G.job === "pioneer" && D.PN4_ON ? (s.pioneer?.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」` : "내 모임") : null;  
   return { rv: [rv.n || "그 사람", rv.id], rk: [rk.n || "신인", rk.id], ms: [ms.n || "스승", ms.id], sn: [sn && CHAR[sn] ? CHAR[sn].name : "선배", sn && CHAR[sn] ? sn : null], sp: [sp, s.fam?.spouse || null],
     rvShop: rv.shop || `${rv.n || "그 사람"}네 가게`, msCall: ms.id === "s001" && s.me?.gender === "M" ? "누나" : MS_CALL[ms.id] || PEOPLE()[ms.id]?.call || "선생님", job: JN(G.job), myShop: myShop || `내 ${JN(G.job)}`, age: String(Math.floor(s.age || 0)) };
 }
@@ -154,36 +154,36 @@ export function fill(s, t) {
   let x = P5.sx(s, String(t ?? "")); if (!x) return x; const P = V(s);
   for (const k of ["rv", "rk", "ms", "sn", "sp"]) {
     const [n, id] = P[k];
-    x = x.replace(new RegExp(`\\{${k}\\}(?=["“'])`, "g"), id ? `{${id}}` : "{지문}"); // {rv}"…" = 그 사람이 한 말(말풍선). 얼굴 없는 사람(이름 없는 신인 등)은 바탕 글로(12-08 QA: 꼬리표 없는 따옴표가 무대 주인 말풍선이 되던 것)
+    x = x.replace(new RegExp(`\\{${k}\\}(?=["“'])`, "g"), id ? `{${id}}` : "{지문}");  
     x = x.split(`{${k}이}`).join(jo(n, "이", "가")).split(`{${k}은}`).join(jo(n, "은", "는")).split(`{${k}을}`).join(jo(n, "을", "를")).split(`{${k}과}`).join(jo(n, "과", "와")).split(`{${k}의}`).join(n + "의").split(`{${k}}`).join(n);
   }
   for (const k of ["rvShop", "msCall", "job", "myShop", "age"]) x = x.split(`{${k}}`).join(P[k]);
   return x;
 }
 
-// ───────── 글 고르기 ─────────
+ 
 const kindOk = (s, x) => { const k = arr(x.kind); return !k.length || k.includes(s.saga.rv.kind); };
 const ageOk = (s, x) => { const a = arr(x.age); return !a.length || a.includes(s.saga.ms.age); };
 const brOk = (s, strand, x) => { const b = arr(x.br); return !b.length || b.includes(s.saga[strand].br); };
-// 글 고르는 차례(글 담당 12-08): 갈래가 맞는 것만 → 투잡 전용 → 라이벌 종류·스승 나이가 맞는 공통 → 그 밖 공통. 전용 글이 그 갈래를 안 덮으면 공통으로 넘어간다
+ 
 function cands(s, strand, act, list) {
   const G = s.saga, L0 = (list || []).filter((x) => x && x.strand === strand && +x.act === act && (x.job == null || x.job === G.job));
   let L = L0.filter((x) => { if (!brOk(s, strand, x)) return false;
     if (strand === "R" && !kindOk(s, x)) return false;
-    if (strand === "R" && x.rx && !arr(x.rx).includes(G.rv.rx)) return false; // 12-08 rx: 그 라이벌(rival.js 목록 id)일 때만(세차 반짝콜 글이 결 광택 판에 붙던 것)
-    if (strand === "M") { if (!ageOk(s, x)) return false; if (act === 2 && x.need && x.need !== G.ms.need) return false; if (act === 5 && !(G.ms.age === "old" && G.M.br === "결별") && /funeral|장례|부고|빈소/.test(`${x.id || ""} ${x.title || ""}`)) return false; } // 장례는 70대 스승의 결별 갈래만(대표 결정 ②)
+    if (strand === "R" && x.rx && !arr(x.rx).includes(G.rv.rx)) return false;  
+    if (strand === "M") { if (!ageOk(s, x)) return false; if (act === 2 && x.need && x.need !== G.ms.need) return false; if (act === 5 && !(G.ms.age === "old" && G.M.br === "결별") && /funeral|장례|부고|빈소/.test(`${x.id || ""} ${x.title || ""}`)) return false; }  
     return true; });
-  if (strand === "M" && G.M.br === "혼자") { const so = L.filter((x) => arr(x.br).includes("혼자")); if (so.length) L = so; } // 12-08 혼자 크는 길은 투잡 전용보다 '혼자' 글이 먼저(전용 M6가 M6_alone을 가리던 것)
-  const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec; // 투잡 전용이 먼저
-  const kd = L.filter((x) => arr(strand === "R" ? x.kind : x.age).length); if (kd.length) L = kd; // 라이벌 종류·스승 나이 글이 먼저
-  const brs = L.filter((x) => arr(x.br).length); if (brs.length) L = brs; // 갈래 글이 먼저
+  if (strand === "M" && G.M.br === "혼자") { const so = L.filter((x) => arr(x.br).includes("혼자")); if (so.length) L = so; }  
+  const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec;  
+  const kd = L.filter((x) => arr(strand === "R" ? x.kind : x.age).length); if (kd.length) L = kd;  
+  const brs = L.filter((x) => arr(x.br).length); if (brs.length) L = brs;  
   return L;
 }
-// 교차 장면(cross.json): when = bday40(마흔 생일) · late40(늦깎이 시작, act 2 kind rookie) · farewell(스승의 은퇴식·장례에서 라이벌과). br = { R: [..]|null, M: [..]|null }
+ 
 const WHEN = { X40: "bday40", X47: "farewell", L40: "late40" };
 const X47_BR = ["계승", "독립", "결별"];
-const FILL5 = { 곁: "계승", 거리: "독립", 늦은제자: "독립" }; // 5막 전에 갈래가 아직 열려 있으면 채운다(12-08 QA)
-const V5C = { funeral: "saga_funeral", keys: "saga_keys", retire: "saga_retire" }; // solo(혼자)·young(젊은 스승)은 화보 없음
+const FILL5 = { 곁: "계승", 거리: "독립", 늦은제자: "독립" };  
+const V5C = { funeral: "saga_funeral", keys: "saga_keys", retire: "saga_retire" };  
 function crossCands(s, key) {
   const G = s.saga, w = WHEN[key];
   let L = (DATA().scenes || []).filter((x) => x && /^(X|C|cross)$/i.test(x.strand || "") && (x.when ? x.when === w : String(x.act) === key.slice(1)) && (x.job == null || x.job === G.job)
@@ -193,13 +193,13 @@ function crossCands(s, key) {
   const kd = L.filter((x) => arr(x.kind).length || arr(x.age).length); if (kd.length) L = kd;
   return L;
 }
-export const brShow = (b) => ({ 늦은제자: "늦은 제자", 늦은만남: "늦은 만남" })[b] || b; // 12-08 결과 줄 띄어쓰기(갈래 이름은 자료 키라 붙여 씀)
+export const brShow = (b) => ({ 늦은제자: "늦은 제자", 늦은만남: "늦은 만남" })[b] || b;  
 function pickScene(s, key) {
   const G = s.saga, strand = key[0], act = +key.slice(1);
-  if (key === "X47") { // 스승의 마지막 무대에서 라이벌과(12-08 QA): 스승이 있고 갈래가 계승·독립·결별이며 맞는 글이 있을 때만. 혼자·젊은 스승은 건너뜀
+  if (key === "X47") {  
     if (!G.ms.id || !X47_BR.includes(G.M.br)) return null;
     const L = crossCands(s, key); if (L.length) return L[hn(`${s.seed}|sg|${key}`) % L.length];
-    if (G.ms.age === "young" || (DATA().scenes || []).some((x) => x && x.when === "farewell")) return null; // 자료가 있는데 맞는 글이 없으면 띄우지 않는다
+    if (G.ms.age === "young" || (DATA().scenes || []).some((x) => x && x.when === "farewell")) return null;  
     return FB.find((x) => x.id === (G.M.v5 === "funeral" ? "X47f" : "X47")) || null; }
   if (strand === "X" || strand === "L") { const L = crossCands(s, key); const P = L.length ? L : key === "L40" ? [] : FB.filter((x) => x.id === (key === "X47" && G.M.v5 === "funeral" ? "X47f" : key)); return P[hn(`${s.seed}|sg|${key}`) % (P.length || 1)] || null; }
   let L = cands(s, strand, act, DATA().scenes); if (!L.length) L = cands(s, strand, act, FB);
@@ -207,8 +207,8 @@ function pickScene(s, key) {
 }
 const WHO = (s, strand) => { const G = s.saga; const id = strand === "R" ? G.rv.id : strand === "M" ? G.ms.id : G.rv.id; return id && CHAR[id] ? id : null; };
 const CINE = { R4: "saga_rainnight", R5: "saga_stage", M6: "saga_pupil", X47: null };
-function cineOf(s, key, d) { let k = d.cg ? "saga_" + d.cg : d.cine || CINE[key]; if (key === "M5" || key === "X47") k = (d.cg ? "saga_" + d.cg : d.cine) || (key === "X47" && s.saga.M.v5 === "keys" ? "saga_retire" : V5C[s.saga.M.v5]); /* X47 은 은퇴 자리라 계승이어도 은퇴식 화보 */ return k && CG[k]?.length ? k : undefined; }
-// 화보 고르기(그림 담당 12-08): saga_stage_2(검은 정장 남자 둘)는 라이벌과 내가 둘 다 남자일 때만 · saga_funeral_1·2(남녀 한 쌍)는 연인 라이벌 갈래에서만, 그 밖엔 funeral_3
+function cineOf(s, key, d) { let k = d.cg ? "saga_" + d.cg : d.cine || CINE[key]; if (key === "M5" || key === "X47") k = (d.cg ? "saga_" + d.cg : d.cine) || (key === "X47" && s.saga.M.v5 === "keys" ? "saga_retire" : V5C[s.saga.M.v5]);   return k && CG[k]?.length ? k : undefined; }
+ 
 function cineFiles(s, k) {
   const L = CG[k] || []; let F = L;
   if (k === "saga_stage") F = L.filter((f) => !/_2\./.test(f) || (CHAR[s.saga.rv.id]?.gender === "M" && s.me?.gender === "M"));
@@ -218,7 +218,7 @@ function cineFiles(s, k) {
 const capEff = (s, e) => { const o = { ...(e || {}) }; if (typeof o.cash === "number") { const cap = SG.cash * pi(s); o.cash = Math.max(-cap, Math.min(cap, Math.round(o.cash * pi(s)))); } return o; };
 function mkScene(s, key, d) {
   const G = s.saga, strand = key[0], late40 = key === "R2" && G.late && Math.floor(s.age) === 40 && d.when !== "late40";
-  // 무대에 세울 사람: 글에 나오는 사람(자리표)으로. 줄기 주인 → 신인 → 상대 줄기 사람 차례
+   
   const has = (k) => String(d.text || "").includes("{" + k), idOk = (id) => (id && CHAR[id] ? id : null);
   const own = strand === "M" ? (has("ms") ? idOk(G.ms.id) : null) : has("rv") || strand === "R" ? idOk(G.rv.id) : null;
   const who = d.who && CHAR[d.who] ? d.who : own || (has("rk") ? idOk(G.rk?.id) : null) || (strand !== "M" && has("ms") ? idOk(G.ms.id) : null) || (strand === "M" && has("rv") ? idOk(G.rv.id) : null);
@@ -227,7 +227,7 @@ function mkScene(s, key, d) {
     const o = { t: fill(s, c.t), eff: capEff(s, c.eff), text: fill(s, c.text), to: c.to, x: c.x, win: c.win, grade: c.grade, pupil: c.pupil };
     if (c.check) { let dc = +c.check.dc || 45; const stat = c.check.stat === "q" ? WORDS[G.job]?.q || "sense" : c.check.stat; if (key === "R5" && G.e45 === "R") dc -= 8; o.check = { stat, dc }; o.ok = { ...(c.ok || {}), text: fill(s, c.ok?.text), eff: capEff(s, c.ok?.eff) }; o.ng = { ...(c.ng || {}), text: fill(s, c.ng?.text), eff: capEff(s, c.ng?.eff) }; }
     return o; });
-  const pre = late40 ? "마흔. 남들은 정리할 나이라는데, 이제야 내 이름이 동네에 붙기 시작했다.\n" : key === "R2" && !G.late && Math.floor(s.age) === 40 ? "마흔이 된 해였다. " : ""; // 예전 저장 41세+ 합류는 붙이지 않음
+  const pre = late40 ? "마흔. 남들은 정리할 나이라는데, 이제야 내 이름이 동네에 붙기 시작했다.\n" : key === "R2" && !G.late && Math.floor(s.age) === 40 ? "마흔이 된 해였다. " : "";  
   const sc = { kind: "event", tag: strand === "R" ? "라이벌" : strand === "M" ? "스승" : "인연", title: fill(s, d.title), text: pre + fill(s, d.text), bg: d.bg || (strand === "M" ? "cafe" : "street"),
     onChoose: "saga", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: key, sgId: d.id || key, choices: ch };
   if (who) { sc.who = who; sc.expr = d.expr || (strand === "R" && /숙적/.test(G.R.br || "") ? "angry" : "smile"); }
@@ -236,7 +236,7 @@ function mkScene(s, key, d) {
   return sc;
 }
 
-// ───────── 달마다(core.js endMonth, 40대 달력 바로 앞) ─────────
+ 
 export function month(s, notes, scenes) {
   if (!s || RD.isR1(s) || s.over || s.ended || !s.sj) return;
   const G = st(s); if (G.off) return;
@@ -249,45 +249,45 @@ export function month(s, notes, scenes) {
     if (!G.S) return;
   }
   if (G.rv?.id) { const q = s.rel?.[G.rv.id], lv = !!(q?.lover || q?.spouse);
-    if (G.rv.kind !== "lover" && lv) G.rv.kind = "lover"; // 줄기 중간에 연인이 된 라이벌
-    else if (G.rv.kind === "lover" && !lv) { G.rv.kind = G.rv.id === RIVAL_WHO[SENIOR_RIVAL[G.job]] ? "senior" : "face"; if (G.R.br === "연인") G.R.br = "거리"; } } // 헤어지거나 이혼하면 연인 갈래를 내린다(12-08 QA)
-  if (!onJob(s, G.job)) return; // 12-24 그 투잡을 접었으면 줄기도 멈춘다(접은 뒤에도 결선·축제가 나오던 것). 다시 시작하면 이어진다
-  if (s.cal === 12) return; // 연말 결산 달은 거른다
+    if (G.rv.kind !== "lover" && lv) G.rv.kind = "lover";  
+    else if (G.rv.kind === "lover" && !lv) { G.rv.kind = G.rv.id === RIVAL_WHO[SENIOR_RIVAL[G.job]] ? "senior" : "face"; if (G.R.br === "연인") G.R.br = "거리"; } }  
+  if (!onJob(s, G.job)) return;  
+  if (s.cal === 12) return;  
   const busy = (scenes || []).some((x) => x && (x.yrk || x.pace === "keep"));
   for (const [k, t] of Object.entries(G.pl || {}).sort((a, b) => a[1] - b[1])) {
     if (G.dn[k] != null || s.t < t) continue;
-    if (k === "X40" && ageAt(s, s.t) >= 41) { G.dn[k] = -1; continue; } // 12-24 접었다가 늦게 다시 시작한 판: 마흔 생일 장면은 넘긴다
-    if (!ready(s, k)) { if (s.t - t > 24) G.dn[k] = -1; continue; } // 앞 막이 아직이면 기다린다(두 해가 지나면 건너뜀)
-    if (busy && s.t - t < SG.actLate) return; // 붐비는 달은 미룬다(최대 넉 달)
+    if (k === "X40" && ageAt(s, s.t) >= 41) { G.dn[k] = -1; continue; }  
+    if (!ready(s, k)) { if (s.t - t > 24) G.dn[k] = -1; continue; }  
+    if (busy && s.t - t < SG.actLate) return;  
     const sc = actScene(s, k); G.dn[k] = s.t; if (sc) { scenes.push(sc); space(s, k); return; }
   }
 }
-// 막을 띄운 달 뒤로 남은 막을 2달 이상 간격으로 민다(붐벼 미뤄진 막 뒤에 몰리지 않게, 12-08 QA). X47 은 M5 다음 달
+ 
 function space(s, k0) { const G = s.saga; let last = s.t; for (const k of Object.keys(G.pl || {}).filter((q) => G.dn[q] == null).sort((a, b) => G.pl[a] - G.pl[b])) { let t = Math.max(G.pl[k], last + (k === "X47" && k0 === "M5" && last === s.t ? 1 : 2)); if (t % 12 === 11) t++; G.pl[k] = t; last = t; } }
-// 앞 막을 봤어야 다음 막(같은 줄기). 교차는 줄기가 열려 있으면
+ 
 function ready(s, k) { const G = s.saga; if (k[0] === "X") return k === "X47" ? G.dn.M5 != null && G.dn.M5 >= 0 : true; const a = +k.slice(1); if (a <= 2) return true; if (!(G.dn[k[0] + "2"] >= 0)) return false; if (k === "M6") return G.dn.M5 != null; const prev = k[0] + (a - 1); return G.dn[prev] != null; }
 function actScene(s, k) {
   const G = s.saga;
   if (k === "M5") {
-    if (G.ms.id && G.M.br !== "혼자" && G.M.br !== "결별") G.M.br = FILL5[G.M.br] || (X47_BR.includes(G.M.br) ? G.M.br : "독립"); // 곁→계승 · 거리·늦은제자·빈칸→독립
-    G.M.v5 = G.M.br === "결별" && G.ms.age === "old" ? "funeral" : G.M.br === "혼자" || !G.ms.id ? "solo" : G.ms.age === "young" ? "young" : G.M.br === "계승" ? "keys" : "retire"; // 장례는 70대 스승의 결별 갈래만(대표 결정 ②)
+    if (G.ms.id && G.M.br !== "혼자" && G.M.br !== "결별") G.M.br = FILL5[G.M.br] || (X47_BR.includes(G.M.br) ? G.M.br : "독립");  
+    G.M.v5 = G.M.br === "결별" && G.ms.age === "old" ? "funeral" : G.M.br === "혼자" || !G.ms.id ? "solo" : G.ms.age === "young" ? "young" : G.M.br === "계승" ? "keys" : "retire";  
   }
-  if (k === "R2" && G.late && Math.floor(s.age) === 40) { const d0 = pickScene(s, "L40"); if (d0) return mkScene(s, "R2", d0); } // 늦깎이 시작 장면(cross.json late40)
+  if (k === "R2" && G.late && Math.floor(s.age) === 40) { const d0 = pickScene(s, "L40"); if (d0) return mkScene(s, "R2", d0); }  
   if (k[0] === "M" && !G.ms.id && +k.slice(1) >= 3 && +k.slice(1) <= 5 && !["혼자", "늦은제자"].includes(G.M.br)) G.M.br = "혼자";
   const d = pickScene(s, k); if (!d) return null;
   const sc = mkScene(s, k, d);
   if (k === "M5" && G.M.v5 === "funeral") { markGone(s, G.ms.id); if (sc.who === G.ms.id) sc.expr = "sad"; }
-  if (k === "M5" && G.ms.id && G.M.v5 !== "solo") { const pen = (e) => ({ ...(e || {}), item: "m_pen" }); for (const c of sc.choices || []) { if (c.check) { if (c.ok) c.ok.eff = pen(c.ok.eff); if (c.ng) c.ng.eff = pen(c.ng.eff); } else c.eff = pen(c.eff); } } // 12-14 스승과의 마지막 만남: 기념품 '스승의 만년필'(어느 선택지든) // 12-14 스승 별세: 이 달부터 지도·말 걸기·사건·까톡·편지에서 뺀다
+  if (k === "M5" && G.ms.id && G.M.v5 !== "solo") { const pen = (e) => ({ ...(e || {}), item: "m_pen" }); for (const c of sc.choices || []) { if (c.check) { if (c.ok) c.ok.eff = pen(c.ok.eff); if (c.ng) c.ng.eff = pen(c.ng.eff); } else c.eff = pen(c.eff); } }  
   return sc;
 }
-// 12-14 떠난 사람 표시(s.rel[id].gone = 별세한 달). 관계 목록에는 남고, 새 대사는 안 나온다(core.isGone 이 읽는다)
+ 
 export function markGone(s, id) { if (!id || !CHAR[id]) return; const q = ensureRel(s, id); if (q.gone == null) q.gone = s.t; q.helper = null; q.lover = false; }
-// 조용한 달(그달 장면 0)에 낌새 한 줄 — core.js 가 40대 달력 뒤에 부른다
+ 
 export function quiet(s, scenes) {
   const G = s?.saga; if (!G || !G.S || G.off || !onJob(s, G.job) || s.over || s.ended || s.cal === 12 || (scenes || []).length) return;
-  if (s.t - (G.hA ?? -99) < SG.hintGap) return; /* 12-21 두 줄기 합쳐 간격 */
+  if (s.t - (G.hA ?? -99) < SG.hintGap) return;  
   for (const strand of ["R", "M"]) {
-    if (strand === "M" && G.ms?.id && s.rel?.[G.ms.id]?.gone != null) continue; // 12-14 떠난 스승의 '소식' 낌새는 없다
+    if (strand === "M" && G.ms?.id && s.rel?.[G.ms.id]?.gone != null) continue;  
     const nx = nextKey(s, strand); if (!nx) continue; const tN = G.pl[nx], last = lastT(s, strand); if (last == null) continue;
     const due = G.ht[strand] ?? last + SG.hintGap; if (s.t < due || tN - s.t < 3) continue;
     const before = +nx.slice(1), hu = (G.hu = G.hu || []), L = hintsFor(s, strand, before, hu);
@@ -299,7 +299,7 @@ export function quiet(s, scenes) {
 }
 const nextKey = (s, strand) => { const G = s.saga; return Object.keys(G.pl || {}).filter((k) => k[0] === strand && G.dn[k] == null).sort((a, b) => G.pl[a] - G.pl[b])[0] || null; };
 const lastT = (s, strand) => { const G = s.saga; const L = Object.keys(G.dn).filter((k) => k[0] === strand && G.dn[k] >= 0).map((k) => G.dn[k]); return L.length ? Math.max(...L) : null; };
-function hintsFor(s, strand, before, hu = []) { // 12-08 전용 낌새를 먼저 쓰고, 다 쓰면 공통 낌새로(전용이 공통을 다 가리던 것)
+function hintsFor(s, strand, before, hu = []) {  
   const G = s.saga, cur = G[strand].br, ok = (x) => x && x.strand === strand && (x.before == null || +x.before === before) && (!arr(x.br).length || arr(x.br).includes(cur)) && (x.job == null || x.job === G.job) && (strand !== "R" || kindOk(s, x)) && (strand !== "R" || !x.rx || arr(x.rx).includes(G.rv.rx)) && (strand !== "M" || ageOk(s, x));
   const nu = (x) => x && x.t && !hu.includes(hn(x.t) % 1e6);
   let L = (DATA().hints || []).filter(ok).filter(nu); const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec;
@@ -307,12 +307,12 @@ function hintsFor(s, strand, before, hu = []) { // 12-08 전용 낌새를 먼저
   return L.map((x) => x.t);
 }
 
-// 12-16 손님 장면(engine/jobs/club_guest.js): 중심 줄기가 파티룸인 판에서 취미 모임 전용 글을 빌려 쓴다. G = 줄기와 같은 꼴의 모임 쪽 기록(s.club.gs). 이 판의 줄기(s.saga)는 읽지도 바꾸지도 않는다. 전용 글(job = G.job)이 없으면 null
+ 
 export function guestScene(s, G, key, edit) {
   const v = { ...s, saga: G }, L = cands(v, key[0], +key.slice(1), (DATA().scenes || []).filter((x) => x && x.job === G.job)); if (!L.length) return null;
   const d = L[hn(`${s.seed}|sgg|${key}|${G[key[0]].br || ""}`) % L.length]; return mkScene(v, key, edit ? edit(d) || d : d);
 }
-// ───────── 고르기 ─────────
+ 
 export function pickOf(sc, i, okv) { const ch = sc?.choices?.[i]; if (!ch) return {}; const r = ch.check ? (okv ? ch.ok : ch.ng) || {} : ch, x = r.x ?? ch.x; return { to: r.to ?? ch.to, x, win: x?.win !== undefined ? x.win : r.win ?? ch.win, ok: ch.check ? !!okv : null, grade: ch.grade, pupil: !!(ch.pupil || r.pupil) }; }
 function applyX(s, strand, X, out) {
   if (!X) return; const G = s.saga;
@@ -325,13 +325,13 @@ export const SAGA_CHOOSE = {
   saga: (s, r, i, okv, sc) => {
     const G = s.saga; if (!G || !sc?.sg) return [];
     const key = sc.sg, strand = key[0], act = +key.slice(1), P = pickOf(sc, i, okv), out = [];
-    const toO = P.to && typeof P.to === "object" ? P.to : null; // 교차 장면의 to = { R: 갈래, M: 갈래 }
+    const toO = P.to && typeof P.to === "object" ? P.to : null;  
     if (toO) for (const k of ["R", "M"]) if (toO[k]) { G[k].br = toO[k]; out.push(`${k === "R" ? G.rv.n : G.ms.n || "나"} · ${brShow(toO[k])}`); }
     if (strand === "R" || strand === "M") {
       const S2 = G[strand]; if (P.to && !toO) S2.br = P.to; S2.a = Math.max(S2.a || 1, act);
-      if (act === 2 && !S2.br) S2.br = strand === "R" ? "거리" : G.ms.need === "mentor" ? "거리" : G.ms.need === "late" && i === 0 ? "늦은제자" : "혼자"; // to 가 없는 2막: 갈래를 채운다
-      if (strand === "M" && act === 2 && S2.br === "늦은제자" && G.ms.pp && G.ms.id && CHAR[G.ms.id]) { const q = ensureRel(s, G.ms.id); if (!q.master) { q.master = true; q.masterT = s.t; } } // 12-08 3차: people.json 스승은 늦은 제자가 되면 도감에 '스승'으로
-      if (strand === "R" && act === 5) S2.win = P.win !== undefined && P.win !== null ? P.win : P.ok != null ? P.ok : i === 0; // true · false · "co"(함께)
+      if (act === 2 && !S2.br) S2.br = strand === "R" ? "거리" : G.ms.need === "mentor" ? "거리" : G.ms.need === "late" && i === 0 ? "늦은제자" : "혼자";  
+      if (strand === "M" && act === 2 && S2.br === "늦은제자" && G.ms.pp && G.ms.id && CHAR[G.ms.id]) { const q = ensureRel(s, G.ms.id); if (!q.master) { q.master = true; q.masterT = s.t; } }  
+      if (strand === "R" && act === 5) S2.win = P.win !== undefined && P.win !== null ? P.win : P.ok != null ? P.ok : i === 0;  
       if (strand === "M" && act === 6) { if (P.pupil) S2.pupil = true; if (P.grade) S2.grade = P.grade; }
       S2.h.push({ a: act, t: sc.title, br: S2.br || null, at: s.t });
       applyX(s, strand, P.x, out);
@@ -341,12 +341,12 @@ export const SAGA_CHOOSE = {
     return out;
   },
   saga_h: () => [],
-  saga_45: (s, r, i, okv, sc) => { const G = s.saga; if (!G) return []; const k = sc.choices?.[i]?.k || "none"; G.e45 = k; if (k === "M" && G.M.br === "결별" && G.ms.id) G.M.br = "독립"; else if (k === "M" && G.ms.id && G.M.br !== "혼자") G.M.br = "계승"; /* 결별이면 화해(독립)로 */ return [k === "R" ? `마지막 5년: ${jo(G.rv.n, "과", "와")}의 마지막 승부` : k === "M" ? (G.ms.id && G.M.br === "독립" && sc.choices?.[i]?.mend ? `마지막 5년: ${jo(G.ms.n, "과", "와")} 다시 이야기해 본다` : G.ms.id && G.M.br !== "혼자" ? `마지막 5년: ${G.ms.n}의 자리를 이어받는다` : "마지막 5년: 내 일을 물려줄 사람을 찾는다") : "마지막 5년: 흘러가는 대로"]; },
+  saga_45: (s, r, i, okv, sc) => { const G = s.saga; if (!G) return []; const k = sc.choices?.[i]?.k || "none"; G.e45 = k; if (k === "M" && G.M.br === "결별" && G.ms.id) G.M.br = "독립"; else if (k === "M" && G.ms.id && G.M.br !== "혼자") G.M.br = "계승";   return [k === "R" ? `마지막 5년: ${jo(G.rv.n, "과", "와")}의 마지막 승부` : k === "M" ? (G.ms.id && G.M.br === "독립" && sc.choices?.[i]?.mend ? `마지막 5년: ${jo(G.ms.n, "과", "와")} 다시 이야기해 본다` : G.ms.id && G.M.br !== "혼자" ? `마지막 5년: ${G.ms.n}의 자리를 이어받는다` : "마지막 5년: 내 일을 물려줄 사람을 찾는다") : "마지막 5년: 흘러가는 대로"]; },
 };
 
-// ───────── 45세 B 장면 바로 뒤: 줄기 결말 방향(core.js SCENE_FN.g45 가 부른다) ─────────
+ 
 export function after45(s) {
-  const G = s?.saga; if (!G || !G.S || G.off || G.q45 != null || !(G.dn?.R2 >= 0)) return; G.q45 = s.t; // 줄기 2막을 아직 안 본 판(예전 저장 45세+ 합류)은 묻지 않는다
+  const G = s?.saga; if (!G || !G.S || G.off || G.q45 != null || !(G.dn?.R2 >= 0)) return; G.q45 = s.t;  
   const P = V(s), ch = [];
   ch.push({ t: `${jo(P.rv[0], "과", "와")} 마지막 승부를 본다`, k: "R", eff: { mental: 2 }, text: fill(s, `{나}"{age}세에 이걸 또 하네." 웃음이 났다. {rv}"마지막으로 한 번만 붙어 봐요. 이번엔 끝까지."`) });
   if (G.ms.id && G.M.br === "결별") ch.push({ t: `늦기 전에 ${P.ms[0]}에게 먼저 연락해 본다`, k: "M", mend: true, eff: { mental: 2 }, text: fill(s, `몇 년 만에 {ms}의 번호를 눌렀다. 신호가 세 번 가고 목소리가 들렸다. 사과는 못 했다. 대신 {나}"요즘 어떻게 지내세요"라고 물었다. 그걸로 시작이었다.`) });
@@ -356,7 +356,7 @@ export function after45(s) {
   s.sceneQ = s.sceneQ || []; s.sceneQ.unshift({ kind: "event", tag: "인연", title: "마지막 5년, 누구와 끝낼까", text: fill(s, `목표를 정하고 나니 두 사람이 떠올랐다. 십 년 가까이 {job} 판에서 부딪친 {rv}, 그리고 ${G.ms.id && G.M.br !== "혼자" ? "처음 길을 알려 준 {ms}" : "스승 없이 버틴 내 지난 시간"}.`), who: WHO(s, "R") || undefined, expr: "smile", onChoose: "saga_45", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: "45", choices: ch });
 }
 
-// ───────── 화면용 ─────────
+ 
 export function info(s) {
   const G = s?.saga; if (!G || !G.S || G.off) return null;
   const nR = nextKey(s, "R"), nM = nextKey(s, "M"), nx = [nR, nM].filter(Boolean).sort((a, b) => G.pl[a] - G.pl[b])[0] || null;
@@ -368,9 +368,9 @@ export function info(s) {
     past: [...G.R.h.map((x) => ({ s: "R", ...x })), ...G.M.h.map((x) => ({ s: "M", ...x })), ...(G.xh || []).map((x) => ({ s: "X", ...x }))].sort((a, b) => a.at - b.at).map((x) => ({ s: x.s, t: x.t, age: Math.floor(ageAt(s, x.at)), br: x.br || "" })),
     e45: G.e45 || null };
 }
-// 50세 엔딩 한 줄씩
-// 엔딩 고르는 차례(글 담당 12-08): 라이벌 = ① 종류(kind)가 맞는 것 ② 갈래·승부(win)가 맞는 것 ③ 갈래 없고 win "co" 인 것. 5막 전이면 win null.
-//   스승 = 갈래 · 첫 제자(pupil) · 나이(age)가 맞는 것. 교차 '내 사람들'(strand X, br {R,M}) 한 줄을 셋째로.
+ 
+ 
+ 
 export function endLines(s) {
   const G = s?.saga; if (!G || !G.S || G.off) return [];
   const out = [], E = DATA().ends || [], pick = (L, k) => L[hn(`${s.seed}|sge|${k}`) % L.length];
@@ -390,20 +390,20 @@ export function endLines(s) {
     const L2 = spec(L, (x) => x.br && (arr(x.br.R).length || arr(x.br.M).length)); if (L2.length && (G.R.a || 1) >= 2) out.push({ s: "X", t: fill(s, pick(L2, "X").t), who: null }); }
   return out;
 }
-// 봇: 고르는 갈래가 고르게 퍼지게(판 씨앗 해시)
+ 
 export function botPick(s, sc) { const n = sc?.choices?.length || 1; if (sc?.onChoose === "saga_45") { const k = hn(`${s.seed}|sgb45`) % 3; return Math.min(n - 1, k); } return hn(`${s.seed}|sgb|${sc?.sg}`) % n; }
 
-// ───────── 시험 주소(ui.js #auto18-saga_<열쇠>[_갈래][_종류]) ─────────
-// 열쇠: R2~R5 · M2~M6 · X40 · X47 · 45(결말 방향) · card(카드만) · end(엔딩 줄) · late(늦깎이 시작) · open(그 나이에 열기)
-// 갈래(BR_CODE): suk ally far buy co back lover side late solo heir indep brk · 종류: face senior rookie lover / old mid young / unmet(스승 못 만남, 늦은 만남 기회) · none(기회도 없음) · fun(장례) · pupil(첫 제자, end) · lose·co(5막 결과, end)
+ 
+ 
+ 
 export function demo(s, code) {
   const p = String(code || "").split("_"), key = p[0], br = p.slice(1).map((x) => BR_CODE[x]).find(Boolean) || null, kind = p.find((x) => KIND_N[x]), age = p.find((x) => /^(old|mid|young)$/.test(x));
-  const job = (s.sj?.active || []).filter((j) => D.SIDEJOBS[j]).slice(-1)[0] || mainJob(s) || "cs"; delete s.saga; const G = st(s); // 12-08 시험 주소의 투잡(#auto18-<키>)은 맨 뒤에 켜진다 — 이익 큰 투잡이 아니라 그걸 쓴다
+  const job = (s.sj?.active || []).filter((j) => D.SIDEJOBS[j]).slice(-1)[0] || mainJob(s) || "cs"; delete s.saga; const G = st(s);  
   const A = /^[RM]\d$/.test(key) ? ({ 2: 36, 3: 40, 4: 43, 5: 47, 6: 48 })[+key[1]] : key === "X40" ? 40 : key === "X47" ? 47 : key === "45" ? 45 : key === "late" ? 40 : 46;
   const yt = Math.max(s.t, tOfAge(s, A, 2)); s.year = (s.year || 0) + Math.floor(Math.max(0, yt - s.t) / 12); s.t = yt; s.age = ageAt(s, s.t); s.cal = (s.t % 12) + 1;
   G.S = key === "late" ? 40 : 36; G.t0 = tOfAge(s, G.S, 1); G.late = key === "late" || kind === "rookie" && key === "R2"; G.job = job;
   G.rv = pickRival(s, job, G.late); if (kind && kind !== G.rv.kind) { if (kind === "rookie") G.rv = { ...rookieOf(s, job), kind: "rookie", rx: null }; else G.rv.kind = kind; }
-  G.ms = pickMentor(s, job); if (age) G.ms.age = age; if (p.includes("unmet")) { G.ms.met = false; G.ms.need = p.includes("none") ? "none" : "late"; } else if (p.includes("none")) { G.ms.met = false; G.ms.need = "none"; } else if (G.ms.id && !G.ms.pp) { G.ms.met = true; G.ms.need = "mentor"; } /* 12-08 3차: people.json 스승(취미 모임)은 늘 늦은 만남 */
+  G.ms = pickMentor(s, job); if (age) G.ms.age = age; if (p.includes("unmet")) { G.ms.met = false; G.ms.need = p.includes("none") ? "none" : "late"; } else if (p.includes("none")) { G.ms.met = false; G.ms.need = "none"; } else if (G.ms.id && !G.ms.pp) { G.ms.met = true; G.ms.need = "mentor"; }  
   G.rk = rookieOf(s, job); G.R = { a: 1, br: G.rv.kind === "lover" ? "연인" : null, h: [] }; G.M = { a: 1, br: null, h: [] };
   for (const id of [G.rv.id, G.rk.id]) if (id && CHAR[id]) { if (!s.cast.includes(id)) s.cast.push(id); ensureRel(s, id).rival = true; }
   const S = s.saga; plan(s);
@@ -414,11 +414,11 @@ export function demo(s, code) {
   if (key === "card") return null;
   if (key === "45") { S.q45 = null; after45(s); return s.sceneQ.shift(); }
   if (key === "late" || key === "open") { S.dn = {}; S.R.h = []; S.M.h = []; S.R.a = 1; S.M.a = 1; return actScene(s, "R2"); }
-  if (key === "X47") { S.dn.M5 = s.t - 1; if (!p.includes("fun") && S.ms.id && !X47_BR.includes(S.M.br) && !p.includes("solo")) S.M.br = "독립"; S.M.v5 = p.includes("fun") ? "funeral" : S.M.br === "혼자" ? "solo" : S.ms.age === "young" ? "young" : S.M.br === "계승" ? "keys" : "retire"; if (S.M.v5 === "funeral") markGone(s, S.ms.id); } // 12-14 시험 길도 별세 표시
+  if (key === "X47") { S.dn.M5 = s.t - 1; if (!p.includes("fun") && S.ms.id && !X47_BR.includes(S.M.br) && !p.includes("solo")) S.M.br = "독립"; S.M.v5 = p.includes("fun") ? "funeral" : S.M.br === "혼자" ? "solo" : S.ms.age === "young" ? "young" : S.M.br === "계승" ? "keys" : "retire"; if (S.M.v5 === "funeral") markGone(s, S.ms.id); }  
   return actScene(s, key);
 }
 
-// ───────── 기본 글(자료가 비었을 때만) ─────────
+ 
 const C = (t, text, to, eff, x) => ({ t, text, ...(to ? { to } : {}), eff: eff || {}, ...(x ? { x } : {}) });
 const FB = [
   { id: "R2_fb", strand: "R", act: 2, title: "정면 승부", text: `{rvShop} 앞에 '오픈 기념 반값' 현수막이 걸렸다. 같은 날 {rv이} {myShop}에 들렀다. {rv}"이 동네, 둘이 먹기엔 좁지 않아요?"`,

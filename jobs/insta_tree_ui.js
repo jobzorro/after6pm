@@ -1,4 +1,4 @@
-// 인별 스킬 트리: 공통 화면(tree_ui.js)에 인별 자료를 끼운다. 그림은 web/img/igt(art/tools/make_tree_ic.py)
+ 
 import * as INS from "../engine/insta.js";
 import * as IGT from "../engine/ig_tree.js";
 import { make } from "./tree_ui.js";
@@ -9,7 +9,7 @@ const T = make({
   st: (S) => S.ins?.rpg?.tr, free: INS.treeFree, full: INS.treeFull, take: INS.treeTake,
 });
 export const { css, card, open, dirScene } = T;
-// 장면 이어 주기(ui.js 가 투잡 화면과 함께 부른다)
+ 
 export const hook = {
   scene: (c, sc, done) => sc.onChoose === "ig_cls" && sc.cls === 1 && INS.rpgOn(c.S) && dirScene(c, sc, done),
   sceneEnd: (c, sc, done) => sc.onChoose === "ig_cls" && sc.cls === 2 && INS.rpgOn(c.S) && open(c, { lit: "cls2", done }),

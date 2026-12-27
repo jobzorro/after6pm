@@ -1,5 +1,5 @@
-// 취미 개척 5묶음 화면 '돈 버는 길 넷'(12-25): 길 고르기 · 혼자 하는 길 이름 짓기 · 이번 달 실험 · 개척 지도 · 혼자 하는 길 보드(만든다·기록한다·봐 준다).
-// 규칙은 engine/jobs/pioneer5.js. 여기서는 그리기만 한다. 클래스 이름은 a6pn5- 로 시작한다. pioneer_ui.js 가 불러 쓴다
+ 
+ 
 import * as PN from "../engine/jobs/pioneer.js";
 import * as P5 from "../engine/jobs/pioneer5.js";
 import * as P4U from "./pioneer4_ui.js";
@@ -25,20 +25,20 @@ export function css() {
 .a6pn5-btn{min-height:40px;min-width:64px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:13px;font-weight:700}`;
   document.head.appendChild(st);
 }
-// 만원 → 글. 10만 밑은 소수 한 자리까지, 1만 밑은 원으로
+ 
 const money = (c, v) => (v > 0 && v < 1 ? `${Math.round(v * 10000).toLocaleString()}원` : v < 10 && v % 1 ? `${Math.round(v * 10) / 10}만` : c.won(v));
 const why = (c, id, arg) => { const w = c.E.canAct(c.S, id, arg); return w ? `data-why="${c.esc(w)}" style="opacity:.5"` : ""; };
 
-// 지도 칸은 좁아서 원 단위 대신 '0.3만'으로 적는다
+ 
 const mapMoney = (c, v) => (v < 10 ? `${Math.max(0.1, Math.round(v * 10) / 10)}만` : c.won(v));
 
-// 보드 맨 위 한 줄: 혼자 하는 길에서는 '클래스·키트·워크숍' 대신 그 길 말로
+ 
 const HEAD = { make: "만들어 둔 만큼 팔린다 · 손이 느리면 주문이 밀린다", log: "몇 해는 돈이 안 된다 · 쌓이면 쉬는 달에도 들어온다", care: "손님은 적고 한 건 값이 크다" };
 export const head5 = (c) => { const h = c.boardHead("pioneer"), inc = c.D.SIDEJOBS.pioneer?.inc, tx = P5.needWay(c.S) ? "처음엔 거의 안 남는다 · 길은 넷" : HEAD[P5.wk(c.S)]; return inc && tx ? h.replace(inc, tx) : h; };
-// 혼자 하는 길의 눈금·조건 말
+ 
 const soloWord = (x) => String(x).replace("가르칠 만함", "보여 줄 만함");
 
-// ───────── 길 고르기 ─────────
+ 
 export function wayCard(c) {
   css();
   const { S, esc } = c, g = PN.grp(S), H = PN.hobOf(g);
@@ -46,13 +46,13 @@ export function wayCard(c) {
     ${P5.KS.map((k) => { const W = P5.WK[k]; return `<button class="a6pn5-way" data-act="pn_way" data-arg="${k}"><div class="ic">${W.ic}</div><div><b>${esc(W.n)}</b><span>${esc(P5.TX[k]?.hob?.[g.hb]?.n || W.s)}</span><i>${esc(W.f)}</i></div></button>`; }).join("")}
     <div class="tiny muted" style="margin-top:10px">한 번 고르면 못 바꿔요</div></div>`;
 }
-// 혼자 하는 길의 이름 자리표시
+ 
 const PH = {
   make: { vibe: "한 줄 명령 상점", scent: "향 한 방울 상점", boulder: "손바닥 공방", bgmake: "식탁 카드 공방", zine: "모퉁이 인쇄소", brew: "부엌 누룩 상점", impro: "난처한 카드집", plant: "새끼 화분집" },
   log: { vibe: "퇴근 코딩 일지", scent: "향 기록장", boulder: "담벼락 일지", bgmake: "망한 규칙 일지", zine: "동네 한 장 일지", brew: "부엌 술 일기", impro: "회의실 밖 기록", plant: "잎 한 장 일지" },
   care: { vibe: "명령문 진료소", scent: "향 골라 주는 집", boulder: "손 봐 주는 집", bgmake: "규칙 수리점", zine: "전단 고치는 집", brew: "술독 왕진", impro: "말문 수리점", plant: "화분 왕진" },
 };
-// 이름 짓기(혼자 하는 길). MK 는 pioneer_ui 가 들고 있는 고른 것
+ 
 export function makeCard(c, MK) {
   css();
   const { S, esc } = c, g = PN.grp(S), H = PN.hobOf(g), k = P5.wk(S), W = P5.WK[k];
@@ -63,7 +63,7 @@ export function makeCard(c, MK) {
     <button class="btn gold" style="width:100%;margin-top:12px;min-height:44px" data-pnmake>이 이름으로 시작 <span class="tiny">⚡1</span></button></div>`;
 }
 
-// ───────── 이번 달 실험 ─────────
+ 
 export function expCard(c) {
   const { S, esc } = c, y = S.pioneer.wy; if (!P5.on() || !y) return "";
   const L = P5.opts(S); if (!L.length) return "";
@@ -81,7 +81,7 @@ export function expCard(c) {
   return `<div class="card"><div class="row"><b>이번 달 실험</b><span class="grow"></span><span class="tiny ${d ? "good" : "muted"}">${d ? "이번 달 ✓" : "셋 중 하나"}</span></div>${say}${body}</div>`;
 }
 
-// ───────── 개척 지도 ─────────
+ 
 function hex(c, e) {
   const { S, esc } = c, x = S.pioneer.wy.c[e.id];
   if (!x) return `<div class="a6pn5-hex q"><div>?</div></div>`;
@@ -100,7 +100,7 @@ export function mapCard(c) {
     <div class="tiny muted" style="margin-top:8px">● 가 많을수록 큰 칸 · ✕ 는 망한 칸</div></div>`;
 }
 
-// ───────── 혼자 하는 길 보드 ─────────
+ 
 const workLeft = (c) => { const S = c.S, T = S.pioneer, n = Math.max(0, P5.worksOf(S) - (T.meetM || 0)); return P5.wk(S) === "care" ? Math.min(n, Math.floor(T.Q)) : n; };
 export function workAll(c) {
   const S = c.S, T = S.pioneer, W = P5.W5(S);
@@ -119,7 +119,7 @@ export function board(c, bar) {
     <div class="row wrap" style="gap:4px;margin-top:2px"><span class="tag">${H.ic} ${esc(H.n)}</span><span class="tag gold">${W.ic} ${esc(W.n)}</span><span class="tag">${esc(PN.WAYS.p.L[g.way.p].n)}</span></div>
     <div class="small" style="margin-top:10px"><b>실력</b></div>${bar(T.skill, PN.SKILL_CELLS.map(([a, n]) => [a, soloWord(n)]), "var(--green)")}
     <div class="small" style="margin-top:8px"><b>이름값</b></div>${bar(T.fame, PN.FAME_CELLS, "var(--gold)")}</div>`;
-  // 일 카드
+   
   const max = P5.worksOf(S), done = T.meetM || 0, left = workLeft(c);
   const nums = k === "make" ? kv([["만들어 둔 것", `${Math.floor(y.st)}개`], ["지난달 찾은 사람", L?.want != null ? `${L.want}명` : "-"], ["지난달 판 것", L?.sold != null ? `${L.sold}개` : "-"], ...(G >= 3 ? [["밀린 주문", `${Math.floor(y.ord)}개`, y.ord ? "bad" : ""]] : [])])
     : k === "log" ? kv([["구독자", `${Math.round(y.sub)}명`], ["쌓인 기록", `${y.n}편`], ["지난달 늘고", L ? `+${L.inN}` : "-", "good"], ["지난달 줄고", L ? `−${L.outN}` : "-", "bad"]])
@@ -131,12 +131,12 @@ export function board(c, bar) {
     ${actRow("pn_work", undefined, W.act, W.ad)}
     ${left >= 2 && !c.E.canAct(S, "pn_work") ? `<div class="row" style="justify-content:flex-end"><button class="a6pn5-btn" style="border-color:var(--gold)" data-pnwall>남은 ${left}번 한 번에 ⚡${left}</button></div>` : ""}`;
   const grow = `<div class="sec" style="margin:10px 2px 0">실력 키우기</div>${actRow("pn_practice")}${actRow("pn_study")}${k === "log" ? "" : actRow("pn_log")}`;
-  // 장부
+   
   const px = P5.pxOf(S), pxN = k === "make" ? "하나 값" : k === "log" ? (G === 2 ? "후원(한 명)" : "한 달 구독료") : "한 건 값";
   const rows = [...(k === "log" && G < 2 ? [] : [[pxN, money(c, px)]]), ...(k === "make" ? [["재료값(하나)", money(c, P5.mat5(S)), "bad"]] : []), ["지난달 남은 돈", L ? won(L.profit) : "-", L && L.profit < 0 ? "bad" : "good"]];
   const feeRow = G >= 2 ? `<div class="row" style="margin-top:8px;gap:6px"${at("fee")}><span class="small grow">값 단계${nw("fee")} <b>${(g.fi || 0) + 1}/3</b></span><button class="a6pn5-btn" data-act="pn_fee" data-arg="down">내리기</button><button class="a6pn5-btn" data-act="pn_fee" data-arg="up">올리기</button></div>` : "";
   const ledger = `<div class="card"${at("tip")}${N.nw.tip ? "" : at("sub")}><b>장부${nw("tip")}${nw("sub")}</b><div style="margin-top:6px">${kv(rows)}</div>${feeRow}</div>`;
-  // 단계별 칸
+   
   const DEV = P5.devOf(S), pi = c.SYN.pi(S);
   const dev = G >= 3 ? `<div class="card"${at("dev")}><b>사업 장치${nw("dev")}</b><div class="a6pn-dev">${Object.entries(DEV).map(([key, x]) => T.dev[key] ? `<button class="on" style="min-height:40px" disabled>✓ ${esc(x.n)}</button>` : `<button data-act="pn_invest" data-arg="${key}" style="min-height:40px" ${why(c, "pn_invest", key)}>${esc(x.n)} <span class="tiny muted">${won(Math.round((x.cost + (x.dep || 0)) * pi))}${x.rent || x.wage ? ` · 월 ${won(Math.round((x.rent || x.wage) * pi))}` : ""}</span><br><span class="tiny muted">${esc(x.d)}</span></button>`).join("")}</div></div>` : "";
   const bizRow = () => { const x = unl("biz"); return `<div${at("biz")}>${N.nw.biz ? `<div class="small" style="margin:8px 2px 0"><b>${esc(P5.bizN(S))}</b>${nw("biz")}</div>` : ""}${actRow("pn_biz", undefined, P5.bizN(S), `${x?.[1] || ""} · 한 번에 ${won(P5.wsFee5(S))} · 문의 ${Math.floor(T.wsQ)}건`)}</div>`; };

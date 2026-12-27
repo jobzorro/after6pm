@@ -1,8 +1,8 @@
-// 12-16 웹소설 장르 RPG: 작가 스킬 트리와 칭호 데이터. 공통 틀 engine/tree.js 의 손님. 스위치 WN_RPG 를 켤 때만 읽힌다.
-// 12-22 타로처럼 바꿈(대표 "다른 것도 타로처럼"): 갈래 셋(기획·집필·독자)을 다 찍던 수첩에서, 중후반에 하나를 골라 굳히는 트리로. 기본기 3 → 갈래 → 앞 장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 작업실 묶음도 둘 중 하나씩 셋.
-// 점수·여는 때는 engine/tree.js LATE(webnovel.js treePts·treeTick). 장르 고비 점수는 갈래를 고른 뒤 넘은 것만 센다. 칸 그림은 web/img/wnt(칸 id 의 번호가 그림 번호).
-// 12-23 헛칸 고침: 반올림에 먹히던 화수 칸(b1 은 한 달 +1화, 나머지는 조각을 모은다) · 주 3회로 펑크 없이 쓰는 판에서 아무 일도 없던 칸(비축분·피로·펑크·주 5회·고비) · 거의 안 닿던 칸(여는 장르 수·붐)에 늘 느껴지는 몫을 붙였다. 60판 확인 sim/qa/t_webnovel1223.mjs
-// 효과 키는 엔진(webnovel.js)에서 읽는 곳이 하나씩이다(KEYS). 끈 판·트리 없는 판은 tx() 가 0 이라 모든 식이 그대로다.
+ 
+ 
+ 
+ 
+ 
 
 export const KEYS = {
   note: "noteMax 컨셉 노트 칸", fitFloor: "planScore 궁합 감점 없음", boom: "rpgStart 뜨는 장르를 탄 작품 크기", first: "rpgStart 새 작품 첫 독자", trial: "rpgTry 시험 연재 반응 점수", bornMax: "bornMax 내가 여는 장르 수",
@@ -76,10 +76,10 @@ export const WN_TREE = {
     ] },
   },
 };
-WN_TREE.extra = { n: "어제보다 한 줄 더", d: "연재 수익 +1%", fx: { pay: 0.01 }, max: 5 }; /* 12-23 다 찍고 남은 점수 */
+WN_TREE.extra = { n: "어제보다 한 줄 더", d: "연재 수익 +1%", fx: { pay: 0.01 }, max: 5 };  
 export const DIRS = Object.keys(WN_TREE.dirs);
-const ENV = typeof process !== "undefined" ? process.env : null, DIR_ENV = ENV?.WNTREE_DIR; // 측정용: 봇이 고를 갈래를 고정
-// 추천 갈래: 여러 장르를 키웠으면 기획, 필명 팬이 많으면 독자, 아니면 집필
+const ENV = typeof process !== "undefined" ? process.env : null, DIR_ENV = ENV?.WNTREE_DIR;  
+ 
 export function recDir(W, lv5) { if (WN_TREE.dirs[DIR_ENV]) return DIR_ENV; return lv5 >= 3 || (W.rpg?.lt?.n || 0) >= 3 ? "plan" : (W.pen || 0) >= 1500 ? "read" : "write"; }
 export const CLS_TXT = {
   c1: "플랫폼 담당자가 작가 소개를 다시 써 달라고 했다. 지금 적혀 있는 건 '잘 부탁드립니다' 한 줄. 설정 짜는 게 제일 재밌던 때가 있었고, 종일 쓰기만 해도 좋던 때가 있었고, 댓글을 보느라 잠을 못 잔 때도 있었다. 셋 다 잘하는 작가는 아직 못 봤다.",
@@ -90,11 +90,11 @@ export const CLS_TXT = {
     read: "신작 1화를 올리고 세수를 하고 왔다. 맨 위 댓글이 '일단 이름 보고 눌렀어요'였다.",
   },
 };
-if (ENV?.WNTREE) { const o = JSON.parse(ENV.WNTREE); for (const L of [WN_TREE.base, WN_TREE.groups.room.nodes, ...Object.values(WN_TREE.dirs).flatMap((x) => [x.s1, x.s2])]) for (const x of L) for (const k of Object.keys(x.fx)) if (typeof o[k] === "number") x.fx[k] = o[k]; } // 시험용(봇): WNTREE='{"pay":0}' 처럼 효과 값을 덮어쓴다
+if (ENV?.WNTREE) { const o = JSON.parse(ENV.WNTREE); for (const L of [WN_TREE.base, WN_TREE.groups.room.nodes, ...Object.values(WN_TREE.dirs).flatMap((x) => [x.s1, x.s2])]) for (const x of L) for (const k of Object.keys(x.fx)) if (typeof o[k] === "number") x.fx[k] = o[k]; }  
 
-// ───────── 칭호 ─────────
-// 고정 칭호: ok(v) 가 참이 되는 달에 얻는다. v = 엔진 titleFacts(s) 가 센 값. d = 얻은 까닭(얻은 뒤에만 보인다)
-// 장르 칭호(g5·g7·g10:<장르>)와 시조 칭호(nf:<두 장르 키>)는 엔진이 이름을 만든다. 칭호에는 효과가 없다(볼거리).
+ 
+ 
+ 
 export const WN_TITLES = [
   { id: "two5", n: "양손잡이 작가", d: "두 장르를 인기 단계까지 올렸다", ok: (v) => v.lv5 >= 2 },
   { id: "five5", n: "다섯 장르를 건넌 작가", d: "다섯 장르를 인기 단계까지 올렸다", ok: (v) => v.lv5 >= 5 },
@@ -109,5 +109,5 @@ export const WN_TITLES = [
   { id: "wall5", n: "고비를 넘는 사람", d: "장르의 고비를 다섯 번 넘었다", ok: (v) => v.walls >= 5 },
   { id: "fin10", n: "완결 열 질", d: "작품 열 편을 끝까지 썼다", ok: (v) => v.done >= 10 },
 ];
-export const G_TITLE = { 5: (g) => `${g} 인기 작가`, 7: (g) => `${g} 장인`, 10: (g) => `${g} 대가` }; // 장르 Lv5 · 7 · 10
+export const G_TITLE = { 5: (g) => `${g} 인기 작가`, 7: (g) => `${g} 장인`, 10: (g) => `${g} 대가` };  
 export const G_TITLE_D = { 5: "이 장르에서 이름이 돌기 시작했다", 7: "이 장르 독자는 필명만 보고 1화를 연다", 10: "이 장르 공모전 심사를 맡는다" };

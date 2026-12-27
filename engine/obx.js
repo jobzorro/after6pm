@@ -1,6 +1,6 @@
-// 12-12 대표 지시: '세 갈래 길'(extras.js obCrossScene)이 웹소설인데도 "가게로 가면 손님이 기다린다"로 나오던 것 → 투잡 14개마다 그날 밤의 이야기를 따로 둔다.
-// way 갈림길 한 줄("○○로 가면 …") · night 그날 밤 투잡에 무슨 일이 있나 · t 고르는 말 · go 투잡으로 간 뒤 · miss 안 간 날 투잡 쪽에 남은 한 줄 · on/off 장부 이름 · jug 저글링 선택지 · jugOff 저글링 동안 장부 이름
-// pre: 아직 문을 열기 전(공간형 넷)일 때 덮어쓰는 글
+ 
+ 
+ 
 import { jobYear } from "./core.js";
 export const OBX_JOB = {
   pr: { way: "파티룸으로 가면 손님이 문 앞에 서 있다", night: "오늘 저녁 예약은 스무 명짜리 생일 파티다. 앞 팀이 두고 간 풍선 조각이 아직 바닥에 있다.", t: "파티룸으로 간다", go: "파티룸으로 갔다. 풍선을 치우고 조명을 켜자 문이 열렸다. 스무 명이 한꺼번에 \"우와\" 했다.", miss: "파티룸 손님은 바닥의 풍선 조각을 찍어 후기에 올렸다.", on: "파티룸에 나간 저녁", off: "파티룸을 비운 저녁", jug: "투잡: 파티룸 예약을 덜 받는다", jugOff: "파티룸 예약 줄임",
@@ -24,8 +24,8 @@ export const OBX_JOB = {
 };
 const DEF = { way: "투잡으로 가면 할 일이 쌓여 있다", night: "퇴근 뒤 몇 시간을 기다리는 일이 또 하나 있다.", t: "투잡으로 간다", go: "투잡을 하러 갔다. 밀린 일을 자정 전에 다 치웠다.", miss: "밀린 일은 다음 날로 넘어갔다.", on: "투잡에 집중한 저녁", off: "투잡을 비운 저녁", jug: "투잡: 일을 덜 받는다", jugOff: "투잡 일 줄임" };
 const OPEN = { pr: (s) => (s.pr?.rooms || []).some((x) => x.status === "open"), airbnb: (s) => (s.ab?.units || []).length > 0, ucafe: (s) => (s.uc?.stores || []).length > 0, chicken: (s) => (s.chicken?.stores || []).length > 0 };
-// 갈림길에 세울 투잡: 하는 투잡이 여럿이면 올해 이익이 큰 쪽, 같으면 먼저 시작한 쪽
+ 
 export function obxJob(s) { const L = s.sj?.active || []; if (L.length < 2) return L[0] || null; const v = (j) => { try { return jobYear(s, j) || 0; } catch (e) { return 0; } }; return L.slice().sort((a, b) => v(b) - v(a))[0]; }
-// 따옴표 말은 바탕 글({지문})로: 본문에 '아버지'가 있어 손님·독자의 말이 아빠 말풍선으로 그려졌다(12-13)
+ 
 const nar = (t) => t.replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q));
 export function obxOf(s, job) { const E = OBX_JOB[job]; if (!E) return DEF; const J = E.pre && OPEN[job] && !OPEN[job](s) ? { ...E, ...E.pre } : E; return { ...J, night: nar(J.night), go: nar(J.go), miss: nar(J.miss) }; }

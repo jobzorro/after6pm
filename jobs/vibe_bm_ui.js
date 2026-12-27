@@ -1,6 +1,6 @@
-// 12-20 바이브코딩 내 앱 BM 묶음 A 화면: 앱 아이콘 · 장터 화면 · 기획 창의 '어디에 올리나'·'어떻게 알리나' 칸 · 고객 인터뷰 표시
-//   대표 "앱 아이콘 같은거나 그 앱스토어에 올리는거? … 너무 밋밋하니까 그런거라도 있어서 뭔가 뿌듯함을 주면 좋을듯" · "비용도 챙겨주고~ 앱스토어 등록비나 이런거"
-//   클래스 이름은 a6bm- 로 시작한다(사이트 공통 CSS 와 겹치지 않게)
+ 
+ 
+ 
 import * as VB from "../engine/jobs/vibe.js";
 
 const BM = () => VB.BM;
@@ -26,7 +26,7 @@ const G = {
   smile: P("M12 4a8 8 0 1 1 0 16a8 8 0 0 1 0-16zM9 10v.3M15 10v.3M8.5 14c2 2.2 5 2.2 7 0"),
 };
 const GN = { main: "앱 그림", star: "별", bolt: "번개", heart: "하트", leaf: "잎", smile: "웃음" };
-// 아이콘 SVG(px 크기). 디자이너가 만든 아이콘은 빛 번짐과 테두리가 붙는다
+ 
 export function iconSVG(A, px = 40) {
   const I = BM().iconOf(A), [a, b] = COL[I.c] || COL[0], g = I.g === "main" ? G[A?.prob] || G.star : G[I.g] || G.star, id = `a6bmg${I.c}`;
   return `<svg class="a6bm-ic" width="${px}" height="${px}" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="0.5" y="0.5" width="23" height="23" rx="5.4" fill="url(#${id})"/>${I.d ? `<ellipse cx="9" cy="5" rx="9" ry="4.2" fill="#fff" opacity=".22"/><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="4.8" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/>` : ""}<g transform="translate(2.4 2.4) scale(.8)">${g}</g></svg>`;
@@ -56,7 +56,7 @@ const RV = {
   flop: () => [`"가입하다가 멈췄어요. 뭘 하는 앱인지 잘 모르겠어요."`, `"설치는 했는데 아직 안 열어 봤어요."`],
 };
 const stars = (n) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
-// 장터 화면 창
+ 
 export function storeWin(c, A, open = false) {
   if (!A) return; css(); const { S, esc, won } = c, I = BM().iconOf(A), ch = BM().chOf(A), L = LAB[ch] || LAB.store, rt = BM().rating(A), whoN = VB.WHO[A.who]?.n || "사장님", pay = A.pay || "sub";
   const price = pay === "ad" ? "무료" : pay === "iap" ? "무료 · 앱 안 결제" : pay === "once" ? `${A.price || 2}만 원` : `월 ${A.price || 2}만 원`;
@@ -84,7 +84,7 @@ export function storeWin(c, A, open = false) {
     const db = w.querySelector("[data-a6bmd]"); if (db) db.onclick = (e) => { e.stopPropagation(); const r = VB.appDesign(S, A.id); if (r.ok === false) { c.toast([], r.msg); return; } again(r); };
   });
 }
-// 12-21 묶음 B: 장터 화면의 '만든 기능' · '이정표'(일어난 것만)
+ 
 const B2 = () => VB.BM2;
 export const b2on = () => !!B2()?.on?.();
 const moTxt = (m) => (m <= 0 ? "출시한 달" : m >= 12 ? `출시 ${Math.floor(m / 12)}년${m % 12 ? ` ${m % 12}달` : ""} 만에` : `출시 ${m}달 만에`);
@@ -94,12 +94,12 @@ export function B2sec(A, esc) {
   const ms = M.length ? `<div class="a6bm-sec"><b>이정표</b>${M.map((x) => `<div class="a6bm-ms">🏁 <b>${esc(x.n)}</b><span>${moTxt(x.mo)}</span></div>`).join("")}</div>` : "";
   return ft + ms;
 }
-// 12-21 묶음 B: 앱 카드 한 줄(만드는 중인 요청 기능 · 만든 기능 수)
+ 
 export function b2line(A, esc) {
   if (!b2on()) return ""; const q = A.fq, n = (A.ft || []).length;
   if (!q && !n) return ""; return `<div class="a6vb-one">${q ? `요청 기능 '${esc(q.f)}' ${Math.min(q.d, q.n)}/${q.n} · 기능 업데이트로 채워요` : ""}${q && n ? " · " : ""}${n ? `만든 기능 ${n}개` : ""}</div>`;
 }
-// 12-21 묶음 B: BM 한 칸 바꾸기 창(어디에 올리나 · 어떻게 돈을 받나)
+ 
 export function chgWin(c, A) {
   if (!A || !b2on()) return; css(); const { S, esc } = c, CH = BM().CH, P = VB.PAYS, sel = { kind: null, v: null }, cur = BM().chOf(A);
   const chip = (kind, k, n, on2) => `<button class="a6vb-chip${on2 ? " on" : ""}" data-a6bmk="${kind}" data-v="${esc(k)}"${on2 ? " disabled" : ""}>${esc(n)}${on2 ? "<small>지금</small>" : ""}</button>`;
@@ -114,23 +114,23 @@ export function chgWin(c, A) {
     go.onclick = (e) => { e.stopPropagation(); if (!sel.kind) return; const r = VB.appChange(S, A.id, sel.kind, sel.v); if (r.ok === false) { c.toast([], r.msg); return; } c.closeWin(); c.toast(r.lines || [], r.msg); c.save(); c.render(); };
   });
 }
-// 12-21 묶음 B: 기획 창 이름 칸(비우면 자동 이름)
+ 
 export const nameRow = () => (b2on() ? `<div class="a6vb-lab"><b>앱 이름</b><span>비워 두면 알아서 지어요 · 2~16자</span></div><input data-vbnm maxlength="16" placeholder="예: 척척 출석부" aria-label="앱 이름" style="font-size:16px;padding:8px;width:100%;box-sizing:border-box">` : "");
-// 기획 창: 새 두 칸(어디에 올리나 · 어떻게 알리나)
+ 
 export function planRows(cards, esc, S) {
   if (!cards.ch) return ""; css();
   const chip = (kind, x) => `<button class="a6vb-chip" data-vbpk="${kind}" data-k="${esc(x.k)}" title="${esc(x.tip || "")}">${esc(x.n)}</button>`;
   return `<div class="a6vb-lab"><b>어디에 올리나</b><span data-vbchtip>누구냐에 따라 맞는 곳이 달라요</span></div><div class="a6vb-chips">${cards.ch.map((x) => chip("ch", x)).join("")}</div><div class="a6bm-fee" data-vbfee></div>
     <div class="a6vb-lab"><b>어떻게 알리나</b><span data-vbprtip>첫 달 사용자가 달라져요</span></div><div class="a6vb-chips">${cards.pr.map((x) => chip("pr", x)).join("")}</div>`;
 }
-// 인터뷰 버튼(누구 줄 아래)
+ 
 export const ivRow = () => `<div class="row" style="margin:4px 0 2px;gap:6px"><span class="grow tiny muted" data-vbivtip>누구를 고르면 그 사람에게 직접 물어볼 수 있어요</span><button class="btn sm" data-vbiv disabled style="opacity:.5">고객 인터뷰 ⚡1</button></div>`;
-// 골랐을 때 글·표시를 고친다
+ 
 export function onPick(w, S, pick, cards, kind, c) {
   if (!cards.ch) return; const $ = (q) => w.querySelector(q);
   if (kind === "ch" || kind === "sk") { const webSk = (cards.sk?.[pick.prob] || []).some((x) => x.k === pick.sk && x.web); if (webSk && pick.ch === "store") { pick.ch = "web"; w.querySelectorAll('[data-vbpk="ch"]').forEach((x) => x.classList.toggle("on", x.dataset.k === "web")); c?.toast?.([], "웹·노코드로 만든 앱은 웹사이트에 올려요"); } }
   if (kind === "ch") { const x = cards.ch.find((y) => y.k === pick.ch); if (x) $("[data-vbchtip]").textContent = x.tip; }
-  if ((kind === "ch" || kind === "sk" || kind === "pr") && pick.ch) $("[data-vbfee]").textContent = `출시 비용: ${BM().feeLine(S, pick.ch, pick.pr)}`; /* QA 12-20: 스택이 웹을 강제할 때·광고비도 */
+  if ((kind === "ch" || kind === "sk" || kind === "pr") && pick.ch) $("[data-vbfee]").textContent = `출시 비용: ${BM().feeLine(S, pick.ch, pick.pr)}`;  
   if (kind === "pr") { const x = cards.pr.find((y) => y.k === pick.pr); if (x) $("[data-vbprtip]").textContent = x.tip; }
   if (kind === "who" || kind === "init") ivDraw(w, S, pick);
 }

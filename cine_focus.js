@@ -1,7 +1,7 @@
-// 휴대폰(세로) 화보에서 얼굴이 잘리지 않게, 그림마다 꼭 보여야 할 가로 범위를 적는다(12-22).
-// 값 = [왼쪽 %, 오른쪽 %] (그림 폭 기준, 얼굴이나 주인공이 있는 범위). 여기 없는 그림은 가운데를 보여 준다.
-// 휴대폰에서는 그림을 위아래 검은 띠 사이에 맞춘다(머리가 띠에 안 가리게). 범위가 좁으면 그 자리로 옮겨 꽉 채우고, 넓으면(가족·여럿) 그림을 줄여 다 보여 주고 빈 곳은 흐린 그림으로 채운다.
-// 새 화보를 넣었는데 인물이 왼쪽·오른쪽에 있으면 여기에 한 줄 더한다. 그림은 모두 가로 3:2 (img/cg · img/kidcg · img/story).
+ 
+ 
+ 
+ 
 export const CINE_FOCUS = {
 "cg/ab_end_guest_1": [30, 55],
 "cg/ab_end_guest_m_1": [32, 56],
@@ -628,7 +628,7 @@ export const CINE_FOCUS = {
 "story/pn_4_book": [38, 83],
 "story/tr_2_juggle": [33, 52],
 };
-// 그림 주소 → { c: 범위 가운데(0~1), s: 양옆 2% 여유를 더한 폭(0~1) }. 화보(cg·kidcg·story)인데 적힌 게 없으면 가운데, 다른 그림이면 null
+ 
 export function cineFocus(url) {
   const m = String(url || "").match(/img\/((?:cg|kidcg|story)\/[^/?#]+)\.webp/), f = m && (CINE_FOCUS[m[1]] || [47, 53]);
   return f ? { c: (f[0] + f[1]) / 200, s: Math.min(1, (f[1] - f[0] + 4) / 100) } : null;

@@ -1,7 +1,7 @@
-// 히든 길·스승 화면 조각(v4.29). 엔진은 engine/hidden.js · engine/mentor.js
-// hidBox: 투잡 보드(boardHead)에 한 줄. 낌새 전엔 안 보임 → 흐린 '??? 히든 길 · 조건 n/m'(눌러 펼치기) → 열리면 금색 한 줄.
-// 시험 해시: -mstest-<job>(스승 장면) · -sntest-<job>(선배 장면) · -hdtest-<job>(히든 길 문 열림) · 끝에 -run 을 붙이면 버튼을 끝까지 눌러 #mstest 에 결과
-import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
+ 
+ 
+ 
+import { plain as tagOff } from "./engine/extras.js";  
 import { hidInfo, openList, HID, forceOpen, hidDemo } from "./engine/hidden.js";
 import { mentorDemo, seniorDemo, metOf } from "./engine/mentor.js";
 
@@ -27,7 +27,7 @@ function css() {
 .who.big{flex-direction:column;align-items:center;text-align:center}.who.big .pic{width:150px;height:150px}.who.big .pic img{width:100%;height:100%}`;
   document.head.appendChild(s);
 }
-// 12-23 테스터 피드백 4 "??? 조건 2/4 가 뭔지 모르겠다": 이름과 진행을 말로
+ 
 export const cntKo = (n, done) => (done && !n ? "아직 하나도 안" : ["영", "하나", "둘", "셋", "넷", "다섯", "여섯"][n] ?? `${n}개`);
 export const HID_LINE = "이 투잡을 하다가 눈에 띈 다른 돈벌이예요. 아래를 다 채우면 새 길이 열려요.";
 export function hidBox(S, k) {
@@ -39,10 +39,10 @@ export function hidBox(S, k) {
   return `<details class="card hdbox"><summary><span class="hd-q">???</span><span>숨은 사업 기회</span><span class="hd-k">${cntKo(h.m)} 중 ${cntKo(h.k, 1)} 채움 ▾</span></summary><div class="hd-t">${HID_LINE}</div><ul>${rows}</ul>${tr}${tip ? `<div class="hd-t">${tip}</div>` : ""}</details>`;
 }
 
-// ───────── 시험 ─────────
-// ctx = { S, E, showScene, render, save }
+ 
+ 
 export function demo(ctx, h) {
-  const m = h.match(/-(ms|sn|hd|hl)test-([a-z]+)/); if (!m) return false; // hl: 보드 한 줄만(낌새 본 상태)
+  const m = h.match(/-(ms|sn|hd|hl)test-([a-z]+)/); if (!m) return false;  
   const { S, E } = ctx, kind = m[1], job = m[2], r = E.R(S);
   if (!HID[job]) return false;
   S.sj.open = true; S.ap = Math.max(S.ap, 6);

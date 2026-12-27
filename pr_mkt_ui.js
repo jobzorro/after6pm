@@ -1,5 +1,5 @@
-// 12-26 파티룸 홍보 화면(규칙 engine/prmkt.js). 홍보 카드(손님이 온 길 · 광고비 · 인별), 우주공간 페이지 창, 인별 글 창
-// c = { S, PR, MKT, D, esc, won, openWin, closeWin, act(id, arg), save, render, toast }
+ 
+ 
 const CSS = `
 .a6mk .fn{display:grid;gap:5px;margin:2px 0 10px;font-size:13px}
 .a6mk .fn div{display:flex;justify-content:space-between;gap:8px;margin-inline:auto;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
@@ -24,12 +24,12 @@ const PIC = { room: "room", table: "table", beam: "beam", glow: "room" }, n0 = (
 const im = (k, old) => `<span class="a6pg-im ${k === "glow" ? "glow" : ""}" style="background-image:url(img/prmk/${PIC[k] || "room"}.webp)${old ? ";filter:grayscale(.8)" : ""}" aria-hidden="true"></span>`;
 const SRC = [["app", "앱에서 그냥", "#8a93b8"], ["se", "검색 광고", "#e0a93f"], ["ig", "인별", "#e0719c"], ["ex", "체험단", "#5fb58a"]];
 
-// 지점 카드 안 한 줄: 지금 걸린 사진·제목·안내
+ 
 export function pageRow(c, rm) {
   const { MKT, esc } = c; if (!MKT.on() || !rm.pg) return ""; css(); const g = rm.pg, old = MKT.photoOld(rm);
   return `<div class="a6pg-row">${im(g.ph, old)}<div><b>${esc(MKT.titleOf(g.ti, rm))}</b><div class="tiny ${old ? "bad" : "muted"}">${old ? "사진이 옛날 방이에요" : esc(MKT.PHOTO[g.ph]?.n || "")}</div><div class="tiny ${g.gu === "ask" ? "bad" : "muted"}">${esc(MKT.GUIDE[g.gu]?.n || "")}</div></div><button class="btn sm" data-mkpg="${esc(rm.id)}">페이지</button></div>`;
 }
-// 홍보 카드
+ 
 export function card(c, rm) {
   const { S, MKT, esc, won } = c; if (!MKT.on() || !S.pr.mk) return ""; css();
   const m = S.pr.mk, g = m.ig, a = MKT.adNow(S), two = MKT.stg(S) >= 2, fee = MKT.feeOf(S, a), nR = S.pr.rooms.filter((x) => x.status === "open" && !(x.banned > 0)).length, F = rm?.last?.fn, T = rm ? MKT.tip(S, rm) : null, K = MKT.K, dec = S.cal === 12;
@@ -46,9 +46,9 @@ export function card(c, rm) {
   ${g.on ? `<div class="ig"><div class="hd"><b>파티룸 인별</b><span class="small muted">팔로워 <b>${n0(g.f)}</b></span><button class="btn sm ${posted ? "" : "gold"}" data-act="pr_post" ${why ? "disabled" : ""}>글 올리기 ⚡1</button></div><div class="tiny muted">${posted ? `이번 달 글 ${posted}개` : "이번 달은 아직 조용해요"} · 글이 퍼지는 힘 ${g.pull >= 0.7 ? "좋음" : g.pull >= 0.35 ? "보통" : "약함"}${posted ? "" : " · 쉬면 퍼지는 힘만 줄고 팔로워는 남아요"}</div>${S.pr.sys.manager ? `<button class="btn sm ${g.mgr ? "gold" : ""}" style="margin-top:8px" data-mkmgr="${g.mgr ? 0 : 1}" aria-pressed="${!!g.mgr}">${g.mgr ? "매니저가 올리는 중" : "매니저에게 글 맡기기"}</button>` : ""}</div>`
     : m.ask ? `<div class="ig"><div class="hd"><b>파티룸 인별</b><button class="btn sm gold" data-mkig>계정 만들기</button></div><div class="tiny muted">손님이 태그할 데가 없대요</div></div>` : ""}</div>`;
 }
-// 우주공간 페이지 창: 제목·안내는 바로 바뀌고, 사진은 다시 찍는다(⚡1)
+ 
 export function pageWin(c, id, shot) {
-  const { S, MKT, D, esc, openWin, closeWin } = c, rm = S.pr.rooms.find((x) => x.id === id); if (!rm) return; css(); if (!rm.pg) MKT.setPage(rm, {}, S.t); const g = rm.pg, od = S.ord?.pr, again = od?.on && od.t === S.t; // 특별 주문을 받은 달에는 같은 사진도 다시 찍는다
+  const { S, MKT, D, esc, openWin, closeWin } = c, rm = S.pr.rooms.find((x) => x.id === id); if (!rm) return; css(); if (!rm.pg) MKT.setPage(rm, {}, S.t); const g = rm.pg, od = S.ord?.pr, again = od?.on && od.t === S.t;  
   openWin(`<div class="a6pg"><h2>${shot ? "대표 사진 다시 찍기" : "우주공간 페이지"} <button class="x" data-close>✕</button></h2><div class="small muted">${esc(rm.name)} · 올 손님은 ${(D.CONCEPTS[rm.concept].seg || []).slice(0, 2).map(esc).join(", ")}</div>
   <div class="lb">대표 사진 <span class="tiny muted">다시 찍기 ⚡1</span></div><div class="a6pg-pk">${Object.entries(MKT.PHOTO).map(([k, P]) => `<button class="o ${g.ph === k ? "on" : ""}" data-ph="${k}">${im(k)}<span><b>${P.n}</b><small>${P.d}</small></span></button>`).join("")}</div>
   ${shot ? "" : `<div class="lb">제목</div>${Object.entries(MKT.TITLE).map(([k, x]) => `<button class="o ${g.ti === k ? "on" : ""}" data-ti="${k}"><b>${esc(MKT.titleOf(k, rm))}</b><small>${x.d}</small></button>`).join("")}
@@ -59,7 +59,7 @@ export function pageWin(c, id, shot) {
     w.querySelectorAll("[data-ti]").forEach((b) => b.onclick = () => set({ ti: b.dataset.ti })); w.querySelectorAll("[data-gu]").forEach((b) => b.onclick = () => set({ gu: b.dataset.gu }));
   });
 }
-// 인별 글 창: 글 고르기 → act → 댓글 하나에 답하기
+ 
 export function postWin(c) {
   const { S, MKT, openWin, closeWin } = c; css(); const wk = MKT.allWork(S), pc = { party: wk ? "room" : "table", date: "room", reel: wk ? "room" : "party" };
   openWin(`<div class="a6pg"><h2>오늘은 뭘 올릴까 <button class="x" data-close>✕</button></h2><div class="small muted">파티룸 인별 · 팔로워 ${n0(S.pr.mk.ig.f)}명${S.pr.mk.ig.nT === S.t && S.pr.mk.ig.n ? " · 같은 달에 여러 번 올리면 덜 퍼져요" : ""}</div>${Object.entries(MKT.POST).map(([k, P0]) => [k, MKT.postOf(S, k)]).map(([k, P]) => `<button class="o" data-po="${k}" style="display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center"><span class="a6pg-im" style="aspect-ratio:1;border-radius:8px;background-image:url(img/prmk/${pc[k]}.webp)"></span><span><b>${P.n}</b><small>${P.d}</small></span></button>`).join("")}</div>`,

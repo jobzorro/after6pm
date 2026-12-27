@@ -1,10 +1,10 @@
-// 12-19 인별 플랫폼 묶음(대표 "플랫폼에 맞는 미니게임 · 플랫폼 적응 노력 · 올리는 글 화보를 풍성하게").
-//   ① 올릴 글 후보 석 장: 형식(영상 / 사진·카드) × 성격(내용 위주 / 그림 위주) = 네 칸. 고른 칸에 따라 노출·일관성·화보가 갈린다.
-//   ② 플랫폼 적응 과제: 대세가 바뀌면 과제 셋(연습 글 · 익히기 · 옛 팔로워). 다 하면 손에 익고, 안 하면 석 달 뒤부터 '서툰 문법'으로 노출이 깎인다.
-//   ③ 글·플랫폼 화보(img/cg/igp_*) 고르기.
-// 이 파일은 insta.js 를 부르지 않는다(서로 부르기 방지). 필요한 것은 insta.js 가 H 로 넘긴다.
-// 엔진 난수(r)를 쓰지 않는다. 고르는 값은 판 씨앗 + 달 + 올린 수의 해시뿐 → 봇 난수 차례가 그대로다.
-// 스위치: IG_PLAT_ON(기본 켬). 끄면(node 환경변수 IGPLAT2=0) 올리기·이사가 예전과 같다.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { hashStr } from "./rng.js";
 import { CG } from "../gen/cg.js";
 
@@ -12,28 +12,28 @@ const OFF = typeof process !== "undefined" && process.env?.IGPLAT2 === "0";
 export const IG_PLAT_ON = !OFF;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
-// ───────── 글 유형 네 칸(= 컨셉 포맷 네 가지와 같은 칸) ─────────
-// v: 영상인가 · c: 내용 위주인가
+ 
+ 
 export const CELLS = { photo: { v: 0, c: 0 }, reels: { v: 1, c: 0 }, info: { v: 0, c: 1 }, vlog: { v: 1, c: 1 } };
 export const CELL_KEYS = Object.keys(CELLS);
 export const FORM_N = ["글·사진", "영상"], NAT_N = ["그림 위주", "내용 위주"];
 export const cellTag = (k) => `${FORM_N[CELLS[k].v]} · ${NAT_N[CELLS[k].c]}`;
-// 플랫폼이 미는 칸(data/insta_plat.json plats 의 k 순서와 같다. 7번째 대세부터는 1~5를 돌려 쓴다)
+ 
 const PK = ["feed", "short", "live", "audio", "room", "letter"];
 export const pkOf = (i) => PK[i < PK.length ? Math.max(0, i) : 1 + ((i - 1) % (PK.length - 1))];
 export const PUSH = { feed: "photo", short: "reels", live: "vlog", audio: "info", room: "photo", letter: "info" };
-// 주제와 잘 맞는 칸 · 주제 묶음(화보 배경)
+ 
 export const TOPIC_LIKE = { daily: "vlog", fit: "reels", food: "photo", space: "photo", career: "info", travel: "vlog", pet: "reels", fashion: "photo" };
 const GRP = { daily: "life", food: "life", pet: "life", fit: "out", travel: "out", fashion: "work", space: "work", career: "work" };
-// 밸런스 손잡이: form·nat = [안 맞음, 맞음] 노출 배수 · topic 주제와 맞는 칸 · trend 요즘 유행 칸 · str = [약한 쪽, 강한 쪽] · lo~hi 합친 배수 범위
-//   two 두 축이 다 다른 글의 일관성 추가 · raw 서툰 문법 노출 · need 연습 글 수 · famFan·famFp 적응을 끝낸 날 팬심·팔로워 % · pro 장비 화보가 섞이는 팔로워
-// 12-20 재미 재검토 3번(대표 "추천대로"): 다른 칸이 고를 만하게 폭을 넓힘. 예전 form [0.95, 1.05] · nat [0.97, 1.04] · topic 1.04 · trend 1.05 · str [0.98, 1.03] · lo 0.88 · hi 1.18
-//   drift = 후보 카드(1·2번)로 벗어난 글의 일관성(예전 −4 → −3, 두 축이 다르면 two 만큼 더). 폭을 넓히니 모험하는 판의 파이어율이 내려가 1 덜어 맞춤. 빠른 창·실험 릴스·예전 봇의 벗어난 글은 −4 그대로(insta.js)
-//   미는 칸(두 축 맞음) ×1.22 · 형식만 맞음 ×1.08 · 성격만 맞음 ×0.99 · 둘 다 안 맞음 ×0.88(유행·주제·강점이 붙으면 더, 최대 ×1.25)
+ 
+ 
+ 
+ 
+ 
 export const K = { form: [0.92, 1.13], nat: [0.96, 1.08], topic: 1.05, trend: 1.06, str: [0.97, 1.04], lo: 0.85, hi: 1.25, drift: -3, two: -2, raw: 0.94, need: 2, famFan: 3, famFp: 1.5, pro: 10000, hitGap: 24,
-  bot: { alt: typeof process !== "undefined" && process.env?.IGPALT !== undefined ? +process.env.IGPALT : 1.06, cons: typeof process !== "undefined" && process.env?.IGPCONS !== undefined ? +process.env.IGPCONS : 85, task: 0.5, adv: typeof process !== "undefined" && process.env?.IGPADV !== undefined ? +process.env.IGPADV : 0 } }; /* 12-20 adv = 사람 흉내 갈래: 그 확률로 노출 ×1.10 이상 카드를 일관성 60 이상이면 고른다(두 축이 다른 글 포함, 기본 0 = 끔) */ // 봇: 노출 배수가 alt 이상이고 일관성이 cons 이상일 때만 다른 칸을 고른다(봇은 일관성 78부터 협찬을 받으므로 85 · 70으로 두면 10년 누적 이익 −13%) · 달마다 task 확률로 적응 과제 하나 · 손잡이 IGPALT · IGPCONS
+  bot: { alt: typeof process !== "undefined" && process.env?.IGPALT !== undefined ? +process.env.IGPALT : 1.06, cons: typeof process !== "undefined" && process.env?.IGPCONS !== undefined ? +process.env.IGPCONS : 85, task: 0.5, adv: typeof process !== "undefined" && process.env?.IGPADV !== undefined ? +process.env.IGPADV : 0 } };    
 
-// 소재 한 줄(주제 × 칸, 다섯 줄씩. 12-20 두 줄 → 다섯 줄). 실제 이름 없음
+ 
 const SUBJ = {
   daily: { photo: ["창가 아침 햇살 한 장", "오늘 산 것들을 가지런히", "퇴근길 노을 진 골목 한 장", "식탁 위 커피 한 잔과 메모", "비 오는 날 우산 너머 거리"],
     reels: ["퇴근 뒤 10초 저녁 준비", "하루를 15초로 빨리 감기", "아침 준비 20초 빨리 감기", "빨래 개기 10초 빨리 감기", "출근 전 도시락 싸기 15초"],
@@ -69,19 +69,19 @@ const SUBJ = {
     vlog: ["옷 고르며 떠드는 출근 준비", "옷장 정리하는 주말 이야기", "중고 옷 가게 돌아본 하루", "철 바뀌는 날 옷장 바꾸기", "면접 옷 고르러 간 날"] },
 };
 
-// ───────── 화보 고르기 ─────────
+ 
 const filesOf = (key) => CG[key] || [];
 export const cgHas = (key) => filesOf(key).length > 0;
-// 글 화보: 터진 글 → _hit · 계정이 큰 뒤 셋에 하나 → _pro · 그 밖 → 주제 전용 + 주제 묶음을 한 바구니로. 그림이 없으면 일상 묶음으로 돌려 막는다
-// 12-19 2차(대표 "인별 그림 더"): 주제 전용 그림(igp_<칸>_<주제>_n) 32장 · 터진 날·장비 두 번째. opt.used(최근 피드 그림)를 주면 아직 안 나온 그림부터 고른다
-export const usedOf = (I) => (I?.feed || []).map((x) => x?.cg).filter(Boolean); // 최근 피드 12칸의 화보(앞일수록 최근)
+ 
+ 
+export const usedOf = (I) => (I?.feed || []).map((x) => x?.cg).filter(Boolean);  
 const keyOf = (f) => f.replace(/_\d+\.\w+$/, "");
 function pickLeast(U, h, used) {
   if (!used?.length || U.length < 2) return U[(h >>> 3) % U.length];
-  const age = (f) => { const i = used.indexOf(f); return i < 0 ? 1e9 : i; }; // 클수록 오래전(안 나왔으면 가장 큼)
+  const age = (f) => { const i = used.indexOf(f); return i < 0 ? 1e9 : i; };  
   const fresh = U.filter((f) => age(f) === 1e9);
   if (fresh.length) return fresh[(h >>> 3) % fresh.length];
-  return U.reduce((a, b) => (age(b) > age(a) ? b : a)); // 다 나왔으면 가장 오래전에 나온 것
+  return U.reduce((a, b) => (age(b) > age(a) ? b : a));  
 }
 export function cgPost(cell, topic, h, opt = {}) {
   const g = GRP[topic] || "life", tiers = [], sk = CG_SKIP[topic] || [];
@@ -91,13 +91,13 @@ export function cgPost(cell, topic, h, opt = {}) {
   for (const ks of tiers) { const all = ks.flatMap(filesOf), L = all.filter((f) => !sk.includes(f.replace(/\.\w+$/, ""))); const U = L.length ? L : all; if (U.length) { const file = pickLeast(U, h, opt.used); return { key: keyOf(file), file }; } }
   return null;
 }
-// 같은 묶음 안에서도 주제와 안 맞는 그림은 건너뛴다(맛집·일상 계정에 고양이 영상, 반려동물 계정에 과자·시장 그림)
+ 
 const CG_SKIP = { food: ["igp_reels_life_2"], daily: ["igp_reels_life_2"], pet: ["igp_reels_life_1", "igp_info_life_2", "igp_vlog_life_2"] };
 export const cgOne = (key, h = 0) => { const L = filesOf(key); return L.length ? L[h % L.length] : null; };
 
-// ───────── 올릴 글 후보 ─────────
+ 
 const natStat = (s, c) => (c ? Math.max(s.st?.write || 0, s.st?.talk || 0) : s.st?.sense || 0);
-// 이 칸의 글이 지금 받는 노출 배수와 까닭(화면 칩)
+ 
 export function cellMul(s, cell, at) {
   const I = s.ins, C = CELLS[cell], P = CELLS[PUSH[pkOf(at)]], why = [];
   let m = 1;
@@ -110,7 +110,7 @@ export function cellMul(s, cell, at) {
   return { m: clamp(m, K.lo, K.hi), why };
 }
 const seedOf = (s) => { const I = s.ins; return `${I.seed}:pc:${s.t}:${I.upT === s.t ? I.upN || 0 : 0}:${(I.posts || 0) + (I.reels || 0)}`; };
-// 후보 석 장: 0번은 늘 컨셉대로. 1번은 지금 있는 곳(버티는 중이면 새 대세)이 미는 칸 → 유행 칸 → 남은 칸. 2번은 남은 칸에서
+ 
 export function cands(s, H) {
   const I = s.ins, cc = I?.cc; if (!cc || !CELLS[cc.fmt]) return [];
   const P = I.pf || {}, at = P.at || 0, tgt = adTarget(s), base = seedOf(s), h = (x) => hashStr(base + ":" + x);
@@ -126,20 +126,20 @@ export function cands(s, H) {
       prac: tgt != null && PUSH[pkOf(tgt)] === cell && !adDone(s, "p") };
   });
 }
-// 올리기 인자 → 고른 후보. "c0"~"c2" = 고른 카드. "on"(홈 빠른 창·예전 봇) = 0번 카드. "drift"·"off" = 예전 그대로(null)
+ 
 export function candOf(s, arg, H) {
   if (!IG_PLAT_ON) return null;
   const m = /^c([0-2])$/.exec(String(arg ?? "")); if (!m && arg !== "on" && arg != null) return null;
   return cands(s, H)[m ? +m[1] : 0] || null;
 }
-// 올린 뒤: 기록 · 연습 글 · 화보. 돌려주는 값 { lines, first(이 칸을 처음 올림), cg(터졌으면 터진 날 화보로 바꾼 것) }
+ 
 export function posted(s, pc, vir, H) {
   const I = s.ins, X = (I.px = I.px || { n: {}, t: {} }), lines = [];
   const first = X.t[pc.cell] === undefined; X.n[pc.cell] = (X.n[pc.cell] || 0) + 1; if (first) X.t[pc.cell] = s.t;
   if (pc.i > 0) lines.push(`${pc.nm}(${pc.tag}): 노출 ×${pc.mul.toFixed(2)}`);
   if (pc.prac) { const A = I.pf.ad; A.pr = (A.pr || 0) + 1; lines.push(`적응 연습 ${Math.min(A.pr, K.need)}/${K.need}`); lines.push(...adCheck(s, H)); }
   const hit = vir ? cgPost(pc.cell, I.cc.topic, hashStr(seedOf(s) + ":hit"), { hit: 1, f: I.f, used: usedOf(I) }) : null;
-  const hitShow = vir && (X.h === undefined || s.t - X.h >= K.hitGap); if (hitShow) X.h = s.t; // 터진 글 화보 장면은 두 해에 한 번까지(같은 그림이 자꾸 뜨지 않게). 그림은 피드에 늘 남는다
+  const hitShow = vir && (X.h === undefined || s.t - X.h >= K.hitGap); if (hitShow) X.h = s.t;  
   return { lines, first, scene: hitShow ? "hit" : first ? "first" : null, cg: hit?.file || pc.cg, cgk: hit?.key || pc.cgk };
 }
 const FIRST_TX = {
@@ -154,15 +154,15 @@ const HIT_TX = {
   info: "저장했다는 알림이 줄지어 온다. 누군가 단체방에 내 카드를 올렸다고 한다.",
   vlog: "끝까지 봤다는 댓글이 달린다. 별것 아닌 내 하루를 사람들이 돌려 보고 있다.",
 };
-// 화보 장면(이야기 꼴: 그림 한 장 → 계속)
+ 
 export function postScene(pc, kind, H, cg) {
   const f = cg || pc.cg; if (!f) return null;
   return { kind: "story", tag: "인별그램", cine: (kind === "hit" ? `igp_${pc.cell}_hit` : pc.cgk) || "igp_post", cineF: [f], title: kind === "hit" ? `터진 ${pc.nm}` : `처음 올린 ${pc.nm}`, text: (kind === "hit" ? HIT_TX : FIRST_TX)[pc.cell], choices: [{ t: "계속", eff: {}, text: "" }] };
 }
 
-// ───────── 플랫폼 적응 과제 ─────────
-// p = 연습 글(그 플랫폼이 미는 칸의 글 need 번, 올리면 저절로 센다) · a = 익히기(돈 또는 품) · b = 옛 팔로워(지키기 또는 놓기)
-// 선택지 ig = insta.js applyIg 효과(cost 만 원 · hp · ap · fan · cons · fp %)
+ 
+ 
+ 
 export const TASKS = {
   short: {
     p: { n: "세로 영상 두 편 올려 보기", d: "릴스 꼴의 글을 두 번 올린다. 서툴러도 올려 봐야 손이 익는다." },
@@ -217,23 +217,23 @@ const FIT_TX = {
   room: "마지막 액자를 걸고 한 발 물러섰다. 방 전체가 한 사람의 취향으로 보인다.",
   letter: "보내기 전에 고치는 버릇이 생겼다. 답장이 오는 요일을 기다리게 됐다.",
 };
-// 지금 과제가 걸린 플랫폼 번호(없으면 null). 버티는 중이면 새 대세의 과제를 미리 한다
+ 
 export function adTarget(s) { const A = s.ins?.pf?.ad; return IG_PLAT_ON && A && !A.ok ? A.p : null; }
 const adDone = (s, id) => { const A = s.ins?.pf?.ad; if (!A) return true; return id === "p" ? (A.pr || 0) >= K.need : A.d?.[id] !== undefined; };
 export const adLeft = (s) => (adTarget(s) == null ? 0 : ["p", "a", "b"].filter((id) => !adDone(s, id)).length);
-// 대세가 바뀐 달 · 갈아탄 달에 과제를 건다(같은 플랫폼 것이 이미 있으면 그대로: 버티며 미리 한 것이 남는다)
+ 
 export function adStart(s, p) {
   if (!IG_PLAT_ON || !(p >= 1) || !TASKS[pkOf(p)]) return; const P = s.ins.pf;
   if (!P.ad || P.ad.p !== p) P.ad = { p, d: {}, pr: 0, ok: 0, t: s.t };
 }
-export const adSkip = (s) => { if (s.ins?.pf) s.ins.pf.ad = null; }; // 계정이 작아 가볍게 옮긴 판: 과제 없음
-// 노출 배수: 과제가 없으면 1 · 손에 익었으면 1 · 갈아탄 뒤 '새 문법' 달 동안 1(올리기 ⚡+1 만) · 그 뒤로도 남아 있으면 서툰 문법
+export const adSkip = (s) => { if (s.ins?.pf) s.ins.pf.ad = null; };  
+ 
 export function adMul(s) {
   const P = s.ins?.pf, A = P?.ad; if (!IG_PLAT_ON || !A || A.ok || A.p !== P.at) return 1;
   return P.newM > 0 ? 1 : K.raw;
 }
 export const adRaw = (s) => adMul(s) < 1;
-// 과제를 다 했나 → 갈아탄 뒤라면 손에 익는다(H.done 이 보상·장면을 맡는다)
+ 
 function adCheck(s, H) {
   const P = s.ins.pf, A = P.ad; if (!A || A.ok || adLeft(s) > 0) return [];
   if (A.p !== P.at) return ["적응 준비 끝: 갈아타면 바로 손에 익는다"];
@@ -241,7 +241,7 @@ function adCheck(s, H) {
   return H.done(pkOf(A.p), FIT_TX[pkOf(A.p)]);
 }
 export const adAfterMove = (s, H) => (IG_PLAT_ON && s.ins?.pf?.ad && !s.ins.pf.ad.ok ? adCheck(s, H) : []);
-// 화면용: 과제 줄 셋
+ 
 export function adInfo(s, H) {
   const p = adTarget(s); if (p == null) return null; const P = s.ins.pf, A = P.ad, k = pkOf(p), T = TASKS[k];
   return { p, k, nm: H.pn(p), ahead: p !== P.at, raw: adRaw(s), newM: P.newM || 0, left: adLeft(s), cg: cgOne("igp_train", (s.ins.seed || 0) + p),
@@ -256,18 +256,18 @@ export function adWhy(s, id, oi, H) {
   if (o.ig.cost && (s.cash || 0) < o.ig.cost * H.pi(s)) return "현금이 모자라요";
   return null;
 }
-// 과제 하기(익히기·옛 팔로워). 효과는 H.apply(ig, out) 가 넣는다
+ 
 export function adDo(s, id, oi, H) {
   const why = adWhy(s, id, oi, H); if (why) return { ok: false, msg: why, lines: [] };
   const P = s.ins.pf, A = P.ad, o = TASKS[pkOf(A.p)][id].o[oi], out = [];
   const ig = { ...o.ig }; if (ig.cost) ig.cost = Math.round(ig.cost * H.pi(s));
-  if (ig.ap) { s.ap += ig.ap; out.push(`행동력 −${-ig.ap}`); delete ig.ap; } // 행동력은 이번 달 것을 바로 쓴다(applyEff 의 ap 는 다음 달 행동력)
+  if (ig.ap) { s.ap += ig.ap; out.push(`행동력 −${-ig.ap}`); delete ig.ap; }  
   H.apply(ig, out);
   A.d[id] = oi; if (A.p === P.at && P.newM > 0) { P.newM--; out.push(P.newM ? `새 문법 익히기 ${P.newM}달 남음` : "올리기 품이 원래대로"); }
   out.push(...adCheck(s, H));
   return { ok: true, lines: out, msg: o.r };
 }
-// 봇: 달마다 K.bot.task 확률로 과제 하나(익히기는 현금이 넉넉하면 돈으로, 아니면 품으로 · 옛 팔로워는 일관성이 낮으면 놓고, 높으면 달랜다)
+ 
 export function adBot(s, H) {
   if (adTarget(s) == null || adLeft(s) === 0) return; const I = s.ins;
   if ((hashStr(`${I.seed}:adbot:${s.t}`) % 100) / 100 >= K.bot.task) return;
@@ -275,14 +275,14 @@ export function adBot(s, H) {
     const pick = id === "a" ? ((s.cash || 0) > 300 * H.pi(s) ? 0 : 1) : (I.cons < 60 ? 1 : 0);
     for (const oi of [pick, 1 - pick]) if (!adWhy(s, id, oi, H)) { adDo(s, id, oi, H); return; } }
 }
-// 봇: 올릴 카드. 연습 글이 남았으면 그 칸 · 다른 칸이 뚜렷이 좋고 일관성이 넉넉하면 그 칸 · 아니면 컨셉대로
+ 
 export function botArg(s, H) {
   if (!IG_PLAT_ON) return "on"; const L = cands(s, H), I = s.ins; if (!L.length) return "on";
   const pr = L.find((c) => c.prac); if (pr) return pr.arg;
   const best = L.slice(1).sort((a, b) => b.mul - a.mul)[0];
-  if (K.bot.adv > 0 && best && best.mul >= 1.1 && I.cons >= 60 && (hashStr(`${I.seed}:adv:${s.t}:${(I.posts || 0) + (I.reels || 0)}`) % 1000) / 1000 < K.bot.adv) return best.arg; // 12-20 사람 흉내: 가끔 모험
+  if (K.bot.adv > 0 && best && best.mul >= 1.1 && I.cons >= 60 && (hashStr(`${I.seed}:adv:${s.t}:${(I.posts || 0) + (I.reels || 0)}`) % 1000) / 1000 < K.bot.adv) return best.arg;  
   return best && best.mul >= K.bot.alt && !best.two && I.cons >= K.bot.cons ? best.arg : "c0";
 }
-// 대세가 바뀌는 장면 · 손에 익은 장면의 화보 키
+ 
 export const cgMove = (p) => `igp_move_${pkOf(p)}`;
 export const cgFit = (k) => `igp_fit_${k}`;

@@ -1,7 +1,7 @@
-// 12-19 취업컨설팅 후기 창 · 채널 창(스위치 CS_MENTEE_ON). 엔진은 engine/cs_mentee.js 의 reviews · reply · chanView.
-// feedWin(S, "km"|"bl", api) 크멍 후기 / 블로그 합격 수기 · chanWin(S, "yt"|"ig"|"blog", api) 내 채널에 올린 것
-// 글은 저장하지 않는다(번호만 저장하고 열 때마다 다시 만든다). 썸네일은 그림 위에 글자를 화면에서 얹는다(그림이 없으면 색 상자).
-// 클래스 이름은 a6fd- 로 시작한다.
+ 
+ 
+ 
+ 
 import { plain as tagOff } from "./engine/extras.js";
 import * as CS from "./engine/cs.js";
 import * as GEN from "./gen/data.js";
@@ -67,7 +67,7 @@ const num = (v) => (v >= 10000 ? `${(Math.round(v / 1000) / 10).toLocaleString("
 const stars = (n) => `<span class="a6fd-star">${"★".repeat(n)}<i>${"★".repeat(Math.max(0, 5 - n))}</i></span>`;
 const TONE = { warm: "따뜻하게", plain: "담백하게", wit: "위트 있게", sorry: "사과하고 이유를 설명한다", again: "한 번 더 봐 주겠다고 한다" };
 
-// ───────── 후기 ─────────
+ 
 const UI = { open: "", n: 20 };
 function rvCard(x, left) {
   const rp = x.reply ? `<div class="a6fd-re"><b>내 답글</b>${esc(x.reply)}</div>`
@@ -104,11 +104,11 @@ function winLoop(api, mark, htmlOf, bind) {
 }
 export function feedWin(S, ch, api) { if (!MT?.ON || !MT.ready()) return; css(); UI.open = ""; UI.n = 20; winLoop(api, "data-a6fd", () => feedHtml(S, ch === "bl" ? "bl" : "km"), (w, draw) => bindRv(w, S, api, draw)); }
 
-// ───────── 채널 ─────────
+ 
 const THUMBS = () => new Set(GEN.CS_THUMBS || []);
-// 썸네일에 얹을 글: 제목의 앞 토막(물음표·쉼표·세로줄·괄호 앞까지). 너무 길면 띄어쓰기에서 자른다
+ 
 function hook(t) { let x = String(t).split(/ \| | \(|\(|: /)[0].trim(); const q = x.indexOf("?"); if (q > 3 && q < x.length - 1) x = x.slice(0, q + 1); if (x.length > 22) { const c = x.lastIndexOf(",", 22); x = c > 6 ? x.slice(0, c) : x.slice(0, x.lastIndexOf(" ", 22) > 8 ? x.lastIndexOf(" ", 22) : 22); } return x; }
-// 한 낱말(숫자가 든 낱말 먼저, 없으면 마지막 낱말)을 색으로 강조한다
+ 
 function hookHtml(t) { const w = hook(t).split(" "), k = w.findIndex((x) => /\d/.test(x)), i = k >= 0 ? k : w.length - 1; return w.map((x, j) => (j === i ? `<mark>${esc(x)}</mark>` : esc(x))).join(" "); }
 function thumb(p, small) {
   const has = p.th && THUMBS().has(p.th);

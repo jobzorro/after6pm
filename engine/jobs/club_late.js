@@ -1,13 +1,13 @@
-// 12-23 취미 모임의 새 장면 두 갈래(대표 "취미모임, 취미개척 추천대로해줘")
-//   ① 모임 첫날(cl_day): 모임을 처음 만든 날 한 번. 의자 여덟 개, 온 사람 셋
-//   ② 오래된 모임(cl_lt): 취미 개척으로 안 가고 모임만 하는 판은 40~45세에 새 장면이 판당 5.6개, 45~50세에 3.9개뿐이었다 → 39.5세부터 하나씩, 한 판에 한 번씩
-//   난수를 쓰지 않는다. 그달에 다른 사건이 있으면 다음 달로 미룬다(club.js month 가 부른다).
-// 저장: s.club.d1 = 첫날 장면을 본 달 · s.club.lt = { t 마지막 달, d {id: 달} } (t_oldsave STRIP club). 모임을 접고 다시 열어도 남는다(같은 장면을 두 번 안 낸다)
+ 
+ 
+ 
+ 
+ 
 import * as SYN from "../syn.js";
 import { won } from "../core.js";
 import * as CL from "./club.js";
 
-export const LT = { from: 39.5, end: 49.4, gap: [8, 15], thin: 6 }; // 나이 · 장면 간격(남은 달 ÷ 남은 장면) · 회원이 이보다 적으면 안 낸다
+export const LT = { from: 39.5, end: 49.4, gap: [8, 15], thin: 6 };  
 const pi = (s) => SYN.pi(s), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ageAt = (s) => (s.startAge ?? 27) + s.t / 12;
 const K = (s) => CL.KINDS[s.club?.kind];
@@ -23,7 +23,7 @@ export function dayScene(s) {
 }
 export function dayChoose(s, i) { const C = s.club; if (!C?.kind) return []; const v = i === 0 ? 4 : 2; C.sat = clamp(C.sat + v, 0, 100); return [`만족도 +${v}`]; }
 
-// c: [선택지 글, 결과 글, 효과 { sat 만족도 · mem 회원 · cash 만원(물가를 곱한다) · mental · hp }] · ok(T): m 모임 달 수 · n 회원 · rent 자리를 빌리나 · quit 회사를 나왔나
+ 
 export const LIST = [
   { id: "young", t: "\"혹시 나이 제한 있나요?\"", x: "가입 문의가 왔다. 스물셋이라고 한다. \"혹시 나이 제한 있나요? 제가 너무 어릴까 봐요.\" 단톡방에 옮겼더니 답이 열두 개 달렸다. 제일 많은 건 '우리가 늙은 거였어?'다.",
     c: [["\"제한 없어요. 우리가 문제죠\"라고 답한다", "첫날 그 회원이 모두를 '선생님'이라고 불렀다. 둘째 주에 '형, 언니'가 됐다. 정확히는 나만 아직 '선생님'이다.", { sat: 3, mem: 1 }], ["또래가 있는 다른 모임을 알려 준다", "\"친절하시네요.\" 그 말이 하루 종일 마음에 걸렸다. 저녁에 누가 물었다. \"그 친구 왜 안 받았어요?\"", { sat: -2 }]] },
@@ -47,7 +47,7 @@ export const LIST = [
     c: [["단톡방에 올린다", "\"이게 저예요?\" 본인이 제일 늦게 알아봤다. 그날 밤 다들 자기 첫날 사진을 찾아 올렸다.", { sat: 4, mental: 3 }], ["그 회원에게만 보낸다", "답장이 한참 뒤에 왔다. \"그날 사실 다시 안 오려고 했어요.\" 이유는 다음 주에 듣기로 했다.", { mental: 4 }]] },
 ];
 const ctx = (s) => { const C = s.club; return { m: C.months || 0, n: C.members || 0, rent: CL.venueOf(s) === "rent", quit: !!(s.co?.quit || s.co?.fired) }; };
-export function scene(s, force) { // 오래된 모임의 장면. force: 시험용(기록하지 않는다)
+export function scene(s, force) {  
   const C = s.club, X = K(s); if (!C || !X) return null; const L = C.lt || {}, dn = L.d || {}, left = LIST.filter((e) => dn[e.id] == null); let e = force ? LIST.find((x) => x.id === force) : null;
   if (!force) {
     const a = ageAt(s); if (a < LT.from || a >= LT.end || C.members < LT.thin || !left.length) return null;

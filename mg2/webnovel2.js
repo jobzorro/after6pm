@@ -1,14 +1,14 @@
-// 웹소설 2탄(webnovel2) "작가님 절단신공": 오늘 회차는 다 썼다. 이제 어디서 '다음 화에 계속'으로 끊을지가 승부.
-// 원고가 위로 흘러가고, 오른쪽 '긴장도' 파형이 같이 흐른다. 빨간 점선(절단각)을 넘는 진짜 꼭대기 줄이
-// 가위선에 왔을 때 톡 → 가위가 지나가고 "다음 화에 계속" 도장이 쾅. 너무 일찍(분량 표시 전)이면 "분량 실화?",
-// 늦으면 긴장이 풀려 독자 이탈이 오른다. 점선 아래 작은 봉우리(가짜 꼭대기)에 속으면 손해. 회차 4개를 이어서.
-// 마지막엔 '다음 화 결제' 숫자가 쭉 오르고 유료 전환율이 나온다.
-// 그림(11-22 2차): 방은 실제 배경 그림(img/bg/online.webp)+흐림, 나는 캐릭터 그림 표정 시트, 책상·노트북·가위·긴장도 파형·이탈 막대는 기기 해상도 벡터.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const EPS = 4, TH = 0.8;
-// 장르: 이름, 색, 작품 제목, 줄 묶음(평온·대사·위기·가짜 꼭대기·절단 줄·풀린 뒤)
+ 
 const GEN = {
   reg: { n: "회귀물", c: "#5fb8ff", t: "회귀한 신입은 칼퇴한다",
     calm: ["출근 첫날 아침이었다.", "엘리베이터가 열렸다.", "책상에 서류가 쌓였다.", "커피가 식어 갔다.", "창밖에 벚꽃이 졌다.", "팀장이 하품을 했다.", "모니터가 깜빡였다.", "점심은 김치찌개였다."],
@@ -32,7 +32,7 @@ const GEN = {
     cliff: ["사부가 마교 교주였다—", "가면을 벗자, 그는—", "“네 아비는 내가 죽였다.”", "검이 내 가슴을 꿰뚫—"],
     after: ["그리고 국수를 먹었다.", "객잔은 다시 조용했다.", "다들 푹 잤다.", "날이 밝았다. 평화롭다.", "만두를 하나 더 시켰다."] },
 };
-// 독자 댓글(닉네임은 지어낸 말 조합)
+ 
 const NICK_A = ["새벽", "출근길", "야근", "정주행", "월요병", "퇴근한", "졸린", "말랑", "주말", "통통", "꿈꾸는", "느긋한"];
 const NICK_B = ["독자", "감자", "고양이", "만두", "펭귄", "라떼", "도토리", "붕어빵", "호떡", "두부", "판다", "치즈"];
 const CM = {
@@ -44,24 +44,24 @@ const CM = {
   end: ["결말까지 다 알려 주심ㅋㅋ", "다음 화 안 봐도 되겠다", "흠… 할 말이 없다"],
 };
 const RES = { perfect: ["절단신공!", "gd"], soon: ["살짝 일찍", ""], fake: ["가짜 꼭대기!", "rd"], early: ["분량 실화?", "rd"], late: ["늦었다…", "rd"], end: ["다 풀어 버림", "rd"] };
-// ── 벡터 그림 도구(도트 대신 기기 해상도 그림) ──
+ 
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
 const svgW = (vb, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
-// 둥근 네모 길
+ 
 function rr(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 const lin = (c, x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 const rad = (c, x, y, r0, r1, st) => { const g = c.createRadialGradient(x, y, r0, x, y, r1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 function star5(c, x, y, r, fill, stroke) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = r * 0.18; c.stroke(); } }
-// 7세그먼트 숫자(디지털 시계)
+ 
 const SEG7 = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
 function seg7(c, d, x, y, w, h, col, dim) {
   const t = w * 0.26, m = y + h / 2, S = { a: [x + t, y, x + w - t, y], b: [x + w, y + t, x + w, m - t * 0.6], c: [x + w, m + t * 0.6, x + w, y + h - t], d: [x + t, y + h, x + w - t, y + h], e: [x, m + t * 0.6, x, y + h - t], f: [x, y + t, x, m - t * 0.6], g: [x + t, m, x + w - t, m] };
   c.lineCap = "round"; c.lineWidth = t;
   for (const k of "abcdefg") { const on = SEG7[d].includes(k); if (!on && !dim) continue; c.strokeStyle = on ? col : dim; c.beginPath(); c.moveTo(S[k][0], S[k][1]); c.lineTo(S[k][2], S[k][3]); c.stroke(); }
 }
-// 아래를 가리키는 손(리허설 안내)
+ 
 const HAND_URL = svgU(svgW("0 0 40 40", `<rect x="10" y="0.8" width="24" height="5.4" rx="2" fill="#5fb8ff" stroke="#2a1e2e" stroke-width="1.6"/><g stroke="#2a1e2e" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="4" width="27" height="19" rx="7" fill="#ffe6d6"/><rect x="10" y="12" width="9.6" height="26" rx="4.8" fill="#fff4ec"/></g><path d="M23 12.5v7.5M28 12.5v7.5M32.4 13.5v5.5" stroke="#d8a898" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 33.4a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="#e8b8a8" stroke-width="1.3"/><path d="M12 15v8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`));
-// 장르·조각 아이콘(32칸 기준 벡터)
+ 
 const ICON_SVG = {
   reg: `<rect x="7" y="2.5" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><rect x="7" y="25.7" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><path d="M9.6 6.3h12.8c0 6-6.2 7-6.2 9.7s6.2 3.7 6.2 9.7H9.6c0-6 6.2-7 6.2-9.7S9.6 12.3 9.6 6.3z" fill="#d6f0ff" stroke="#2a3a5a" stroke-width="1.2"/><path d="M12.2 9h7.6c-.6 2.6-3.8 3.4-3.8 5.6-.1-2.2-3.2-3-3.8-5.6z" fill="#ffb03b"/><path d="M11.6 25.4c.6-3 4.4-3.8 4.4-6.4 0 2.6 3.8 3.4 4.4 6.4z" fill="#ffb03b"/><path d="M16 15.5v3.3" stroke="#ffb03b" stroke-width="1"/><path d="M11 7.5c.4 2 1 3.2 2.2 4.2" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/>`,
   rof: `<path d="M16 17c-1.2 5-1.2 9 0 13" stroke="#3f9a4c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M16 24.5c3-3.2 7.4-3.2 8.6-1-2.2 2.4-5.6 3.2-8.6 1z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><path d="M15.6 22c-2.6-2.6-6.4-2.4-7.4-.4 2 2 5 2.4 7.4.4z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><circle cx="16" cy="11" r="8.2" fill="#ff6fa8" stroke="#8a1f4a" stroke-width="1.2"/><path d="M10.5 11.5c.8-4.6 10.2-4.6 11 0-2.4-2.4-8.4-2.4-11 0z" fill="#ffb0d0"/><path d="M12.6 13.2c2 2.4 5.4 2.2 6.8-1" stroke="#b8205a" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M13.4 9.4c1.6-1.8 4.4-1.8 5.6.2" stroke="#b8205a" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="12.8" cy="7.8" r="1.3" fill="#fff" opacity=".7"/>`,
@@ -77,12 +77,12 @@ const sparkG = (x, y, r, c) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q
 const tint = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0")).join(""); };
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 const tcol = (t) => (t >= TH ? "#ff3b5c" : t >= 0.58 ? "#ff8fc8" : t >= 0.33 ? "#5fb8ff" : "#3a6ea8");
-// 가위(오른쪽을 보고 벌린 모양, 벡터)
+ 
 const SCI_IN = `<g stroke-linecap="round"><path d="M10 11L25 22M10 33L25 22" stroke="#2a1e2e" stroke-width="6.6"/><path d="M10 11L25 22M10 33L25 22" stroke="#ff4b5c" stroke-width="4"/></g><circle cx="9" cy="10" r="6.4" fill="none" stroke="#2a1e2e" stroke-width="6"/><circle cx="9" cy="10" r="6.4" fill="none" stroke="#ff4b5c" stroke-width="3.6"/><circle cx="9" cy="34" r="6.4" fill="none" stroke="#2a1e2e" stroke-width="6"/><circle cx="9" cy="34" r="6.4" fill="none" stroke="#ff4b5c" stroke-width="3.6"/><path d="M7 6.5a4 4 0 0 1 4-.5" stroke="#ffb0b8" stroke-width="1.2" fill="none"/><path d="M23 20.5L54 8l1 3.6-28 12.4z" fill="#eef1f7" stroke="#2a1e2e" stroke-width="1.4" stroke-linejoin="round"/><path d="M23 23.5L54 36l1-3.6-28-12.4z" fill="#cfd5e2" stroke="#2a1e2e" stroke-width="1.4" stroke-linejoin="round"/><path d="M28.5 20.6L52 10.6" stroke="#fff" stroke-width="1.1"/><circle cx="25" cy="22" r="2.7" fill="#ffd166" stroke="#2a1e2e" stroke-width="1.2"/>`;
 const SCI_URL = svgU(svgW("0 0 56 44", SCI_IN));
 const sciG = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${SCI_IN}</g>`;
 
-// 방법 화면 그림(벡터 3장)
+ 
 function stepPics() {
   const bg = `<rect width="80" height="80" rx="12" fill="#17142c"/>`;
   const panel = (curve) => `<rect x="6" y="5" width="68" height="70" rx="6" fill="#141a32" stroke="#2a3458" stroke-width="1.2"/><rect x="56" y="5" width="18" height="70" fill="#ff3b5c" opacity=".1"/><defs><linearGradient id="tg" x1="8" x2="70" gradientUnits="userSpaceOnUse"><stop offset=".3" stop-color="#3a6ea8"/><stop offset=".45" stop-color="#5fb8ff"/><stop offset=".68" stop-color="#ff8fc8"/><stop offset=".8" stop-color="#ff3b5c"/></linearGradient></defs><path d="${curve}" fill="url(#tg)" stroke="#fff" stroke-width="1.2"/><path d="M56 7v66" stroke="#ff3b5c" stroke-width="1.6" stroke-dasharray="3 2"/>`;
@@ -259,7 +259,7 @@ export const GAME = {
     cutEl.querySelector("i").style.backgroundImage = `url("${SCI_URL}")`; btn.querySelector("i").style.backgroundImage = `url("${SCI_URL}")`;
     hand.style.backgroundImage = `url("${HAND_URL}")`;
 
-    // ── 크기: 논리 폭 112칸 안팎을 정수배로 ──
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 560;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const RH = Math.max(40, Math.round(LH * 0.25)), roomH = RH * K, deskY = RH - 11, cx = LW >> 1;
@@ -288,7 +288,7 @@ export const GAME = {
     tutEl.style.top = Math.max(30, roomH - 112) + "px";
     F.root.querySelector(".mg-msg").style.top = ppTop + phH + cutY - 34 + "px";
 
-    // 내 캐릭터 그림(3x2 표정 시트). 노트북 뒤에 앉은 앞모습.
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const lidW = 44, lidH = 18, lidX = cx - (lidW >> 1), lidY = deskY - lidH + 3;
@@ -305,13 +305,13 @@ export const GAME = {
     const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
     let meX = "", meT = "";
 
-    // ── 방 배경(한 번만): 실제 그림(.wz-bgi) 위에 어둠·메모 / 앞쪽 책상·노트북·스탠드는 벡터 ──
+     
     const hiC = () => { const c = document.createElement("canvas"); c.width = Math.round(LW * KS); c.height = Math.round(RH * KS); const x = c.getContext("2d"); x.setTransform(KS, 0, 0, KS, 0, 0); return [c, x]; };
     const [BG, b0] = hiC();
     {
       const b = b0;
       b.fillStyle = lin(b, 0, 0, 0, RH, [[0, "rgba(8,6,24,.28)"], [0.45, "rgba(8,6,24,0)"], [1, "rgba(8,6,24,.35)"]]); b.fillRect(0, 0, LW, RH);
-      // 포스트잇: "끊기!" 메모
+       
       b.save(); b.translate(LW - 24, 4); b.rotate(0.07);
       b.fillStyle = "rgba(0,0,0,.35)"; b.fillRect(0.8, 1, 19, 12);
       b.fillStyle = lin(b, 0, 0, 0, 12, [[0, "#fff2a0"], [1, "#ffd95a"]]); b.fillRect(0, 0, 19, 12);
@@ -342,7 +342,7 @@ export const GAME = {
       b.fillStyle = "#1f6fd0"; b.beginPath(); b.moveTo(cx, ly + 2.8); b.lineTo(cx - 1.9, ly - 0.5); b.lineTo(cx - 1.1, ly - 2.8); b.lineTo(cx + 1.1, ly - 2.8); b.lineTo(cx + 1.9, ly - 0.5); b.closePath(); b.fill();
       b.strokeStyle = "#fff"; b.lineWidth = 0.4; b.beginPath(); b.moveTo(cx, ly + 2.2); b.lineTo(cx, ly - 0.4); b.stroke();
       star5(b, lidX + 6, lidY + 5.5, 2.8, "#ffd166", "#b07800");
-      // 가위 스티커(벡터 그림을 붙임)
+       
       const sti = new Image(); sti.onload = () => { f0.save(); f0.translate(lidX + lidW - 13, lidY + lidH - 9.5); f0.rotate(-0.12); f0.fillStyle = "#fff"; rr(f0, -1, -1, 13, 10.5, 1.5); f0.fill(); f0.drawImage(sti, 0, 0, 11, 8.6); f0.restore(); }; sti.src = SCI_URL;
       b.fillStyle = "rgba(0,0,0,.4)"; b.beginPath(); b.ellipse(lampX + 5.5, deskY + 2.6, 6, 1.4, 0, 0, 7); b.fill();
       b.fillStyle = lin(b, 0, deskY, 0, deskY + 3, [[0, "#5a6a80"], [1, "#253040"]]); b.beginPath(); b.ellipse(lampX + 5.5, deskY + 1.6, 5.2, 1.6, 0, 0, 7); b.fill();
@@ -356,7 +356,7 @@ export const GAME = {
       [["#5fb8ff", 0], ["#ffb03b", 3], ["#e05a5a", 6]].forEach(([c, d]) => { const x = bx - (d % 2), y = deskY + 2 - d; rr(b, x, y, 12.5, 3, 0.7); b.fillStyle = lin(b, 0, y, 0, y + 3, [[0, tint(c, 1.2)], [1, tint(c, 0.78)]]); b.fill(); b.fillStyle = "#f2ead8"; b.fillRect(x + 10.2, y + 0.5, 2, 2); b.fillStyle = "rgba(255,255,255,.5)"; b.fillRect(x + 1.5, y + 1.2, 6, 0.4); });
     }
 
-    // ── 상태 ── tut: 0 대기 / 1 작은 봉우리 참기 / 2 진짜 꼭대기 자르기 / 3 시작 카드 / -1 본게임
+     
     let tut = 0, tutT = 0, tm = 0, el = 0;
     let done = false, raf = 0, last = 0, phase = "idle", phT = 0;
     let E = null, epI = -1, off = 0, cur = -2, reveal = false, hold = false, beatT = 0, sayT = 0, lastSay = 0, hintShown = false, lateMsg = false;
@@ -364,7 +364,7 @@ export const GAME = {
     const cs = { happy: 0, shock: 0, sad: 0, blush: 0, angry: 0 };
     const decks = {}; const deal = (k, pool, used) => { for (let i = 0; i < 12; i++) { if (!decks[k] || !decks[k].length) decks[k] = shuffle(pool.slice()); const t = decks[k].pop(); if (!used.has(t) || i === 11) { used.add(t); return t; } } return pick(pool); };
 
-    // ── 소리 ──
+     
     const pageSnd = () => noise(0.04, 3200 + rnd() * 800, 0.025, 0, 2);
     const beat = (t) => { tone(62, 0.11, "sine", 0.18 + t * 0.12); tone(52, 0.12, "sine", 0.14 + t * 0.1, 0, 0.13); };
     const snipSnd = () => { noise(0.05, 5200, 0.12, 0, 3); tone(1900, 0.03, "square", 0.05); noise(0.06, 4200, 0.12, 0.17, 3); tone(1500, 0.04, "square", 0.05, 0, 0.17); };
@@ -372,12 +372,12 @@ export const GAME = {
     const mehSnd = () => { tone(330, 0.18, "triangle", 0.07, -60); tone(262, 0.26, "triangle", 0.07, -50, 0.18); };
     const coinSnd = (i) => { tone(1318 + (i % 5) * 90, 0.05, "square", 0.04); tone(1976, 0.06, "triangle", 0.03, 0, 0.04); };
 
-    // ── 화면 글자 ──
+     
     const say = (t, cls = "", sec = 1.4) => { sayEl.textContent = t; sayEl.className = "wz-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "wz-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
     const nk = () => pick(NICK_A) + pick(NICK_B) + (rnd() < 0.4 ? "_" + (10 + rint(89)) : "");
 
-    // ── 회차 만들기: 긴장도 곡선 + 줄 ──
+     
     const makeEp = (gk, ei, tutor) => {
       const g = GEN[gk];
       let n, m, p, fk;
@@ -418,7 +418,7 @@ export const GAME = {
       if (!tutor) { epsEl.forEach((e, i) => e.classList.toggle("now", i === ei)); banner(`${ei + 1}화째 · ${E.g.n}<small>${E.g.t}</small>`); tone(660, 0.08, "square", 0.05); tone(990, 0.12, "square", 0.05, 0, 0.09); }
     };
 
-    // 줄이 가위선에 올라올 때(독자가 그 줄을 읽음)
+     
     const reach = (i) => {
       const l = E.L[i]; if (!l) return;
       lineEls.forEach((e, k) => { e.classList.toggle("cur", k === i); e.classList.toggle("past", k < i); });
@@ -435,7 +435,7 @@ export const GAME = {
       if (i === E.p + 1 && !lateMsg) { lateMsg = true; F.msg("꼭대기 지났어요! 긴장이 풀려요"); cs.shock = 0.8; say(pick(["앗, 지나갔다!", "늦었나…?"]), "rd", 1); }
     };
 
-    // ── 자르기 ──
+     
     const nope = (t, c) => { F.msg(t); SFX.tok(); vib(8); pp.classList.remove("shk"); void pp.offsetWidth; pp.classList.add("shk"); if (c) cs.shock = 0.4; };
     const tryCut = () => {
       if (done || phase !== "scroll" || !E) return;
@@ -464,12 +464,12 @@ export const GAME = {
       drB.textContent = Math.round(E.drop) + "%";
       reveal = true; fogEl.classList.add("off"); vigEl.style.opacity = "0"; btn.classList.remove("hot");
       if (lineEls[E.p]) lineEls[E.p].classList.add("pk");
-      // 가위가 선을 따라 지나간다
+       
       cutEl.classList.remove("snip"); void cutEl.offsetWidth; cutEl.classList.add("snip"); snipSnd(); vib(12);
       const good = res === "perfect", ok = res === "perfect" || res === "soon";
       setTimeout(() => {
         if (done) return;
-        // 가위선 아래 원고가 떨어져 나간다
+         
         lineEls.forEach((e, k) => { if (k > idx) { e.style.transitionDelay = (k - idx) * 0.03 + "s"; e.style.transform = `translate(${(rnd() - 0.4) * 30}px,${160 + rnd() * 60}px) rotate(${(rnd() - 0.5) * 30}deg)`; e.classList.add("drop"); } });
         if (okEl && E.m > idx) { okEl.style.transform = "translateY(180px)"; okEl.classList.add("drop"); }
         stampEl.textContent = good || res === "soon" ? "다음 화에 계속" : res === "early" ? "분량 실화?" : "다음 화에 계속…?";
@@ -483,7 +483,7 @@ export const GAME = {
         else { mehSnd(); cs.sad = 1.8; say(res === "early" ? "분량이… 너무 짧았나" : res === "fake" ? "거기가 아니었나…" : "흠… 늦었다", "sl", 1.6); }
         if (tut < 0) { const ep = epsEl[epI]; ep.classList.remove("now"); ep.classList.add(good ? "g0" : ok ? "g1" : "g2"); }
       }, 300);
-      // 독자 댓글 반응
+       
       const pool = CM[res], first = good ? CM.perfect[0] : pick(pool);
       const lines = [first, pick(pool.filter((x) => x !== first)) || pick(pool)];
       lines.forEach((t, i) => setTimeout(() => {
@@ -504,7 +504,7 @@ export const GAME = {
       phase = "wait";
     };
 
-    // ── 그리기 ──
+     
     let g = gB;
     const curT = () => (E && cur >= 0 && cur < E.n ? E.v[cur] : 0);
     const renderRoom = () => {
@@ -517,7 +517,7 @@ export const GAME = {
       const sg = g.createRadialGradient(cx, lidY - 6, 2, cx, lidY - 6, 24); sg.addColorStop(0, `rgba(${140 + Math.round(t * 110)},${200 - Math.round(t * 120)},${255 - Math.round(t * 150)},${0.12 + t * 0.1})`); sg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sg; g.fillRect(cx - 28, 0, 56, deskY);
       g.drawImage(FG, 0, 0, LW, RH);
       g.globalAlpha = 0.45 + 0.2 * Math.sin(tm * 3); rr(g, lidX + 2, lidY - 0.7, lidW - 4, 0.8, 0.4); g.fillStyle = t >= TH ? "#ff8fa0" : "#bfe6ff"; g.fill(); g.globalAlpha = 1;
-      // 머그컵 + 김(벡터)
+       
       const my = deskY - 8;
       g.fillStyle = "rgba(0,0,0,.4)"; g.beginPath(); g.ellipse(mugX + 4.5, my + 9.2, 5.6, 1.2, 0, 0, 7); g.fill();
       g.strokeStyle = "#e4e4ec"; g.lineWidth = 1.2; g.beginPath(); g.arc(mugX + 8, my + 4.2, 2.2, -1.3, 1.3); g.stroke();
@@ -527,7 +527,7 @@ export const GAME = {
       g.fillStyle = "#3a2216"; g.beginPath(); g.ellipse(mugX + 4.1, my + 0.8, 3.9, 0.8, 0, 0, 7); g.fill();
       g.lineCap = "round"; g.lineWidth = 0.7;
       for (let i = 0; i < 2; i++) { const ph = (tm * 0.7 + i / 2) % 1, x0 = mugX + 3 + i * 2, y0 = my - 0.5 - ph * 7; g.strokeStyle = `rgba(255,255,255,${(0.55 * (1 - ph)).toFixed(2)})`; g.beginPath(); g.moveTo(x0 + Math.sin((tm + i) * 3) * 1.2, y0); g.bezierCurveTo(x0 - 1.4, y0 - 1.5, x0 + 1.4, y0 - 2.5, x0 + Math.sin((tm + i) * 3 + 1) * 1.2, y0 - 4); g.stroke(); }
-      // 탁상시계 23:5x(빨간 7세그먼트)
+       
       rr(g, clkX - 1.2, clkY - 1.2, 21.4, 11.6, 1.8); g.fillStyle = lin(g, 0, clkY - 1, 0, clkY + 10, [[0, "#2a2434"], [1, "#0e0a14"]]); g.fill();
       rr(g, clkX, clkY, 19, 9, 1); g.fillStyle = "#050308"; g.fill();
       const mm = 50 + Math.min(9, Math.max(0, epI) * 2 + (phase === "cut" ? 1 : 0)), dc = "#ff6a6a";
@@ -538,7 +538,7 @@ export const GAME = {
       g.fillStyle = "rgba(255,255,255,.08)"; rr(g, clkX, clkY, 19, 3.5, 1); g.fill();
       const vg = g.createLinearGradient(0, 0, 0, RH); vg.addColorStop(0, "rgba(5,3,14,.3)"); vg.addColorStop(0.3, "rgba(0,0,0,0)"); g.fillStyle = vg; g.fillRect(0, 0, LW, RH);
     };
-    // 긴장도 파형(세로로 흐름, 매끈한 벡터): 줄마다 오른쪽으로 뻗는 길이 = 긴장
+     
     const gxf = (t) => 1 + clamp(t, 0, 1.05) * (gwL - 4);
     const renderGraph = () => {
       g = gG; g.clearRect(0, 0, gwL, ghL);
@@ -565,7 +565,7 @@ export const GAME = {
         const shape = (pts) => { g.beginPath(); g.moveTo(0, pts[0][1]); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(0, pts[pts.length - 1][1]); g.closePath(); };
         const edge = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
         const cutB = reveal && E.cutIdx != null ? ((E.cutIdx + 0.5) * ROW + Y0 + ROW / 2 - off) / K : Infinity;
-        // 구역: [y0, y1, 색, 투명도]
+         
         const zones = reveal ? [[-1, cutB, grad, 1, "#fff"], [cutB, ghL + 1, "#8a90b0", 0.35, "#c8cce0"]] : [[-1, cutL, grad, 1, "#fff"], [cutL, ghL + 1, grad, 0.55, "#fff"]];
         for (const [y0, y1, fill, al, ec] of zones) {
           if (y1 <= y0) continue;
@@ -573,10 +573,10 @@ export const GAME = {
           for (const pts of segs) if (pts.length > 1) { shape(pts); g.fillStyle = fill; g.fill(); edge(pts); g.strokeStyle = ec; g.lineWidth = 0.55; g.lineJoin = "round"; g.stroke(); }
           g.restore();
         }
-        // 자른 뒤: 진짜 꼭대기 별
+         
         if (reveal) { const py = cyL(E.p), px = gxf(E.v[E.p]) - 1.5; if (py > -3 && py < ghL + 3) { g.save(); g.shadowColor = "#ffd166"; g.shadowBlur = 3 * KS; star5(g, px, py, 2.4 + 0.3 * Math.sin(tm * 10), "#ffd166", "#fff3b0"); g.restore(); } }
       }
-      // 절단각 점선
+       
       g.strokeStyle = "#ff3b5c"; g.lineWidth = 0.55; g.setLineDash([2, 1.2]); g.lineDashOffset = -tm * 10; g.beginPath(); g.moveTo(gxf(TH), 0); g.lineTo(gxf(TH), ghL); g.stroke(); g.setLineDash([]);
     };
     const renderDrop = () => {
@@ -592,7 +592,7 @@ export const GAME = {
       }
     };
 
-    // ── 나(표정·몸짓) ──
+     
     const meTick = () => {
       if (!art) return;
       const t = phase === "scroll" ? curT() : 0;
@@ -606,11 +606,11 @@ export const GAME = {
       if (tf !== meT) { meT = tf; meEl.style.transform = tf; }
     };
 
-    // ── 흐름 ──
+     
     const scrollTick = (dt) => {
       if (!E) return;
       const v = ROW / E.spl;
-      // 리허설 2단계: 진짜 꼭대기가 가위선 가운데 오면 멈춰 기다린다
+       
       const holdOff = lineTop(E.p) + ROW / 2 - cutY;
       if (tut === 2 && off + v * dt >= holdOff) { off = holdOff; hold = true; } else off += v * dt;
       inEl.style.transform = `translateY(${-Math.round(off)}px)`;
@@ -618,12 +618,12 @@ export const GAME = {
       if (c !== cur && c >= 0) { for (let i = Math.max(0, cur + 1); i <= Math.min(c, E.n - 1); i++) reach(i); }
       cur = c;
       if (cur >= E.n) { cur = E.n - 1; if (tut < 0) { F.msg("결말까지 다 써 버렸어요!"); doCut(E.n - 1, true); } else off -= v * dt; return; }
-      // 긴장이 높을수록 빠른 심장 소리
+       
       const t = curT();
       beatT -= dt; if (t >= 0.55 && beatT <= 0) { beat(t); beatT = 60 / (70 + t * 90); if (t >= TH) vib(10); }
       vigEl.style.opacity = t >= 0.55 ? ((t - 0.55) * 1.6 + 0.08 * Math.sin(tm * 12)).toFixed(2) : "0";
       btn.classList.toggle("hot", cur >= E.m && t >= TH && tut !== 1 && (epI <= 1 || tut === 2));
-      // 첫 회차: 진짜 꼭대기에서만 손가락
+       
       if (tut < 0 && epI === 0 && !opts.retry) handAt(cur === E.p ? "btn" : null);
     };
     const handAt = (w) => {
@@ -634,7 +634,7 @@ export const GAME = {
       hand.style.left = Math.round(x) + "px"; hand.style.top = Math.round(y) + "px"; hand.className = "wz-hand on";
     };
 
-    // ── 리허설 ──
+     
     const SKIP = `<button class="wz-skip" data-skip>건너뛰기</button>`;
     const tutNext = (n) => {
       tut = n; tutT = 0; tutEl.classList.remove("off", "pop"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -663,7 +663,7 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-    // ── 마지막 장면: 다음 화 결제 ──
+     
     let finalScore = 0;
     const scoreNow = () => {
       const qs = results.map((r) => r.q), mq = qs.length ? qs.reduce((a, b) => a + b, 0) / EPS : 0;
@@ -705,7 +705,7 @@ export const GAME = {
       finish(s.score, line, "", [["절단 타이밍", s.mq], ["분량 지키기", s.len], ["독자 붙잡기", s.keep]]);
     };
 
-    // ── 돌리기 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
@@ -737,7 +737,7 @@ export const GAME = {
         else if (tut === 3) startGame();
       },
       start: startGame,
-      // 잘 두기: 진짜 꼭대기가 가위선에 오면 자른다
+       
       auto: () => { if (tut < 0 && phase === "scroll" && E && cur === E.p) tryCut(); },
       cutNow: () => { if (tut < 0 && phase === "scroll" && cur >= 0) tryCut(); },
       cutAt: (k) => { if (tut < 0 && phase === "scroll" && E && cur >= k(E)) tryCut(); },

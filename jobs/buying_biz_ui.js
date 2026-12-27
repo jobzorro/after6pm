@@ -1,7 +1,7 @@
-// 12-17 구매대행 사업형 화면(스위치 BY_BIZ_ON): 상점·회사 상태 카드 하나에 낡음 막대 · 새 단장/채널/판 붐빔 한 줄 · 손보기 · 주력 채널 바꾸기 · 지금 넘기면 얼마 · 넘기기.
-// 에어씨앤씨 숙소 카드(abnb_biz_ui.js)와 같은 꼴. buying_ui.js 가 보드에 card() 를 꽂고 bind() 가 버튼을 붙인다. 숫자는 엔진(engine/jobs/buying_biz.js) 그대로.
-// 전용 클래스는 bybz- 로 시작(사이트 공통·에어씨앤씨 a6bz- 와 겹치지 않게).
-// 시험 주소: #auto18-buying-byon-bybzdemo (낡은 상점 · 채널 · 지금 넘기면 얼마) · -byst4-bybzdemo (수입 유통사) · -bybzoffer 를 더 붙이면 '넘겨받고 싶다는 연락' 장면 · -bybzsold 를 붙이면 넘긴 뒤 보드
+ 
+ 
+ 
+ 
 import * as BZ from "../engine/jobs/buying_biz.js";
 
 const CSS = `
@@ -76,7 +76,7 @@ export function bind(c) {
   });
 }
 
-// 시험 주소용: 몇 년 운영해 낡고 채널을 바꿔 둔 상점(또는 회사). offer 면 '넘겨받고 싶다는 연락' 장면을, sold 면 넘긴 뒤로 맞춘다
+ 
 export function demo(S, opt = {}) {
   if (!BZ.on() || !S.buying) return null; const B = S.buying, P = S.pi || 1;
   if ((B.mode || 1) < 2) B.mode = 2;

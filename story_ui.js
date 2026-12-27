@@ -1,11 +1,11 @@
-// 12-03 온보딩 재설계(이야기 B): 여러 컷 이야기 화면.
-// - playStoryQueue(S): S.storyQ 를 앞에서부터 비우며 차례로 보여 준다(돈 효과는 엔진이 이미 넣었다). 다 보면 끝난 Promise. 저장은 부르는 쪽(ui.js)이 한다
-//     1회차가 아니면 "prologue" 는 버린다. 2회차부터 "bonga"·"pension" 은 짧은 판(3컷·2컷)
-// - storyReplayMenu(): 본 이야기 다시 보기 창(게임 상태 없이도 열린다. 숫자는 그 이야기를 볼 때 저장한 값, 없으면 대기업 기준값)
-// - playStory(key, nums, opt): 이야기 하나 바로 보기(시험·다시 보기용)
-// 이 기기에만 저장(localStorage): a6_story_auto("1"=3초마다 자동 넘김, 설정 창이 켬) · a6_story_seen(본 이야기 키 배열) · a6_story_nums(이야기별 마지막 숫자)
-// 키보드: → · Enter 다음, ← 이전, Esc 건너뛰기. 공통 CSS 와 겹치지 않게 클래스는 모두 sto- 로 시작하고 CSS 는 여기서 한 번 넣는다.
-import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+import { plain as tagOff } from "./engine/extras.js";  
 import { buildStory, STORY_LIST, DEFAULT_NUMS } from "./engine/story/onboard.js";
 import { storyNums } from "./engine/core.js";
 import { roundOf } from "./engine/round.js";
@@ -27,7 +27,7 @@ function saveNums(k, n) {
 }
 function numsFor(k) { const all = LSJ("a6_story_nums", {}) || {}; return all[k] || all._last || { ...DEFAULT_NUMS }; }
 
-// ───────── CSS(한 번만) ─────────
+ 
 const CSS = `
 .sto-ov{position:fixed;inset:0;z-index:9800;display:flex;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:radial-gradient(120% 80% at 50% 0%,#1d1840 0%,#0b0a14 55%,#05040b 100%);color:#F1EEFA;font-family:var(--sans,"Noto Sans KR",system-ui,sans-serif);-webkit-tap-highlight-color:transparent;animation:stoIn .35s ease}
 .sto-ov *{box-sizing:border-box}
@@ -93,7 +93,7 @@ function ensureCss() {
   const el = document.createElement("style"); el.id = "story-css"; el.textContent = CSS; document.head.appendChild(el);
 }
 
-// ───────── 컷 그리기 ─────────
+ 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function pvHTML(c) {
   const tag = c.tag ? `<span class="sto-tag">${c.tag}</span>` : "";
@@ -110,7 +110,7 @@ function ledgerHTML(rows) {
 
 let playing = false;
 
-// 이야기 하나 보기. st = buildStory 결과. opt.replay: 다시 보기(마지막 단추 "닫기" 그대로)
+ 
 function showStory(st) {
   ensureCss();
   return new Promise((done) => {
@@ -154,7 +154,7 @@ function showStory(st) {
     }
     nx.onclick = (e) => { e.stopPropagation(); next(); };
     sk.onclick = (e) => { e.stopPropagation(); close(); };
-    pv.onclick = (e) => { e.stopPropagation(); next(); }; // 그림을 눌러도 다음
+    pv.onclick = (e) => { e.stopPropagation(); next(); };  
     document.addEventListener("keydown", onKey, true);
     document.body.appendChild(ov);
     snd("scene");
@@ -163,13 +163,13 @@ function showStory(st) {
   });
 }
 
-// 이야기 하나 바로 보기(시험·다시 보기). nums 가 없으면 그 이야기를 볼 때 저장한 값 → 대기업 기준값
+ 
 export function playStory(key, nums, opt = {}) {
   const st = buildStory(key, nums || numsFor(key), opt);
   return st ? showStory(st) : Promise.resolve();
 }
 
-// 대기열 재생: ui.js 가 새 게임 시작 뒤·달 넘김 뒤 부른다. 돌려주는 값 = 실제로 보여 준 이야기 수(0이면 저장할 것 없음… 대기열은 비웠을 수 있다)
+ 
 export async function playStoryQueue(S) {
   if (!S || !Array.isArray(S.storyQ) || !S.storyQ.length || playing || typeof document === "undefined") return 0;
   playing = true; let shown = 0;
@@ -177,7 +177,7 @@ export async function playStoryQueue(S) {
     while (S.storyQ.length) {
       const k = S.storyQ.shift();
       const r = (() => { try { return roundOf(S); } catch (e) { return 1; } })();
-      if (k === "prologue" && r > 1) { markSeen(k); continue; } // 2회차부터 시작 스토리는 건너뛴다(다시 보기로는 볼 수 있다)
+      if (k === "prologue" && r > 1) { markSeen(k); continue; }  
       let n = null; try { n = storyNums(S); } catch (e) { n = null; }
       const st = buildStory(k, n, { short: r > 1 });
       if (!st) continue;
@@ -189,7 +189,7 @@ export async function playStoryQueue(S) {
   return shown;
 }
 
-// 본 이야기 다시 보기 창(설정 창 "이야기 다시 보기"가 부른다)
+ 
 export function storyReplayMenu() {
   if (typeof document === "undefined") return;
   ensureCss();

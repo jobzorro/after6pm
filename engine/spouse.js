@@ -1,11 +1,11 @@
-// 배우자의 일과 수입(대표 결정 11-25)
-// - 인물마다 나이별 월급표가 있다(data/spouse_pay.json ← tools/make_spouse_pay.py ← data/spouse_tracks.json). 결혼한 시점의 나이에 맞는 월급으로 들어오고, 해마다 오르고, 승진하면 뛴다.
-//   내 회사 사람(rel)은 배율이라 결혼할 때 내 회사 종류의 급여를 곱한다. 의사(페이닥터)·회계사·PB는 세게, 프리랜서·서비스직은 낮게.
-// - 육아휴직: 아이가 태어나면 열두 달 쉰다(12-19: 공기업·공무원형 18달 · 스타트업 6달, 아래 leaveMonths). 그동안은 육아휴직 급여(첫 석 달 상한 250만 · 다음 석 달 200만 · 그 뒤 여섯 달은 급여의 80%, 상한 160만)만 들어오고 승급이 멈춘다.
-//   프리랜서·자영업은 급여가 없다(석 달 150만, 그 뒤는 일을 줄여 60%). 복직하면 멈췄던 자리에서 다시 오른다.
-// - "그만둘까": 아이가 둘이 되면 성향에 따라 묻는다(likely 는 늘, torn 은 절반, never 는 묻지 않고 '안 그만둔다'는 장면). 그만두면 수입이 0, 대신 가족 행복이 오르고 아이 비용이 줄고 손을 보탠다.
-//   막내가 일곱 살이 되면 다시 일해 볼지 묻는다(경력 단절만큼 승급이 밀리고 급여 85%).
-// 엔진 난수는 r.chance 한 번(torn 일 때)만 쓴다. 상태는 s.fam.sp(없으면 만들어 쓴다. 옛 저장도 그대로 돈다).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import { CHAR, charAge, log, jo, won, addMoney, addAff } from "./core.js"; import { jonOf } from "./love.js";
@@ -13,24 +13,24 @@ import { CHAR, charAge, log, jo, won, addMoney, addAff } from "./core.js"; impor
 const P = GEN.SPOUSE_PAY?.who || {}, AGES = GEN.SPOUSE_PAY?.ages || [24, 55];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SP = {
-  x: 1, // 전체 배율(봇으로 견줄 때 환경변수 SPX)
-  leave: { // steps: [휴직 몇 달째까지, 상한(만원), 급여의 몇 배(0 이면 상한 금액 그대로)] · pause: 승급이 멈추는 달 수
+  x: 1,  
+  leave: {  
     emp: { months: 12, steps: [[3, 250, 1], [6, 200, 1], [12, 160, 0.8]], pause: 12 },
     self: { months: 12, steps: [[3, 150, 0], [12, 1e9, 0.6]], pause: 6 },
   },
-  ask: { kids: 2, after: 2, p: { never: 0, torn: 0.5, likely: 1 } }, // 둘째가 태어나고 몇 달 뒤에, 성향별로 묻는 확률
-  extra: 6, // "휴직을 여섯 달 더": 무급
-  quit: { family: 10, kidCut: 0.85, ap: 1 }, // 그만두면: 가족 행복 · 아이 비용 배율(돌봄 비용이 준다) · 보태는 행동력
-  stay: { never: 0, torn: -5, likely: -9 }, // 계속 다니자고 했을 때 가족 행복
-  back: { kidAge: 7, cut: 0.85, family: 6 }, // 다시 일하기: 막내 나이 · 급여 배율(경력 단절) · 가족 행복
-  bonus: { at: [[10, 20], [84, 108]], x: [20, 60] /* 봇 700판씩(투자 흔들림 절반, 결혼·집 판): 없음 22.9% · 6/18 20.0% · 12/36 26.7% · 20/60 30.0% */, trip: 0.2 }, // 12-12 성과급 사건(대표 "배우자의 성과급 이벤트 1, 2번"): 결혼 뒤 몇 달(첫 번째 · 첫 번째 뒤 두 번째) · 월급의 몇 달 치 · 여행에 쓰는 몫
-  old: [270, 330, 120], // 표에 없는 사람: 35세 이하 · 그 위 · 학생·준비생
+  ask: { kids: 2, after: 2, p: { never: 0, torn: 0.5, likely: 1 } },  
+  extra: 6,  
+  quit: { family: 10, kidCut: 0.85, ap: 1 },  
+  stay: { never: 0, torn: -5, likely: -9 },  
+  back: { kidAge: 7, cut: 0.85, family: 6 },  
+  bonus: { at: [[10, 20], [84, 108]], x: [20, 60]  , trip: 0.2 },  
+  old: [270, 330, 120],  
   RANK: ["사원", "대리", "과장", "차장", "부장"],
 };
-if (typeof process !== "undefined" && process.env?.SPB) SP.bonus.x = JSON.parse(process.env.SPB); // 봇 시험용(0 이면 사건 없음)
+if (typeof process !== "undefined" && process.env?.SPB) SP.bonus.x = JSON.parse(process.env.SPB);  
 const envX = () => { const v = typeof process !== "undefined" ? process.env?.SPX : undefined; return v !== undefined && v !== "" ? +v : SP.x; };
 const youngest = (s) => (s.fam.kids || []).reduce((m, k) => Math.min(m, s.t - k.born), 1e9);
-// 배우자 기록. 배우자가 바뀌면 새로 만든다. base = 내 회사 사람의 급여 눈금(결혼할 때 내 회사 종류)
+ 
 export function box(s) {
   const id = s.fam?.spouse; if (!id) return null;
   if (!s.fam.sp || s.fam.sp.id !== id) s.fam.sp = { id, pause: 0, base: P[id]?.rel ? D.COMPANY_TYPES[s.co?.type]?.pay || 285 : 1 };
@@ -38,35 +38,35 @@ export function box(s) {
 }
 export const stanceOf = (id) => P[id]?.stance || "torn";
 const careerAge = (s, B) => clamp(Math.floor(charAge(s, CHAR[B.id]) - (B.pause || 0) / 12), AGES[0], AGES[1]);
-// 지금 직급(회사원 곡선만): 0 사원 … 4 부장, 5 임원. 아니면 -1
+ 
 export function rankOf(s) { const B = box(s), o = B && P[B.id]; if (!o?.promo) return -1; const a = careerAge(s, B); return o.exec && a >= o.exec ? 5 : o.promo.filter((x) => a >= x).length; }
-// 휴직·퇴사를 빼고 본 월급(표의 값)
+ 
 export function fullPay(s) {
   const B = box(s); if (!B) return 0; const c = CHAR[B.id], o = P[B.id];
   if (!o) return /학생|취준|준비생/.test(c?.job || "") ? SP.old[2] : (c?.age || 30) > 35 ? SP.old[1] : SP.old[0];
   return Math.round((o.pay[careerAge(s, B)] || 0) * (B.base || 1) * (B.cut || 1) * envX());
 }
-export const spWorks = (s) => { const B = box(s); return !!B && !B.quit; }; // 12-13 지금 일하는 배우자
-export const spEmp = (s) => { const B = box(s); return !!B && !B.quit && !onLeave(s) && !!P[B.id] && P[B.id].leave !== "self"; }; // 12-13 회사에 다니는 배우자(가게 주인·프리랜서 빼고)
+export const spWorks = (s) => { const B = box(s); return !!B && !B.quit; };  
+export const spEmp = (s) => { const B = box(s); return !!B && !B.quit && !onLeave(s) && !!P[B.id] && P[B.id].leave !== "self"; };  
 export const onLeave = (s) => { const B = box(s); return !!B && !B.quit && B.leaveTo != null && s.t < B.leaveTo; };
-// 이번 달 실제로 들어오는 돈
+ 
 export function payNow(s) {
   const B = box(s); if (!B || B.quit) return 0; const full = fullPay(s);
   if (!onLeave(s)) return full;
-  const L = SP.leave[P[B.id]?.leave || "emp"], m = s.t - B.leaveFrom + 1; if (m > L.months) return 0; // 무급 연장
+  const L = SP.leave[P[B.id]?.leave || "emp"], m = s.t - B.leaveFrom + 1; if (m > L.months) return 0;  
   const st = L.steps.find((x) => m <= x[0]) || L.steps[L.steps.length - 1];
   return Math.round(st[2] ? Math.min(st[1], full * st[2]) : st[1]);
 }
-// 12-19 배우자 직장 갈래별 육아휴직 달 수(스위치 D.BABY_LEAVE_ON, 직장인만. 프리랜서·자영업은 그대로): 공기업·공무원형 18 · 스타트업 6 · 그 밖 12.
-// 내 회사 사람(rel)은 아이가 태어난 달의 내 회사 유형(내가 회사를 나왔으면 12). 급여표가 없는 팀 사람(t**)은 id 둘째 글자(b 대기업 · f 금융 · m 중견 · p 공기업 · s 스타트업).
-// 급여는 열두 달까지만 나온다(payNow 의 L.months) → 18달 갈래의 13~18달째는 무급, 6달 갈래는 석 달 250 · 석 달 200 뒤 복직.
+ 
+ 
+ 
 const LV_M = { public: 18, gov: 18, startup: 6 }, TEAM_K = { b: "big", f: "fin", m: "mid", p: "public", s: "startup" };
 export function leaveKind(s, id) { const o = P[id]; if (o?.rel) return s.co && !(s.co.quit || s.co.fired) ? s.co.type : ""; if (o) return o.track || ""; const m = /^t([bfmps])/.exec(id || ""); return m ? TEAM_K[m[1]] : ""; }
 export const leaveMonths = (s, id) => ((P[id]?.leave || "emp") !== "emp" ? SP.leave.self.months : D.BABY_LEAVE_ON ? LV_M[leaveKind(s, id)] ?? SP.leave.emp.months : SP.leave.emp.months);
-// 아이가 태어난 달: 육아휴직을 시작한다. 알림 한 줄을 돌려준다
+ 
 export function onBirth(s) {
   const B = box(s); if (!B || B.quit) return ""; const kind = P[B.id]?.leave || "emp", L = SP.leave[kind], n = CHAR[B.id].name, M = leaveMonths(s, B.id);
-  const from = D.BABY_LEAVE_ON ? s.t + 1 : s.t; // 12-19 아이가 태어난 달 월급은 이미 들어왔다 → 휴직은 다음 달부터 센다(전에는 태어난 달을 첫 달로 세어 250만이 두 달뿐이었다)
+  const from = D.BABY_LEAVE_ON ? s.t + 1 : s.t;  
   B.leaveFrom = from; B.leaveTo = from + M; B.pause = (B.pause || 0) + (kind === "emp" ? M : L.pause);
   return kind === "emp" ? `${jo(n, "이", "가")} 육아휴직에 들어갔다(${M}달). 그동안 월급 대신 육아휴직 급여가 들어온다: 첫 석 달 최대 250만 · 다음 석 달 200만${M > 12 ? " · 그 뒤 여섯 달 160만 · 마지막 여섯 달은 무급" : M > 6 ? " · 그 뒤 160만" : ""}. 승급은 멈춘다`
     : `${jo(n, "이", "가")} 일을 줄였다(${L.months}달). 프리랜서·자영업이라 육아휴직 급여는 없다: 석 달은 ${CHAR[B.id].gender === "M" ? "나라 지원" : "출산 급여"} 150만, 그 뒤는 벌이의 60%`;
@@ -98,8 +98,8 @@ export function backScene(s) {
     { t: "서두르지 말라고 한다", eff: { family: 2 }, text: `${jo(n, "은", "는")} 노트북을 덮었다. 이력서는 지우지 않고 저장해 뒀다.` },
   ]);
 }
-// 12-12 성과급: 결혼 생활에 두 번. 회사원(큰 회사·금융·테크) · 공무원·병원·교사 · 프리랜서·자영업마다 글이 다르다
-// corp 회사원 · pub 교사·공무원 · own 집안 사업·건물 · studio 제 이름으로 일을 따는 사람 · any 그 밖(강사·요리·병원·전문직 …)
+ 
+ 
 const B_STUDIO = ["c008", "c079", "c010", "c013", "c059", "c065", "c071", "c015", "c028", "c072", "c093", "c005", "c062", "c038"];
 export const bonusKind = (id) => { const o = P[id] || {}, n = o.trackN || ""; return id === "c133" || /건물/.test(n) ? "own" : B_STUDIO.includes(id) ? "studio" : /공무원|호봉/.test(n) ? "pub" : (o.leave || "emp") === "emp" && id !== "c055" && /중견|대기업|스타트업|금융|개발|내 회사|공기업|PB/.test(n) ? "corp" : "any"; };
 const BONUS = {
@@ -120,18 +120,18 @@ const BONUS = {
     ["잊고 있던 통장", (n, v, J) => `${jo(n, "이", "가")} 식탁에 통장 하나를 올려놓았다. 첫 월급부터 매달 조금씩 사 모은 펀드였다. "${J("힘들 때마다 깰까 하다가 그냥 잊어버렸거든.", "힘들 때마다 깰까 하다가 그냥 잊어버렸거든요.")}" 마지막 줄에 ${v}이 찍혀 있었다.`]],
 };
 export function bonusScene(s, k) {
-  const id = s.fam.spouse, n = N(s), v = Math.round(fullPay(s) * SP.bonus.x[k] / 10) * 10, bk = (id === "c031" && s.hl?.c031?.L?.L2 != null) || (id === "c017" && s.hl?.c017?.L?.L4 != null) ? "studio" : bonusKind(id) /* 12-21 1인 출판사를 차린 수빈 · 임대 관리 대행을 하는 유나 */, [t, tx] = BONUS[bk][["c026", "c055", "c056"].includes(id) ? 1 : k] /* 지망생·휴학생은 '붙잡는 돈'이 안 맞는다 */, tr = Math.min(500, Math.round(v * SP.bonus.trip / 10) * 10);
+  const id = s.fam.spouse, n = N(s), v = Math.round(fullPay(s) * SP.bonus.x[k] / 10) * 10, bk = (id === "c031" && s.hl?.c031?.L?.L2 != null) || (id === "c017" && s.hl?.c017?.L?.L4 != null) ? "studio" : bonusKind(id)  , [t, tx] = BONUS[bk][["c026", "c055", "c056"].includes(id) ? 1 : k]  , tr = Math.min(500, Math.round(v * SP.bonus.trip / 10) * 10);
   return { ...sc(s, "bonus", t, tx(n, won(v), (b, z) => (jonOf(id, s) ? z : b)), [
     { t: "저축해 두자고 한다", eff: {}, text: `${jo(n, "이", "가")} 고개를 끄덕였다. 그래도 오늘 저녁은 치킨으로 하기로 했다.` },
     { t: "바로 투자 계좌로 옮기자고 한다", eff: {}, text: `둘이 나란히 앉아 이체 버튼을 같이 눌렀다. "떨어져도 서로 탓하기 없기다."` },
     { t: `${won(tr)}은 여행에 쓰자고 한다`, eff: {}, text: `${jo(n, "은", "는")} 벌써 숙소를 찾고 있었다. 바닷가 방에서 이틀 동안 아무 계산도 하지 않았다.` },
   ]), expr: "smile", spV: v, spTr: tr };
 }
-// 달 마감: 승진 알림 · 복직 알림 · "그만둘까" · "다시 일해 볼까"
+ 
 export function spMonth(s, r, notes, scenes) {
   const B = box(s); if (!B) return; const n = CHAR[B.id].name, K = s.fam.kids || [];
-  { const Q = (s.fam.spB = s.fam.spB || { n: 0 }); // 12-12 성과급 사건: 한 인생에 두 번까지(재혼해도 이어서 센다). 쉬는 중·그만둔 동안은 미룬다
-    if (Q.id !== B.id) { Q.id = B.id; Q.at = null; } /* 재혼하면 날짜를 새로 잡는다 */ if (Q.n < 2 && SP.bonus.x[Q.n] > 0) { if (Q.at == null) Q.at = s.t + r.int(SP.bonus.at[Q.n][0], SP.bonus.at[Q.n][1]); else if (s.t >= Q.at && !B.quit && !onLeave(s) && fullPay(s) >= 150) { scenes.push(bonusScene(s, Q.n)); Q.n++; Q.at = null; } } }
+  { const Q = (s.fam.spB = s.fam.spB || { n: 0 });  
+    if (Q.id !== B.id) { Q.id = B.id; Q.at = null; }   if (Q.n < 2 && SP.bonus.x[Q.n] > 0) { if (Q.at == null) Q.at = s.t + r.int(SP.bonus.at[Q.n][0], SP.bonus.at[Q.n][1]); else if (s.t >= Q.at && !B.quit && !onLeave(s) && fullPay(s) >= 150) { scenes.push(bonusScene(s, Q.n)); Q.n++; Q.at = null; } } }
   if (!B.quit && B.leaveTo != null && s.t + 1 === B.leaveTo) notes.push(`${jo(n, "이", "가")} 다음 달에 일터로 돌아간다. 월급이 다시 들어온다(${fullPay(s)}만)`);
   if (!B.quit && !onLeave(s)) { const rk = rankOf(s); if (rk >= 0) {
     if (B.rank != null && rk > B.rank) { const what = rk >= 5 ? "임원이 됐다" : `${jo(SP.RANK[rk], "으로", "로")} 승진했다`; notes.push(`${jo(n, "이", "가")} ${what}. 월급 ${fullPay(s)}만`); s.fam.happy = clamp((s.fam.happy || 0) + 3, 0, 100); log(s, `${jo(n, "이", "가")} ${what}.`, "life"); }
@@ -158,7 +158,7 @@ export function choose(s, r, i, okv, scn) {
   if (k === "back") { if (i === 0) { B.pause = (B.pause || 0) + Math.max(0, s.t - (B.quitT ?? s.t)); B.quit = false; B.cut = SP.back.cut; B.leaveTo = null; B.rank = null; log(s, `${jo(n, "이", "가")} 다시 일을 시작했다.`, "life"); return [fam(SP.back.family), `배우자 수입이 돌아온다(월 ${fullPay(s)}만)`]; } return []; }
   return [];
 }
-// 가족 화면에 붙는 한 줄: 직급·휴직·퇴사
+ 
 export function statLine(s) {
   const B = box(s); if (!B) return ""; if (B.quit) return "일을 그만둠";
   if (onLeave(s)) { const L = SP.leave[P[B.id]?.leave || "emp"], m = s.t - B.leaveFrom + 1; return `${m > L.months ? "무급 휴직" : P[B.id]?.leave === "self" ? "일을 줄임" : "육아휴직"} · ${B.leaveTo - s.t}달 남음`; }
@@ -166,5 +166,5 @@ export function statLine(s) {
 }
 export const kidCut = (s) => (s.fam?.sp?.quit && s.fam.sp.id === s.fam.spouse ? SP.quit.kidCut : 1);
 export const quitAp = (s) => (s.fam?.sp?.quit && s.fam.sp.id === s.fam.spouse ? SP.quit.ap : 0);
-// 시험용
+ 
 export function demo(s, kind) { box(s); return kind === "never" ? neverScene(s) : kind === "back" ? backScene(s) : askScene(s); }

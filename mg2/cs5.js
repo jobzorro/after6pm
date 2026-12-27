@@ -1,10 +1,10 @@
-// 미니게임(cs5) "1분 답변 재단술": 면접 코칭 2탄(11-24). 포지션이 '면접 코칭'이면 두 번째로 나온다(mg_pick.js).
-// 멘티가 답하는 동안 버튼을 꾹 누르고 있다가, 답이 딱 좋은 길이(결론 → 근거 → 회사 연결까지)일 때 손을 떼서 끊어 준다.
-// 조작: 꾹 누르기 → 떼기. 일찍 떼면 근거가 빠지고, 늦게 떼면 군더더기가 붙는다. 뒤 문항은 시계가 가려지고 면접관이 포커페이스.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 문항: q 질문, lo~hi 딱 좋은 길이(초), l [결론, 근거, 연결], x [군더더기, 군더더기]
+ 
 const QS = [
   { q: "1분 자기소개 해 보세요.", lo: 50, hi: 60, l: ["숫자로 문제를 찾는 지원자입니다.", "인턴 때 재고 표를 다시 짜 폐기율을 12% 줄였습니다.", "이 습관으로 영업 현장의 손실을 줄이겠습니다."], x: ["그리고 제 취미는 등산인데요…", "아, 초등학교 때 반장도 했습니다…"] },
   { q: "우리 회사에 왜 지원했나요?", lo: 40, hi: 50, l: ["꾸준히 크는 사업에서 오래 일하고 싶어서입니다.", "3년 내리 매출이 10% 넘게 큰 걸 확인했습니다.", "거래처 관리 경험으로 그 성장을 받치겠습니다."], x: ["사실 집에서도 가깝고요…", "복지도 좋다고 들었는데…"] },
@@ -15,7 +15,7 @@ const QS = [
   { q: "갈등을 푼 경험이 있나요?", lo: 45, hi: 55, l: ["의견이 갈리면 기준부터 맞춥니다.", "공모전 때 두 안을 설문 120명으로 비교해 하루 만에 합의했습니다.", "실무에서도 숫자로 기준을 먼저 맞추겠습니다."], x: ["그 팀원이 원래 좀 그랬는데…", "그때 얘기를 더 하자면…"] },
 ];
 const ROLE = ["결론", "근거", "연결", "군더더기", "군더더기"];
-const IVS = ["c088", "c096", "c004", "c036", "c061"]; // 면접관 그림(3x2 표정 시트)
+const IVS = ["c088", "c096", "c004", "c036", "c061"];  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 
@@ -72,9 +72,9 @@ export const GAME = {
     { const im = new Image(); im.onload = () => { iv.style.backgroundImage = `url("${im.src}")`; iv.style.backgroundPosition = exPos("neutral"); }; im.onerror = () => iv.classList.add("noimg"); im.src = "img/body/" + pick(IVS) + ".webp"; }
     let ivEx = ""; const setEx = (ex) => { if (ex !== ivEx) { ivEx = ex; iv.style.backgroundPosition = exPos(ex); } };
     let qi = -1, Q = null, phase = "wait", t = 0, hold = false, over = false, raf = 0, last = performance.now(), idle = 0, resets = 0, lastSec = -1;
-    const res = []; // 문항별 { v 점수, k: gold·ok·short·long·cut, hid }
+    const res = [];  
     const later = (fn, ms) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms);
-    // 이번 문항 셈: hi2 = 실력만큼 넓힌 끝, max = 면접관이 말을 끊는 때, v = 1초에 흐르는 답변 초, seg = 문장별 [시작, 끝]
+     
     const setup = () => {
       const hi2 = Q.lo + (Q.hi - Q.lo) * ezf, max = hi2 * 1.45, toLo = [4.2, 3.9, 3.5, 3.2, 3.0][qi] || 3;
       Q.hi2 = hi2; Q.max = max; Q.v = Q.lo / toLo; Q.hid = qi >= 2; Q.poker = qi >= 3;
@@ -84,7 +84,7 @@ export const GAME = {
     const paint = () => {
       const p = clamp(t / Q.max, 0, 1), sec = Math.floor(t), cover = Q.hid && t > Q.lo * 0.35 && phase === "talk";
       fEl.style.width = p * 100 + "%"; ga.classList.toggle("hid", cover); sw.classList.toggle("hid", cover); swB.textContent = cover ? "??초" : sec + "초";
-      // 문장: 시간만큼 글자가 진해진다(줄은 한 번만 만들고 글자만 바꾼다. 최근 3줄만 보인다)
+       
       Q.seg.forEach(([a, b], k) => {
         if (t <= a) return;
         let e = lnEl.children[k];
@@ -129,7 +129,7 @@ export const GAME = {
     const release = () => {
       if (!hold || phase !== "talk") return;
       hold = false; hd.classList.remove("dn");
-      if (t < Q.lo * 0.12 && resets < 2) { resets++; t = 0; lnEl.innerHTML = ""; F.msg("꾹 누르고 있어요"); return; } // 잘못 스친 것은 봐준다
+      if (t < Q.lo * 0.12 && resets < 2) { resets++; t = 0; lnEl.innerHTML = ""; F.msg("꾹 누르고 있어요"); return; }  
       judge(false);
     };
     hd.addEventListener("pointerdown", (e) => { if (e.cancelable) e.preventDefault(); try { hd.setPointerCapture(e.pointerId); } catch (er) {} press(); });

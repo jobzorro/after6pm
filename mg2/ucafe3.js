@@ -1,11 +1,11 @@
-// 무인카페 3탄: 사장님은 연구 중 (장면 좌표 160x200~260, 기기 해상도 벡터 캔버스 · 벽은 실제 그림 · 손님은 캐릭터 그림)
-// 신메뉴 시음회 날. 주문 카드에 층층이 쌓인 음료 그림이 나온다. 아래 재료 버튼을 꾹 누르고 있는 동안 컵에 붓고,
-// 컵 옆 노란 눈금선에서 손을 뗀다(공중에 남은 줄기도 마저 떨어진다). 얼음은 집게 타이밍, 토핑·시럽은 컵 위를 톡톡(쓱쓱 문질러도 된다).
-// 잔을 완성하면 시음 손님이 한 모금 마시고 반응한다. 끝나면 오늘의 신메뉴 포스터에 '판매 시작' 도장.
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
 const W = 160, T = 36, TARGET = 3.2, V_FALL = 360;
-// 재료: 이름, 색(기본·그늘·윗면), 붓는 속도(px/초), 그릇 기울기·주둥이 자리
+ 
 const ING = {
   ber: { n: "딸기청", c: "#e0405a", c2: "#c02a44", hi: "#ff8a9a", rate: 15, ang: -1.25, sp: [3, 3] },
   cho: { n: "초코", c: "#5a3220", c2: "#45251a", hi: "#8a5a3a", rate: 17, ang: -2.5, sp: [7, 1] },
@@ -16,7 +16,7 @@ const ING = {
 };
 const BTN = ["ice", "ber", "cho", "milk", "mat", "shot", "crm"];
 const BN = { ice: "얼음", ber: "딸기청", cho: "초코", milk: "우유", mat: "말차", shot: "샷", crm: "크림" };
-// 토핑(뿌리기)·드리즐(시럽 두르기)
+ 
 const TOP = {
   coc: { n: "코코아", c: ["#6a3a20", "#8a5530", "#4a2814"] },
   matp: { n: "말차 가루", c: ["#6fa040", "#8fc060", "#4f7a2a"] },
@@ -24,10 +24,10 @@ const TOP = {
   chos: { n: "초코 시럽", c: ["#4a2414"], drz: 1 },
   car: { n: "카라멜", c: ["#d08a2a"], drz: 1 },
 };
-// 잔 크기: 속 높이, 바닥·위 반폭
+ 
 const SIZE = { S: { h: 48, wb: 12, wt: 15 }, M: { h: 62, wb: 13, wt: 17 }, L: { h: 76, wb: 14, wt: 19 } };
 const PRICE = { S: 4500, M: 5500, L: 6500 };
-// 레시피: [재료, 두께] · ["ice", 개수] · ["top"/"drz", 토핑]
+ 
 const RECIPES = {
   S: [
     { n: "딸기 우유", st: [["ice", 2], ["ber", 13], ["milk", 20]] },
@@ -53,7 +53,7 @@ const STAR = ["...X...", "..XXX..", "XXXXXXX", ".XXXXX.", "..XXX..", ".XX.XX.", 
 const won = (n) => n.toLocaleString("ko-KR");
 const hsh = (x, y) => (Math.imul(((x + 1013) * 0x27d4eb2d) ^ ((y + 7919) * 0x165667b1), 0x9e3779b1) >>> 24);
 
-// ── 벡터 그리기 도구(장면 좌표 그대로, 캔버스는 기기 해상도) ──
+ 
 const TAU = Math.PI * 2;
 const DPR0 = () => Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
 const rgbOf = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
@@ -64,7 +64,7 @@ const ell = (G, x, y, rx, ry, a = 0) => { G.beginPath(); G.ellipse(x, y, Math.ma
 const lgH = (G, x0, x1, st) => { const q = G.createLinearGradient(x0, 0, x1, 0); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
 const lgV = (G, y0, y1, st) => { const q = G.createLinearGradient(0, y0, 0, y1); st.forEach(([o, c]) => q.addColorStop(o, c)); return q; };
 const fillP = (G, pts, col) => { G.beginPath(); pts.forEach(([x, y], i) => (i ? G.lineTo(x, y) : G.moveTo(x, y))); G.closePath(); G.fillStyle = col; G.fill(); };
-// 별(가운데 x,y, 반지름 r)
+ 
 function starV(G, x, y, r, on) {
   G.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; G.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } G.closePath();
   G.fillStyle = on ? lgV(G, y - r, y + r, [[0, "#fff3a8"], [0.5, "#ffc83f"], [1, "#f09a20"]]) : "#e6dccb"; G.fill();
@@ -74,7 +74,7 @@ function heartV(G, x, y, s, col) {
   G.beginPath(); G.moveTo(x, y + s * 0.9); G.bezierCurveTo(x - s * 1.3, y, x - s * 0.7, y - s * 0.9, x, y - s * 0.25); G.bezierCurveTo(x + s * 0.7, y - s * 0.9, x + s * 1.3, y, x, y + s * 0.9); G.fillStyle = col; G.fill();
   ell(G, x - s * 0.38, y - s * 0.3, s * 0.18, s * 0.12, -0.6); G.fillStyle = "rgba(255,255,255,.6)"; G.fill();
 }
-// 얼음 한 조각(왼쪽 위 x,y, 크기 s)
+ 
 function cubeV(G, x, y, s, sub, rot = 0) {
   G.save(); G.translate(x + s / 2, y + s / 2); G.rotate(rot);
   rrect(G, -s / 2, -s / 2, s, s, s * 0.22);
@@ -85,7 +85,7 @@ function cubeV(G, x, y, s, sub, rot = 0) {
   G.restore();
 }
 
-// 컵 하나 만들기
+ 
 function mkCup(rec, size, jitter = true, zf = 1, wf = 1) {
   const sz = SIZE[size], steps = []; let acc = 0;
   for (const [t, v] of rec.st) {
@@ -97,33 +97,33 @@ function mkCup(rec, size, jitter = true, zf = 1, wf = 1) {
 }
 const stepName = (s) => (s.t === "ice" ? `얼음 ${s.n}개` : s.t === "pour" ? ING[s.ing].n : TOP[s.k].n);
 
-// ── 컵 그리기(본게임·포스터·방법 그림 공용). cx: 가운데, Y0: 속 바닥 줄. 장면 좌표 벡터 ──
+ 
 function drawCup(G, cup, cx, Y0, tm, live) {
   const h = cup.h, hwOf = (r) => cup.wb + (cup.wt - cup.wb) * clamp(r / h, 0, 1) + (r > h ? 0.6 : 0);
   const lay = cup.lay, top = lay.length - 1, L = clamp(cup.level, 0, h);
   const topIng = top >= 0 ? lay[top].ing : null, foam = topIng === "crm";
   const amp = live ? cup.amp : 0;
-  // 윗면 높이(r 단위): 물결 + 크림 거품 봉우리
+   
   const surfR = (x) => { let r = L + amp * 0.9 * Math.sin((x - cx) * 0.9 + tm * 13); if (foam && amp < 0.4) r += 0.9 + 0.55 * Math.sin((x - cx) * 1.3 + 0.7) + 0.35 * Math.sin((x - cx) * 2.9); return clamp(r, L - 2, foam ? h + 1.6 : h - 0.3); };
   G.save();
-  // 그림자
+   
   ell(G, cx + 1, Y0 + 5.4, cup.wb + 6, 2.1); G.fillStyle = "rgba(60,30,15,.22)"; G.fill();
-  // 빈 유리 속(옅은 하늘빛)
+   
   const inner = () => { G.beginPath(); G.moveTo(cx - cup.wb, Y0 + 0.5); G.lineTo(cx - cup.wt, Y0 - h); G.lineTo(cx + cup.wt, Y0 - h); G.lineTo(cx + cup.wb, Y0 + 0.5); G.closePath(); };
   inner(); G.fillStyle = lgH(G, cx - cup.wt, cx + cup.wt, [[0, "rgba(220,242,252,.42)"], [0.5, "rgba(190,228,246,.24)"], [1, "rgba(150,200,230,.38)"]]); G.fill();
-  // 액체 몸통
+   
   if (L > 0.05 && top >= 0) {
     const N = 26, xl = cx - hwOf(L) - 1, xr = cx + hwOf(L) + 1;
     G.save();
     G.beginPath(); G.moveTo(cx - cup.wb, Y0 + 0.5);
     const sp = []; for (let k = 0; k <= N; k++) { const x = xl + (xr - xl) * k / N, r = surfR(x), hw = hwOf(r); sp.push([clamp(x, cx - hw, cx + hw), Y0 - r]); }
     sp.forEach(([x, y]) => G.lineTo(x, y)); G.lineTo(cx + cup.wb, Y0 + 0.5); G.closePath(); G.clip();
-    // 층마다 띠(왼쪽 밝게 · 오른쪽 그늘)
+     
     for (let i = 0; i <= top; i++) {
       const ly = lay[i], ig = ING[ly.ing], y1 = i === top ? Y0 - h - 3 : Y0 - ly.h1, y0 = i === 0 ? Y0 + 1 : Y0 - ly.h0;
       const hw = hwOf((ly.h0 + ly.h1) / 2);
       G.fillStyle = lgH(G, cx - hw, cx + hw, [[0, ig.hi], [0.22, ig.c], [0.78, ig.c], [1, ig.c2]]); G.fillRect(cx - cup.wt - 2, y1 - 0.02, 2 * cup.wt + 4, y0 - y1 + 0.04);
-      // 결(재료마다 작은 무늬)
+       
       const n = Math.round((y0 - y1) * hw * 0.16);
       for (let t = 0; t < n; t++) {
         const a = hsh(t, i * 31 + 7) / 255, b = hsh(t * 3 + 1, i * 17 + 3) / 255, x = cx - hw + 1 + a * (2 * hw - 2), y = y1 + 0.6 + b * (y0 - y1 - 1.2);
@@ -136,7 +136,7 @@ function drawCup(G, cup, cx, Y0, tm, live) {
       if (ly.ing === "shot") { G.fillStyle = lgV(G, Y0 - ly.h1, Y0 - ly.h1 + 2.4, [[0, "rgba(232,168,90,.95)"], [1, "rgba(192,122,54,0)"]]); G.fillRect(cx - cup.wt - 2, Y0 - ly.h1 - (i === top ? 3 : 0), 2 * cup.wt + 4, 2.4 + (i === top ? 3 : 0)); }
       if (ly.murk) for (let t = 0; t < 9; t++) { const a = hsh(t, i * 13 + 99) / 255, b = hsh(t + 9, i * 5 + 1) / 255; ell(G, cx - hw + a * 2 * hw, y1 + 1 + b * Math.max(1, y0 - y1 - 2), 1.6, 0.8); G.fillStyle = rgba(ly.murk, 0.6); G.fill(); }
     }
-    // 층 경계: 섞였으면 넓게 번지고, 아니면 부드러운 한 줄
+     
     for (let k = 1; k <= top; k++) {
       const b = Y0 - lay[k].h0, up = ING[lay[k].ing], dn = ING[lay[k - 1].ing], dirty = lay[k].mix || lay[k - 1].mix;
       if (dirty) {
@@ -144,19 +144,19 @@ function drawCup(G, cup, cx, Y0, tm, live) {
         for (let t = 0; t < 10; t++) { const a = hsh(t, k * 11) / 255, c2 = hsh(t + 5, k * 3) / 255; ell(G, cx - cup.wt + a * 2 * cup.wt, b - 3.5 + c2 * 7, 1.3, 0.6, a * 2); G.fillStyle = rgba(t % 2 ? up.c : dn.c, 0.7); G.fill(); }
       } else { G.fillStyle = lgV(G, b - 0.8, b + 0.8, [[0, rgba(up.c, 0)], [0.5, rgba(mixC(up.c, dn.c), 0.75)], [1, rgba(dn.c, 0)]]); G.fillRect(cx - cup.wt - 2, b - 0.8, 2 * cup.wt + 4, 1.6); }
     }
-    // 윗면 광택
+     
     G.beginPath(); sp.forEach(([x, y], i) => (i ? G.lineTo(x, y + 0.45) : G.moveTo(x, y + 0.45))); G.lineWidth = 0.9; G.strokeStyle = foam ? "rgba(255,255,255,.95)" : rgba(ING[topIng].hi, 0.9); G.stroke();
     G.restore();
-    // 크림 그늘(봉우리 아래)
+     
     if (foam) { G.save(); inner(); G.clip(); G.fillStyle = "rgba(200,180,140,.18)"; for (let k = 0; k < 5; k++) { ell(G, cx - cup.wt + 3 + k * (2 * cup.wt - 6) / 4, Y0 - L + 1.2, 1.4, 0.5); G.fill(); } G.restore(); }
   }
-  // 얼음(유리 속)
+   
   G.save(); inner(); G.clip();
   for (const cb of cup.cubes) { const sub = L > cb.r + 5; cubeV(G, cx + cb.c, Y0 - cb.r - 6, 6, sub, ((hsh(cb.c + 20, cb.r) / 255) - 0.5) * 0.5); }
   G.restore();
-  // 토핑 가루
+   
   for (const d of cup.dots) { const x = cx + d.c + 0.5, r = surfR(x); if (L <= 0) continue; ell(G, x, Y0 - r - (d.o ? 0.7 : 0.1), 0.55, 0.45); G.fillStyle = d.col; G.fill(); }
-  // 드리즐(시럽 줄)
+   
   if (cup.drz.length && L > 0) {
     G.lineCap = "round"; G.lineJoin = "round"; G.lineWidth = 0.95;
     let prev = null;
@@ -169,7 +169,7 @@ function drawCup(G, cup, cx, Y0, tm, live) {
     }
     for (const dp of cup.drips) { const hw = hwOf(Math.max(0, L - 1)), x = dp.side < 0 ? cx - hw + 0.5 : cx + hw - 0.5; G.strokeStyle = dp.col; G.beginPath(); G.moveTo(x, Y0 - L + 1); G.lineTo(x, Y0 - L + dp.len); G.stroke(); ell(G, x, Y0 - L + dp.len + 0.3, 0.6, 0.75); G.fillStyle = dp.col; G.fill(); }
   }
-  // 빨대(줄무늬, 잠긴 곳은 비치게)
+   
   if (cup.straw > 0) {
     const sx = cx + 4, ytop = Y0 - h - 12, ybot = ytop + (h + 8) * clamp(cup.straw, 0, 1);
     G.save(); G.translate(sx + 1, ytop); G.rotate(0.06);
@@ -178,22 +178,22 @@ function drawCup(G, cup, cx, Y0, tm, live) {
     G.globalAlpha = 1; G.fillStyle = "rgba(255,255,255,.5)"; G.fillRect(-0.8, 0, 0.5, len); G.fillStyle = "rgba(80,20,30,.25)"; G.fillRect(0.5, 0, 0.5, len);
     G.restore();
   }
-  // 유리: 두께·테두리·바닥·광택
+   
   const wt = cup.wt, wb = cup.wb;
   G.lineJoin = "round";
   G.beginPath(); G.moveTo(cx - wt - 1, Y0 - h - 0.5); G.lineTo(cx - wb - 1, Y0 + 1); G.moveTo(cx + wt + 1, Y0 - h - 0.5); G.lineTo(cx + wb + 1, Y0 + 1);
   G.lineWidth = 1.5; G.strokeStyle = "rgba(225,244,252,.75)"; G.stroke(); G.lineWidth = 0.45; G.strokeStyle = "rgba(42,60,78,.85)";
   G.beginPath(); G.moveTo(cx - wt - 1.8, Y0 - h - 0.5); G.lineTo(cx - wb - 1.8, Y0 + 1); G.moveTo(cx + wt + 1.8, Y0 - h - 0.5); G.lineTo(cx + wb + 1.8, Y0 + 1); G.stroke();
-  // 입구 테(살짝 타원)
+   
   ell(G, cx, Y0 - h - 0.5, wt + 1.8, 1.1); G.lineWidth = 0.5; G.strokeStyle = "rgba(42,60,78,.85)"; G.stroke(); ell(G, cx, Y0 - h - 0.4, wt + 1, 0.7); G.strokeStyle = "rgba(255,255,255,.9)"; G.lineWidth = 0.4; G.stroke();
-  // 두꺼운 바닥
+   
   rrect(G, cx - wb - 1.8, Y0 + 0.6, 2 * wb + 3.6, 4.2, 1.2); G.fillStyle = lgV(G, Y0, Y0 + 5, [[0, "rgba(235,250,255,.95)"], [0.5, "rgba(190,225,242,.9)"], [1, "rgba(140,190,215,.95)"]]); G.fill(); G.lineWidth = 0.45; G.strokeStyle = "rgba(42,60,78,.85)"; G.stroke();
   ell(G, cx - wb + 2.5, Y0 + 1.9, 2.2, 0.55); G.fillStyle = "rgba(255,255,255,.9)"; G.fill();
-  // 세로 광택
+   
   const hl = (r0, r1, off, w, a) => { G.beginPath(); G.moveTo(cx - hwOf(r0) + off, Y0 - r0); G.lineTo(cx - hwOf(r1) + off, Y0 - r1); G.lineWidth = w; G.strokeStyle = `rgba(255,255,255,${a})`; G.lineCap = "round"; G.stroke(); };
   hl(3, h - 4, 1.2, 1.1, 0.55); hl(h - 22, h - 12, 3.2, 0.6, 0.35);
   G.beginPath(); G.moveTo(cx + hwOf(2) - 1, Y0 - 2); G.lineTo(cx + hwOf(h - 2) - 1, Y0 - h + 2); G.lineWidth = 0.9; G.strokeStyle = "rgba(0,40,70,.12)"; G.stroke();
-  // 넘친 줄기(컵 바깥)
+   
   if (cup.spill > 0 && top >= 0) {
     const col = ING[lay[top].ing].c, len = Math.min(h + 4, cup.spill * 70);
     G.lineCap = "round"; G.lineWidth = 1.3; G.strokeStyle = col;
@@ -204,7 +204,7 @@ function drawCup(G, cup, cx, Y0, tm, live) {
 }
 const mixC = (a, b) => { const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); const A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round((v + B[i]) / 2).toString(16).padStart(2, "0")).join(""); };
 
-// 재료 그릇 7종(14x16 칸 좌표, 주둥이 = ING.sp + 1)
+ 
 const CONTV = {
   milk: (G) => {
     G.fillStyle = lgH(G, 3, 11, [[0, "#ffffff"], [0.55, "#eef0f6"], [1, "#c4c8d6"]]); G.fillRect(3, 5, 8, 10.4);
@@ -264,7 +264,7 @@ const CONTV = {
 };
 const drawCont = (G, id) => { G.save(); CONTV[id](G); G.restore(); };
 
-// 집게(얼음)·뿌리개·시럽병
+ 
 function drawTongs(G, x, y, open, cube) {
   G.save(); G.lineCap = "round";
   rrect(G, x - 2.6, y - 15.4, 5.2, 3, 1); G.fillStyle = lgV(G, y - 15.4, y - 12.4, [[0, "#6a727c"], [1, "#2a2e36"]]); G.fill();
@@ -292,7 +292,7 @@ function drawSyrup(G, x, y, col, sh) {
   G.restore();
 }
 
-// 시음 손님 얼굴(24x24)
+ 
 function drawFace(P, s, x, y, ex, tm) {
   const sk = s.skin, hc = s.hair, dk = "#3a2a20";
   P(x + 5, y + 20, 14, 4, s.shirt); P(x + 3, y + 22, 18, 2, s.shirt); P(x + 10, y + 18, 4, 2, sk); P(x + 9, y + 21, 6, 1, s.shirt2 || s.shirt);
@@ -329,7 +329,7 @@ function drawFace(P, s, x, y, ex, tm) {
   if (s.glasses && ex !== "love") { P(e1 - 1, ey - 1, 5, 1, "#2a2a30"); P(e1 - 1, ey + 3, 5, 1, "#2a2a30"); P(e2 - 1, ey - 1, 5, 1, "#2a2a30"); P(e2 - 1, ey + 3, 5, 1, "#2a2a30"); P(e1 + 4, ey, 1, 1, "#2a2a30"); }
 }
 
-// 바탕: 벽은 실제 무인카페 그림(흐리고 어둡게) + 가랜드·조명 벡터 / 카운터 앞판 / 재료 선반
+ 
 const BGI = { ok: false, im: null };
 function bgCanvas(H, CTOP, PY, KS) {
   const c = document.createElement("canvas"); c.width = Math.round(W * KS); c.height = Math.round(H * KS); const g = c.getContext("2d");
@@ -344,16 +344,16 @@ function bgCanvas(H, CTOP, PY, KS) {
     g.fillStyle = lgV(g, 0, CTOP, [[0, "#f7e6da"], [1, "#e8d2c2"]]); g.fillRect(0, 0, W, CTOP);
     g.fillStyle = "rgba(200,170,150,.25)"; for (let x = 4; x < W; x += 10) g.fillRect(x, 2, 0.6, CTOP);
   }
-  // 가랜드(삼각 깃발)
+   
   const FC = ["#ff8aa8", "#7fd0b0", "#ffd166", "#8ab8ff"], gy = (x) => 18 + 4 * Math.sin(Math.PI * x / 104);
   g.beginPath(); for (let x = 0; x <= 104; x += 2) (x ? g.lineTo(x, gy(x)) : g.moveTo(x, gy(x))); g.lineWidth = 0.5; g.strokeStyle = "#7a5a4a"; g.stroke();
   for (let k = 0; k < 11; k++) { const x = 3 + k * 9, y = gy(x + 2.5), col = FC[k % 4]; fillP(g, [[x, y], [x + 5.4, y + 0.2], [x + 2.6, y + 6.4]], col); fillP(g, [[x, y], [x + 5.4, y + 0.2], [x + 4.6, y + 1.4], [x + 0.6, y + 1.2]], "rgba(255,255,255,.45)"); fillP(g, [[x + 2.7, y + 0.2], [x + 5.4, y + 0.2], [x + 2.6, y + 6.4]], "rgba(0,0,0,.08)"); }
-  // 펜던트 조명
+   
   g.fillStyle = "#3a2e26"; g.fillRect(92.3, 0, 0.5, 8.4);
   const lg = g.createRadialGradient(92.5, 13, 0.5, 92.5, 20, 24); lg.addColorStop(0, "rgba(255,236,170,.5)"); lg.addColorStop(1, "rgba(255,236,170,0)"); g.fillStyle = lg; g.fillRect(66, 8, 54, 40);
   g.beginPath(); g.moveTo(88, 12.6); g.quadraticCurveTo(88.6, 7.4, 92.5, 7.6); g.quadraticCurveTo(96.4, 7.4, 97, 12.6); g.closePath(); g.fillStyle = lgH(g, 88, 97, [[0, "#4a806c"], [0.5, "#2f5a4a"], [1, "#1c3a2e"]]); g.fill();
   ell(g, 92.5, 12.6, 4.5, 0.9); g.fillStyle = "#fff2b0"; g.fill();
-  // 바닥 선반(재료 칸 바탕)
+   
   g.fillStyle = lgV(g, PY, H, [[0, "#4a3426"], [1, "#22170f"]]); g.fillRect(0, PY, W, H - PY);
   g.fillStyle = lgV(g, PY, PY + 2.4, [[0, "#8a6646"], [1, "#4e3826"]]); g.fillRect(0, PY, W, 2.4); g.fillStyle = "rgba(255,230,190,.35)"; g.fillRect(0, PY, W, 0.4);
   return c;
@@ -361,27 +361,27 @@ function bgCanvas(H, CTOP, PY, KS) {
 function counterCanvas(H, CTOP, PY, KS) {
   const c = document.createElement("canvas"); c.width = Math.round(W * KS); c.height = Math.round(H * KS); const g = c.getContext("2d");
   g.setTransform(KS, 0, 0, KS, 0, 0);
-  // 앞판 나무 살
+   
   g.fillStyle = lgV(g, CTOP + 6, PY, [[0, "#c88c62"], [1, "#8a5534"]]); g.fillRect(0, CTOP + 6, W, PY - CTOP - 6);
   for (let x = 0; x < W; x += 5) { g.fillStyle = lgH(g, x, x + 5, [[0, "rgba(255,220,180,.16)"], [0.5, "rgba(0,0,0,0)"], [1, "rgba(60,25,10,.22)"]]); g.fillRect(x, CTOP + 7, 5, PY - CTOP - 7); }
   g.fillStyle = "rgba(60,30,15,.35)"; g.fillRect(0, CTOP + 6, W, 1.4);
-  // 대리석 상판
+   
   g.fillStyle = lgV(g, CTOP, CTOP + 6, [[0, "#ffffff"], [0.6, "#f0ece6"], [1, "#cfc6ba"]]); g.fillRect(0, CTOP, W, 6);
   g.lineWidth = 0.3; for (let k = 0; k < 9; k++) { const x = (k * 37) % W; g.beginPath(); g.moveTo(x, CTOP + 0.6); g.bezierCurveTo(x + 6, CTOP + 2.5, x + 9, CTOP + 1.2, x + 16, CTOP + 4.6); g.strokeStyle = k % 2 ? "rgba(150,140,130,.35)" : "rgba(180,170,160,.25)"; g.stroke(); }
   g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, CTOP, W, 0.45); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(0, CTOP + 4.6, W, 0.4);
-  // 아래 조명 줄
+   
   for (let x = 6; x < W; x += 8) { const q = g.createRadialGradient(x + 1, PY - 1.6, 0.2, x + 1, PY - 1.6, 3); q.addColorStop(0, (x / 8) % 2 ? "rgba(255,209,220,.9)" : "rgba(255,242,176,.9)"); q.addColorStop(1, "rgba(255,230,200,0)"); g.fillStyle = q; g.fillRect(x - 2, PY - 4.6, 6, 6); }
   return c;
 }
 
-// 도트 손가락(할 일 안내). down=true 면 위에서 아래로 가리킨다
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function fingerURL(down) {
   const c = document.createElement("canvas"); c.width = 13; c.height = 13; const g = c.getContext("2d");
   FINGER.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = ch === "X" ? "#2a1e2e" : x <= 4 && y < 6 ? "#fff" : "#ffe6d6"; g.fillRect(x, down ? 12 - y : y, 1, 1); }));
   return c.toDataURL();
 }
-// 그릇 기울여 그리기(주둥이를 (sx, sy)에 맞춘다) — 벡터 회전
+ 
 function drawPitcher(G, id, sx, sy, tilt, alpha) {
   const ig = ING[id], ang = ig.ang, u = ig.sp[0] + 1 - 7, v = ig.sp[1] + 1 - 8;
   const px = sx - (u * Math.cos(ang) - v * Math.sin(ang)), py = sy - (u * Math.sin(ang) + v * Math.cos(ang));
@@ -399,7 +399,7 @@ export const GAME = {
     try {
       const SC = 4, mk = (fn) => { const c = document.createElement("canvas"); c.width = 36 * SC; c.height = 60 * SC; const g = c.getContext("2d"); g.setTransform(SC, 0, 0, SC, 0, 0); fn(g); return `<img src="${c.toDataURL()}" alt="" style="height:60px;width:auto">`; };
       const base = { h: 38, wb: 9, wt: 11, lay: [], level: 0, cubes: [], dots: [], drz: [], drips: [], amp: 0, spill: 0, straw: 0 };
-      // ① 꾹 누르고 눈금에서
+       
       const s1 = mk((g) => {
         drawCup(g, { ...base, lay: [{ ing: "ber", h0: 0, h1: 10 }, { ing: "milk", h0: 10, h1: 22 }], level: 22 }, 14, 52, 0, false);
         g.setLineDash([1.2, 1]); g.strokeStyle = "#ffd23f"; g.lineWidth = 0.7; g.beginPath(); g.moveTo(4, 25.5); g.lineTo(26, 25.5); g.stroke(); g.setLineDash([]);
@@ -407,14 +407,14 @@ export const GAME = {
         g.fillStyle = lgH(g, 15, 17, [[0, "#ffffff"], [1, "#e6dfd0"]]); rrect(g, 15, 7, 1.8, 25, 0.9); g.fill();
         drawPitcher(g, "milk", 15.6, 6.5, 1, 1);
       });
-      // ② 집게가 컵 위일 때 톡
+       
       const s2 = mk((g) => {
         drawCup(g, { ...base, lay: [{ ing: "milk", h0: 0, h1: 18 }], level: 18, cubes: [{ c: -7, r: 0 }, { c: 1, r: 0 }] }, 14, 52, 0, false);
         drawTongs(g, 14, 13, 0, 1);
         g.strokeStyle = "#3fe07a"; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(12.6, 17.6); g.lineTo(14.2, 19.4); g.lineTo(16, 17.6); g.stroke();
         g.strokeStyle = "#9aa2ac"; g.lineWidth = 0.6; for (const [x, d] of [[3, -1], [26, 1]]) { g.beginPath(); g.arc(x + d * 1.2, 6.5, 2.2, d < 0 ? 0.6 : Math.PI + 0.6, d < 0 ? Math.PI - 0.6 : TAU - 0.6, true); g.stroke(); }
       });
-      // ③ 컵 위를 쓱쓱
+       
       const s3 = mk((g) => {
         const dots = []; for (let k = 0; k < 30; k++) dots.push({ c: rint(20) - 10, o: rint(2), col: pick(TOP.coc.c) });
         drawCup(g, { ...base, lay: [{ ing: "milk", h0: 0, h1: 14 }, { ing: "shot", h0: 14, h1: 24 }, { ing: "crm", h0: 24, h1: 32 }], level: 32, dots }, 14, 52, 0, false);
@@ -514,10 +514,10 @@ function runGame(host, ez, finish, opts = {}) {
   fit();
   let BG = bgCanvas(H, CTOP, PY, KS);
   const CNT = counterCanvas(H, CTOP, PY, KS);
-  // 벽 그림(무인카페) — 받으면 바탕을 다시 만든다
+   
   if (!BGI.im) { BGI.im = new Image(); BGI.im.onload = () => { BGI.ok = true; if (cv.isConnected) BG = bgCanvas(H, CTOP, PY, KS); }; BGI.im.src = "img/bg/ucafe.webp"; }
   else if (!BGI.ok) BGI.im.addEventListener("load", () => { if (cv.isConnected) BG = bgCanvas(H, CTOP, PY, KS); });
-  // 손님 그림(표정 시트 3x2): 줄 선 손님 반신 + 시음 반응 얼굴
+   
   const ART = {};
   const artOf = (k) => { if (!ART[k]) { const q = { ok: false, im: new Image() }; q.im.onload = () => (q.ok = true); q.im.src = "img/body/" + k + ".webp"; ART[k] = q; } return ART[k]; };
   const CPOOL = shuffle(["c001", "c002", "c008", "c009", "c010", "c012", "c022", "c024", "c034", "c039", "c042", "c047", "c051", "c053", "c054", "c055", "c057", "c060", "c068", "c069", "c072", "c074", "c079", "c084", "c098", "c103", "c105"]);
@@ -525,7 +525,7 @@ function runGame(host, ez, finish, opts = {}) {
   let cpi = 0;
   const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
   const scr = document.createElement("canvas"), sg = scr.getContext("2d");
-  // 사람 그림 한 장(아래는 흐리게 사라짐). 바닥 가운데 (cx, by), 높이 hh
+   
   const body = (a, ex, cx, by, hh, o = {}) => {
     if (!a || !a.ok) return false;
     const ww = hh * 240 / 312, dw = Math.max(2, Math.ceil(ww * KS)), dh = Math.max(2, Math.ceil(hh * KS)), e = EXI[ex] || 0;
@@ -539,14 +539,14 @@ function runGame(host, ez, finish, opts = {}) {
     g.drawImage(scr, 0, 0, dw, dh, -ww / 2, -hh, ww, hh); g.restore();
     return true;
   };
-  // 얼굴만 네모 칸에(시음 반응 패널)
+   
   const face = (a, ex, x, y, s) => {
     if (!a || !a.ok) return false; const e = EXI[ex] || 0;
     g.save(); rrect(g, x, y, s, s, 2.4); g.clip(); g.drawImage(a.im, (e % 3) * 240 + 42, (e >= 3 ? 540 : 0) + 6, 156, 156, x, y, s, s); g.restore(); return true;
   };
   const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const PX = (v) => v * K + "px";
-  // 글자 자리
+   
   Object.assign(signEl.style, { left: PX(3), top: PX(4), width: PX(58), height: PX(11) });
   Object.assign(cardEl.style, { left: PX(103), top: PX(cardY), width: PX(55), height: PX(62) });
   Object.assign(cardT.style, { top: PX(2), height: PX(9), lineHeight: PX(9) });
@@ -557,7 +557,7 @@ function runGame(host, ez, finish, opts = {}) {
   const lbs = [...lbEl.children];
   lbs.forEach((b, i) => Object.assign(b.style, { left: PX(3 + i * 22), top: PX(PY + 36), width: PX(21), height: PX(11), lineHeight: PX(11) }));
 
-  // 소리
+   
   const S = {
     pour: (fr) => { noise(0.07, 320 + fr * 1500, 0.05, 0, 4); tone(180 + fr * 520, 0.05, "sine", 0.025, 60); },
     clink: () => { tone(2600, 0.05, "triangle", 0.06); tone(3200, 0.06, "triangle", 0.05, 0, 0.05); },
@@ -577,7 +577,7 @@ function runGame(host, ez, finish, opts = {}) {
     done: () => { tone(1046, 0.08, "square", 0.05); tone(1318, 0.08, "square", 0.05, 0, 0.07); tone(1568, 0.16, "square", 0.05, 0, 0.14); },
   };
 
-  // 상태
+   
   let tut = 0, tutT = 0, tutRedo = false, over = false, raf = 0, last = 0, clk = 0;
   let phase = "wait", phT = 0, cup = null, cupN = 0, done = 0, perfect = 0, streak = 0, best = null, usedN = [];
   const qs = [], pours = [];
@@ -585,7 +585,7 @@ function runGame(host, ez, finish, opts = {}) {
   const tong = { ph: rnd() * 6, open: 0, cd: 0 }, falls = [], parts = [], crumbs = [];
   const shaker = { on: false, x: CX, lx: CX, emit: 0, sh: 0 };
   let srv = null, cardOX = 0, gTimer = null;
-  const slow = clamp(+opts.slow || 1, 1, 2); // 처음 두 번은 가게 시계가 천천히 흐른다
+  const slow = clamp(+opts.slow || 1, 1, 2);  
   const QX = [114, 130, 146];
   const mkPerson = (x) => { const key = CPOOL[cpi++ % CPOOL.length]; artOf(key); artOf(CPOOL[(cpi + 2) % CPOOL.length]); return { spec: uSpec(pick(["student", "worker", "plain", "teen", "elder", "student", "worker"])), cache: {}, key, x, tx: x, walkT: 0, look: 0, lookT: rnd() * 3 }; };
   let queue = QX.map((x) => mkPerson(x));
@@ -599,7 +599,7 @@ function runGame(host, ez, finish, opts = {}) {
   const spout = () => [cxNow() + 1, rimY() - 12];
   const showCombo = () => { if (!comboEl || streak < 2) return; comboEl.textContent = `연속 완벽 x${streak}`; comboEl.classList.remove("on"); void comboEl.offsetWidth; comboEl.classList.add("on"); };
 
-  // ── 주문 카드 ──
+   
   const updCard = () => {
     if (!cup) { cardT.textContent = ""; cardL.innerHTML = ""; return; }
     cardT.textContent = cup.rec.n;
@@ -616,7 +616,7 @@ function runGame(host, ez, finish, opts = {}) {
     cupN++; newCup(rec, size, true);
   };
 
-  // ── 붓기 ──
+   
   const addLiquid = (ing, add) => {
     const top = cup.lay[cup.lay.length - 1];
     let L = top; if (!top || top.ing !== ing || top.si !== cup.si) { L = { ing, h0: cup.level, h1: cup.level, si: cup.si, mix: false, murk: null }; cup.lay.push(L); }
@@ -656,14 +656,14 @@ function runGame(host, ez, finish, opts = {}) {
     pour = pour && pour.top != null ? pour : null; if (pour) pour.hold = false;
     advance();
   };
-  // ── 얼음 ──
+   
   const dropIce = (force) => {
     const st = curStep(); if (!st || st.t !== "ice" || tong.cd > 0) return;
     const cx = cxNow(), tx = cx + (cup.wt + 8) * Math.sin(tong.ph), ok = force || Math.abs(tx - cx) <= cup.wt - 4;
     falls.push({ x: force ? cx : tx, y: rimY() - 26, vx: 0, vy: 30, ok, bounced: false, slot: cup.cubes.length + falls.filter((f) => f.ok).length });
     tong.cd = 0.45; tong.open = 0.3; st.tries++; S.tong(); idleT = 0;
   };
-  // ── 토핑·드리즐 ──
+   
   const finishTop = () => {
     const st = curStep(); if (!st || (st.t !== "top" && st.t !== "drz") || st.fin) return;
     st.fin = 1; const need = st.t === "drz" ? 2 : 3, cov = st.bins.filter((b) => b >= need).length;
@@ -672,13 +672,13 @@ function runGame(host, ez, finish, opts = {}) {
     if (st.q >= 0.85) { F.float(p, "골고루!"); F.burst(p, "#ffe066", 8); SFX.ding(2); } else { F.float(p, "듬성듬성", "bad"); SFX.tok(); }
     shaker.on = false; setTimeout(() => { if (cup && curStep() === st) advance(); }, 250);
   };
-  // ── 단계 넘기기 ──
+   
   const advance = () => {
     cup.si++; idleT = 0; underHint = false; updCard();
     if (cup.si >= cup.steps.length) { phase = "serve"; phT = 0; startServe(); return; }
     if (tut >= 1 && tut <= 3) { const n = cup.si + 1; setTimeout(() => { if (tut >= 1 && tut < n) tutNext(n); }, 650); }
   };
-  // ── 시음 ──
+   
   const startServe = () => {
     const sq = cup.steps.map((s) => s.q), avg = sq.reduce((a, b) => a + b, 0) / Math.max(1, sq.length);
     const q = cup.ovf ? avg * 0.3 : avg;
@@ -695,7 +695,7 @@ function runGame(host, ez, finish, opts = {}) {
   const snap = (q) => ({ q, name: cup.rec.n, size: cup.size, cup: { h: cup.h, wb: cup.wb, wt: cup.wt, lay: cup.lay.map((l) => ({ ...l })), level: cup.level, cubes: cup.cubes.slice(), dots: cup.dots.slice(), drz: cup.drz.slice(), drips: cup.drips.map((d) => ({ ...d })), amp: 0, spill: cup.spill, straw: 1, ovf: cup.ovf } });
   const queueNext = () => { queue[0].leave = true; queue[0].tx = 178; for (let i = 1; i < queue.length; i++) queue[i].tx = QX[i - 1]; const np = mkPerson(178); np.tx = QX[2]; queue.push(np); };
 
-  // ── 리허설 ──
+   
   const SKIP = `<button class="u3skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -713,7 +713,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-  // ── 손가락 안내 ──
+   
   const FDN = fingerURL(true);
   let goKey = "";
   const guide = (o) => {
@@ -737,7 +737,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
 
-  // ── 입력 ──
+   
   const toL = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const press = (id) => {
     if (over || phase !== "make" || !cup) return;
@@ -751,14 +751,14 @@ function runGame(host, ez, finish, opts = {}) {
     if (id === st.ing) return startPour(id);
     const nx = cup.steps[cup.si + 1], mine = cup.lay.find((l) => l.si === cup.si);
     if (mine && nx && nx.t === "pour" && nx.ing === id && !(pour && pour.top != null)) { commitPour(); return startPour(id); }
-    // 순서 틀림: 엉뚱한 재료가 한 방울 섞인다
+     
     if (tut === 1) { F.msg("우유 버튼을 꾹!"); SFX.tok(); return; }
     st.wrong++; wrongT = 2.5; streak = 0;
     const top = cup.lay[cup.lay.length - 1]; if (top) top.murk = ING[id].c;
     const [bx, by] = btnXY(id); F.miss(stageXY(bx, by)); F.msg(`순서가 달라요! 지금은 ${BN[st.ing]} 차례`);
     for (let k = 0; k < 6; k++) parts.push({ x: cxNow() + rnd() * 10 - 5, y: Y0 - cup.level, vx: (rnd() - 0.5) * 40, vy: -30 - rnd() * 30, t: 0.4, c: ING[id].c });
   };
-  // 컵 위를 톡 한 번: 가루가 컵 너비만큼 흩어진다(세네 번이면 골고루). 문지르면 예전처럼 손가락을 따라 뿌린다
+   
   let shTap = null;
   const sprinkle = (x) => {
     const st = curStep(); if (!st || (st.t !== "top" && st.t !== "drz") || st.fin || phase !== "make") return;
@@ -783,10 +783,10 @@ function runGame(host, ez, finish, opts = {}) {
   const up = (e) => { pressed = -1; release(); shaker.on = false; const q = shTap; shTap = null; if (q && !over && e.type === "pointerup" && performance.now() - q[2] < 450) sprinkle(q[3]); };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
 
-  // ── 그리기(장면 좌표 벡터, 기기 해상도) ──
+   
   const REX = { love: "smile", good: "smile", meh: "sad", bad: "angry" };
   const drawMini = (x, y) => {
-    // 주문 카드 속 작은 컵(층 비율 그대로)
+     
     const mh = 40, mw = 10, sc = mh / cup.h, by = y + mh;
     rrect(g, x - 1, y - 1, mw + 2, mh + 3, 1.6); g.fillStyle = "rgba(42,54,68,.85)"; g.fill();
     rrect(g, x - 0.35, y - 0.35, mw + 0.7, mh + 1.7, 1.1); g.fillStyle = "#eef8fc"; g.fill();
@@ -835,7 +835,7 @@ function runGame(host, ez, finish, opts = {}) {
       const bob = moving ? -Math.abs(Math.sin(p.walkT * Math.PI / 2)) * 1.3 : Math.sin(tm * 1.6 + i * 1.7) * 0.3;
       const lean = front && srv && phase === "serve" && phT < 0.8 ? -0.05 : 0;
       if (body(ART[p.key], ex, p.x, CTOP + 11 + bob, front ? 50 : 45, { rot: lean })) continue;
-      // 그림을 못 받았을 때만 도트
+       
       let key, o, flip = false;
       if (moving) { const f = Math.floor(p.walkT) % 4; key = "w" + f; o = { v: "s", f }; flip = p.tx < p.x; }
       else if (i === 0 && !p.leave) { const sip = srv && phase === "serve" && phT > 0.35; key = "t" + (sip ? 1 : 0); o = { v: "s", f: 0, carry: sip ? 1 : 0 }; flip = true; }
@@ -892,7 +892,7 @@ function runGame(host, ez, finish, opts = {}) {
   const render = (tm) => {
     g.setTransform(KS, 0, 0, KS, 0, 0); g.imageSmoothingEnabled = true; g.clearRect(0, 0, W, H);
     g.drawImage(BG, 0, 0, W, H);
-    // 조명 아래 먼지
+     
     for (let k = 0; k < 3; k++) { const ph = (tm * 0.25 + k / 3) % 1; ell(g, 84.5 + k * 5 + Math.sin(tm + k) * 2, 14.5 + ph * 20, 0.45, 0.45); g.fillStyle = `rgba(255,250,210,${0.6 * Math.sin(ph * Math.PI)})`; g.fill(); }
     drawQueue(tm);
     g.drawImage(CNT, 0, 0, W, H);
@@ -902,7 +902,7 @@ function runGame(host, ez, finish, opts = {}) {
       drawCup(g, cup, cx, Y0, tm, true);
       if (phase === "make" || phase === "in") drawTicks(tm);
       const st = curStep();
-      // 집게
+       
       if (phase === "make" && st && st.t === "ice") {
         const tx = cx + (cup.wt + 8) * Math.sin(tong.ph), ok = Math.abs(tx - cx) <= cup.wt - 4;
         if (ok && tong.cd <= 0) { g.beginPath(); g.moveTo(cx - 1.6, rimY() - 6.4); g.lineTo(cx, rimY() - 4.6); g.lineTo(cx + 1.6, rimY() - 6.4); g.lineWidth = 0.9; g.lineCap = "round"; g.strokeStyle = "#3fe07a"; g.stroke(); }
@@ -911,7 +911,7 @@ function runGame(host, ez, finish, opts = {}) {
         drawTongs(g, tx, rimY() - 26, tong.open > 0 ? 1 : 0, tong.cd <= 0.15);
       }
       for (const f of falls) cubeV(g, f.x - 2.5, f.y - 2.5, 5, false, (f.vx || 0) * 0.01 + 0.15);
-      // 그릇·줄기
+       
       if (pour) {
         const [sx, sy] = spout(), ig = ING[pour.ing];
         if (pour.top != null && pour.bot != null && pour.bot > pour.top) {
@@ -934,15 +934,15 @@ function runGame(host, ez, finish, opts = {}) {
     drawSlots(tm);
   };
 
-  // ── 매 프레임 ──
+   
   const surfY = () => Y0 - cup.level;
   const update = (dt) => {
     phT += dt; if (wrongT > 0) wrongT -= dt;
     if (cardOX > 0) cardOX = Math.max(0, cardOX - dt * 300);
-    // 줄 선 손님
+     
     for (const p of queue) { const d = p.tx - p.x; if (Math.abs(d) > 0.5) { p.x += Math.sign(d) * Math.min(Math.abs(d), 42 * dt); p.walkT += dt * 5; } p.lookT -= dt; if (p.lookT <= 0) { p.look = pick([-1, 0, 0, 1]); p.lookT = 1 + rnd() * 2.5; } }
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].leave && queue[i].x > 172) queue.splice(i, 1);
-    // 파티클
+     
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; if (p.t <= 0) parts.splice(i, 1); }
     if (!cup) return;
     cup.amp = Math.max(0, cup.amp - dt * 2.2);
@@ -967,9 +967,9 @@ function runGame(host, ez, finish, opts = {}) {
     if (phase !== "make") return;
     const st = curStep(); if (!st) return;
     idleT += dt;
-    // 붓기
+     
     if (pour) {
-      // 톡 짧게 눌러도 조금은 붓는다(살짝 더 채우기)
+       
       if (pour.minT > 0) pour.minT -= dt;
       const hd = pour.hold || pour.minT > 0;
       pour.vis = hd || pour.top != null || pour.tilt > 0 ? Math.min(1, pour.vis + dt * 12) : Math.max(0, pour.vis - dt * 6);
@@ -997,7 +997,7 @@ function runGame(host, ez, finish, opts = {}) {
       }
       if (pour && pour.hold) pour.judged = false;
     }
-    // 얼음 집게
+     
     if (st.t === "ice") {
       tong.ph += dt * 2.6 / Math.sqrt(ez); tong.cd = Math.max(0, tong.cd - dt); tong.open = Math.max(0, tong.open - dt);
     }
@@ -1014,7 +1014,7 @@ function runGame(host, ez, finish, opts = {}) {
         }
       }
     }
-    // 토핑·드리즐
+     
     if ((st.t === "top" || st.t === "drz") && !st.fin) {
       const tp = TOP[st.k], cx = cxNow(), sy = rimY() - 16;
       if (shaker.on) {
@@ -1024,7 +1024,7 @@ function runGame(host, ez, finish, opts = {}) {
         while (shaker.emit >= 1) { shaker.emit--; parts.push({ x: shaker.x + (rnd() - 0.5) * (st.t === "drz" ? 1 : 4), y: sy + 4, vx: 0, vy: st.t === "drz" ? 90 : 30, t: 2, c: pick(tp.c), kind: st.t, s: 1 }); }
         if (rnd() < dt * 12) st.t === "drz" ? S.squeeze() : S.shake();
       }
-      // 떨어진 가루 판정
+       
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i]; if (!p.kind) continue;
         const r = Math.floor(cup.level) - 1, hw = hwAt(Math.max(0, r)), c = Math.round(p.x - cx);
@@ -1057,7 +1057,7 @@ function runGame(host, ez, finish, opts = {}) {
     raf = requestAnimationFrame(loop);
   };
 
-  // ── 끝: 오늘의 신메뉴 포스터 ──
+   
   const end = () => {
     if (over) return; over = true; guide(null); pressed = -1; if (pour) pour.hold = false;
     let pf = 0, pq = 0;
@@ -1067,7 +1067,7 @@ function runGame(host, ez, finish, opts = {}) {
     const comp = Math.min(1, totN / TARGET), score = clamp(Math.pow(avgQ, 1.2) * comp, 0, 1);
     const acc = pours.length ? pours.reduce((a, b) => a + b, 0) / pours.length : 0;
     dim.classList.add("on");
-    // 포스터 그림: 가장 잘 만든 잔
+     
     const pc = document.createElement("canvas");
     const bc = best ? best.cup : { h: 48, wb: 12, wt: 15, lay: [], level: 0, cubes: [], dots: [], drz: [], drips: [], amp: 0, spill: 0, straw: 0 };
     const PS = 4; pc.width = (2 * bc.wt + 14) * PS; pc.height = (bc.h + 26) * PS; const pg = pc.getContext("2d"); pg.setTransform(PS, 0, 0, PS, 0, 0);

@@ -1,13 +1,13 @@
-// 미니게임(vibe4) "이게 얼마예요?": 바이브코딩 2~4단계의 '큰 일'에 섞이는 판(12-19 미니게임 페이즈 13번. 규칙 engine/mg_phase.js).
-// 의뢰인의 요구 여섯 줄이 나온다. 줄마다 품 칩(작음 1 · 중간 2 · 큼 3)을 고르고, 예산을 넘으니 '있으면 좋은 것' 한 줄을 ✂ 로 뺀 뒤 견적을 낸다.
-// 품을 가르는 잣대: 겉만 바꾸면 작음 · 화면 하나를 새로 만들면 중간 · 돈·실시간·바깥 서비스가 끼면 큼. 말이 짧아도 큰 줄, 말이 길어도 작은 줄이 섞인다.
-// 조작: 누르기만(칩 누르기 · 줄 글 누르기 = 빼기 · 견적 내기). 한 판 40초.
-// opts.ctx: { job: "vibe" } 정도(안 써도 된다). 자동 조작 window.__mgdbg.vibe4 = "good" | "mid" | "bad"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const NM = ["안 고름", "작음", "중간", "큼"], MAXS = 18, SEC = 40;
-// 꼭 있어야 하는 줄: [글, 까닭, 묶음]. 같은 묶음은 한 판에 한 줄만 나온다.
+ 
 const BIG = [
   ["결제 붙이기", "돈이 오가면 카드·환불·영수증이 다 따라와요", "pay"],
   ["금방이죠? 정기 결제", "매달 돈이 저절로 나가게 하려면 품이 커요", "pay"],
@@ -35,7 +35,7 @@ const SML = [
   ["로고 갈아 끼우기", "그림 하나만 바꾸면 돼요", "logo"],
   ["버튼 둥글게", "모양만 바꾸면 돼요", "btn"],
 ];
-// 말은 길어도 품은 작은 줄
+ 
 const SML_LONG = [
   ["첫 화면 큰 글씨를 남색으로, 조금 더 굵게", "길게 말해도 색과 굵기만 바꾸면 돼요", "color"],
   ["버튼 이름을 '신청'에서 '신청하기'로 전부", "길게 말해도 글자만 바꾸면 돼요", "btn"],
@@ -44,7 +44,7 @@ const SML_LONG = [
   ["글씨를 어르신도 보기 편하게 한 단계 크게", "길게 말해도 크기만 바꾸면 돼요", "size"],
   ["가게 사진 세 장을 새로 찍은 걸로 바꾸기", "그림만 갈아 끼우면 돼요", "photo"],
 ];
-// 있으면 좋은 것(빼도 되는 줄): [글, 품, 까닭, 묶음, 미루는 말]
+ 
 const OPT = [
   ["되면 좋고요, 출석 도장 화면", 2, "도장을 저장하는 화면 하나예요", "stamp", "되면 좋고요"],
   ["시간 남으면, 어두운 화면 색도요", 1, "색만 바꾸면 돼요", "color", "시간 남으면"],
@@ -55,7 +55,7 @@ const OPT = [
   ["욕심이지만, 포인트로 결제", 3, "돈처럼 쓰이면 결제만큼 품이 들어요", "pay", "욕심이지만"],
   ["다음에 해도 되는데, 인기 메뉴 순위 화면", 2, "순위를 보여 주는 화면 하나예요", "rank", "다음에 해도 되는데"],
 ];
-// 의뢰인(바이브코딩 1탄의 가게 사장님들. 있던 그림)
+ 
 const CLI = [["동네 빵집 사장님", "c095", "예약 앱"], ["골목 꽃집 사장님", "c029", "주문 앱"], ["헬스장 관장님", "c060", "회원 앱"], ["분식집 사장님", "c018", "주문 앱"], ["약국 약사님", "c043", "안내 앱"], ["단골 카페 사장님", "c014", "주문 앱"]];
 const OPEN = [(b) => `예산은 품 ${b}까지예요. 다 되죠?`, (b) => `품 ${b}까지만 돼요. 이게 얼마예요?`, (b) => `금방이죠? 예산은 품 ${b}까지예요.`, (b) => `품 ${b} 안에서 부탁드려요. 다 되죠?`];
 const SAY = {
@@ -118,7 +118,7 @@ const CSS = `
 @media (max-height:640px){.a6v4-r{min-height:38px}.a6v4-ch button{min-height:32px}.a6v4-cl .p{width:30px;height:39px}.a6v4-tx span{font-size:12px}}
 `;
 
-// 한 판 짜기: 꼭 있어야 하는 다섯 줄 + 있으면 좋은 한 줄. 예산은 '있으면 좋은 줄'을 빼야만 들어온다.
+ 
 function deal() {
   const o = pick(OPT), used = new Set([o[3]]), rows = [];
   const take = (pool, n, w, tag) => { for (const it of shuffle(pool)) { if (n <= 0) break; if (used.has(it[2])) continue; used.add(it[2]); rows.push({ t: it[0], w, y: it[1], opt: false, tag }); n--; } };
@@ -128,7 +128,7 @@ function deal() {
   rows.push({ t: o[0], w: o[1], y: o[2], opt: true, mk: o[4] });
   return { rows: shuffle(rows), budget: must + slack };
 }
-// 점수: 품 어림(맞으면 1, 한 칸 차이는 반) + 뺄 줄 + 빠르기 조금. 다섯 줄 이상 맞고 뺄 줄도 맞아야 0.85 를 넘는다.
+ 
 function grade(rows, my, cut, spd) {
   const n = rows.length; let pts = 0, exact = 0;
   rows.forEach((r, i) => { const d = my[i] ? Math.abs(my[i] - r.w) : 9; if (d === 0) { pts += 1; exact++; } else if (d === 1) pts += 0.5; });
@@ -175,7 +175,7 @@ export const GAME = {
     const submit = (timeUp) => {
       if (phase !== "play") return; phase = "lock"; lock(true); go.disabled = true; IN.classList.remove("need"); IN.classList.add("rv");
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
-      if (!host.isConnected) return; /* 그만하기로 창이 닫힌 뒤 */
+      if (!host.isConnected) return;  
       const spd = clamp(left / sec, 0, 1), G = grade(rows, my, cut, spd), GAP = 200;
       SFX.stamp(); go.textContent = timeUp ? "시간 끝!" : "견적을 냈어요";
       rows.forEach((r, i) => later(() => {
@@ -208,7 +208,7 @@ export const GAME = {
     later(() => {
       phase = "play"; lock(false); paint(); tm = timer(sec, F.bar, () => submit(true)); SFX.whoosh();
       if (!auto) return;
-      /* 시험용 자동 조작: good 은 다 맞히고, mid 는 세 줄만 맞히고, bad 는 다 틀리고 꼭 있어야 할 줄을 뺀다 */
+       
       const want = (r, i) => (auto === "bad" ? (r.w === 1 ? 3 : 1) : auto === "mid" && i >= 3 ? (r.w === 3 ? 2 : r.w + 1) : r.w);
       rows.forEach((r, i) => later(() => setW(i, want(r, i)), 400 + i * 220));
       later(() => setCut(auto === "bad" ? rows.findIndex((r) => !r.opt) : optI), 400 + N * 220);

@@ -1,18 +1,18 @@
-// 다른 방식의 히든 길(v4.30, 26-11-22 기획 v425/rep11). 첫 번째 히든 길(hidden.js: 한 투잡을 깊게 파면 열리는 문)과 다른 결.
-// 결 9가지: 실패 · 조합 · 인연 · 시대 · 회사 · 버티기 · 가족 · 회차 · 역주행. 길은 17개(조합 5·인연 3·가족 2·회차 2).
-// 보여 주기는 hidden.js 와 같다: 낌새 장면을 봐야 흐린 '??? 히든 길 · 조건 n/m' 한 줄(투잡 보드 또는 투잡 탐색 '다른 길'),
-//   조건 글자는 첫 줄만 보이고 나머지는 채우면 보인다. 다 채우면 문 열림 장면 + 화보(cine "h2_<key>") + 기록(명예의 전당 🗝).
-// 보상(H2_REW): fix 월 고정 수입(만원, 물가 반영, 장부 "히든 길"), cut 투잡 부대비용 감소(s.h2.cut → market.js sideCut),
-//   ap 행동력(s.h2.ap → core calcApMax), lump 한 번, dur 기간(달). 위험(H2_RISK): 월 p 확률로 m달 보상 멈춤 + 비용.
-// 회생: 개인회생은 바로 엔딩(core gameOver)이라 '회생 뒤'가 없다 → 실패의 길은 '회생 직전 위기'(연체·폐업·큰 손실)를 이겨 낸 판에 열린다.
-// 상태: s.h2 = { p:{ key:{ seen, rev, open, until, pause, gone, hintNo, f:{} } }, cut:{job}, ap, n, nwH:[], lastAct:[] }
-// onChoose: h2_hint(0 귀담아듣기) · h2_era(0 매물 줍기 · 1 온라인 전환 · 2 지켜보기) · h2_tf(0 TF 간다) · h2_resv(0 예약제) · h2_deja(0 알아본다, 감각 판정)
-// 난수는 r 만.
-import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+import * as P5 from "./jobs/pioneer5.js";  
 import * as D from "./defs.js";
 import { CHAR, log, addMoney, netWorth, monthlySpend, jo } from "./core.js"; import { jonOf } from "./love.js";
 import * as SJ from "./sj.js";
-import { on as lvOn } from "./leave.js"; // 12-24
+import { on as lvOn } from "./leave.js";  
 import { HID, hidSee, hidReveal } from "./hidden.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -21,21 +21,21 @@ const JN = (job) => D.SIDEJOBS[job]?.n || job;
 const r1 = (x) => Math.round((x || 0) * 10) / 10;
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
-// ───────── 상수(밸런스는 총괄이 최종 조정. 연 판 파이어율 40% 언저리 목표) ─────────
+ 
 export const H2_REW = {
-  fail: { fix: 90, space: 1.6 }, // 폐업 컨설턴트·실패 강연. 망한 투잡이 공간형이면 단가 ×1.6
-  combo: { cut: 0.08, fix: { pr_insta: 120, tarot_webnovel: 80, tutoring_cs: 100, vibe_ucafe: 80, chicken_airbnb: 110, petsit_airbnb: 90, pioneer_vibe: 90 }, lump: { vibe_ucafe: 600 } }, // 두 투잡 모두 부대비용 −8%p
-  rival: { fix: 80, cut: 0.15 }, // 라이벌과 동업: 지점 합치기(규모의 경제)
-  mentee: { fix: 150 }, // 제자가 임원: 사내 강의 독점
-  land: { cut: 0.12 }, // 건물주와 장기 고정 임대: 공간형 투잡 전부
-  era: { buy: 2.2, buyCost: 1500, onCost: 300, onFix: 70, onDur: 36, drain: 60 }, // 위기에 들어가기: 매물 ×2.2 회수 / 온라인 선점 월 70 × 3년, 길어지면 월 60 손실
-  tf: { perf: 4, boss: 1, ap: -1 }, // 사내 신사업 TF: 눈치 0·성과/호감 +, 투잡 시간 −(행동력 −1)
-  long: { fix: 100, cut: 0.15 }, // 동네 장인: 방송·손님 자동
-  famBiz: { ap: 1, fix: 60 }, // 부부 사업: 행동력 공유
-  heir: { cut: 0.2 }, // 물려받기: 아이가 일을 돕는다 + 엔딩 한 줄
-  deja: { fix: 40 }, // 어디선가 본 장면(지난 인생의 길 하나를 문 앞까지)
-  regress: { fix: 120, cut: 0.1 }, // 회귀자의 길
-  hide: { cut: 0.45, rival: 0.1, wait: 0.1 }, // 숨은 가게: 단가 2~3배(−45%p)·라이벌 영향 −10%p / 예약제로 기다리는 동안 손님 적음(+10%p)
+  fail: { fix: 90, space: 1.6 },  
+  combo: { cut: 0.08, fix: { pr_insta: 120, tarot_webnovel: 80, tutoring_cs: 100, vibe_ucafe: 80, chicken_airbnb: 110, petsit_airbnb: 90, pioneer_vibe: 90 }, lump: { vibe_ucafe: 600 } },  
+  rival: { fix: 80, cut: 0.15 },  
+  mentee: { fix: 150 },  
+  land: { cut: 0.12 },  
+  era: { buy: 2.2, buyCost: 1500, onCost: 300, onFix: 70, onDur: 36, drain: 60 },  
+  tf: { perf: 4, boss: 1, ap: -1 },  
+  long: { fix: 100, cut: 0.15 },  
+  famBiz: { ap: 1, fix: 60 },  
+  heir: { cut: 0.2 },  
+  deja: { fix: 40 },  
+  regress: { fix: 120, cut: 0.1 },  
+  hide: { cut: 0.45, rival: 0.1, wait: 0.1 },  
 };
 export const H2_RISK = {
   fail: { p: 0.01, m: 4, cost: 0, t: "강연 섭외가 뚝 끊겼다. 망한 얘기도 유행을 탄다" },
@@ -45,26 +45,26 @@ export const H2_RISK = {
   combo: { p: 0.006, m: 3, cost: 80, t: "두 일이 한꺼번에 몰렸다. 하나를 잠시 내려놨다" },
 };
 export const H2_P = {
-  hint: 0.06, hintReady: 0.25, again: 12, maxOpen: 3, // 낌새 확률(조건 2개 이상이면 hintReady), 흘려들으면 again 달 쉼, 한 판에 최대로 여는 수
-  failWin: 24, failLate: 2, failDrop: 0.3, failStopDrop: 0.15, failMin: 8000, failT: 24, failTalk: 110, // 실패: 2년 안 회복, 최고점 대비 −30%(큰 손실)·투잡 접을 때 −15%, 최고점 8천만 이상·시작 2년 뒤부터(첫 투자로 줄어든 건 망한 게 아니다)
-  comboM: D.SLOT15_ON ? 12 : 24, // 조합: 함께 2년 · 12-15 대표 "조합 길은 잠금이 풀린 뒤 여는 늦은 길, 함께 하기 12달로"(투잡 칸 15년 잠금 스위치를 켠 판. 새 도전으로 들인 둘째 투잡·파티룸 덤 칸 모두)
-  rvM: 36, rvRel: 70, rvY: 4, mtY: 6, mtAff: 70, landAff: 70, landY: 3, // 인연
-  eraP: 0.03, eraLong: 3, eraBust: 7, eraCush: 6, // 시대: 위기 중 제안 확률(한 판에 한 번만), 들어간 뒤 3달 넘게 위기면 매달 손실, 7달이면 무너짐, 제안은 생활비 6달 치 현금이 있을 때
-  tfA: 3, tfBoss: 75, tfY: 3, tfAgain: 24, // 회사
-  longY: 15, longPlace: 12, longStar: 4.9, longQY: 5, // 버티기(11-23 결정: 20년은 한 판 20년에서 못 엶 → 15년. 공간형 투잡만. 평판 4.9 5년은 그대로)
-  famY: 5, famHappy: 70, heirAge: 14, heirY: 10, heirHappy: 60, // 가족(11-23 결정: 아이 대학생 20살 → 14살 이상)
-  dejaT: 36, dejaDc: 45, regY: 3, // 회차
-  hideStar: 4.9, hideKeep: 24, hideHint: 4.8, // 역주행
+  hint: 0.06, hintReady: 0.25, again: 12, maxOpen: 3,  
+  failWin: 24, failLate: 2, failDrop: 0.3, failStopDrop: 0.15, failMin: 8000, failT: 24, failTalk: 110,  
+  comboM: D.SLOT15_ON ? 12 : 24,  
+  rvM: 36, rvRel: 70, rvY: 4, mtY: 6, mtAff: 70, landAff: 70, landY: 3,  
+  eraP: 0.03, eraLong: 3, eraBust: 7, eraCush: 6,  
+  tfA: 3, tfBoss: 75, tfY: 3, tfAgain: 24,  
+  longY: 15, longPlace: 12, longStar: 4.9, longQY: 5,  
+  famY: 5, famHappy: 70, heirAge: 14, heirY: 10, heirHappy: 60,  
+  dejaT: 36, dejaDc: 45, regY: 3,  
+  hideStar: 4.9, hideKeep: 24, hideHint: 4.8,  
 };
 const SPACE = ["pr", "ucafe", "chicken", "airbnb"];
 const CRISIS = ["pandemic", "winter", "freeze", "slump", "rentup"];
-const ERA_JOB = { pandemic: ["pr", "airbnb", "ucafe", "chicken", "tarot", "petsit"], winter: ["pr", "airbnb", "ucafe", "chicken", "insta", "tarot"], slump: ["pr", "ucafe", "chicken", "insta"], rentup: ["pr", "ucafe", "chicken", "tarot"], freeze: ["cs", "tutoring"] }; // 그 위기에 손님이 빠지는 투잡만 제안
+const ERA_JOB = { pandemic: ["pr", "airbnb", "ucafe", "chicken", "tarot", "petsit"], winter: ["pr", "airbnb", "ucafe", "chicken", "insta", "tarot"], slump: ["pr", "ucafe", "chicken", "insta"], rentup: ["pr", "ucafe", "chicken", "tarot"], freeze: ["cs", "tutoring"] };  
 const ERA_N = { pandemic: "전염병", winter: "경기 한파", freeze: "채용 한파", slump: "소비 침체", rentup: "임대료 급등" };
-// 회사 신사업과 맞는 투잡(회사 유형별)
+ 
 export const CO_MATCH = { big: ["insta", "vibe", "airbnb", "ucafe", "webnovel"], fin: ["cs", "vibe", "tutoring"], mid: ["chicken", "ucafe", "pr", "vibe"], startup: ["vibe", "insta", "webnovel", "cs", "tarot"], public: ["tutoring", "cs", "tarot", "airbnb"] };
 const CO_BIZ = { big: "공간·콘텐츠 신사업", fin: "교육·핀테크 신사업", mid: "외식·공간 신사업", startup: "새 서비스", public: "지역 교육·관광 사업" };
 
-// ───────── 보조 ─────────
+ 
 const act = (s, j) => SJ.isActive(s, j);
 const yrs = (s, j) => { const t0 = s.sj?.rp?.[j]?.t0; return act(s, j) && t0 !== undefined ? (s.t - t0) / 12 : 0; };
 function places(s, job) {
@@ -75,40 +75,40 @@ function places(s, job) {
   return [];
 }
 const star = (s, job) => r1(avg(places(s, job).map((x) => x.rating || 0)));
-const QUAL_ADJ = { airbnb: -0.15 }; // 숙소 별점은 5점에 몰려서 깎아 본다
+const QUAL_ADJ = { airbnb: -0.15 };  
 const QUAL_ACH = { cs: (s) => (s.cs?.passes || 0) >= 150, webnovel: (s) => (s.webnovel?.ip || 0) >= 2, vibe: (s) => (s.vibe?.lv || 0) >= 5 };
-// 평판(5점 기준): 공간형은 별점 평균, 나머지는 투잡별 값으로 바꾼다
+ 
 function qual(s, job) {
   if (SPACE.includes(job)) return r1(star(s, job) + (QUAL_ADJ[job] || 0));
   if (job === "tutoring") return r1(s.tutoring?.stars || 0);
   if (job === "petsit") return r1(s.petsit?.rating || 0);
   if (job === "tarot") return r1(3 + (s.tarot?.rep || 0) / 50);
   if (job === "insta") return r1(3 + (s.ins?.fan || 0) / 50);
-  const lv = job === "cs" ? s.cs?.lv : s[job]?.lv; return r1(3.1 + (lv || 0) * 0.3 + (QUAL_ACH[job]?.(s) ? 0.3 : 0)); // 등급만으론 4.6, 대표 실적까지 있어야 4.9
+  const lv = job === "cs" ? s.cs?.lv : s[job]?.lv; return r1(3.1 + (lv || 0) * 0.3 + (QUAL_ACH[job]?.(s) ? 0.3 : 0));  
 }
 const longest = (s) => (s.sj?.active || []).slice().sort((a, b) => yrs(s, b) - yrs(s, a))[0] || null;
-const longestSpace = (s) => (s.sj?.active || []).filter((j) => SPACE.includes(j)).sort((a, b) => yrs(s, b) - yrs(s, a))[0] || null; // 동네 장인은 가게가 있는 투잡만
+const longestSpace = (s) => (s.sj?.active || []).filter((j) => SPACE.includes(j)).sort((a, b) => yrs(s, b) - yrs(s, a))[0] || null;  
 const sideLoss = (s) => (s.hist || []).slice(-6).reduce((a, h) => a + (h.side || 0), 0) < 0;
-const countA = (s) => ((s.co?.cid || "first") === "first" ? s.co?.grades || [] : s.co?.gradesHere || []).filter((g) => g === "S" || g === "A").length; // 12-06 TF 는 지금 회사 평가만(이직하면 새로 센다. 첫 회사는 예전처럼 grades)
+const countA = (s) => ((s.co?.cid || "first") === "first" ? s.co?.grades || [] : s.co?.gradesHere || []).filter((g) => g === "S" || g === "A").length;  
 const inCo = (s) => s.co && !s.co.quit && !s.co.fired;
 const kidAge = (s) => Math.max(0, ...(s.fam?.kids || []).map((k) => (s.t - k.born) / 12));
 const crisisOn = (s) => CRISIS.find((k) => s.era?.[k]);
-const landlord = (s) => Object.keys(s.rel || {}).filter((id) => CHAR[id]?.helper?.effect === "pr_landlord" && !(s.rel[id].exT != null && !s.rel[id].lover && !s.rel[id].spouse) && s.rel[id].gone == null) /* 12-14 다시 사귀는 연인·배우자는 빼지 않는다 */.sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0] || null;
-const mentee = (s) => Object.keys(s.rel || {}).filter((id) => s.rel[id].mentee && CHAR[id] && !s.rel[id].lover && !s.rel[id].spouse) /* 12-06 연인·배우자가 된 제자는 "선생님, 저 임원 됐어요"에 세우지 않는다 */.sort((a, b) => (s.rel[a].menteeT ?? s.t) - (s.rel[b].menteeT ?? s.t))[0] || null;
+const landlord = (s) => Object.keys(s.rel || {}).filter((id) => CHAR[id]?.helper?.effect === "pr_landlord" && !(s.rel[id].exT != null && !s.rel[id].lover && !s.rel[id].spouse) && s.rel[id].gone == null)  .sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0] || null;
+const mentee = (s) => Object.keys(s.rel || {}).filter((id) => s.rel[id].mentee && CHAR[id] && !s.rel[id].lover && !s.rel[id].spouse)  .sort((a, b) => (s.rel[a].menteeT ?? s.t) - (s.rel[b].menteeT ?? s.t))[0] || null;
 function bestRival(s) { let b = null; for (const x of s.rv?.list || []) if (act(s, x.job) && (x.fr || x.st === "ally") && (x.rel || 0) >= H2_P.rvRel && (!b || x.rel > b.rel)) b = x; return b; }
 const past = (s) => s.ng?.past || [];
 const hasPath = (k) => !!HID[k] || !!P2[k];
 const pathName = (s, k) => HID[k]?.n || (P2[k] ? nameOf(s, k) : k);
 
-// ───────── 길 정의 ─────────
-// c: [글, 지금 값(s, f), 기준], where(s, f): 보이는 투잡 보드 목록(없으면 투잡 탐색 '다른 길'), R(s, f): 보상, hintOk: 낌새 장면이 뜰 수 있나
+ 
+ 
 const COMBOS = { pr_insta: ["pr", "insta", "공간 크리에이터", ["팔로워 5천", (s) => s.ins?.f || 0, 5000], "partyroom", "공간 협찬·촬영 대관. 내 파티룸이 콘텐츠가 되고, 콘텐츠가 예약이 된다"],
   tarot_webnovel: ["tarot", "webnovel", "운명 로맨스 작가", ["웹소설 완결 1편", (s) => s.webnovel?.done || 0, 1], "library", "점괘 연재. 독자가 손님이 되고, 손님 사연이 다음 화가 된다"],
   tutoring_cs: ["tutoring", "cs", "입시부터 취업까지 원스톱", ["컨설팅 합격 30명", (s) => s.cs?.passes || 0, 30], "studyst", "과외 학생이 대학에 가고, 졸업하면 취업 컨설팅으로 돌아온다"],
   petsit_airbnb: ["petsit", "airbnb", "반려동물 동반 숙소", ["펫시팅 단골 3가구", (s) => (s.petsit?.homes || []).filter((h) => h.trust >= 70).length, 3], "airbnb", "고양이와 함께 묵는 숙소. 체크인부터 돌봄까지 한 사람이 본다. 보호자는 여행지에서도 보고서를 받는다"],
   vibe_ucafe: ["vibe", "ucafe", "무인 매장 솔루션", ["바이브 Lv3", (s) => s.vibe?.lv || 0, 3], "cowork", "내 무인카페에 쓰던 프로그램을 다른 사장님들께 판다"],
   chicken_airbnb: ["chicken", "airbnb", "외국인 치맥 투어", ["외국어 100", (s) => s.st.lang || 0, 100], "pub", "숙소 게스트를 내 가게로. 치맥이 여행 코스가 됐다"],
-  // 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 없다): 취미 개척 × 바이브코딩. 화보 h2_cb_pioneer_vibe
+   
   ...(D.PIONEER_ON && D.PN4_ON ? { pioneer_vibe: ["pioneer", "vibe", "수강생이 첫 고객이 된 스튜디오", ["가르친 수강생 100명", (s) => Math.floor(s.pioneer?.studs || 0), 100], "cowork", "수업 끝나고 남은 수강생들이 자기 회사 일을 들고 왔다. 모임 신청 페이지를 만들던 손으로 그 회사들의 앱을 만든다"] } : {}) };
 
 export const P2 = {
@@ -122,7 +122,7 @@ export const P2 = {
     R: (s, f) => ({ fix: Math.round(H2_REW.fail.fix * (SPACE.includes(f.fJob) ? H2_REW.fail.space : 1)) }), risk: "fail" },
   ...Object.fromEntries(Object.entries(COMBOS).map(([k, [a, b, n, c3, bg, line]]) => ["cb_" + k, { cat: "조합", n, bg, pair: [a, b],
     c: [[`${JN(a)} + ${JN(b)} 함께 ${H2_P.comboM >= 24 ? "2년" : "1년"}`, (s, f) => Math.floor((f.bothM || 0) / 12 * 10) / 10, H2_P.comboM / 12], c3],
-    where: () => [a, b], live: (s) => act(s, a) && act(s, b), ...(k === "petsit_airbnb" ? { who: () => "c128" } : {}), // 11-26 반려동물 동반 숙소는 라윤서(c128)의 소개로 시작
+    where: () => [a, b], live: (s) => act(s, a) && act(s, b), ...(k === "petsit_airbnb" ? { who: () => "c128" } : {}),  
     hintOk: (s, f) => (f.bothM || 0) >= 6,
     hint: { title: "두 일이 겹치는 자리", text: () => ({ pr_insta: "촬영팀이 DM을 보냈다. \"피드에 올린 그 파티룸, 저희 촬영 장소로 빌릴 수 있어요?\"", tarot_webnovel: "타로 손님이 말했다. \"선생님 웹소설 주인공 운명, 제 점괘랑 똑같던데요? 다음 화 미리 봐 주세요 ㅎㅎ\"", tutoring_cs: "과외 학생 어머니가 물었다. \"우리 애 대학 가면 취업도 선생님이 봐 주실 수 있어요?\"", petsit_airbnb: `${CHAR.c128?.name || "승무원 보호자"}: "우리 승무원 동료들이 자꾸 물어요. 고양이 데리고 묵을 데 없냐고요. 그쪽 숙소면 믿고 맡길 텐데. 숙소에 돌봄까지 붙이면 제가 단톡방에 바로 올릴게요."`, vibe_ucafe: "옆 동네 무인카페 사장님이 내 관리 화면을 보고 말했다. \"그 프로그램 어디서 샀어요? 저도 쓰고 싶은데.\"", chicken_airbnb: "숙소 게스트가 물었다. \"Is there good chicken near here?\" 내 가게 위치를 알려 줬다. 다음 날 친구 넷을 데려왔다.", pioneer_vibe: "수업이 끝나고 수강생 한 명이 남았다. \"선생님, 이 모임 신청 페이지 직접 만드신 거죠? 저희 회사 예약 화면도 하나 만들어 주실 수 있어요?\"" })[k] },
     open: (s) => `${P5.sx(s, line)}. 두 투잡이 따로 놀지 않고 하나의 일이 됐다.`,
@@ -160,13 +160,13 @@ export const P2 = {
     R: (s, f) => (f.bet === "buy" ? { lump: Math.round((f.cost || 0) * H2_REW.era.buy) } : { fix: H2_REW.era.onFix, dur: H2_REW.era.onDur }) },
   tf: { cat: "회사", n: "사내 신사업 TF", bg: "meeting",
     c: [[`회사 평가 A 이상 ${H2_P.tfA}번`, (s) => countA(s), H2_P.tfA], ["팀장 호감 75", (s) => Math.round(s.co?.boss || 0), H2_P.tfBoss], ["회사 신사업과 맞는 투잡 3년", (s) => r1(Math.max(0, ...(CO_MATCH[s.co?.type] || []).map((j) => yrs(s, j)))), H2_P.tfY]],
-    where: () => null, ask: true, live: (s, f) => inCo(s) && (f?.cid ?? "first") === (s.co?.cid || "first"), // 12-06 QA: TF 는 연 회사에 다닐 때만(이직하면 끝. 예전 저장은 첫 회사)
+    where: () => null, ask: true, live: (s, f) => inCo(s) && (f?.cid ?? "first") === (s.co?.cid || "first"),  
     hintOk: (s) => inCo(s) && !lvOn(s) && countA(s) >= 1 && (CO_MATCH[s.co?.type] || []).some((j) => yrs(s, j) >= 1),
     hint: { title: "신사업 소문", text: (s) => `팀장이 지나가며 말했다. "요즘 회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 본대. 그쪽 해 본 사람 있나 찾더라." 내 퇴근 후 두 시간이 떠올랐다.` },
     open: () => "인사팀 공문이 왔다. '신사업 TF 파견 및 겸업 허가'. 몰래 하던 투잡이 회사 공식 경력이 됐다.",
     rew: () => `겸업 공식 허가(눈치 0)·성과·팀장 호감 + (승진 길) · 대신 행동력 ${H2_REW.tf.ap}`,
     R: () => ({ ap: H2_REW.tf.ap }),
-    each: (s) => { s.co.eye = 0; if ((s.co.waitPost ?? -1) > s.t) return; s.co.perf = clamp(s.co.perf + H2_REW.tf.perf, 0, 100); s.co.boss = clamp(s.co.boss + H2_REW.tf.boss, 0, 100); } }, // 12-06 QA2: 대기발령 중엔 보직이 없어 TF 성과·호감도 멈춤
+    each: (s) => { s.co.eye = 0; if ((s.co.waitPost ?? -1) > s.t) return; s.co.perf = clamp(s.co.perf + H2_REW.tf.perf, 0, 100); s.co.boss = clamp(s.co.boss + H2_REW.tf.boss, 0, 100); } },  
   long: { cat: "버티기", n: "동네 장인", bg: "alley",
     c: [[`같은 가게 투잡 ${H2_P.longY}년`, (s, f) => r1(yrs(s, f.job)), H2_P.longY], ["첫 자리 12년 지키기", (s, f) => r1(SPACE.includes(f.job) ? Math.max(0, ...places(s, f.job).map((x) => x.months || 0)) / 12 : yrs(s, f.job)), H2_P.longPlace], ["평판 4.9 5년 지키기", (s, f) => r1((f.qM || 0) / 12), H2_P.longQY]],
     where: (s, f) => (f.job && act(s, f.job) ? [f.job] : null), live: (s, f) => act(s, f.job),
@@ -213,9 +213,9 @@ export const P2 = {
     rew: (s, f) => `숨은 가게: 단가 2~3배(${JN(f.job)} 부대비용 −${Math.round(H2_REW.hide.cut * 100)}${D.CUT_U})·라이벌 영향 −${Math.round(H2_REW.hide.rival * 100)}%p · 매장을 늘리면 사라진다`,
     R: (s, f) => ({ cut: { [f.job]: H2_REW.hide.cut + H2_REW.hide.rival } }) },
 };
-// 11-28 출장 세차 "거절 장부": 스위치(CARWASH_ON)가 켜졌을 때만 길 목록에 든다(꺼진 판의 저장·난수는 그대로).
-// 타르 사건에서 세 번 거절(s.carwash.refuse) + 흠집 시비에서 한 번도 우기지 않기(s.carwash.deny 0) → 수입차 동호회가 "안 되는 건 안 된다고 하는 집"으로 소개한다.
-// 보상: 소개로 맡는 정기 관리비(월 고정) + 세차 엔진이 읽는 효과(jobs/carwash.js refuseOn: 동호회 모임·하이엔드 단지 이해도 조건 완화, 그 거점 승인 판정 +). '하이엔드 단지'·'임원 지정석' 자체를 주지는 않는다
+ 
+ 
+ 
 H2_REW.cwRefuse = { fix: 30 };
 if (D.CARWASH_ON) P2.cw_refuse = { cat: "인연", n: "거절 장부", bg: "apt",
   c: [["타르 사건에서 세 번 거절하기", (s) => s.carwash?.refuse || 0, 3], ["흠집 시비에서 한 번도 우기지 않기", (s) => (s.carwash?.deny ? 0 : 1), 1], ["고급 주상복합 거점 1곳", (s) => (s.carwash?.bases || []).filter((b) => b.tier >= 1).length, 1]],
@@ -225,11 +225,11 @@ if (D.CARWASH_ON) P2.cw_refuse = { cat: "인연", n: "거절 장부", bg: "apt",
   open: (s) => `동호회 단체방에 글이 올라왔다. '타르를 세 번 거절한 집. 흠집 시비에서 한 번도 안 우긴 집.' 내 얘기다. 그날 저녁 모르는 번호로 전화가 왔다. "임원 차 석 대를 달마다 맡기고 싶은데요. 소개받았어요. 안 되는 건 안 된다고 해 주신다면서요."`,
   rew: () => `소개로 맡는 임원 차 정기 관리(월 고정 수입) · 동호회 모임과 하이엔드 단지를 여는 업의 이해도 조건 −30% · 그 거점의 승인 판정이 쉬워짐`,
   R: () => ({ fix: H2_REW.cwRefuse.fix }) };
-// 11-28 해외 구매대행 "단종품 사냥꾼": 스위치(BUYING_ON)가 켜졌을 때만 길 목록에 든다(꺼진 판의 저장·난수는 그대로).
-// 한 분야 규격 설명 100 + 등록을 잃은 적 없음(s.buying.revoked 0) + 늦은 환불 없음(s.buying.late 0, 구매대행 3년 이상) → 수집가들이 단종품·옛 판본을 찾아 달라고 맡긴다.
-// (3년 조건이 없으면 2년 차에 열려 첫 5년 순자산이 0.2억쯤 올라간다. 봇 300판)
-// 보상: 수집가 의뢰(달에 한두 건, 건당 수수료가 크다 → 월 고정 수입). 주문 대행 수수료가 줄어도(판 변화) 이 돈은 그대로다
-H2_REW.byHunt = { fix: 30 }; // 11-28 대표 결정: 월 60만 → 30만(부업만 길 파이어율을 12~15% 목표로 낮춘다)
+ 
+ 
+ 
+ 
+H2_REW.byHunt = { fix: 30 };  
 if (D.BUYING_ON) P2.by_hunt = { cat: "인연", n: "단종품 사냥꾼", bg: "home",
   c: [["한 분야 규격 설명 100", (s) => Math.round(Math.max(0, ...Object.values(s.buying?.spec || {}))), 100], ["등록을 한 번도 잃지 않기", (s) => (s.buying && !s.buying.revoked && (s.buying.mode || 0) >= 2 ? 1 : 0), 1], ["3년 넘게 환불이 늦은 적 없기", (s) => (s.buying && !s.buying.late && (s.buying.months || 0) >= 36 ? 1 : 0), 1]],
   where: () => ["buying"], live: (s) => act(s, "buying"), who: () => "c140",
@@ -241,7 +241,7 @@ if (D.BUYING_ON) P2.by_hunt = { cat: "인연", n: "단종품 사냥꾼", bg: "ho
 export const KEYS = Object.keys(P2);
 function nameOf(s, k) { const d = P2[k], f = s.h2?.p?.[k]?.f || {}; if (k === "ng_regress" && f.pairN) return `회귀자의 길 · ${f.pairN}`; if (k === "long" && f.job) return `동네 장인 · ${JN(f.job)}`; if (k === "hide" && f.job) return `숨은 ${JN(f.job)}`; return P5.sx(s, d.n); }
 
-// ───────── 상태 ─────────
+ 
 function H(s) { if (!s.h2) s.h2 = { p: {}, cut: {}, ap: 0, n: 0, nwH: [], lastAct: [] }; return s.h2; }
 function X(s, k) { const h = H(s); return (h.p[k] = h.p[k] || { rev: 0, f: {} }); }
 export const isOpen = (s, k) => s.h2?.p?.[k]?.open !== undefined;
@@ -249,7 +249,7 @@ export const openList = (s) => Object.keys(s.h2?.p || {}).filter((k) => isOpen(s
 function condRows(s, k) { const d = P2[k], f = X(s, k).f; return d.c.map(([t, v, need]) => { let cur = 0; try { cur = v(s, f) || 0; } catch (e) { cur = 0; } return { t: P5.sx(s, t), cur, need, ok: cur >= need }; }); }
 function see(s, k, src) { const x = X(s, k); if (x.seen !== undefined) return ""; x.seen = s.t; x.rev = Math.max(x.rev, 1); x.src = src || ""; log(s, `히든 길 낌새: ${nameOf(s, k)}`, "work"); return `${P2[k].cat}의 길 낌새를 느꼈다`; }
 
-// 화면용: 낌새 전엔 null
+ 
 export function h2Info(s, k) {
   const d = P2[k]; if (!d) return null; const x = s.h2?.p?.[k]; if (!x || (x.seen === undefined && x.open === undefined && x.gone === undefined)) return null;
   const f = x.f || {}, rows = condRows(s, k), open = x.open !== undefined, gone = x.gone !== undefined;
@@ -264,12 +264,12 @@ function safe(fn, dflt) { try { return fn(); } catch (e) { return dflt; } }
 export const boardKeys = (s, job) => KEYS.filter((k) => { const i = h2Info(s, k); return i && (i.where || []).includes(job); });
 export const etcKeys = (s) => KEYS.filter((k) => { const i = h2Info(s, k); return i && !(i.where || []).length; });
 
-// ───────── 매달(core endMonth: hiddenMonth 바로 뒤, 시장 충격 앞) ─────────
+ 
 export function hidden2Month(s, r, notes, scenes) {
   if (!s.sj) return;
   const h = H(s); h.cut = {}; h.ap = 0;
   const nw = netWorth(s); h.nwH.push(Math.round(nw)); if (h.nwH.length > 24) h.nwH.shift();
-  s._h2scenes = scenes; // 시대·회차 장면은 track 안에서 넣는다
+  s._h2scenes = scenes;  
   try { loop(s, r, notes, scenes, h, nw); } finally { delete s._h2scenes; }
   h.lastAct = [...(s.sj.active || [])];
 }
@@ -287,12 +287,12 @@ function loop(s, r, notes, scenes, h, nw) {
       continue;
     }
     if (scenes.some((y) => y.kind === "event")) continue;
-    if (k === "era" || k === "ng_deja") continue; // 자기 장면이 따로 있다(track)
+    if (k === "era" || k === "ng_deja") continue;  
     if (x.seen === undefined && (d.hint || k === "hide") && safe(() => d.hintOk(s, f), false) && s.t >= (x.hintNo ?? -1) && r.chance(d.hintP || (ready || k2 >= 2 ? H2_P.hintReady : H2_P.hint))) scenes.push(hintScene(s, k, f));
   }
 }
 
-// 길별 기록
+ 
 function track(s, r, k, f, x, notes, nw) {
   const h = H(s), open = x.open !== undefined;
   if (k === "fail") {
@@ -300,7 +300,7 @@ function track(s, r, k, f, x, notes, nw) {
     const peak = Math.max(0, ...h.nwH);
     if (f.fT === undefined && !f.rec && s.t >= H2_P.failT) {
       const stopped = (h.lastAct || []).filter((j) => !act(s, j));
-      const kind = s.debtLate >= H2_P.failLate ? "회생 직전 연체" : stopped.length && peak >= H2_P.failMin && nw < peak * (1 - H2_P.failStopDrop) ? "폐업" : peak >= H2_P.failMin && nw < peak * (1 - H2_P.failDrop) && sideLoss(s) ? "큰 손실" : null; // 큰 손실은 투잡 적자가 겹칠 때만(주식 폭락만으론 아님)
+      const kind = s.debtLate >= H2_P.failLate ? "회생 직전 연체" : stopped.length && peak >= H2_P.failMin && nw < peak * (1 - H2_P.failStopDrop) ? "폐업" : peak >= H2_P.failMin && nw < peak * (1 - H2_P.failDrop) && sideLoss(s) ? "큰 손실" : null;  
       if (kind) { f.fT = s.t; f.fNw = Math.max(peak, nw); f.kind = kind; f.fJob = stopped[0] || SPACE.find((j) => act(s, j)) || (s.sj.active || [])[0] || null; notes.push(`바닥을 쳤다(${kind}). 여기서 다시 일어나면 다른 길이 보일지도 모른다`); }
     } else if (f.fT !== undefined && !f.rec) {
       if (nw >= f.fNw && s.t > f.fT) { f.rec = 1; notes.push("순자산을 회복했다. 망했던 경험이 남았다"); }
@@ -322,11 +322,11 @@ function track(s, r, k, f, x, notes, nw) {
     if (open) { if (f.job && places(s, f.job).length > 1) { x.gone = s.t; x.why = "매장을 늘리자 숨은 가게가 사라졌다"; notes.push(`히든 길 · 숨은 ${JN(f.job)}: 매장을 늘리자 '아는 사람만 아는 곳'이 사라졌다`); log(s, "히든 길 사라짐: 숨은 가게", "work"); } return; }
     if (!f.resv) { f.job = SPACE.find((j) => act(s, j) && places(s, j).length === 1) || null; return; }
     if (!act(s, f.job) || places(s, f.job).length !== 1) { f.resv = 0; f.keepM = 0; notes.push("예약제가 풀렸다. 숨은 가게는 매장이 딱 하나일 때만 된다"); return; }
-    h.cut[f.job] = (h.cut[f.job] || 0) - H2_REW.hide.wait; // 손님을 일부러 적게 받는 동안
+    h.cut[f.job] = (h.cut[f.job] || 0) - H2_REW.hide.wait;  
     f.keepM = star(s, f.job) >= H2_P.hideStar ? (f.keepM || 0) + 1 : 0;
   }
 }
-// 시대: 위기 중 한 번 제안 → 위기가 끝나면 열림, 길어지면 손실, 너무 길면 무너짐
+ 
 function eraTrack(s, r, f, x, notes) {
   const c = crisisOn(s);
   if (c && !f.cOn) { f.cOn = 1; f.ep = (f.ep || 0) + 1; } else if (!c) f.cOn = 0;
@@ -345,7 +345,7 @@ function eraTrack(s, r, f, x, notes) {
       choices: [{ t: `헐값 매물을 줍는다 (−${buy.toLocaleString()}만)`, eff: {}, text: "아무도 안 보는 자리에 계약금을 걸었다. 위기가 빨리 끝나야 한다." }, { t: `온라인 전환을 먼저 한다 (−${on.toLocaleString()}만)`, eff: {}, text: "예약·주문을 전부 온라인으로 옮겼다. 손이 많이 간다." }, { t: "지켜본다", eff: {}, text: "위기엔 몸을 낮추는 게 맞다." }] });
   }
 }
-// 회차: 지난 인생에서 연 길 하나를 초반에 알아보기
+ 
 function dejaTrack(s, r, f, x) {
   if ((s.ng?.n || 1) < 2) return;
   const last = past(s).at(-1); const ks = (last?.keys || []).filter(hasPath).filter((k) => k !== "ng_deja");
@@ -392,7 +392,7 @@ function reward(s, r, k, x, notes) {
 function openPath(s, r, k, scenes, notes) {
   const d = P2[k], x = X(s, k), f = x.f, h = H(s);
   if (x.seen === undefined) x.seen = s.t;
-  x.open = s.t; h.n = (h.n || 0) + 1; if (k === "tf" && f) f.cid = s.co?.cid || "first"; // 12-06 QA: TF 를 연 회사
+  x.open = s.t; h.n = (h.n || 0) + 1; if (k === "tf" && f) f.cid = s.co?.cid || "first";  
   const R = d.R(s, f); if (R.dur) x.until = s.t + R.dur;
   s.moments = s.moments || {}; s.moments["h2_" + k] = s.t;
   const lines = [];
@@ -406,7 +406,7 @@ function openPath(s, r, k, scenes, notes) {
     text: `${d.open(s, f)}\n\n열린 것: ${d.rew(s, f)}${lines.length ? `\n${lines.join(" · ")}` : ""}`, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 
-// ───────── 선택 처리(core.js SCENE_FN, 늦게 찾기) ─────────
+ 
 export const H2_CHOOSE = {
   h2_hint(s, r, i, okv, sc) { const k = sc?.h2; if (!P2[k]) return []; if (i === 0) return [see(s, k, "낌새") || "히든 길 낌새", "보드에 '??? 히든 길' 한 줄이 생겼다"]; X(s, k).hintNo = s.t + H2_P.again; return []; },
   h2_resv(s, r, i, okv, sc) { const x = X(s, "hide"); if (i === 0) { x.f.resv = 1; x.f.keepM = 0; return [see(s, "hide", "낌새") || "예약제", `별점 ${H2_P.hideStar}를 2년 지키면 숨은 가게가 된다 · 그동안 손님이 적다`]; } x.hintNo = s.t + H2_P.again; return []; },
@@ -421,13 +421,13 @@ export const H2_CHOOSE = {
 };
 export const H2_ON = Object.keys(H2_CHOOSE);
 
-// ───────── 회차 기록·후일담·봇·시험 ─────────
-// 엔딩 때 meta.hidPast 에 쌓는 한 판 기록(ui.js renderEnding)
+ 
+ 
 export function runRecord(s, hid1Keys) { return { keys: [...(hid1Keys || []), ...openList(s)], jobs: Object.keys(s.sj?.rp || {}).filter((j) => s.sj.rp[j].t0 !== undefined && D.SIDEJOBS[j]), fire: !!s.fireAt, over: !!s.over }; }
 export const names = (s) => openList(s).map((k) => nameOf(s, k));
 export function epi(s) { const L = []; if (isOpen(s, "fam_heir")) { const f = s.h2.p.fam_heir.f; L.push(`${jo(JN(f.job), "은", "는")} 아이가 물려받았다. 간판 이름은 그대로다. (물려받기 엔딩)`); } if (isOpen(s, "long")) L.push("동네 지도에 내 가게 이름이 지명처럼 적혔다."); if (isOpen(s, "fail")) L.push("'나는 이렇게 망했다' 강연은 지금도 가끔 한다. 제일 앞줄엔 늘 망하기 직전 사장님이 앉는다."); return L; }
 export const h2Miss = (s, k) => (P2[k] ? condRows(s, k).filter((c) => !c.ok).map((c) => c.t) : []);
-// 시험(#...-h2test-<key>): 조건을 무시하고 바로 연다 · 낌새만(#...-h2line-<key>)
+ 
 export function h2Demo(s, k) {
   const x = X(s, k), f = x.f;
   if (x.seen === undefined) x.seen = s.t; x.rev = Math.max(x.rev, 1);
@@ -443,7 +443,7 @@ export function h2Demo(s, k) {
   if (k === "ng_deja") f.tgt = f.tgt || "cb_pr_insta";
 }
 export function forceOpen(s, r, k, scenes) { const x = X(s, k); if (x.open !== undefined) return; h2Demo(s, k); x.rev = P2[k].c.length; openPath(s, r, k, scenes, []); }
-// 시험: 낌새 장면만 강제로(-h2hint-<key>)
+ 
 export function hintDemo(s, r, k) {
   h2Demo(s, k); const x = X(s, k); x.seen = undefined;
   if (k === "era") { const f = x.f; f.bet = undefined; f.ep = 1; f.askEp = 0; s.era = s.era || {}; const j = (s.sj.active || [])[0] || "pr"; s.era[Object.keys(ERA_JOB).find((q) => ERA_JOB[q].includes(j)) || "winter"] = 6; s.cash = Math.max(s.cash, monthlySpend(s) * (H2_P.eraCush + 1) + 2000); const L = []; s._h2scenes = L; const rr = { chance: () => true, pick: (a) => a[0] }; eraTrack(s, rr, f, x, []); s._h2scenes = null; return L[0] || null; }
@@ -451,8 +451,8 @@ export function hintDemo(s, r, k) {
   if (k === "tf") return tfAsk(s);
   return hintScene(s, k, x.f);
 }
-// 12-05 묶음 2 '있는 장치 달력'(yrcal.js): 그해 안에 못 본 낌새 하나 · 조건 하나 공개 · 후배 장면에서 제자 결 낌새
-// h2HintCand: 지금 낌새 장면을 띄울 수 있는 길 [{ k, cat }](시대·어디선가 본 장면은 자기 장면이 따로 있어 뺀다)
+ 
+ 
 export function h2HintCand(s) {
   return KEYS.filter((k) => { const d = P2[k]; if (!d.hint || k === "hide" || k === "era" || k === "ng_deja") return false; const x = s.h2?.p?.[k];
     if (x && (x.seen !== undefined || x.open !== undefined || x.gone !== undefined)) return false; if (s.t < (x?.hintNo ?? -1)) return false;

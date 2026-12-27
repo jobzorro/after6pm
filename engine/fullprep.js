@@ -1,13 +1,13 @@
-// 12-06 전업 준비도 · 평일 수요(설계 docs/plan_1206/formats/fullprep.md, 대표 지시)
-//   본업이 된 달(BIG.isFull 이 처음 참)에 투잡마다 준비도(0~100: 이익·운영 기간·마케팅·손님 자산 각 25)를 잰다.
-//   평일 수요 = start + (1 − start) × 준비도/100. 환승 조건(quitReady.ok)을 채우고 나왔으면 최소 readyMin. 달마다 grow 씩 찬다.
-//   손해: 본업인 동안 그 투잡의 남은 이익 × (1 − 평일 수요) × hit → 장부 "평일 손님 부족"(지출). 자리는 market.js marketMonth 투잡별 정리 줄.
-//   컨설팅(skip)은 자기 '본업 준비'(cs.js c2FullReady)를 그대로 쓰고 이 손해는 받지 않는다(이중 벌 금지).
-//   첫 주 장면(평일 수요 < scene): 준비도 3벌. "평일 대책을 세운다"면 이번 달 대책 하나를 행동력 없이.
-//   행동 fp_act(arg "<job>:<0|1|2>"): 투잡 묶음(공간·방문·온라인)마다 대책 셋. 돈은 판정 없이, 나머지는 마케팅·말빨 판정.
-//   난수는 해시(hard40 과 같은 꼴)라 본업이 아닌 판의 난수 흐름은 그대로다.
-// 저장 s.fp = { prep:{job}, wk:{job}, t0, last:{job:{t,i}}, loss:{job}, free, rq } · 재취업하면 지운다
-import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+import * as P5 from "./jobs/pioneer5.js";  
 import * as SYN from "./syn.js";
 import * as D from "./defs.js";
 import { addMoney, log, quitReady } from "./core.js";
@@ -15,7 +15,7 @@ import * as PL from "./place.js";
 import * as SJ from "./sj.js";
 import { hashStr } from "./rng.js";
 
-export const FULLPREP = { on: true, w: [25, 25, 25, 25], start: 0.25, readyMin: 0.6, grow: 0.03, hit: 0.5, scene: 0.9, act: { ap: 2, gain: [0.08, 0.18], money: [30, 80], again: 0.5, mkt: 0.5, mgain: 0.12 }, skip: ["cs"], apOut: 2, hitG: {}, hitJ: {} }; // 12-06 대표 "나머진 추천대로 40% 언더로": hitG 투잡 묶음(space·visit·online)별 손해 세기 · hitJ 투잡별(묶음보다 먼저). 없으면 hit // 12-06 대표 "전업하면 그냥 +2로 고정": 회사를 나와 있으면(퇴사·해고·희망퇴직) 행동력은 늘 +apOut(2). 회사 일이 빠져 평일을 쓸 수 있는 몫. 예전 저장도 같다
+export const FULLPREP = { on: true, w: [25, 25, 25, 25], start: 0.25, readyMin: 0.6, grow: 0.03, hit: 0.5, scene: 0.9, act: { ap: 2, gain: [0.08, 0.18], money: [30, 80], again: 0.5, mkt: 0.5, mgain: 0.12 }, skip: ["cs"], apOut: 2, hitG: {}, hitJ: {} };  
 export const LOSS_LABEL = "평일 손님 부족", ACT_LABEL = "평일 수요 대책";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -27,12 +27,12 @@ export const skip = (job) => FULLPREP.skip.includes(job);
 export const isOn = (s) => FULLPREP.on && out(s) && !!s.sj?.active?.length;
 const st = (s) => (s.fp = s.fp || { prep: {}, wk: {}, t0: null, last: {}, loss: {} });
 
-// ── 투잡 묶음 · 대책 셋(k: money 돈 · mkt 마케팅 판정 · talk 말빨 판정) ──
-export const GROUP = { pr: "space", airbnb: "space", ucafe: "space", chicken: "space", carwash: "visit", petsit: "visit", tutoring: "visit", tarot: "visit", buying: "online", insta: "online", vibe: "online", webnovel: "online", club: "meet" }; // 12-16 취미 모임은 전용 묶음 meet(온라인 묶음의 '광고 집행'·'평일 업로드·라이브 시간표'가 모임에 뜨던 것). 손해 세기(hitOf)는 묶음 값이 없으면 기본값이라 그대로다
-if (D.PIONEER_ON && D.PN4_ON) GROUP.pioneer = "meet"; // 12-18 취미 개척: 취미 모임과 같은 meet 묶음(모임·클래스로 사람을 모은다)
+ 
+export const GROUP = { pr: "space", airbnb: "space", ucafe: "space", chicken: "space", carwash: "visit", petsit: "visit", tutoring: "visit", tarot: "visit", buying: "online", insta: "online", vibe: "online", webnovel: "online", club: "meet" };  
+if (D.PIONEER_ON && D.PN4_ON) GROUP.pioneer = "meet";  
 export const groupOf = (job) => GROUP[job] || "online";
-export const hitOf = (job) => FULLPREP.hitJ?.[job] ?? FULLPREP.hitG?.[groupOf(job)] ?? FULLPREP.hit; // 평일 손님 부족 세기
-{ const E = typeof process !== "undefined" ? process.env || {} : {}; if (E.FPHG) { const o = JSON.parse(E.FPHG); if (o.hitG) FULLPREP.hitG = { ...FULLPREP.hitG, ...o.hitG }; if (o.hitJ) FULLPREP.hitJ = { ...FULLPREP.hitJ, ...o.hitJ }; } } // 봇 시험용 덮어쓰기
+export const hitOf = (job) => FULLPREP.hitJ?.[job] ?? FULLPREP.hitG?.[groupOf(job)] ?? FULLPREP.hit;  
+{ const E = typeof process !== "undefined" ? process.env || {} : {}; if (E.FPHG) { const o = JSON.parse(E.FPHG); if (o.hitG) FULLPREP.hitG = { ...FULLPREP.hitG, ...o.hitG }; if (o.hitJ) FULLPREP.hitJ = { ...FULLPREP.hitJ, ...o.hitJ }; } }  
 export const MEAS = {
   space: [
     { k: "money", n: "평일 할인·기업 제휴", d: "평일 낮 할인과 근처 회사 법인 요금을 건다",
@@ -64,7 +64,7 @@ export const MEAS = {
       ok: ["비슷한 규모로 하는 사람과 묶음 기획을 열었다. 서로 손님을 바꿔 가졌다.", "협업 제안 DM 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."],
       ng: ["협업 얘기는 즐거웠는데 정산 방식에서 멈췄다. 숫자는 회사에서도 늘 마지막에 싸운다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] },
   ],
-  meet: [ // 12-16 취미 모임 전용(차례는 다른 묶음과 같다: 돈 · 마케팅 판정 · 말빨 판정)
+  meet: [  
     { k: "money", n: "평일 체험 모임", d: "처음 오는 사람을 위한 평일 저녁 체험 모임을 연다(다과값은 내가 낸다)",
       ok: ["평일 저녁 체험 모임을 열었다. 다과값은 내가 냈다. 여섯 명이 왔고 둘이 남았다.", "수요일 저녁을 '처음 오는 날'로 정했다. 퇴근길에 들른 사람이 다음 주에 친구를 데려왔다."] },
     { k: "mkt", n: "평일 정기 모임 시간표", d: "평일 고정 요일과 시간을 정해 동네 게시판과 단톡방에 알린다",
@@ -76,7 +76,7 @@ export const MEAS = {
   ],
 };
 
-// 12-26 QA: 혼자 하는 취미 개척 세 길의 대책 이름 · 설명 · 실패 글(성공 글은 pw/ 길마다 prep). 차례는 위와 같다
+ 
 const MEAS_P = {
   make: [{ n: "평일 작업실 열기", d: "평일 저녁에 작업실을 열고 만드는 걸 보여 준다(차와 재료는 내가 낸다)" },
     { n: "평일 새 물건 올리는 날", d: "평일 고정 요일에 새로 만든 것을 올린다", ng: ["화요일마다 올리기로 했는데 둘째 주에 접착제가 안 말랐다. 빈 받침대 사진을 올렸다.", "시간 맞춰 올렸는데 다들 회의 중이었다. 평일 낮은 남의 회사 시간이다."] },
@@ -90,7 +90,7 @@ const MEAS_P = {
 };
 const measOf = (s, job, i) => { const m = MEAS[groupOf(job)]?.[i], p = m && job === "pioneer" && s && P5.solo(s) ? MEAS_P[P5.wk(s)]?.[i] : null; return p ? { ...m, ...p } : m; };
 
-// 12-06 QA: 투잡에 안 맞는 묶음 글은 투잡별 글로 바꿔 쓴다(대책 번호 → 성공 글 둘)
+ 
 export const MEAS_J = {
   pr: { 0: ["평일 낮 30% 할인 배너를 걸었다. 화요일 대관이 두 건 들어왔다. 할인 손님도 손님이다.", "근처 회사 총무팀에 법인 요금표를 보냈다. 목요일 오후 회의 예약이 잡혔다. 커피값은 덤이다."],
     2: ["명함 30장을 들고 오피스 상권을 돌았다. 한 팀장이 분기 워크숍 장소를 찾던 중이었다. 평일 정기 대관이 생겼다.", "학교 행정실에서 동아리 모임 장소로 써도 되냐고 물었다. 된다고 했다. 수요일마다 시끄러워졌다."] },
@@ -108,18 +108,18 @@ export const MEAS_J = {
     2: ["비슷한 장르 작가와 서로의 연재를 소개하는 글을 올렸다. 평일 조회수가 같이 올랐다.", "협업 제안 쪽지 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."] },
   vibe: { 1: ["화·목 저녁 8시 업데이트 공지를 고정했다. 셋째 주부터 같은 사용자들이 먼저 들어왔다.", "평일 아침 7시 개발 일지를 한 달 지켰다. 출근길 사용자가 생겼다."] },
 };
-if (D.PIONEER_ON && D.PN4_ON) MEAS_J.pioneer = { // 12-18 취미 개척: 모임 글 대신 클래스·워크숍 글
+if (D.PIONEER_ON && D.PN4_ON) MEAS_J.pioneer = {  
   0: ["평일 저녁 '처음 해 보는 날'을 열었다. 재료값은 내가 냈다. 일곱 명이 왔고 셋이 클래스를 신청했다.", "근처 회사 동호회에 평일 저녁 체험을 열어 줬다. 다음 주에 단체 문의가 들어왔다."],
   1: ["화·목 저녁 8시를 고정 클래스로 정해 알렸다. 셋째 주부터 같은 얼굴들이 왔다.", "평일 아침 7시 짧은 시연 영상을 한 달 올렸다. 출근길에 본 사람들이 문의를 남겼다."],
   2: ["근처 회사 교육 담당에게 평일 낮 워크숍을 제안했다. 다음 달 일정표에 이름이 실렸다.", "문화센터에 평일 오전 강좌로 제안했다. 은퇴하신 분들로 첫 반이 찼다."] };
 export const okOf = (job, i, s) => (job === "pioneer" && s && P5.altTx(s, "prep")?.[i]) || MEAS_J[job]?.[i] || MEAS[groupOf(job)]?.[i]?.ok || [];
 
-// ── 준비도 네 칸 ──
+ 
 function hist(s, job) {
   const H = s.hist || [];
   if (job === "pr") return H.map((h) => h.pr); if (job === "cs") return H.map((h) => h.cs);
   if (job === "airbnb") return s.ab?.hist || []; if (job === "ucafe") return s.uc?.hist || [];
-  if (job === "insta") return H.map((h) => h.ig ?? h.side); // 12-06 QA: 인별 몫(hist.ig, core.js 기록). ig 가 없는 예전 기록만 투잡 합
+  if (job === "insta") return H.map((h) => h.ig ?? h.side);  
   return H.map((h) => h.px?.[job] || 0);
 }
 export function blackRun(s, job) { const a = hist(s, job); let n = 0; for (let i = a.length - 1; i >= 0 && n < 12; i--) { if ((a[i] || 0) > 0) n++; else break; } return n; }
@@ -139,21 +139,21 @@ export function parts(s, job) {
 export const prepOf = (s, job) => Math.round(parts(s, job).reduce((a, x) => a + x.v, 0));
 const startOf = (s, prep, ready) => { const F = FULLPREP, v = F.start + (1 - F.start) * prep / 100; return +clamp(ready ? Math.max(F.readyMin, v) : v, 0, 1).toFixed(3); };
 
-// ── 매달(market.js marketMonth 맨 앞) ──
+ 
 export function month(s, notes, scenes) {
   if (!FULLPREP.on) return;
-  if (!out(s)) { if (s.fp) delete s.fp; return; } // 회사로 돌아가면 기록을 지운다. 다시 나오면 그때 다시 잰다
+  if (!out(s)) { if (s.fp) delete s.fp; return; }  
   if (!s.sj?.active?.length) return;
   const S = st(s);
-  // 12-06 QA 막을 것 1: 나온 달 표시(o0)가 없다 = 이 기능 전에 이미 나와 있던 판(예전 저장). 지금 하는 투잡은 다 찬 것으로 두고 장면도 안 낸다
+   
   if (S.o0 == null && S.t0 == null) { S.old = 1; S.t0 = s.t; for (const job of s.sj.active) if (!skip(job)) S.wk[job] = 1; return; }
   const firstM = S.t0 == null; if (firstM) S.t0 = s.t;
   const ready = !!S.rq || quitReady(s).ok;
   for (const k of Object.keys(S.wk)) if (!s.sj.active.includes(k)) { delete S.wk[k]; delete S.prep[k]; delete S.loss[k]; }
   let first = null;
   for (const job of s.sj.active) {
-    if (skip(job) || SJ.resting(s, job)) continue; /* 12-23 매장 0곳 */
-    if (S.wk[job] == null) { // 처음 재는 투잡: 본업이 된 달이면 '본업 첫 주', 그 뒤에 새로 연 투잡이면 '새 투잡 첫 주'(12-06 QA 고칠 것 3 · 추천안: 손해는 그대로, 행동력 첫해는 다시 걸지 않음)
+    if (skip(job) || SJ.resting(s, job)) continue;  
+    if (S.wk[job] == null) {  
       const p = prepOf(s, job); S.prep[job] = p; S.wk[job] = startOf(s, p, firstM && ready); if (!firstM) (S.nw = S.nw || {})[job] = s.t;
       if (S.wk[job] < FULLPREP.scene && (!first || S.wk[job] < S.wk[first])) first = job;
       log(s, `${firstM ? "본업 시작" : "새 투잡"} · ${jn(job)} 준비도 ${p} · 평일 수요 ${Math.round(S.wk[job] * 100)}%`, "work"); }
@@ -161,7 +161,7 @@ export function month(s, notes, scenes) {
   }
   if (first && scenes) scenes.push(weekScene(s, first));
 }
-// 투잡별 정리 줄(market.js): rem = 라이벌·시장·부대비용까지 반영한 남은 이익
+ 
 export function lossOf(s, job, rem) {
   if (!FULLPREP.on || !(rem > 0) || skip(job) || !isOn(s)) return 0;
   const w = s.fp?.wk?.[job]; if (w == null || w >= 1) return 0;
@@ -172,24 +172,24 @@ export function settle(s, job, rem) {
   if (a > 0) { s.cash -= a; addMoney(s, "exp", LOSS_LABEL, a); }
   return a;
 }
-// 퇴사할 때 적어 둔다(환승 조건을 채웠는지). core.js quitCompany
+ 
 export function onQuit(s, ok) { if (!FULLPREP.on) return; st(s).rq = !!ok; markOut(s); }
 
-// ── 첫 주 장면 ──
+ 
 const WEEK_G = { space: "화요일 오후 2시, 예약표가 비어 있다.", visit: "평일 낮 예약 알림이 한 번도 안 울렸다.", online: "평일 낮 알림이 조용하다." };
 const WEEK_GJ = { ucafe: "화요일 오후 2시, 매장에 손님이 한 명도 없다.", chicken: "화요일 오후 2시, 배달 앱 주문이 한 건도 없다.", airbnb: "화요일 밤, 방이 전부 비어 있다.", buying: "평일 낮 주문 알림이 조용하다.", insta: "평일 낮 협찬 문의 메일함이 조용하다.", vibe: "평일 낮 결제 알림이 조용하다.", webnovel: "평일 낮 조회수 그래프가 바닥에 붙어 있다.", club: "평일 저녁 모임 신청이 조용하다." };
-if (D.PIONEER_ON && D.PN4_ON) WEEK_GJ.pioneer = "평일 낮 클래스 문의가 한 건도 없다."; // 12-18 취미 개척
+if (D.PIONEER_ON && D.PN4_ON) WEEK_GJ.pioneer = "평일 낮 클래스 문의가 한 건도 없다.";  
 const WEEK = {
   hi: ["그래도 준비해 둔 게 있다. 단골 몇 명에게 평일 쿠폰을 보냈다. 오후 4시에 첫 답장이 왔다.", "예상한 일이다. 회사 다니며 모아 둔 손님 명단을 꺼냈다. 이번 주는 이걸로 버틴다."],
   mid: ["주말엔 꽉 찼는데 평일은 다른 가게 같다. 회사 다닐 땐 평일 낮을 본 적이 없다.", "휴대폰만 세 번 새로 고쳤다. 주말 장사와 평일 장사는 다른 일이었다."],
   lo: ["사직서 낸 지 엿새. 통장도 조용하고 알림도 조용하다. 덜 준비하고 나온 값이다.", "회사에서는 월요일이 싫었다. 지금은 월요일에 손님이 없는 게 싫다."],
-  loFired: ["회사에서 나오라는 말을 들은 지 엿새. 통장도 조용하고 알림도 조용하다. 준비할 틈 없이 본업이 됐다.", "회사에서는 월요일이 싫었다. 지금은 월요일에 손님이 없는 게 싫다."], // 12-06 QA: 해고·권고사직
-  loRetire: ["위로금 입금 알림 뒤로 온 알림이 없다. 평일 낮이 이렇게 긴 줄 몰랐다.", "명함을 반납한 지 엿새. 이제 내 이름 석 자로 손님을 모아야 한다."], // 12-06 QA: 희망퇴직·명예퇴직
+  loFired: ["회사에서 나오라는 말을 들은 지 엿새. 통장도 조용하고 알림도 조용하다. 준비할 틈 없이 본업이 됐다.", "회사에서는 월요일이 싫었다. 지금은 월요일에 손님이 없는 게 싫다."],  
+  loRetire: ["위로금 입금 알림 뒤로 온 알림이 없다. 평일 낮이 이렇게 긴 줄 몰랐다.", "명함을 반납한 지 엿새. 이제 내 이름 석 자로 손님을 모아야 한다."],  
   newHi: ["새 판이지만 맨손은 아니다. 본업 단골에게 소개 쿠폰을 돌렸다. 오후에 첫 답장이 왔다.", "본업 경험이 있어 순서는 안다. 이번 주는 아는 손님부터 부른다."],
   newMid: ["간판은 달았는데 평일 손님은 다시 모아야 한다. 첫 가게 때가 떠오른다.", "본업 손님과 이 판 손님은 다른 사람들이었다. 평일 칸이 비어 있다."],
   newLo: ["새로 연 판이라 아는 손님이 없다. 평일 낮은 처음부터 다시다.", "처음 하는 일은 늘 평일이 먼저 조용하다. 입소문을 기다린다."],
 };
-// 12-23 '첫 주'가 두 번째부터는 첫 주가 아니다(판당 최대 다섯 번 같은 제목): 본 횟수로 제목·앞글을 바꾼다. 회사로 돌아가면 s.fp 를 지우므로 횟수는 밖에 둔다(저장 s.fpW = { n 본업, w 새 투잡 })
+ 
 const AGAIN = {
   out: [["다시 평일이 생겼다", "회사 밖 평일이 처음은 아니다. 화요일 낮 공원에 누가 있는지 이제 안다."], ["또 평일이 생겼다", "사원증을 또 반납했다. 알람은 안 맞췄는데 여섯 시 반에 눈이 떠졌다."], ["평일은 낯이 익다", "이제 놀랍지도 않다. 커피를 내리고 달력부터 폈다."]],
   nw: [["평일 칸이 하나 더", "새로 연 쪽 달력은 이번에도 하얗다."], ["이번에도 처음부터", "새 일을 열 때마다 평일이 먼저 빈다. 그건 안 바뀐다."]],
@@ -198,7 +198,7 @@ export function weekScene(s, job) {
   const p = s.fp?.prep?.[job] ?? 0, w = s.fp?.wk?.[job] ?? 1, nw = s.fp?.nw?.[job] != null, t0 = p >= 70 ? "hi" : p >= 40 ? "mid" : "lo";
   const tier = nw ? "new" + t0[0].toUpperCase() + t0.slice(1) : t0 === "lo" && s.co?.retired ? "loRetire" : t0 === "lo" && s.co?.fired ? "loFired" : t0;
   const loss = Math.round((1 - w) * hitOf(job) * 100);
-  const F = (s.fpW = s.fpW || { n: 0, w: 0 }), k = nw ? "w" : "n", seen = F[k]++, ag = seen ? AGAIN[nw ? "nw" : "out"] : null, G = ag ? ag[Math.min(seen - 1, ag.length - 1)] : null; // 12-23
+  const F = (s.fpW = s.fpW || { n: 0, w: 0 }), k = nw ? "w" : "n", seen = F[k]++, ag = seen ? AGAIN[nw ? "nw" : "out"] : null, G = ag ? ag[Math.min(seen - 1, ag.length - 1)] : null;  
   return { kind: "story", tag: "평일 수요", title: G ? `${G[0]} · ${jn(job)}` : `${nw ? "새 투잡" : "본업"} 첫 주 · ${jn(job)} 평일 손님`, onChoose: "fp", fpJob: job,
     text: `${G ? G[1] + " " : ""}${(job === "pioneer" && P5.altTx(s, "week")) || WEEK_GJ[job] || WEEK_G[groupOf(job)]} ${pick(s, "wk|" + job + "|" + s.t, WEEK[tier])}\n(준비도 ${p} · 평일 수요 ${Math.round(w * 100)}% · 이익 −${loss}%. 달마다 입소문으로 ${Math.round(FULLPREP.grow * 100)}%p씩 차요)${nw ? "" : `
 ${apLine(s)}`}`,
@@ -209,15 +209,15 @@ ${apLine(s)}`}`,
 }
 export function choose(s, r, i, okv, sc) { if (i !== 0) return []; const S = st(s); S.free = s.t; return [`이번 달 '${ACT_LABEL}' 하나는 행동력 없이(투잡 보드·바로 하기)`]; }
 
-// ── 행동 fp_act ──
-export function targets(s) { // 대책을 쓸 수 있는 투잡
+ 
+export function targets(s) {  
   if (!isOn(s) || !s.fp) return [];
   return s.sj.active.filter((j) => !skip(j) && s.fp.wk?.[j] != null && s.fp.wk[j] < 1);
 }
 export const apOf = (s) => (s.fp?.free === s.t ? 0 : FULLPREP.act.ap);
 export const costOf = (s, job) => Math.max(5, Math.round((FULLPREP.act.money[0] + (FULLPREP.act.money[1] - FULLPREP.act.money[0]) * u01(s, `cost|${job}|${s.t}`)) * SYN.pi(s) / 5) * 5);
 const parse = (arg) => { const [job, i] = String(arg ?? "").split(":"); return { job, i: +i }; };
-export const pOf = (s, k) => clamp(0.3 + (s.st?.[k] || 0) / 150, 0.3, 0.9); // 마케팅·말빨이 높을수록 판정이 쉽다
+export const pOf = (s, k) => clamp(0.3 + (s.st?.[k] || 0) / 150, 0.3, 0.9);  
 const why0 = (s, arg) => can(s, arg);
 export function can(s, arg) {
   if (!FULLPREP.on) return "지금은 없는 행동이에요";
@@ -231,13 +231,13 @@ export function can(s, arg) {
   return null;
 }
 export function act(s, arg) {
-  if (arg === undefined || arg === null || arg === "") { arg = botArg(s, 1); if (!arg) return { lines: [], msg: "지금 세울 평일 대책이 없어요" }; } // 12-06 QA: 인자 없이 불러도(봇처럼) 알아서 고른다
+  if (arg === undefined || arg === null || arg === "") { arg = botArg(s, 1); if (!arg) return { lines: [], msg: "지금 세울 평일 대책이 없어요" }; }  
   const S = st(s), { job, i } = parse(arg), m = measOf(s, job, i), A = FULLPREP.act;
   if (!m || why0(s, arg)) return { lines: [], msg: why0(s, arg) || "그 대책은 없어요" };
   if (S.free === s.t) S.free = null;
   const again = S.last?.[job]?.i === i;
   let ok = true, gain, line;
-  if (m.k === "money") { const c = costOf(s, job); s.cash -= c; addMoney(s, "exp", ACT_LABEL, c); gain = A.mgain; line = `비용 −${c}만`; } // 돈 대책은 판정 없이 mgain
+  if (m.k === "money") { const c = costOf(s, job); s.cash -= c; addMoney(s, "exp", ACT_LABEL, c); gain = A.mgain; line = `비용 −${c}만`; }  
   else { const p = pOf(s, m.k); ok = u01(s, `act|${job}|${i}|${s.t}`) < p; gain = ok ? A.gain[1] : A.gain[0]; line = `${m.k === "mkt" ? "마케팅" : "말빨"} 판정 ${ok ? "성공" : "실패"}(${Math.round(p * 100)}%)`; }
   if (again) gain *= A.again;
   gain = +gain.toFixed(3);
@@ -247,12 +247,12 @@ export function act(s, arg) {
   const txt = pick(s, `tx|${job}|${i}|${s.t}`, ok ? okOf(job, i, s) : m.ng || okOf(job, i, s));
   return { lines: [line, `${jn(job)} 평일 수요 ${Math.round(w0 * 100)}% → ${Math.round(S.wk[job] * 100)}%${again ? " (같은 대책 연달아 · 효과 절반)" : ""}`, `마케팅 +${A.mkt}`], msg: txt };
 }
-// 고르기 창(ui.js)·봇이 쓰는 목록
+ 
 export function options(s) {
   return targets(s).map((job) => ({ job, n: jn(job), wk: s.fp.wk[job], done: s.fp.last?.[job]?.t === s.t, last: s.fp.last?.[job]?.i,
     list: MEAS[groupOf(job)].map((m0, i) => measOf(s, job, i)).map((m, i) => ({ i, n: m.n, d: m.d, k: m.k, p: m.k === "money" ? 1 : pOf(s, m.k), cost: m.k === "money" ? costOf(s, job) : 0, why: can(s, `${job}:${i}`) })) }));
 }
-// 봇: 본업이고 평일 수요 < bot 이면 기대 효과가 큰 대책(같은 대책 연달아는 피한다)
+ 
 export function botArg(s, lim = 0.7) {
   for (const o of options(s)) {
     if (o.done || o.wk >= lim) continue;
@@ -263,25 +263,25 @@ export function botArg(s, lim = 0.7) {
   return null;
 }
 
-// ── 화면 ──
-export function line(s, job) { // 투잡 보드 머리 한 줄
+ 
+export function line(s, job) {  
   if (!isOn(s) || skip(job)) return "";
   const w = s.fp?.wk?.[job]; if (w == null || w >= 1) return "";
   const l = s.fp.loss?.[job] || 0;
   return `평일 수요 ${Math.round(w * 100)}%${l ? ` · 손님 부족 −${l.toLocaleString()}만` : ""}`;
 }
-// 퇴사 전 미리 보기: 지금 나가면 투잡마다 평일 수요 몇 %로 시작하나 + 빈 칸
+ 
 export function preview(s) {
   if (!FULLPREP.on) return [];
   const ready = quitReady(s).ok;
   return (s.sj?.active || []).filter((j) => !skip(j)).map((job) => { const P = parts(s, job), p = Math.round(P.reduce((a, x) => a + x.v, 0)); return { job, n: jn(job), prep: p, wk: startOf(s, p, ready), ready, empty: P.filter((x) => x.v < x.max - 0.5).map((x) => ({ n: x.n, v: Math.round(x.v), max: x.max, need: x.need })) }; });
 }
-// 12-06 대표(2차): 회사를 나와 있으면 행동력 +apOut(2) 고정(첫해 +3 → +5 구조는 없앰). core.js calcApMax 가 나온 동안 더한다
-//   나온 달 표시(o0, markOut)는 평일 수요 쪽(예전 저장 가르기)에만 쓴다
+ 
+ 
 export function markOut(s) { if (!FULLPREP.on || !out(s)) return; const S = st(s); if (S.o0 == null) S.o0 = s.t ?? 0; }
 export const apOut = (s) => FULLPREP.apOut;
 const AP_LINE = { quit: "회사 일이 빠져 평일 낮을 쓸 수 있게 됐다", fired: "출근할 곳은 없어졌지만 평일을 통째로 쓸 수 있다", retire: "명함은 반납했지만 평일이 내 것이 됐다" };
 export const exitKind = (s) => (s.co?.retired ? "retire" : s.co?.fired ? "fired" : "quit");
-export function apLine(s) { if (!out(s)) return ""; return `${AP_LINE[exitKind(s)]} · 행동력 +${FULLPREP.apOut}`; } // 화면 한 줄(나온 동안)
-export const apQuitLine = () => `회사 일이 빠져 평일을 쓸 수 있다: 행동력 +${FULLPREP.apOut}`; // 퇴사 전·퇴사 알림
+export function apLine(s) { if (!out(s)) return ""; return `${AP_LINE[exitKind(s)]} · 행동력 +${FULLPREP.apOut}`; }  
+export const apQuitLine = () => `회사 일이 빠져 평일을 쓸 수 있다: 행동력 +${FULLPREP.apOut}`;  
 export function quitLine(s) { const L = preview(s); return L.length ? `지금 나가면 평일 수요 ${L.map((x) => `${x.n} ${Math.round(x.wk * 100)}%`).join(" · ")}로 시작` : ""; }

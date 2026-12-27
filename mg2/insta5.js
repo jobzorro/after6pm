@@ -1,13 +1,13 @@
-// 미니게임 5탄(insta5) "이건 첫 줄 장인 각": 인별그램(12-19 플랫폼 묶음). 레터함·소곤처럼 내용이 먼저인 곳에서 나온다(mg_pick.js).
-// 오늘 올릴 글의 소재 카드가 뜨고 첫 줄 후보 셋이 나온다.
-//   ① 장면·숫자가 구체적인 줄(정답: 사람이 멈춘다) ② 밋밋한 줄(인사·날씨·"오늘은 ~ 이야기예요") ③ 낚시 줄(과장: 잠깐 몰리지만 믿음이 깎인다)
-// 7판. 판마다 제한 시간. 뒤로 갈수록 밋밋한 줄이 정답과 닮는다(정답에는 늘 숫자나 구체적 장면이 있다). 낚시 경고 세 칸이면 남은 판 점수가 반.
-// 소재·낱말은 opts.ctx(mg_pick.js mgCtx: plat·topic)로 받고, 없으면 아무거나. 그림 파일 없음.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const IC = { daily: "☀️", fit: "💪", food: "🍜", space: "🛋️", career: "💼", travel: "✈️", pet: "🐶", fashion: "👗" };
-// s 소재 · g 멈추는 줄(숫자·장면) · p 밋밋한 줄 · q 정답과 닮은 밋밋한 줄(뒤 판) · b 낚시 줄
+ 
 export const SETS = {
   daily: [
     { s: "퇴근길 편의점 신상", g: "퇴근길 편의점에서 4,500원을 썼다", p: "안녕하세요, 오늘도 좋은 하루예요", q: "퇴근길에 편의점에 들렀어요", b: "이거 모르면 편의점에서 손해 봐요" },
@@ -58,17 +58,17 @@ export const SETS = {
     { s: "옷장 정리", g: "안 입는 옷 스물두 벌을 꺼냈다", p: "계절이 바뀌는 요즘이네요", q: "주말에 옷장을 정리했어요", b: "옷장에 이 옷 있으면 당장 버리세요" },
   ],
 };
-const N = 7, T0 = 9, T1 = 6.5, BAIT_PT = 0.3, BAIT_MAX = 3; // 판 수 · 첫 판·끝 판 제한 시간(초) · 낚시 줄 점수 · 낚시 경고 칸
+const N = 7, T0 = 9, T1 = 6.5, BAIT_PT = 0.3, BAIT_MAX = 3;  
 const WHY = { g: "장면과 숫자가 보여 사람이 멈췄어요", p: "누구나 쓰는 줄이라 그냥 넘겼어요", b: "잠깐 몰렸지만 '낚였다'는 댓글이 달렸어요" };
 const TAG = { g: "멈춤", p: "밋밋", b: "낚시" };
 
-// 이번 판에 쓸 소재 N개: 내 주제 것을 먼저, 모자라면 일상 → 다른 주제에서 채운다
+ 
 export function deck(topic) {
   const mine = shuffle(SETS[topic] || SETS.daily).map((x) => ({ ...x, tp: SETS[topic] ? topic : "daily" }));
   const rest = shuffle(Object.keys(SETS).filter((k) => k !== topic).flatMap((k) => SETS[k].map((x) => ({ ...x, tp: k }))));
   return [...mine, ...rest].slice(0, N);
 }
-// 한 판의 줄 셋(섞음). hard 면 닮은 밋밋한 줄(q)
+ 
 export function linesOf(S, hard) { return shuffle([{ k: "g", t: S.g }, { k: "p", t: hard ? S.q : S.p }, { k: "b", t: S.b }]); }
 
 const CSS = `
@@ -158,7 +158,7 @@ export const GAME = {
       hud(); i++;
       later(i >= N ? end : next, auto ? 200 : x && x.k === "g" ? 900 : 1500);
     };
-    // ── 리허설: 두 번. 시계는 안 간다 ──
+     
     const TS = [SETS.daily[0], SETS.daily[2]];
     const tutNext = () => {
       if (tutI >= TS.length) { phase = "wait"; list.innerHTML = ""; say(`<span class="a6ig5-tut">리허설</span>좋아요! 이제 <b>${N}판</b>. 뒤로 갈수록 밋밋한 줄이 그럴듯해져요.`); return later(startPlay, auto ? 300 : 1700); }

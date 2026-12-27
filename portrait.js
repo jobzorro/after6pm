@@ -1,5 +1,5 @@
-// After 6PM v4 - procedural pixel-art bust portraits (vanilla ES module, no deps)
-// Native grid 48x56. Deterministic: same look + gender + expression -> same pixels.
+ 
+ 
 
 const W = 48, H = 56;
 
@@ -20,7 +20,7 @@ export const LOOK_ENUMS = {
   expression: ['neutral', 'smile', 'sad', 'angry', 'blush', 'surprised'],
 };
 
-// ---------------------------------------------------------------- colors
+ 
 const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const th = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 function mix(a, b, t) { const A = hx(a), B = hx(b); return th(A.map((v, i) => v + (B[i] - v) * t)); }
@@ -55,8 +55,8 @@ const CLOTH = {
 const EYE = { lashF: '#2A1A1F', lashM: '#2C2125', D: '#3A2420', M: '#5F3B2C', B: '#8E5E43', W: '#FBF7F4', H: '#FFFFFF' };
 const GOLD = { base: '#EBC66C', sh: '#B98D3A', ol: '#7A5A22' };
 
-// ---------------------------------------------------------------- buffer
-// groups (outline is drawn where a pixel meets background or a lower-z pixel of another group)
+ 
+ 
 const G = { HAIR: 1, SHAVE: 2, BODY: 3, CLOTH: 4, INNER: 5, LAPEL: 6, TIE: 7, EAR: 8, FACE: 9, BUN: 10, CAP: 11, BAND: 12, BRIM: 13 };
 
 function newBuf() {
@@ -66,11 +66,11 @@ function setPx(b, x, y, col, g, z, o) {
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   const i = y * W + x; b.c[i] = col; b.g[i] = g; b.z[i] = z; b.o[i] = o;
 }
-function paint(b, x, y, col) { // decal: recolor existing pixel only
+function paint(b, x, y, col) {  
   if (x < 0 || y < 0 || x >= W || y >= H) return;
   const i = y * W + x; if (b.c[i]) b.c[i] = col;
 }
-function force(b, x, y, col) { // draw regardless (after outline pass)
+function force(b, x, y, col) {  
   if (x < 0 || y < 0 || x >= W || y >= H) return; b.c[y * W + x] = col;
 }
 function getG(b, x, y) { if (x < 0 || y < 0 || x >= W || y >= H) return 0; const i = y * W + x; return b.c[i] ? b.g[i] : 0; }
@@ -85,7 +85,7 @@ function outlinePass(b) {
     let edge = false;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
-      if (ny >= H) continue;                     // canvas bottom: body continues
+      if (ny >= H) continue;                      
       if (nx < 0 || nx >= W || ny < 0) { edge = true; break; }
       const j = ny * W + nx;
       if (!b.c[j]) { edge = true; break; }
@@ -96,7 +96,7 @@ function outlinePass(b) {
   b.c = out;
 }
 
-// ---------------------------------------------------------------- geometry helpers
+ 
 const OUT_SHIFT = 1;
 const DX = x => x + 0.5 - 24;
 const AD = x => Math.abs(x + 0.5 - 24);
@@ -107,7 +107,7 @@ function fringeFn(base, clumps) {
   return x => { let f = bf(x); for (const [xc, tip, s] of clumps) { const v = tip - s * Math.abs(x + 0.5 - xc); if (v > f) f = v; } return f; };
 }
 const sym = list => list.flatMap(([xc, t, s]) => (Math.abs(xc - 24) < 0.01 ? [[xc, t, s]] : [[xc, t, s], [48 - xc, t, s]]));
-// interpolated row spans: pts = [[y, xa, xb], ...] (left-side coordinates)
+ 
 function rows(pts) {
   return y => {
     if (y < pts[0][0] || y > pts[pts.length - 1][0]) return null;
@@ -122,7 +122,7 @@ function wavy(fn, amp, per, from) {
   return y => { const r = fn(y); if (!r) return r; if (y < from) return r; const o = Math.round(amp * Math.sin((y - from) / per)); return [r[0] + o, r[1] + o]; };
 }
 
-// ---------------------------------------------------------------- face / body geometry
+ 
 const FACE_HW = {
   F: { 10: 6, 11: 8, 12: 9, 13: 10, 28: 10, 29: 10, 30: 9, 31: 9, 32: 8, 33: 7, 34: 6, 35: 5, 36: 3 },
   M: { 10: 6, 11: 8, 12: 9, 13: 10, 28: 11, 29: 10, 30: 10, 31: 9, 32: 9, 33: 8, 34: 7, 35: 6, 36: 5, 37: 3 },
@@ -142,8 +142,8 @@ function bodyGeom(g) {
   return { hwMax, neckD, top, inBody: (x, y) => AD(x) <= hwMax && y + 0.5 >= top(AD(x)) };
 }
 
-// ---------------------------------------------------------------- hair styles
-// Each style: cap [cy, rx, ry], fringe(x), optional backCut, backExtra, locks {L, R}, front(x,y), tone, bun, post
+ 
+ 
 function capMask(st) {
   const [cy, rx, ry] = st.cap;
   if (st.bumpy || st.spiky) {
@@ -171,7 +171,7 @@ const PONY = rows([[6, 31, 34], [8, 32, 37], [11, 34, 40], [14, 35, 41], [19, 36
 function styleDef(name, g) {
   const F = g === 'F';
   switch (name) {
-    // ------------------------------------------------ female
+     
     case 'long_straight': return {
       cap: [19, 13.8, 14.6],
       backExtra: (x, y) => AD(x) <= 14.5 && y >= 18 && y <= 49 - Math.max(0, AD(x) - 11),
@@ -236,7 +236,7 @@ function styleDef(name, g) {
       locks: { L: rows([[17, 11, 13], [27, 11, 14], [30, 12, 13], [31, 13, 13]]), R: rows([[17, 34, 36], [25, 34, 36], [27, 35, 35]]) },
       ahoge: true,
     };
-    // ------------------------------------------------ male
+     
     case 'short_crop': return {
       cap: [19, 13.3, 14.1], spiky: 0.05,
       backCut: (x, y) => y > 23,
@@ -306,9 +306,9 @@ function styleDef(name, g) {
   return null;
 }
 
-// ---------------------------------------------------------------- eyes
-// 6 cols (col0 = outer corner of LEFT eye at x=15), rows start at y=22.
-// K lash, k lower lid, D/M/B iris dark/mid/light, H highlight, W white, S crease shade, A aegyo highlight
+ 
+ 
+ 
 const EYES = {
   F: {
     soft:    ['..SSS.', '.KKKK.', 'KKKKKK', 'KDHDDK', 'kDDhDW', '.kBBk.'],
@@ -363,7 +363,7 @@ function drawEyes(b, L, g, expr, sk) {
   pat.forEach((row, r) => [...row].forEach((ch, c) => { if (nonMirror(ch)) paint(b, 27 + c, 22 + r, col[ch]); }));
 }
 
-// ---------------------------------------------------------------- brows
+ 
 const BROWS = {
   straight: { dy: [1, 0, 0, 0, 0, 0, 0], F: [1, 1, 1, 1, 1, 1, 0], M: [1, 1, 2, 2, 2, 2, 1] },
   arched:   { dy: [2, 1, 0, 0, 0, 0, 1], F: [1, 1, 1, 1, 1, 1, 0], M: [1, 1, 2, 2, 2, 1, 1] },
@@ -391,7 +391,7 @@ function drawBrows(b, L, g, expr, hp, sk) {
   }
 }
 
-// ---------------------------------------------------------------- mouth
+ 
 const MOUTH = {
   neutralF: ['......', '......', '.mLLm.', '..pp..'],
   neutralM: ['......', '......', '.mLLm.', '......'],
@@ -409,7 +409,7 @@ function drawMouth(b, g, expr, sk) {
   pat.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') paint(b, 21 + c, 31 + r, col[ch]); }));
 }
 
-// ---------------------------------------------------------------- outfits
+ 
 function contrastInner(cc) { return ['white', 'beige', 'sky', 'pink'].includes(cc) ? 'navy' : 'white'; }
 function drawOutfit(b, L, g, sk) {
   const P = CLOTH[L.outfitColor] || CLOTH.navy;
@@ -420,7 +420,7 @@ function drawOutfit(b, L, g, sk) {
   const tone = (pal, x, y, opt = {}) => {
     const d = AD(x), dx = DX(x), t = top(d);
     if (!opt.flat && dx > hwMax - 5.5) return pal.sh;
-    if (!opt.flat && Math.abs(d - (hwMax - 5)) < 0.6 && y > t + 3) return pal.sh;  // arm crease
+    if (!opt.flat && Math.abs(d - (hwMax - 5)) < 0.6 && y > t + 3) return pal.sh;   
     if (!opt.flat && y < t + 1.6 && dx < -5) return pal.hl;
     return pal.base;
   };
@@ -428,7 +428,7 @@ function drawOutfit(b, L, g, sk) {
   const vcut = (w, y0, len) => (x, y) => y >= y0 && y < y0 + len && AD(x) <= w * (1 - (y - y0) / len);
   const body = (cut, pal = P, texture) => layer(b, (x, y) => inBody(x, y) && !(cut && cut(x, y)),
     (x, y) => (texture ? texture(x, y) : null) || tone(pal, x, y), G.CLOTH, 4, pal.ol);
-  const ribBelow = (cut, pal, rowsN = 1) => { // shade the rows just under a neckline
+  const ribBelow = (cut, pal, rowsN = 1) => {  
     for (let y = 40; y < H; y++) for (let x = 0; x < W; x++) {
       if (!inBody(x, y) || cut(x, y)) continue;
       for (let k = 1; k <= rowsN; k++) if (cut(x, y - k) || (!inBody(x, y - k) && AD(x) < 7)) { paint(b, x, y, k === 1 ? pal.sh : (x % 2 ? pal.sh : pal.base)); break; }
@@ -457,10 +457,10 @@ function drawOutfit(b, L, g, sk) {
     case 'hoodie': {
       const cut = crew(4.2, 1.6);
       body(cut);
-      // hood folded behind the neck
+       
       part((x, y) => { const u = DX(x) / 10.5, v = (y + 0.5 - 43.2) / 3.6; return u * u + v * v <= 1 && !cut(x, y) && y <= 45; }, P, G.LAPEL, 6,
         (x, y) => (y >= 44 && AD(x) < 6 ? P.deep : AD(x) > 8 ? P.sh : P.base));
-      // strings
+       
       for (let y = 45; y <= 53; y++) { force(b, 21, y, CLOTH.white.base); force(b, 26, y, CLOTH.white.base); }
       setPx(b, 21, 54, CLOTH.white.ol, G.TIE, 7, CLOTH.white.ol); setPx(b, 26, 54, CLOTH.white.ol, G.TIE, 7, CLOTH.white.ol);
       for (let y = 45; y <= 53; y++) { b.g[y * W + 21] = G.TIE; b.z[y * W + 21] = 7; b.o[y * W + 21] = CLOTH.white.sh; b.g[y * W + 26] = G.TIE; b.z[y * W + 26] = 7; b.o[y * W + 26] = CLOTH.white.sh; }
@@ -470,18 +470,18 @@ function drawOutfit(b, L, g, sk) {
       const open = g === 'F' || outfit === 'blouse';
       const cut = (x, y) => crew(4.2, 1.2)(x, y) || (open && vcut(2.6, 42, 5)(x, y));
       body(cut);
-      // placket + buttons
+       
       for (let y = open ? 47 : 44; y < H; y++) paint(b, 24, y, P.sh);
       for (const y of open ? [49, 53] : [45, 49, 53]) paint(b, 23, y, P.deep);
       if (outfit === 'blouse') {
-        // ribbon bow
+         
         const bow = CLOTH[L.outfitColor === 'wine' || L.outfitColor === 'black' ? 'white' : 'wine'];
         const pts = [[21, 43], [22, 43], [21, 44], [22, 44], [23, 44], [24, 44], [25, 44], [26, 44], [25, 43], [26, 43], [22, 45], [25, 45], [23, 45], [24, 45], [22, 46], [25, 46], [22, 47], [25, 47]];
         for (const [x, y] of pts) setPx(b, x, y, (x === 23 || x === 24) ? bow.sh : bow.base, G.TIE, 7, bow.ol);
-        // frill collar
+         
         part((x, y) => { const d = AD(x); return d >= 2.5 && d <= 7 && y >= 41 && y <= 43 && !cut(x, y); }, P, G.LAPEL, 6, (x, y) => ((x + y) % 2 ? P.hl : P.base));
       } else {
-        // pointed collar flaps
+         
         const flap = rows([[40, 18, 20], [41, 17, 21], [42, 17, 22], [43, 17, 22], [44, 18, 22], [45, 20, 22], [46, 21, 22]]);
         part((x, y) => { const lx = x < 24 ? x : 47 - x; const r = flap(y); return !!r && lx >= r[0] && lx <= r[1] && !(open && cut(x, y)); }, P, G.LAPEL, 6,
           (x, y) => (DX(x) > 0 ? P.sh : P.hl));
@@ -490,11 +490,11 @@ function drawOutfit(b, L, g, sk) {
     }
     case 'suit': case 'dress': {
       if (outfit === 'dress' && g === 'F') {
-        // square neckline, wide straps, puff shoulders
+         
         const cut = (x, y) => (AD(x) <= 8 && y <= 46) || (AD(x) <= 6 && y <= 47);
         body(cut, P, (x, y) => { const d = AD(x); if (d > 12 && d < 13) return P.sh; if (d >= 13 && y < top(d) + 2.5 && DX(x) < 0) return P.hl; return null; });
         ribBelow(cut, P);
-        // collarbones
+         
         for (const x of [18, 19, 20]) { paint(b, x, 44 - (x === 18 ? 1 : 0), sk.sh); paint(b, 47 - x, 44 - (x === 18 ? 1 : 0), sk.sh); }
         break;
       }
@@ -502,14 +502,14 @@ function drawOutfit(b, L, g, sk) {
       body(crew(4.4, 1));
       const vW = y => 5.6 * (1 - (y - 42) / 12.5);
       part((x, y) => y >= 42 && AD(x) <= vW(y), shirtP, G.INNER, 5, (x, y) => (DX(x) > 0 ? shirtP.sh : shirtP.base));
-      // lapels
+       
       part((x, y) => { const d = AD(x), w = vW(y); return y >= 42 && y <= 52 && d > w && d <= w + 3.2 - (y > 49 ? (y - 49) : 0) && !(y === 46 && d > w + 1.8); }, P, G.LAPEL, 6,
         (x, y) => (DX(x) < 0 ? P.hl : P.base));
-      // shirt collar points
+       
       const cp = [[19, 41], [20, 41], [20, 42], [21, 42], [21, 43], [22, 43], [22, 44]];
       for (const [x, y] of cp) { setPx(b, x, y, shirtP.base, G.TIE, 7, shirtP.ol); setPx(b, 47 - x, y, shirtP.sh, G.TIE, 7, shirtP.ol); }
       if (g === 'M') {
-        if (outfit === 'dress') { // bow tie
+        if (outfit === 'dress') {  
           const bt = CLOTH.black;
           for (const [x, y] of [[21, 43], [22, 43], [21, 44], [22, 44], [23, 44], [24, 44], [25, 43], [26, 43], [25, 44], [26, 44], [21, 45], [26, 45]]) setPx(b, x, y, bt.base, G.TIE, 8, bt.ol);
         } else {
@@ -527,7 +527,7 @@ function drawOutfit(b, L, g, sk) {
       body(null);
       const open = (x, y) => y >= 42 && AD(x) <= 4.2;
       part(open, inner, G.INNER, 5, (x, y) => (crew(3.6, 1.6)(x, y) ? sk.base : inner.base));
-      // neck skin inside inner tee
+       
       for (let y = 42; y < 45; y++) for (let x = 20; x <= 27; x++) if (crew(3.6, 1.6)(x, y)) setPx(b, x, y, sk.base, G.BODY, 3, sk.ol);
       part((x, y) => { const d = AD(x); return y >= 42 && y <= 50 && d > 4.2 && d <= 7.4 - Math.max(0, y - 46) * 0.7 && !(y === 45 && d > 6); }, P, G.LAPEL, 6,
         (x, y) => (DX(x) < 0 ? P.hl : P.sh));
@@ -538,9 +538,9 @@ function drawOutfit(b, L, g, sk) {
       const cut = crew(4.8, 2.4);
       body(cut, inner);
       ribBelow(cut, inner);
-      // straps from bib corners to neck
+       
       part((x, y) => { const d = AD(x); if (y < 42 || y > 48) return false; const c = 5 + (y - 42) * 0.38; return d >= c && d <= c + 1.6; }, P, G.LAPEL, 6, () => P.base);
-      // bib
+       
       part((x, y) => y >= 48 && AD(x) <= 7.6, P, G.TIE, 7, (x, y) => (y === 52 && AD(x) < 4 ? P.sh : DX(x) > 4.5 ? P.sh : P.base));
       paint(b, 20, 52, P.deep); paint(b, 27, 52, P.deep);
       break;
@@ -549,11 +549,11 @@ function drawOutfit(b, L, g, sk) {
       const inner = CLOTH[['beige', 'white', 'sky', 'pink'].includes(L.outfitColor) ? 'gray' : ['black', 'navy', 'wine', 'olive'].includes(L.outfitColor) ? 'beige' : 'white'];
       body(null);
       const vW = y => 4.8 * (1 - (y - 41) / 14);
-      // turtleneck / inner knit
+       
       part((x, y) => y >= 41 && AD(x) <= vW(y), inner, G.INNER, 5, (x, y) => (y <= 43 && (x % 2) ? inner.sh : DX(x) > 0 ? inner.sh : inner.base));
       const neckR = g === 'F' ? 4.6 : 5.6;
       for (let y = 40; y <= 42; y++) for (let x = 0; x < W; x++) if (AD(x) <= neckR) setPx(b, x, y, (x % 2) ? inner.sh : inner.base, G.INNER, 5, inner.ol);
-      // big lapels + collar stand
+       
       part((x, y) => { const d = AD(x), w = vW(y); return y >= 41 && y <= 53 && d > w && d <= w + 5 - Math.max(0, y - 50) * 1.5 && !(y === 47 && d > w + 3); }, P, G.LAPEL, 6,
         (x, y) => (DX(x) < 0 ? P.hl : P.base));
       layer(b, (x, y) => { const d = AD(x); return y >= 40 && y <= 42 && d > neckR && d <= neckR + 3; }, x => (DX(x) < 0 ? P.base : P.sh), G.LAPEL, 6, P.ol);
@@ -564,7 +564,7 @@ function drawOutfit(b, L, g, sk) {
   }
 }
 
-// ---------------------------------------------------------------- accessories
+ 
 function accCol(L, avoidDark) {
   let c = L.outfitColor;
   if (avoidDark && ['black', 'navy', 'olive'].includes(c)) c = 'pink';
@@ -588,7 +588,7 @@ function drawGlasses(b, round) {
   box(14, 21); box(26, 33);
   for (let x = 22; x <= 25; x++) force(b, x, 24, fr);
   force(b, 13, 24, fr); force(b, 34, 24, fr);
-  // lens glare (soft)
+   
   const g2 = (x, y) => { const i = y * W + x; if (b.c[i]) b.c[i] = mix(b.c[i], glare, 0.55); };
   g2(20, 23); g2(19, 24); g2(32, 23); g2(31, 24);
 }
@@ -602,7 +602,7 @@ function drawNecklace(b, g) {
   force(b, 23, py, GOLD.base); force(b, 24, py, GOLD.sh); force(b, 23, py + 1, GOLD.sh); force(b, 24, py + 1, GOLD.ol);
 }
 
-// ---------------------------------------------------------------- main renderer
+ 
 function normalize(look, gender) {
   const g = gender === 'M' ? 'M' : 'F';
   const L = Object.assign({ skin: 's2', hair: g === 'F' ? 'long_straight' : 'short_crop', hairColor: 'darkbrown', eyes: 'soft', brows: 'straight', outfit: 'shirt', outfitColor: 'navy', acc: 'none', older: false }, look || {});
@@ -665,28 +665,28 @@ export function portraitPixels(look, gender, expression = 'neutral') {
       return y >= 24 ? 'sh' : 'base';
     }
     if (st.buzz) return hash(x, y, 3) % 5 === 0 ? 'sh' : (y < 9 && dx < 0 && hash(x, y, 5) % 3 === 0 ? 'hl' : 'base');
-    // part line
+     
     if (st.part && Math.abs(x - st.part.x) <= (st.part.center ? 0 : 0) && y >= st.part.y0 && y <= st.part.y1) return 'deep';
     if (st.part && st.part.center && x === 24 && y >= st.part.y0 && y <= st.part.y1 - 2) return 'sh';
-    // curls
+     
     if (st.curly) {
       const k = (x + ((y >> 1) % 2) * 2) % 4;
       if (y % 2 === 0 && k === 0 && y < fr(x) - 1) return 'hl';
       if (y % 2 === 1 && k === 1) return 'sh';
     }
-    // slick streaks
+     
     if (st.slick && AD(x) < 10.5) {
       const s = y - AD(x) * AD(x) * 0.035;
       if (Math.abs(s - 8.2) < 0.5 || Math.abs(s - 11.2) < 0.5) return dx < 3 ? 'hl' : 'base';
       if (Math.abs(s - 9.7) < 0.5) return 'sh';
     }
-    // angel ring
+     
     const ringY = cy - ry * 0.6 + u * u * ry * 0.34;
     const ry0 = Math.round(ringY);
     if (Math.abs(u) < 0.8 && (y === ry0 || (y === ry0 + 1 && Math.abs(u) < 0.5)) && (x + y) % 5 !== 0 && !st.slick) return (dx > rx * 0.45) ? 'base' : 'hl';
     if (Math.abs(u) < 0.8 && y === ry0 - 1 && Math.abs(u) < 0.35 && !st.slick) return 'hl2';
     if (u > 0.62) return 'sh';
-    // bang valleys -> strand separation
+     
     if (front && bangMask(x, y)) {
       const f0 = fr(x), fl = fr(x - 1), frr = fr(x + 1);
       const bottom = Math.ceil(f0 - 0.5) - 1;
@@ -708,9 +708,9 @@ export function portraitPixels(look, gender, expression = 'neutral') {
     return c;
   };
 
-  // 1. back hair
+   
   layer(b, backMask, (x, y) => hairCol(hairTone(x, y, false), x, y), G.HAIR, 1, hp.ol);
-  if (st.tone) { // shaved pixels get their own group so the overhang gets an outline
+  if (st.tone) {  
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       if (!backMask(x, y)) continue;
       if (st.tone(x, y, { front: false }) === 'shave') { const i = y * W + x; b.g[i] = G.SHAVE; b.o[i] = mix(hp.ol, sk.ol, 0.5); }
@@ -726,12 +726,12 @@ export function portraitPixels(look, gender, expression = 'neutral') {
       return hp.base;
     }, G.BUN, 2, hp.ol);
   }
-  // 2. neck / torso skin
+   
   const bgm = bodyGeom(g);
   const neckD = bgm.neckD;
   const neckCol = (x, y) => (y <= 37 || DX(x) > neckD - 1.2 ? sk.sh : y === 38 ? mix(sk.sh, sk.base, 0.5) : sk.base);
   layer(b, (x, y) => AD(x) <= neckD && y >= 30 && y <= 46, neckCol, G.BODY, 3, sk.ol);
-  // 3. outfit (authored on a 42px shoulder line, composited 1px higher for a shorter neck)
+   
   const tb = newBuf();
   layer(tb, (x, y) => (AD(x) <= neckD && y >= 38 && y <= 47) || (bgm.inBody(x, y) && AD(x) <= 11), (x, y) => neckCol(x, y - OUT_SHIFT), G.BODY, 3, sk.ol);
   drawOutfit(tb, L, g, sk);
@@ -739,17 +739,17 @@ export function portraitPixels(look, gender, expression = 'neutral') {
     const i = y * W + x; if (!tb.c[i]) continue;
     for (const ty of (y === H - 1 ? [y - OUT_SHIFT, y] : [y - OUT_SHIFT])) { const j = ty * W + x; b.c[j] = tb.c[i]; b.g[j] = tb.g[i]; b.z[j] = tb.z[i]; b.o[j] = tb.o[i]; }
   }
-  // 4. ears
+   
   const ear = (x, y) => { const lx = x < 24 ? x : 47 - x; return (y === 24 && lx >= 11 && lx <= 12) || (y >= 25 && y <= 28 && lx >= 10 && lx <= 12) || (y === 29 && lx >= 11 && lx <= 12); };
   layer(b, ear, (x, y) => { const lx = x < 24 ? x : 47 - x; return (lx === 11 && (y === 26 || y === 27)) ? sk.sh2 : (x > 24 ? sk.sh : sk.base); }, G.EAR, 8, sk.ol);
-  // 5. face
+   
   layer(b, (x, y) => inFace(g, x, y), (x, y) => {
     const hw = faceHW(g, y), right = 23 + hw;
     if (x === right - 1 && y >= 16 && y <= 33) return sk.sh;
     if (y >= 34 && x >= right - 2) return sk.sh;
     return sk.base;
   }, G.FACE, 9, sk.ol);
-  // 6. face decals
+   
   const blushC = mix(sk.base, sk.blush, 0.5), blushD = mix(sk.base, sk.blush, 0.85);
   if (expr === 'blush') {
     for (const [x, y, c] of [[16, 30, blushC], [17, 30, blushD], [18, 30, blushC], [19, 30, blushD], [15, 31, blushC], [16, 31, blushD], [17, 31, blushC], [18, 31, blushD]]) { paint(b, x, y, c); paint(b, 47 - x, y, c); }
@@ -764,23 +764,23 @@ export function portraitPixels(look, gender, expression = 'neutral') {
   }
   drawEyes(b, L, g, expr, sk);
   drawBrows(b, L, g, expr, HAIR[L.hairColor], sk);
-  // nose
+   
   paint(b, 24, 29, mix(sk.base, sk.sh, 0.6));
   paint(b, 24, 30, g === 'F' ? sk.sh : sk.sh2);
   if (g === 'M') paint(b, 23, 30, mix(sk.base, sk.sh, 0.5));
   drawMouth(b, g, expr, sk);
   if (L.acc === 'mole') paint(b, 30, 30, mix(sk.ol, '#2A1814', 0.35));
-  // 7. front hair
+   
   layer(b, frontMask, (x, y) => hairCol(hairTone(x, y, true), x, y), G.HAIR, 13, hp.ol);
   if (st.ahoge) { setPx(b, 23, 4, hp.base, G.HAIR, 13, hp.ol); setPx(b, 24, 3, hp.base, G.HAIR, 13, hp.ol); setPx(b, 25, 2, hp.base, G.HAIR, 13, hp.ol); }
   if (st.comma) { paint(b, 18, 16, hp.hl); paint(b, 19, 16, hp.hl); paint(b, 20, 15, hp.hl); }
   if (st.tie) { const tc = accCol(L, true); for (const [x, y] of st.tie) if (!st.tieHair || getG(b, x, y) === G.HAIR) setPx(b, x, y, y === st.tie[0][1] ? tc.base : tc.sh, st.tieHair ? G.HAIR : G.BAND, 14, tc.ol); }
-  // 8. soft shadow on skin right under the hair
+   
   for (let y = 1; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, a = (y - 1) * W + x;
     if (b.g[i] === G.FACE && b.c[i] === sk.base && b.g[a] === G.HAIR && b.z[a] === 13) b.c[i] = sk.sh;
   }
-  // 9. headwear
+   
   if (L.acc === 'headband') {
     const hc = accCol(L, true);
     const hb = x => Math.round(8.6 + (DX(x) / 12.5) ** 2 * 6.2);
@@ -792,8 +792,8 @@ export function portraitPixels(look, gender, expression = 'neutral') {
   }
   if (L.acc === 'cap') {
     const cc = CLOTH[L.outfitColor] || CLOTH.navy;
-    const yb = x => 13.6 + 1.6 * (1 - (DX(x) / 13.5) ** 2);          // crown base (front, curved)
-    const ybb = x => yb(x) + 2.2 + 2.0 * (1 - (DX(x) / 12.5) ** 2);    // brim lower edge
+    const yb = x => 13.6 + 1.6 * (1 - (DX(x) / 13.5) ** 2);           
+    const ybb = x => yb(x) + 2.2 + 2.0 * (1 - (DX(x) / 12.5) ** 2);     
     const crown = (x, y) => inEll(x, y, 24, 15.6, 14.0, 11.2) && y + 0.5 <= yb(x) + 0.5;
     const brim = (x, y) => AD(x) <= 13.8 && y + 0.5 > yb(x) - 0.4 && y + 0.5 <= ybb(x) && y >= 12;
     layer(b, crown, (x, y) => (DX(x) > 7.5 ? cc.sh : (DX(x) < -3 && DX(x) > -10 && y > 6 && y < 10) ? cc.hl : (x === 24 && y < yb(x) - 1) ? cc.sh : cc.base), G.CAP, 15, cc.ol);
@@ -801,18 +801,18 @@ export function portraitPixels(look, gender, expression = 'neutral') {
     setPx(b, 23, 4, cc.sh, G.CAP, 15, cc.ol); setPx(b, 24, 4, cc.sh, G.CAP, 15, cc.ol);
     for (let x = 0; x < W; x++) for (let y = 14; y < 24; y++) if (getG(b, x, y) === G.FACE && getG(b, x, y - 1) === G.BRIM) { paint(b, x, y, sk.sh); paint(b, x, y + 1, mix(sk.sh, sk.base, 0.5)); }
   }
-  // 10. outline
+   
   outlinePass(b);
-  // soften outline where hair meets face (selective outline)
+   
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
     if (b.g[i] === G.FACE && b.c[i] === sk.ol) {
-      // jaw / cheek contour against background stays dark; against hair use a warmer mid tone
+       
       const nb = [[1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => getG(b, x + dx, y + dy) === G.HAIR);
       if (nb) b.c[i] = mix(sk.ol, sk.sh2, 0.45);
     }
   }
-  // 11. post accessories
+   
   if (L.acc === 'glasses') drawGlasses(b, false);
   if (L.acc === 'round_glasses') drawGlasses(b, true);
   if (L.acc === 'earrings') drawEarrings(b);
@@ -820,7 +820,7 @@ export function portraitPixels(look, gender, expression = 'neutral') {
   return b.c;
 }
 
-// ---------------------------------------------------------------- canvas API
+ 
 function pixelsToCanvas(px) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d'); const img = ctx.createImageData(W, H);
@@ -857,8 +857,8 @@ export function portraitDataURL(look, gender, expression = 'neutral', scale = 4)
   return url;
 }
 
-// ---------------------------------------------------------------- random looks
-function pickW(rng, items) { // items: [[value, weight], ...]
+ 
+function pickW(rng, items) {  
   const tot = items.reduce((s, [, w]) => s + w, 0); let r = rng() * tot;
   for (const [v, w] of items) { r -= w; if (r < 0) return v; }
   return items[items.length - 1][0];

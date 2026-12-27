@@ -1,14 +1,14 @@
-// 컨설팅 제자(v4.25). 합격시킨 손님 중 호감 높은 사람이 가끔 '특별한 제자'가 된다.
-// 제자는 도움이 되기도(정보·소개·후기·조력), 그냥 흘러가기도, 드물게 연애로 이어지기도 한다.
-// core.js peopleMonth 에서 매달 menteeMonth(s, r, scenes) 를 부른다. onChoose 는 "mt_" 로 시작. 많이 나오지 않게: 8달 간격, 월 4%.
+ 
+ 
+ 
 import { CHAR, jo, heartOpen, clientOk } from "./core.js";
-import * as RD from "./round.js"; // 12-05 연애 잠금(1회차)
+import * as RD from "./round.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const nm = (id) => CHAR[id]?.name || "제자";
 const GAP = 8, P = 0.06;
 
-// 특별한 제자가 된 뒤 나오는 이야기: [id, 좋음/나쁨, 조건, 제목, 본문, 선택지]
+ 
 const STORIES = [
   ["intel", "good", null, "제자가 보낸 내부 사정", (n) => `${n}: "선생님, 저희 회사 하반기 공채 면접 질문 방향이 바뀌었대요. 인사팀 동기한테 들었어요. 다른 친구들한테 도움 되시면 쓰세요!"`,
     [{ t: "고맙다고 하고 첨삭 자료에 반영한다", eff: { aff: 4 }, text: "그 시즌 합격률이 눈에 띄게 올랐다." }, { t: "\"회사 정보는 조심하자\"고 돌려보낸다", eff: { aff: -2, mental: 2 }, text: "\"역시 선생님…\" 존경이 한 칸 더 쌓였다." }]],
@@ -25,7 +25,7 @@ const STORIES = [
   ["rumor", "bad", null, "\"선생님 그 사람이랑…?\"", (n) => `취준 커뮤니티에 글이 올라왔다. "그 컨설턴트, 제자들이랑 사적으로 엄청 친하던데 공정한가요?" ${jo(n, "과", "와")} 찍은 사진이 캡처돼 있다.`,
     [{ t: "공지로 원칙을 밝힌다", check: { stat: "write", dc: 45 }, ok: { text: "\"합격 후 친해지는 건 자연스러운 일\"이라는 댓글이 더 많았다.", eff: { mental: -2 } }, ng: { text: "해명이 해명을 불렀다. 문의가 잠시 끊겼다.", eff: { mental: -6, cash: -20 } } }, { t: "조용히 넘긴다", eff: { mental: -4 }, text: "글은 일주일 만에 묻혔다. 대신 사진은 내렸다." }]],
 ];
-// 연애: 드물게. 미혼·연인 없음·연애 가능 상대일 때만
+ 
 const LOVE = ["love", "special", null, "합격 1년, 사석에서", (n) => `합격 1주년이라며 ${jo(n, "이", "가")} 저녁을 샀다. 2차 카페에서 한참 말이 없더니. "저 이제 선생님 제자 아니잖아요. …그냥 이름으로 불러도 돼요?"`,
   [{ t: "\"…그래, 그럼 나도.\"", eff: { aff: 10, flag: "lover" }, text: "그날 이후 연락처 이름을 바꿨다. 컨설팅 쪽에 알려지면 말이 나올 수도 있다." }, { t: "\"넌 영원히 내 제자야\" 선을 긋는다", eff: { aff: -6, mental: 2 }, text: "\"…역시 그럴 줄 알았어요.\" 웃었지만 눈이 빨갰다." }]];
 
@@ -33,17 +33,17 @@ export function menteeMonth(s, r, scenes) {
   if (!s.cs?.open && !(s.sj?.active || []).includes("cs")) return;
   if (scenes.some((x) => x.kind === "event") || s.t - (s.flags.mtT ?? -99) < GAP || !r.chance(P)) return;
   const rel = s.rel;
-  // 1) 이미 특별한 제자가 있으면 그 이야기
-  const ms = Object.keys(rel).filter((id) => rel[id].mentee && CHAR[id] && clientOk(s, id)); // 12-06 연인·배우자·전 연인이 된 제자는 제자 이야기(멀어짐·소문·퇴사 등)에 세우지 않는다
+   
+  const ms = Object.keys(rel).filter((id) => rel[id].mentee && CHAR[id] && clientOk(s, id));  
   const single = !s.fam.spouse && !Object.values(rel).some((x) => x.lover);
   const cands = [];
   for (const id of ms) {
     const done = rel[id].mtDone || [];
     for (const st of STORIES) if (!done.includes(st[0])) cands.push([id, st]);
-    if (single && !done.includes("love") && s.t - (rel[id].menteeT ?? s.t) >= 10 && heartOpen(s, id) && rel[id].aff >= 55 && RD.loveOpen(s)) cands.push([id, LOVE], [id, LOVE]); // 12-05 연애가 잠긴 회차에는 '사석에서'를 띄우지 않는다 // 11-24 ◆인 회사 사람은 빠진다
+    if (single && !done.includes("love") && s.t - (rel[id].menteeT ?? s.t) >= 10 && heartOpen(s, id) && rel[id].aff >= 55 && RD.loveOpen(s)) cands.push([id, LOVE], [id, LOVE]);  
   }
-  // 2) 아직 제자가 아닌 합격 손님(호감 40 이상)은 '특별한 제자'가 될 기회
-  const fresh = Object.keys(rel).filter((id) => rel[id].client && !rel[id].mentee && !rel[id].mtNo && rel[id].aff >= 40 && clientOk(s, id)); // 12-06 고객 거르개(연인·배우자·전 연인 빼기)
+   
+  const fresh = Object.keys(rel).filter((id) => rel[id].client && !rel[id].mentee && !rel[id].mtNo && rel[id].aff >= 40 && clientOk(s, id));  
   if (fresh.length && (ms.length < 3) && (!cands.length || r.chance(0.4))) {
     const id = r.pick(fresh); s.flags.mtT = s.t;
     const c = CHAR[id];

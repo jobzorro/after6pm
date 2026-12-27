@@ -1,5 +1,5 @@
-// 12-23 자리를 안 정한 사건(where any)이 지도 어디에 뜰 수 있나(테스터 피드백 3 · 9: 대학가에 연봉 협상, 온라인에 지방 출장이 뜨던 것).
-//   값 = 장소 loc 목록. 빈 목록 = 지도에는 안 뜨고 달이 넘어갈 때만 나온다. 새 any 장면을 넣으면 여기에도 적는다(sim/qa/t_place_at.mjs 가 빠진 것을 잡는다)
+ 
+ 
 export const SC_AT = {
   life_first_room: ["realty", "home"],
   life_salary_nego: ["office"],
@@ -86,11 +86,11 @@ export const SC_AT = {
   hl_caffeine: ["cafe", "office"],
   hl_flu: ["home"],
 };
-// 회사에서 뜰 때 어울리는 자리(없으면 뽑힌 자리)
+ 
 export const OFF_AT = { life_salary_nego: ["desk", "opendesk", "meeting"], life_promo_pressure: ["meeting", "desk", "opendesk"], co_headhunter: ["desk", "opendesk", "phonebooth"], co_workshop: ["desk", "opendesk", "meeting"], co_bonus: ["desk", "opendesk"], co_dinner: ["desk", "opendesk", "meeting"], co_salary_freeze: ["desk", "opendesk"], co_restructure: ["lobby", "pantry", "lounge"], co_trip: ["desk", "opendesk", "meeting"], co_training: ["meeting", "desk", "opendesk"], hl_disc: ["desk", "opendesk"], hl_vacation: ["desk", "opendesk"], hl_eye_strain: ["desk", "opendesk"], hl_caffeine: ["pantry", "cocafe", "lounge", "desk"],
-  /* 12-24 자리 점검 */ loc_office_1: ["pantry", "cocafe", "lounge", "desk"], loc_office_2: ["desk", "opendesk"], loc_office_3: ["desk", "opendesk"], loc_office_4: ["desk", "opendesk"], loc_office_5: ["desk", "opendesk"], loc_office_6: ["desk"], loc_office_7: ["desk", "opendesk"], loc_office_8: ["desk", "opendesk"],
+    loc_office_1: ["pantry", "cocafe", "lounge", "desk"], loc_office_2: ["desk", "opendesk"], loc_office_3: ["desk", "opendesk"], loc_office_4: ["desk", "opendesk"], loc_office_5: ["desk", "opendesk"], loc_office_6: ["desk"], loc_office_7: ["desk", "opendesk"], loc_office_8: ["desk", "opendesk"],
   co_overtime_bomb: ["desk", "opendesk"], co_promo_review: ["desk", "opendesk"], co_mentee: ["desk", "opendesk"], co_exec_report: ["desk", "opendesk"], co_side_rumor: ["desk", "opendesk"], co_new_lead: ["meeting", "lounge"], co_kpi: ["meeting", "lounge"], co_year_eval: ["meeting", "phonebooth"], co_transfer: ["meeting", "phonebooth"], co_side_question: ["meeting", "phonebooth"], co_retire_party: ["meeting"],
   of_chuseok: ["desk", "opendesk"], of_healthcheck: ["desk", "opendesk"], of_ceo: ["lobby", "desk", "opendesk"], of_newyear: ["cogym", "meeting", "lounge"] };
-// 12-24 장면에 at(칸 이름들)이 있으면 회사 밖에서도 그 칸에만 붙인다("종합병원" 글이 돌봄 상담실에 뜨던 것)
+ 
 export const atSpot = (x, sp) => !x.at || sp.loc === "office" || [].concat(x.at).includes(sp.id);
 export const atLoc = (x, loc) => x.where === loc || (x.where === "any" && !!SC_AT[x.id]?.includes(loc));

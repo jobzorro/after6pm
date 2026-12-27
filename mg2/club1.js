@@ -1,27 +1,27 @@
-// 미니게임(club1) "자리 배정": 취미 모임(12-16, 대표 "모임날마다 미니게임하지말고 큰 모임이 발생하면"). 큰 모임이 열릴 때만 나온다(jobs/club_mg_ui.js). 달마다 나오는 투잡 미니게임(ui.js MGJ)에는 끼지 않는다.
-// 손님 아홉 명을 세 테이블에 앉힌다: 말 많은 사람은 테이블마다 한 명 · 처음 온 사람과 단골을 섞는다 · 관심사가 같은 사람끼리 붙인다 · 어색한 두 사람(💢)은 떼어 놓는다.
-// 조작: 손님을 톡 → 자리를 톡(또는 끌어서 놓기). 앉은 사람도 다시 옮길 수 있다(자리가 차 있으면 서로 바꾼다). 다 앉히면 '모임 시작'으로 일찍 끝낸다.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만). deal · seatScore 는 시험(sim/qa/t_club1216e.mjs)도 쓴다.
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, shuffle, clamp, RM } from "../mg.js";
 
-const TOPIC = [["🎬", "영화"], ["🏕️", "캠핑"], ["🍰", "빵집"], ["🐶", "강아지"], ["🎮", "게임"], ["📚", "책"], ["⚾", "야구"], ["🎸", "노래"]]; // 12-23 2기까지 네 테이블이면 여덟 가지가 필요하다
+const TOPIC = [["🎬", "영화"], ["🏕️", "캠핑"], ["🍰", "빵집"], ["🐶", "강아지"], ["🎮", "게임"], ["📚", "책"], ["⚾", "야구"], ["🎸", "노래"]];  
 const FACES = ["c010", "c013", "c020", "c028", "c031", "c037", "c039", "c044", "c052", "c054", "c055", "c057", "c061", "c063"];
 const TABLE = { _: ["창가 자리", "긴 테이블", "소파 자리"], travel: ["버스 앞줄", "버스 가운데", "버스 뒷줄"], run: ["앞 조", "가운데 조", "뒤 조"], soccer: ["스크린 앞", "가운데 자리", "뒷자리"], board: ["1번 판", "2번 판", "3번 판"], band: ["객석 앞줄", "객석 가운데", "객석 뒷줄"], book: ["창가 자리", "책장 옆", "긴 테이블"] };
-const PT = { talk: 0.45, mix: 0.2, topic: 0.35, awk: 0.5 }, SEC = 38; // 테이블 점수 몫 · 시간(초)
+const PT = { talk: 0.45, mix: 0.2, topic: 0.35, awk: 0.5 }, SEC = 38;  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 }, exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 const R = (n) => Math.floor(Math.random() * n), mixUp = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 한 판: 만점 자리(answer)를 먼저 만들고 섞는다. g = [{ talk 말 많음, neu 처음 온 사람, tp 관심사 번호, awk 어색한 사이 }], answer = 테이블마다 손님 번호 셋
-export function deal(NT = 3) { // NT: 테이블 수(12-23 모임 2기가 있으면 4)
+ 
+export function deal(NT = 3) {  
   const TT = [...Array(NT).keys()];
-  const tp = mixUp(TOPIC.map((_, i) => i)), L = [], mix = R(NT); // mix: 한 테이블만 혼자 남는 사람의 관심사가 옆 테이블과 같다(헷갈리게)
+  const tp = mixUp(TOPIC.map((_, i) => i)), L = [], mix = R(NT);  
   for (let t = 0; t < NT; t++) { const lead = R(3), solo = R(3), nn = 1 + R(2), neu = mixUp([0, 1, 2]).slice(0, nn);
     for (let k = 0; k < 3; k++) L.push({ t, talk: k === lead, neu: neu.includes(k), tp: k === solo ? tp[t === mix ? (t + 1) % NT : NT + t] : tp[t], awk: false }); }
   const [a, b] = mixUp(TT); L[a * 3 + R(3)].awk = true; L[b * 3 + R(3)].awk = true;
   const g = mixUp(L), answer = TT.map((t) => g.map((x, i) => (x.t === t ? i : -1)).filter((i) => i >= 0));
   return { g: g.map(({ t, ...x }) => x), answer };
 }
-// 테이블 하나: { v 0~1, why 모자란 이유들 }
+ 
 export function tableOf(d, ids) {
   const L = ids.map((i) => d.g[i]), n = L.length, why = []; if (!n) return { v: 0, why: ["아무도 안 앉았어요"] };
   const tk = L.filter((x) => x.talk).length, nw = L.filter((x) => x.neu).length, tpMax = Math.max(...L.map((x) => L.filter((y) => y.tp === x.tp).length)); let v = 0;
@@ -70,7 +70,7 @@ export const GAME = {
   css: CSS,
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.club1;
-    const NT = opts?.ctx?.g2 ? 4 : 3, TT = [...Array(NT).keys()], ALL = NT * 3, d = deal(NT), kind = opts?.ctx?.kind, TN = [...(TABLE[kind] || TABLE._), "2기 자리"].slice(0, NT), face = shuffle(FACES).slice(0, ALL), pos = d.g.map(() => -1); // pos: −1 줄 · 테이블 × 3 + 자리
+    const NT = opts?.ctx?.g2 ? 4 : 3, TT = [...Array(NT).keys()], ALL = NT * 3, d = deal(NT), kind = opts?.ctx?.kind, TN = [...(TABLE[kind] || TABLE._), "2기 자리"].slice(0, NT), face = shuffle(FACES).slice(0, ALL), pos = d.g.map(() => -1);  
     const F = frame(host, "club1", "자리 배정", "", "", `<button class="mg-btn gold" data-go disabled>다 앉히면 시작</button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6s1${NT > 3 ? " n4" : ""}">${TN.map((n, t) => `<div class="a6s1-t" data-t="${t}"><div class="h"><i>🪑</i>${n}<small></small></div>${[0, 1, 2].map((k) => `<div class="a6s1-s" data-s="${t * 3 + k}"></div>`).join("")}</div>`).join("")}<div class="a6s1-q"><small></small><div class="a6s1-ql" data-q></div></div></div>`);
     const IN = F.stage.querySelector(".a6s1"), ql = IN.querySelector("[data-q]"), qs = IN.querySelector(".a6s1-q>small"), go = F.foot.querySelector("[data-go]"), T = [...IN.querySelectorAll(".a6s1-t")], S = [...IN.querySelectorAll(".a6s1-s")];
@@ -93,7 +93,7 @@ export const GAME = {
       if (drag.el) { const b = IN.getBoundingClientRect(); drag.el.style.left = e.clientX - b.left + "px"; drag.el.style.top = e.clientY - b.top + "px"; } });
     IN.addEventListener("pointercancel", () => { drop(); sel = -1; draw(); });
     IN.addEventListener("pointerup", (e) => { if (!drag || e.pointerId !== drag.id) return; const D0 = drag; drop(); if (over) return; const h = hitAt(e.clientX, e.clientY);
-      if (D0.el) { if (h.s != null) put(D0.g, h.s); else if (h.q && pos[D0.g] >= 0) put(D0.g, -1); else { sel = -1; draw(); } return; } // 끌어서 놓기(줄에 놓으면 다시 줄로)
+      if (D0.el) { if (h.s != null) put(D0.g, h.s); else if (h.q && pos[D0.g] >= 0) put(D0.g, -1); else { sel = -1; draw(); } return; }  
       if (sel >= 0 && h.s != null) return put(sel, h.s); if (h.g != null) { sel = sel === h.g ? -1 : h.g; SFX.tick(); return draw(); } if (sel >= 0) { sel = -1; draw(); } });
     const tm = timer(sec, F.bar, () => end(true));
     go.onclick = () => end(false);

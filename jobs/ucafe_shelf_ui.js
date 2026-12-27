@@ -1,6 +1,6 @@
-// 12-16 무인카페 진열 구성 · 점검 갈래 · 관리 대행 부탁 · 상권 지도 화면(스위치 UC_SHELF_ON). ui.js pgUcafe 가 부른다. 엔진은 engine/ucafe_shelf.js(UC.SH).
-// 점수는 보여 주지 않는다. 보이는 것은 팔린 수 · 남은 수 · 빈 날 · 놓인 달 수 · 흔적 글뿐이다. 지도에는 이미 일어난 일과 지금 값만 적는다(뜰 동네 · 생길 가게 · 다음 조건은 적지 않는다).
-// 전용 클래스는 ucsh- 로 시작(사이트 공통 · 단계 화면 uc- 와 겹치지 않게)
+ 
+ 
+ 
 import * as UC from "../engine/ucafe.js";
 import * as D from "../engine/defs.js";
 import * as SYN from "../engine/syn.js";
@@ -35,16 +35,16 @@ const num = (n) => Math.round(n || 0).toLocaleString("ko-KR");
 const ymOf = (S, t) => { const k = S.year * 12 + (S.cal - 1) - (S.t - t); return `${Math.floor(k / 12)}년 ${(((k % 12) + 12) % 12) + 1}월`; };
 const dur = (m) => (Math.floor(m / 12) ? `${Math.floor(m / 12)}년 ` : "") + `${m % 12}달`;
 const ageTxt = (a) => (a >= 2 ? ` · ${a}달째` : a === 1 ? " · 처음 놓음" : "");
-const PIN = { apt: "home", univ: "univ", office: "office", academy: "library", newtown: "newtown" }; // web/map_data.js 핀 자리
+const PIN = { apt: "home", univ: "univ", office: "office", academy: "library", newtown: "newtown" };  
 const mapSeason = (S) => (S.cal === 12 ? "xmas" : S.cal <= 2 ? "winter" : S.cal <= 5 ? "spring" : S.cal <= 8 ? "summer" : "fall");
 
-// 매장 카드의 점검 단추: 직접이면 셋(청소 · 기계 · 진열), 대행 중이면 '들러 보기' 하나(진열 · 흔적)
+ 
 export function focusBtns(c, st) {
   if (!on()) return ""; const U = c.S.uc;
   if (U.agent) return `<button class="btn sm" data-act="uc_check" data-arg="${st.id}:shelf">들러 보기 ⚡1</button>`;
   return ["clean", "mach", "shelf"].map((a) => `<button class="btn sm" data-act="uc_check" data-arg="${st.id}:${a}">${SH.ARM_N[a].replace(" 점검", "")} ⚡1</button>`).join("");
 }
-// 매장 카드 안 진열 칸: 지난달 팔린 수 · 남은 수 · 흔적 · 바꾸기 단추
+ 
 export function shelfBox(c, st) {
   if (!on() || !st) return ""; css(); const { S, esc } = c, V = SH.view(S, st); if (!V) return "";
   const L = st.last, line = (x) => {
@@ -58,7 +58,7 @@ export function shelfBox(c, st) {
   const money = L && (L.sn != null || L.ws != null) ? `<span class="tiny muted">간식 판매 ${c.won(L.sn || 0)} · 버린 것 ${c.won(L.ws || 0)}</span>` : V.rt == null ? `<span class="tiny muted">다음 달부터 팔린 수가 보여요</span>` : "";
   return `<div class="ucsh-box"><div class="ucsh-h"><b>진열</b>${money}<span class="ucsh-sp"></span>${sw}</div>${g("D")}${g("S")}${g("C")}${clues}${agentTip}</div>`;
 }
-// 보드: 직접이면 '지난달처럼', 대행 중이면 '이번 달 부탁'
+ 
 export function boardRow(c) {
   if (!on()) return ""; css(); const { S } = c, U = S.uc; if (!U.stores.length) return "";
   if (U.agent) { const k = SH.askOf(U);
@@ -70,7 +70,7 @@ export function boardRow(c) {
   const sum = Object.entries(by).map(([nm, o]) => `${nm} ${Object.entries(o).map(([a, n]) => `${SH.ARM_N[a].replace(" 점검", "")} ${n}`).join(" · ")}`).join(" / ");
   return `<div class="ucsh-row"><button class="btn sm" data-ucsame="1">지난달처럼 ⚡${P.length}</button><span class="tiny muted">${c.esc(sum)}</span></div>`;
 }
-// 상권 지도: 매장이 두 곳이 되거나 처음 매장을 넘긴 달부터
+ 
 export function mapCard(c) {
   if (!on() || !SH.mapOn(c.S)) return ""; css(); const { S, esc, won } = c, U = S.uc, FM = U.fmap || [];
   const file = MAP.files?.[mapSeason(S)] || "";
@@ -101,7 +101,7 @@ function pinHtml(c, ak) {
     ${past}${FM.length ? `<div class="tiny muted" style="margin-top:6px">단골은 가게마다 달라요. 그때 잘 나갔던 것은 참고만.</div>` : ""}
     ${mine.length ? "" : btn}`;
 }
-// 칸 바꾸기 창: 칸을 고르면 같은 종류에서 놓을 수 있는 것이 나온다
+ 
 function swapHtml(c, sid, pk) {
   const { S, esc } = c, st = S.uc.stores.find((x) => x.id === sid); if (!st) return "";
   const V = SH.view(S, st), clue = V.clues.find((x) => x.t === S.t);
@@ -126,7 +126,7 @@ export function bind(c) {
   q("[data-ucshw]", (el) => swapWin(c, el.dataset.ucshw));
   q("[data-ucask]", (el) => { const r = SH.setAsk(c.S, el.dataset.ucask); if (r.ok) c.toast([], r.msg); c.save(); c.render(); });
   q("[data-ucpin]", (el) => { css(); c.openWin(pinHtml(c, el.dataset.ucpin), (w) => w.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => { c.closeWin(); c.doAct(b.dataset.act, b.dataset.arg); })); });
-  q("[data-ucsame]", () => { // 지난달 고른 갈래를 그대로. 행동력이 모자라거나 장면이 뜨면 거기서 멈춘다
+  q("[data-ucsame]", () => {  
     const S = c.S, lines = []; let n = 0, last = null;
     for (const [sid, a] of SH.lastPlan(S)) { const arg = sid + ":" + a; if (S.pending || c.E.canAct(S, "uc_check", arg)) break; const r = c.E.act(S, "uc_check", arg); if (!r.ok) break; n++; last = r; lines.push(...(r.lines || []).filter((l) => /점검|흔적/.test(l))); }
     if (!n) { c.toast([], "행동력이 모자라요"); return; }

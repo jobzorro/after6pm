@@ -1,18 +1,18 @@
-// 웹소설 3탄(webnovel3) "작가님 1위 가즈아": 노블리 공모전 마지막 날 밤 7시 → 자정 마감.
-// 위: 실시간 랭킹 보드(내 작품 + 라이벌 5편이 순위를 다투며 줄이 휙휙 바뀐다).
-// 가운데: 시간대별 독자 수 그래프(밤 10~12시 피크). 아래: 침대에 앉아 폰으로 관리하는 나 + 작업 버튼.
-// 할 일: 떠오르는 독자 댓글에 답글(악플은 무시), 표지 바꾸기(1번), 이벤트 참여, 원고 5편을 피크에 연재 올리기.
-// 라이벌이 '연참 폭탄'을 터뜨리면 피크 연재로 맞받아친다. 자정에 최종 순위 발표, 1~3위면 왕관 + 유료 연재 제안 메일.
-// 그림(11-22 2차): 방은 실제 배경 그림(img/bg/home.webp)+흐림, 나는 캐릭터 그림 표정 시트, 랭킹 판·표지·그래프·폰·이불·아이콘은 기기 해상도 벡터.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uOutline } from "../mg.js";
 
 const T = 30, STOCK = 5, CD = 2.1;
-// 시간대별 독자 수(시각, 배수). 게임 30초 = 저녁 7시 ~ 자정(1초 = 10분)
+ 
 const TRP = [[19, 0.45], [20, 0.6], [21, 0.9], [21.8, 1.4], [22, 2.1], [22.5, 2.7], [23, 3.0], [23.5, 3.2], [24, 2.9]];
 const trAt = (g) => { const h = 19 + g / 6; for (let i = 1; i < TRP.length; i++) if (h <= TRP[i][0]) { const [a, va] = TRP[i - 1], [b, vb] = TRP[i]; return va + (vb - va) * (h - a) / (b - a); } return 2.9; };
 const PEAK = 2.0;
-// 작품(지어낸 제목). m: 표지 무늬, bg/fg: 표지 색
+ 
 const RIVALS = [
   { t: "SSS급 야근 헌터", g: "헌터물", m: "sword", bg: "#26386a", fg: "#9fd8ff" },
   { t: "악역 영애는 퇴사합니다", g: "로판", m: "heart", bg: "#6a2448", fg: "#ff8fc8" },
@@ -22,7 +22,7 @@ const RIVALS = [
 ];
 const MINE = { t: "퇴근 후, 마탑의 주인", g: "판타지", m: "tower", bg: "#1f3a70", fg: "#5fb8ff" };
 const START = [7400, 6900, 6400, 5900, 5000], RATE = [1.12, 1.06, 1.0, 0.95, 0.88], ME0 = 5500;
-// 표지 무늬(가운데 0,0 기준 벡터, F=주색)
+ 
 const MOTIF = {
   sword: (F) => `<g transform="rotate(40)"><path d="M0-19l3.4 4.6v18.4h-6.8v-18.4z" fill="#fff"/><path d="M0-16v18" stroke="${F}" stroke-width="1.2" opacity=".6"/><rect x="-8" y="4" width="16" height="3.6" rx="1.8" fill="${F}"/><rect x="-1.8" y="7.6" width="3.6" height="8" rx="1.2" fill="${F}"/><circle cy="17" r="2.2" fill="#fff"/></g>`,
   heart: (F) => `<path d="M0 15C-12 7-15 1-15-4.5-15-9.5-11.2-13-7-13c3.2 0 5.6 1.7 7 4.4 1.4-2.7 3.8-4.4 7-4.4 4.2 0 8 3.5 8 8.5C15 1 12 7 0 15z" fill="${F}"/><path d="M-10-6c1-2.4 3-3.4 5-3" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
@@ -32,7 +32,7 @@ const MOTIF = {
   tower: (F) => `<path d="M-6-10h12v24h-12z" fill="${F}"/><path d="M-9-10L0-21 9-10z" fill="${F}"/><path d="M-11 14h22v4h-22z" fill="${F}"/><rect x="-2.2" y="-5" width="4.4" height="6" rx="2.2" fill="#fff"/><rect x="-2.2" y="5" width="4.4" height="5" rx="1" fill="#fff" opacity=".7"/><path d="M0-27l1.4 3 3 .4-2.2 2 .6 3L0-20l-2.8 1.4.6-3-2.2-2 3-.4z" fill="#fff"/>`,
   draft: (F) => `<g transform="rotate(-40)"><rect x="-3.4" y="-15" width="6.8" height="24" fill="${F}"/><rect x="-3.4" y="-17" width="6.8" height="3" fill="#ffd6a0"/><path d="M-3.4 9L0 16 3.4 9z" fill="#ffd6a0"/><path d="M-1 14l1 2 1-2z" fill="#3a3448"/></g>`,
 };
-// 독자 댓글(닉네임은 지어낸 말 조합)
+ 
 const NICK_A = ["새벽", "퇴근한", "정주행", "야식", "졸린", "말랑", "꿈꾸는", "통통", "밤샘", "느긋한", "출근길", "주말"];
 const NICK_B = ["독자", "감자", "고양이", "만두", "펭귄", "라떼", "도토리", "호떡", "두부", "판다", "치즈", "붕어빵"];
 const C_GOOD = ["작가님 다음 화 언제요ㅠ", "공모전 응원해요!", "이 작품 1위 가자!", "주인공 너무 좋아요", "정주행 끝! 다음 화요", "선작하고 갑니다", "오늘 연재 있나요?", "출근길 유일한 낙", "답글 주시면 평생 독자", "마탑 장면 미쳤어요", "투표하고 왔어요!", "오늘 밤 기다릴게요"];
@@ -40,24 +40,24 @@ const C_TROLL = ["노잼… 하차함", "1화부터 뻔하네", "이게 공모�
 const tint = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0")).join(""); };
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 const hm = (g) => { const m = Math.min(300, Math.floor(g * 10)), h = 19 + Math.floor(m / 60); return h >= 24 ? "00:00" : `${h}:${String(m % 60).padStart(2, "0")}`; };
-// ── 벡터 그림 도구(도트 대신 기기 해상도 그림) ──
+ 
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
 const svgW = (vb, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
-// 둥근 네모 길
+ 
 function rr(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 const lin = (c, x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 const rad = (c, x, y, r0, r1, st) => { const g = c.createRadialGradient(x, y, r0, x, y, r1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 function star5(c, x, y, r, fill, stroke) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = r * 0.18; c.stroke(); } }
-// 7세그먼트 숫자(디지털 시계)
+ 
 const SEG7 = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
 function seg7(c, d, x, y, w, h, col, dim) {
   const t = w * 0.26, m = y + h / 2, S = { a: [x + t, y, x + w - t, y], b: [x + w, y + t, x + w, m - t * 0.6], c: [x + w, m + t * 0.6, x + w, y + h - t], d: [x + t, y + h, x + w - t, y + h], e: [x, m + t * 0.6, x, y + h - t], f: [x, y + t, x, m - t * 0.6], g: [x + t, m, x + w - t, m] };
   c.lineCap = "round"; c.lineWidth = t;
   for (const k of "abcdefg") { const on = SEG7[d].includes(k); if (!on && !dim) continue; c.strokeStyle = on ? col : dim; c.beginPath(); c.moveTo(S[k][0], S[k][1]); c.lineTo(S[k][2], S[k][3]); c.stroke(); }
 }
-// 아래를 가리키는 손(리허설 안내)
+ 
 const HAND_URL = svgU(svgW("0 0 40 40", `<rect x="10" y="0.8" width="24" height="5.4" rx="2" fill="#5fb8ff" stroke="#2a1e2e" stroke-width="1.6"/><g stroke="#2a1e2e" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="4" width="27" height="19" rx="7" fill="#ffe6d6"/><rect x="10" y="12" width="9.6" height="26" rx="4.8" fill="#fff4ec"/></g><path d="M23 12.5v7.5M28 12.5v7.5M32.4 13.5v5.5" stroke="#d8a898" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 33.4a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="#e8b8a8" stroke-width="1.3"/><path d="M12 15v8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`));
-// 장르·조각 아이콘(32칸 기준 벡터)
+ 
 const ICON_SVG = {
   reg: `<rect x="7" y="2.5" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><rect x="7" y="25.7" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><path d="M9.6 6.3h12.8c0 6-6.2 7-6.2 9.7s6.2 3.7 6.2 9.7H9.6c0-6 6.2-7 6.2-9.7S9.6 12.3 9.6 6.3z" fill="#d6f0ff" stroke="#2a3a5a" stroke-width="1.2"/><path d="M12.2 9h7.6c-.6 2.6-3.8 3.4-3.8 5.6-.1-2.2-3.2-3-3.8-5.6z" fill="#ffb03b"/><path d="M11.6 25.4c.6-3 4.4-3.8 4.4-6.4 0 2.6 3.8 3.4 4.4 6.4z" fill="#ffb03b"/><path d="M16 15.5v3.3" stroke="#ffb03b" stroke-width="1"/><path d="M11 7.5c.4 2 1 3.2 2.2 4.2" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/>`,
   rof: `<path d="M16 17c-1.2 5-1.2 9 0 13" stroke="#3f9a4c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M16 24.5c3-3.2 7.4-3.2 8.6-1-2.2 2.4-5.6 3.2-8.6 1z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><path d="M15.6 22c-2.6-2.6-6.4-2.4-7.4-.4 2 2 5 2.4 7.4.4z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><circle cx="16" cy="11" r="8.2" fill="#ff6fa8" stroke="#8a1f4a" stroke-width="1.2"/><path d="M10.5 11.5c.8-4.6 10.2-4.6 11 0-2.4-2.4-8.4-2.4-11 0z" fill="#ffb0d0"/><path d="M12.6 13.2c2 2.4 5.4 2.2 6.8-1" stroke="#b8205a" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M13.4 9.4c1.6-1.8 4.4-1.8 5.6.2" stroke="#b8205a" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="12.8" cy="7.8" r="1.3" fill="#fff" opacity=".7"/>`,
@@ -70,7 +70,7 @@ const iconURL = (k) => icCache[k] || (icCache[k] = svgU(svgW("0 0 32 32", ICON_S
 const icG = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${ICON_SVG[k]}</g>`;
 const handG = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="10" y="0.8" width="24" height="5.4" rx="2" fill="#5fb8ff" stroke="#2a1e2e" stroke-width="1.6"/><g stroke="#2a1e2e" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="4" width="27" height="19" rx="7" fill="#ffe6d6"/><rect x="10" y="12" width="9.6" height="26" rx="4.8" fill="#fff4ec"/></g><path d="M23 12.5v7.5M28 12.5v7.5" stroke="#d8a898" stroke-width="1.5" stroke-linecap="round"/></g>`;
 const sparkG = (x, y, r, c) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z" fill="${c}"/>`;
-// 작은 아이콘(벡터): 연재·표지·이벤트·하트·종이비행기·왕관·편지
+ 
 const VIC = {
   up: ["0 0 32 32", () => `<rect x="6" y="3" width="20" height="26" rx="3" fill="#fffaf0" stroke="#1a1424" stroke-width="1.4"/><path d="M6 8V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v2z" fill="#9fd8ff"/><path d="M16 9.5l-6.2 6.2h4.1v6.6h4.2v-6.6h4.1z" fill="#1f6fd0"/><rect x="10" y="24.4" width="12" height="2" rx="1" fill="#9aa0c0"/>`],
   cover: ["0 0 32 32", () => `<rect x="7" y="3" width="19" height="26" rx="2.4" fill="#5fb8ff" stroke="#1a1424" stroke-width="1.4"/><path d="M7 5.4A2.4 2.4 0 0 1 9.4 3H11v26H9.4A2.4 2.4 0 0 1 7 26.6z" fill="#1f6fd0"/><path d="M12 22l4.5-6 3 3.5 2-2.2 3.5 4.7z" fill="#fffaf0"/><circle cx="20.5" cy="10" r="2.4" fill="#ffd166"/>${sparkG(26, 5, 4.2, "#ffd166")}`],
@@ -83,7 +83,7 @@ const VIC = {
 const vCache = {};
 function vURL(k, o = {}) { const key = k + JSON.stringify(o); return vCache[key] || (vCache[key] = svgU(svgW(VIC[k][0], VIC[k][1](o)))); }
 const vG = (k, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${VIC[k][1]({})}</g>`;
-// 표지(56x72 벡터). fancy=false 면 회색 임시 표지
+ 
 function coverURL(d, fancy = true, mine = false) {
   const bg = fancy ? d.bg : "#6a6878", fg = fancy ? d.fg : "#c8c6d4", id = "c" + (fancy ? d.m : "draft");
   const dots = fancy ? [[12, 10], [44, 14], [40, 40], [14, 44], [48, 30], [20, 22]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 0.9 : 1.4}" fill="#fff" opacity=".55"/>`).join("") : [12, 20, 28, 36, 44].map((y) => `<path d="M10 ${y}h40" stroke="#fff" stroke-width="1" opacity=".1"/>`).join("");
@@ -91,7 +91,7 @@ function coverURL(d, fancy = true, mine = false) {
   const shine = fancy ? `<path d="M30 1h12L18 71H6z" fill="#fff" opacity="${mine ? 0.2 : 0.1}"/>` : `<rect x="34" y="4" width="16" height="11" rx="1" fill="#ffe27a" transform="rotate(6 42 9)"/><text x="42" y="12.6" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="6.5" fill="#7a5a10" transform="rotate(6 42 9)">임시</text>`;
   return svgU(svgW("0 0 56 72", `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint(bg, fancy ? 1.55 : 1.15)}"/><stop offset="1" stop-color="${tint(bg, 0.75)}"/></linearGradient></defs><rect x="1" y="1" width="54" height="70" rx="4" fill="url(#${id})" stroke="#0a0814" stroke-width="2"/><path d="M2 5a4 4 0 0 1 4-4v70a4 4 0 0 1-4-4z" fill="#000" opacity=".25"/>${dots}${glow}<g transform="translate(29 29)">${MOTIF[fancy ? d.m : "draft"](fg)}</g><rect x="7" y="50" width="44" height="15" rx="2.5" fill="#000" opacity="${fancy ? 0.45 : 0.25}"/><rect x="11" y="54" width="36" height="2.8" rx="1.4" fill="${fancy ? "#fffaf0" : "#e8e6f0"}"/><rect x="11" y="59.2" width="24" height="2.2" rx="1.1" fill="${fancy ? fg : "#b0aec0"}"/>${shine}`));
 }
-// 방법 화면 그림(벡터 3장)
+ 
 function stepPics() {
   const bg = `<rect width="80" height="80" rx="12" fill="#17142c"/>`;
   const a = svgW("0 0 80 80", bg + `<path d="M8 10h56a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H26l-9 8v-8h-9a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z" fill="#fffaf0"/>` + vG("heart", 8, 14, 0.5) + `<rect x="26" y="17" width="34" height="3.4" rx="1.7" fill="#1f6fd0"/><rect x="26" y="26" width="26" height="3" rx="1.5" fill="#8a7a8a"/>` + handG(34, 40, 0.8) + sparkG(72, 8, 5, "#ffd166") + sparkG(74, 52, 4, "#ff8fc8"));
@@ -289,7 +289,7 @@ export const GAME = {
     pipsEl.innerHTML = "<i></i>".repeat(STOCK);
     const pips = [...pipsEl.children];
 
-    // ── 크기: 논리 폭 112칸 안팎을 정수배로 ──
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 560;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1), KS = K * DPR;
@@ -310,7 +310,7 @@ export const GAME = {
     const L = (px) => Math.round(px / K);
     const gx0 = 5, gx1 = LW - 5, gyB = L(gTop + gH - 16), gyT = L(gTop + 18), gStep = (gx1 - gx0) / 30;
 
-    // 내 캐릭터(3x2 표정 시트, 칸 240x540 중 위쪽 312): 침대에 앉아 폰을 보는 앞모습
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const avH = Math.round(pH * 1.04), sA = avH / 312, avW = Math.round(240 * sA), avX = 6, meCX = avX + avW / 2;
@@ -326,7 +326,7 @@ export const GAME = {
     let meX = "", meT = "";
     const phX = L(meCX) - 6, phY = L(pTop + pH) - 21;
 
-    // ── 배경(한 번만): 랭킹 판·그래프 판은 벡터, 방은 실제 그림(.wr-bgi) 위에 줄 전구 ──
+     
     const hiC = () => { const c = document.createElement("canvas"); c.width = Math.round(LW * KS); c.height = Math.round(LH * KS); const x = c.getContext("2d"); x.setTransform(KS, 0, 0, KS, 0, 0); return [c, x]; };
     const [BG, b0] = hiC();
     const bulbs = [];
@@ -334,7 +334,7 @@ export const GAME = {
     {
       const b = b0;
       b.fillStyle = lin(b, 0, 0, 0, pT, [[0, "#140e28"], [1, "#1a1232"]]); b.fillRect(0, 0, LW, pT);
-      // 랭킹 보드 틀(금테)
+       
       const bx = 1, by = bTop / K, bw = LW - 2, bh = (bTop + bH) / K - by;
       b.save(); b.shadowColor = "rgba(255,209,102,.35)"; b.shadowBlur = 4 * KS;
       rr(b, bx, by, bw, bh, 3); b.fillStyle = lin(b, 0, by, 0, by + bh, [[0, "#ffe9a8"], [0.5, "#e0a838"], [1, "#a8701a"]]); b.fill(); b.restore();
@@ -345,7 +345,7 @@ export const GAME = {
       b.restore();
       b.fillStyle = "#5fb8ff"; b.fillRect(bx + 1.6, by + hdH / K - 0.4, bw - 3.2, 0.4);
       for (const [x, y] of [[bx + 1.8, by + 1.8], [bx + bw - 1.8, by + 1.8], [bx + 1.8, by + bh - 1.8], [bx + bw - 1.8, by + bh - 1.8]]) { b.fillStyle = rad(b, x - 0.3, y - 0.3, 0.1, 1.3, [[0, "#fffbe0"], [1, "#c89020"]]); b.beginPath(); b.arc(x, y, 1.2, 0, 7); b.fill(); }
-      // 순위 칸(1·2·3위 금·은·동)
+       
       const SL = [["#4a3a12", "#2e230a"], ["#30364a", "#1e2232"], ["#40280f", "#2a1a0a"], ["#221a40", "#1a1434"], ["#251d46", "#1c1638"], ["#221a40", "#1a1434"]], SE = ["#ffd166", "#d8e0f0", "#e09858", "#3a3060", "#3a3060", "#3a3060"];
       for (let i = 0; i < 6; i++) {
         const y0 = (rowsTop + i * rowH) / K, h = rowH / K - 0.6;
@@ -353,22 +353,22 @@ export const GAME = {
         if (i < 3) { b.fillStyle = lin(b, 0, y0, 0, y0 + h, [[0, "rgba(255,255,255,.12)"], [0.5, "rgba(255,255,255,0)"]]); b.fill(); }
         rr(b, bx + 2.6, y0 + 0.3, 1, h, 0.5); b.fillStyle = SE[i]; b.fill();
       }
-      // 그래프 판
+       
       const gy0 = gTop / K, gh2 = gH / K;
       rr(b, 2, gy0, LW - 4, gh2, 2.4); b.fillStyle = lin(b, 0, gy0, 0, gy0 + gh2, [[0, "#140f28"], [1, "#0b0818"]]); b.fill(); b.strokeStyle = "#3a3060"; b.lineWidth = 0.4; b.stroke();
       b.strokeStyle = "rgba(255,255,255,.05)"; b.lineWidth = 0.25; for (let y = gyT; y < gyB; y += 4) { b.beginPath(); b.moveTo(gx0, y); b.lineTo(gx1, y); b.stroke(); }
       const pkX = gx0 + 18 * gStep;
       b.fillStyle = lin(b, 0, gyT - 3, 0, gyB, [[0, "rgba(255,209,102,.04)"], [1, "rgba(255,209,102,.14)"]]); b.fillRect(pkX, gyT - 3, gx1 - pkX, gyB - gyT + 3);
       b.strokeStyle = "rgba(255,209,102,.55)"; b.lineWidth = 0.35; b.setLineDash([1, 1]); b.beginPath(); b.moveTo(pkX, gyT - 3); b.lineTo(pkX, gyB); b.stroke(); b.setLineDash([]);
-      // 방: 줄 전구(전선)
+       
       b.strokeStyle = "#3a3040"; b.lineWidth = 0.4; b.beginPath();
       for (let x = 0; x <= LW; x += 0.5) { const y = pT + 3 + Math.sin(x / 9) * 1.6 + 1.6; x ? b.lineTo(x, y) : b.moveTo(x, y); if (Math.abs((x % 7) - 3) < 0.25) bulbs.push([x, y + 1.2]); }
       b.stroke();
-      // 작업 패널 바닥
+       
       b.fillStyle = lin(b, 0, btTop / K - 2, 0, LH, [[0, "#140e26"], [1, "#0a0614"]]); b.fillRect(0, btTop / K - 2, LW, LH - btTop / K + 2);
       b.fillStyle = "#3a3060"; b.fillRect(0, btTop / K - 2, LW, 0.35);
     }
-    // 앞(이불·베개)
+     
     const [FG, f0] = hiC();
     {
       const b = f0, by0 = pB - 9;
@@ -379,12 +379,12 @@ export const GAME = {
       for (let x = -20; x < LW + 20; x += 5) { b.beginPath(); b.moveTo(x, by0 - 2); b.lineTo(x + 10, pB); b.stroke(); b.beginPath(); b.moveTo(x + 10, by0 - 2); b.lineTo(x, pB); b.stroke(); }
       b.restore();
       b.beginPath(); for (let x = 0; x <= LW; x += 0.5) { const y = by0 + wave(x); x ? b.lineTo(x, y) : b.moveTo(x, y); } b.strokeStyle = "#e0d8ff"; b.lineWidth = 0.5; b.stroke();
-      // 베개
+       
       b.save(); b.shadowColor = "rgba(0,0,0,.35)"; b.shadowBlur = 2 * KS; rr(b, LW - 45, by0 - 5.5, 17, 6.5, 2.6); b.fillStyle = lin(b, 0, by0 - 5.5, 0, by0 + 1, [[0, "#ffffff"], [1, "#cfc4ec"]]); b.fill(); b.restore();
       b.strokeStyle = "rgba(160,140,210,.6)"; b.lineWidth = 0.3; b.beginPath(); b.moveTo(LW - 40, by0 - 2); b.quadraticCurveTo(LW - 36.5, by0 - 3, LW - 33, by0 - 2); b.stroke();
     }
 
-    // ── 상태 ── tut: 0 대기 / 1 댓글 / 2 표지 / 3 이벤트 / 4 연재 / 5 시작 카드 / -1 본게임
+     
     let tut = 0, tutT = 0, tm = 0, el = 0, over = false, done = false, raf = 0, last = 0, phase = 0;
     let loy = 0.15, appeal = 1, coverUsed = false, stock = STOCK, cd = 0, fresh = 0, evOn = 0, evWin = 0, evIdx = 0, evJoined = 0, nextCm = 1.2;
     let replies = 0, trollTap = 0, cmMiss = 0, upTr = [], lowWarn = false, bombs = 0, lastSay = 0, sayT = 0, hint = { cov: 0, cm: 0, pk: 0, ev: 0, end: 0 }, idleUp = 0;
@@ -393,7 +393,7 @@ export const GAME = {
     const cms = [], conf = [], heads = [], bursts = [];
     const cs = { happy: 0, shock: 0, angry: 0, blush: 0, sad: 0 };
 
-    // ── 작품 줄 ──
+     
     const ents = [];
     const rivals = shuffle(RIVALS.slice());
     const mkRow = (d, me) => {
@@ -416,7 +416,7 @@ export const GAME = {
     const coverNew = coverURL(MINE, true, true), coverOld = ME.img.src;
     const tag = (e, k, sec) => { e.tags[k].classList.add("on"); e.tagT[k] = sec; };
 
-    // ── 소리 ──
+     
     const S = {
       cmPop: () => tone(1760 + rnd() * 400, 0.04, "sine", 0.05),
       reply: () => { tone(1046, 0.07, "triangle", 0.08); tone(1568, 0.12, "triangle", 0.08, 0, 0.07); noise(0.05, 5000, 0.04, 0.02, 3); },
@@ -435,7 +435,7 @@ export const GAME = {
       mail: () => { tone(1568, 0.08, "sine", 0.1); tone(2093, 0.18, "sine", 0.1, 0, 0.1); },
     };
 
-    // ── 화면 글자 ──
+     
     const say = (t, cls = "", sec = 1.4) => { sayEl.textContent = t; sayEl.className = "wr-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "wr-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
     const at = (n) => { const r = n.getBoundingClientRect(), s = st.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2]; };
@@ -477,7 +477,7 @@ export const GAME = {
     };
     const updPts = (force) => { for (const e of ents) { const v = Math.round(e.s); if (force || v !== e.shownS) { e.shownS = v; e.ptEl.textContent = fmt(v); } } };
 
-    // ── 내 행동 ──
+     
     const loyUpd = () => { loyI.style.setProperty("--w", Math.round(loy * 100) + "%"); loyEl.classList.remove("pop"); void loyEl.offsetWidth; loyEl.classList.add("pop"); };
     const curG = () => (tut === 4 ? 24 : tut >= 0 ? 0 : el);
     const upload = () => {
@@ -487,7 +487,7 @@ export const GAME = {
       const t = trAt(curG()), amt = 150 * t * appeal * (1 + 0.8 * loy);
       stock--; cd = CD; fresh = 3; idleUp = 0; if (tut < 0) upTr.push(t);
       updPips(); flash = 0.35;
-      // 종이비행기: 폰 → 내 줄
+       
       const from = [(phX + 6.5) * K, (phY + 8) * K], to = at(ME.covEl);
       const pl = document.createElement("img"); pl.className = "wr-plane"; pl.src = vURL("plane"); st.appendChild(pl);
       const mid = [(from[0] + to[0]) / 2 + 60, Math.min(from[1], to[1]) - 30];
@@ -532,7 +532,7 @@ export const GAME = {
     });
     const updPips = () => pips.forEach((p, i) => p.classList.toggle("on", i < stock));
 
-    // ── 댓글 ──
+     
     const nk = () => pick(NICK_A) + pick(NICK_B);
     const spawnCm = (o = {}) => {
       if (cms.filter((c) => !c.gone).length >= 3) return null;
@@ -571,7 +571,7 @@ export const GAME = {
       }
     };
 
-    // ── 라이벌 ──
+     
     const rivalUps = () => { ents.forEach((e) => { if (!e.me) e.ups = [3 + rnd() * 8, 12 + rnd() * 6, 19 + rnd() * 10]; }); };
     rivalUps();
     const bomb = (k) => {
@@ -592,7 +592,7 @@ export const GAME = {
       if (stock > 0) setTimeout(() => { if (!over && tut < 0) F.msg("피크 타임! 연재로 맞받아쳐요"); }, 1200);
     };
 
-    // ── 그리기 ──
+     
     let g = gB;
     const render = () => {
       g = gB; g.clearRect(0, 0, LW, LH); g.drawImage(BG, 0, 0, LW, LH);
@@ -604,7 +604,7 @@ export const GAME = {
         g.fillStyle = on ? c : tint(c, 0.45); g.beginPath(); g.ellipse(x, y + 0.6, 0.75, 1.05, 0, 0, 7); g.fill();
         if (on) { g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(x - 0.25, y + 0.3, 0.25, 0, 7); g.fill(); }
       });
-      // 그래프 막대(둥근 벡터)
+       
       const G0 = curG(), cur = Math.min(29, Math.floor(G0));
       for (let i = 0; i < 30; i++) {
         const t = trAt(i + 0.5), h = Math.max(1.5, (t / 3.3) * (gyB - gyT)), x = gx0 + i * gStep, w = Math.max(1.4, gStep - 0.8);
@@ -616,9 +616,9 @@ export const GAME = {
         if (now) { const ax = x + w / 2, ay = gyB - h - 1.2; g.fillStyle = "#fff"; g.beginPath(); g.moveTo(ax - 2, ay - 2.6); g.lineTo(ax + 2, ay - 2.6); g.lineTo(ax, ay); g.closePath(); g.fill(); }
       }
       g.fillStyle = "#5a5070"; g.fillRect(gx0, gyB, gx1 - gx0, 0.4);
-      // 독자 머리(지금 막대 위에서 퐁퐁)
+       
       heads.forEach((h) => { g.globalAlpha = clamp(h.t * 1.6, 0, 1); g.fillStyle = h.c; g.beginPath(); g.arc(h.x + 1, h.y + 1.2, 1.05, 0, 7); g.fill(); g.fillStyle = "#2a2448"; g.beginPath(); g.arc(h.x + 1, h.y + 0.9, 1.1, Math.PI, 0); g.fill(); }); g.globalAlpha = 1;
-      // 앞: 이불·폰
+       
       g = gF; g.clearRect(0, 0, LW, LH); g.drawImage(FG, 0, 0, LW, LH);
       const sg = g.createRadialGradient(phX + 6, phY + 4, 1, phX + 6, phY + 4, 22); sg.addColorStop(0, `rgba(140,200,255,${0.22 + flash})`); sg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sg; g.fillRect(phX - 20, phY - 22, 52, 44);
       {
@@ -633,19 +633,19 @@ export const GAME = {
           g.restore();
         }
         rr(g, x0 + 3.8, y0 + ph - 0.9, 3.4, 0.45, 0.2); g.fillStyle = "rgba(255,255,255,.6)"; g.fill();
-        // 손(양쪽에서 폰을 쥔)
+         
         for (const [hx, dir] of [[x0 - 0.6, -1], [x0 + pw + 0.6, 1]]) {
           g.fillStyle = lin(g, hx - 2, 0, hx + 2, 0, dir < 0 ? [[0, "#e0b090"], [1, SKIN]] : [[0, SKIN], [1, "#e0b090"]]);
           g.beginPath(); g.ellipse(hx, y0 + 11.5, 2.2, 3.8, dir * 0.15, 0, 7); g.fill();
           g.fillStyle = "#ffdcc0"; g.beginPath(); g.ellipse(hx - dir * 0.6, y0 + 8.2, 1.2, 0.9, 0, 0, 7); g.fill();
         }
       }
-      // 색종이
+       
       g = gX; g.clearRect(0, 0, LW, LH);
       conf.forEach((c, i) => { g.save(); g.translate(c.x, c.y); g.rotate(tm * 6 + i); g.scale(1, Math.cos(tm * 9 + i)); g.fillStyle = c.c; g.fillRect(-1, -0.55, 2, 1.1); g.restore(); });
     };
 
-    // ── 나(표정·몸짓) ──
+     
     const meTick = () => {
       if (!art) return;
       const r = ME.slot + 1;
@@ -659,7 +659,7 @@ export const GAME = {
       if (tf !== meT) { meT = tf; meEl.style.transform = tf; }
     };
 
-    // ── 손가락 ──
+     
     hand.style.backgroundImage = `url("${HAND_URL}")`;
     let handKey = null;
     const handAt = (n) => {
@@ -675,7 +675,7 @@ export const GAME = {
       }
       if (over) return handAt(null);
       const t = trAt(el);
-      // 꼭 필요할 때만: 이벤트 창 > 피크인데 놀고 있는 원고 > 첫 댓글 > 첫 표지
+       
       if (evWin > 0 && evIdx <= 1 && hint.ev < 2) return handAt(bEv);
       if (t >= PEAK && stock > 0 && cd <= 0 && (upTr.length === 0 || idleUp > 2.5 || el > 26)) return handAt(bUp);
       const good = cms.find((c) => !c.gone && !c.troll && c.life > 0.6);
@@ -684,7 +684,7 @@ export const GAME = {
       handAt(null);
     };
 
-    // ── 흐름 ──
+     
     const evWinUpd = () => {
       const sm = bEv.querySelector("small");
       if (evWin > 0) { bEv.className = "wr-b ev"; bEv.style.setProperty("--cd", Math.round((1 - evWin / (4 * ez)) * 100) + "%"); sm.textContent = `참여! ${Math.ceil(evWin)}초`; }
@@ -701,7 +701,7 @@ export const GAME = {
     };
     const gameTick = (dt) => {
       const t = trAt(el);
-      // 내 조회: 기본 흐름 × 표지 × 충성도 × 이벤트 × 새 회차
+       
       ME.s += 34 * t * appeal * (1 + 0.6 * loy) * (evOn > 0 ? 1.6 : 1) * (fresh > 0 ? 1.25 : 1) * dt;
       for (const e of ents) if (!e.me) {
         e.s += 52 * e.rate * t * dt;
@@ -723,7 +723,7 @@ export const GAME = {
       if (evOn > 0) evOn -= dt; if (evJoined > 0) evJoined -= dt;
       for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i], d = Math.min(dt, b.left); ME.s += b.rate * d; b.left -= d; if (b.left <= 0) bursts.splice(i, 1); }
       for (const e of ents) { if (e.dlT > 0) { e.dlT -= dt; if (e.dlT <= 0) e.dlEl.className = ""; } for (const k in e.tagT) if (e.tagT[k] > 0) { e.tagT[k] -= dt; if (e.tagT[k] <= 0) e.tags[k].classList.remove("on"); } }
-      // 독자 머리: 지금 막대 위에서 퐁퐁
+       
       if (!over && rnd() < dt * trAt(curG()) * 3) { const x = gx0 + Math.min(29, Math.floor(curG())) * gStep; heads.push({ x: x + rnd() * 2, y: gyB - Math.round((trAt(curG()) / 3.3) * (gyB - gyT)) - 3, vx: (rnd() - 0.5) * 8, vy: -10 - rnd() * 8, t: 0.7, c: pick(["#ffd8b0", "#f2c9a8", "#c8a080"]) }); }
       for (let i = heads.length - 1; i >= 0; i--) { const h = heads[i]; h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 30 * dt; h.t -= dt; if (h.t <= 0) heads.splice(i, 1); }
       for (let i = conf.length - 1; i >= 0; i--) { const c = conf[i]; c.y += c.vy * dt; c.x += c.vx * dt + Math.sin(tm * 6 + i) * 0.2; c.t = (c.t + 1) % 8; if (c.y > LH) conf.splice(i, 1); }
@@ -731,7 +731,7 @@ export const GAME = {
       moveCms(dt); reflow(false); updPts(); evWinUpd(); meTick(); guide();
     };
 
-    // ── 리허설 ──
+     
     const SKIP = `<button class="wr-skip" data-skip>건너뛰기</button>`;
     const tutNext = (n) => {
       tut = n; tutT = 0; handAt(null); tutEl.classList.remove("off", "pop"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -769,7 +769,7 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
-    // ── 자정: 최종 순위 발표 ──
+     
     const scoreNow = () => {
       const r = ME.slot + 1, rankS = [1, 0.82, 0.68, 0.5, 0.34, 0.2][r - 1];
       const peakS = clamp(upTr.reduce((a, b) => a + b, 0) / (STOCK * 3.05), 0, 1);
@@ -784,7 +784,7 @@ export const GAME = {
       S.chime(); vib([40, 60, 40]); banner("자정 마감!<small>00:00 · 집계 중…</small>"); cs.shock = 0.8; say("마감이다…!", "", 1.4);
       evWinUpd();
       const s = scoreNow(); finalRank = s.r; finalScore = s.score;
-      // 6위부터 1위까지 차례로 비춘다
+       
       const o = ents.slice().sort((a, b) => b.s - a.s);
       setTimeout(() => { if (done) return; dimEl.classList.add("on"); bdEl.style.zIndex = 16; banner("최종 순위 발표", "gd"); }, 1700);
       for (let k = 5; k >= 0; k--) setTimeout(() => {
@@ -823,7 +823,7 @@ export const GAME = {
       finish(finalScore || s.score, line, "", [["최종 순위", s.rankS], ["피크 타이밍", s.peakS], ["독자 관리", s.loyS]]);
     };
 
-    // ── 돌리기 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;

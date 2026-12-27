@@ -1,18 +1,18 @@
-// 미니게임(pioneer3) "원조 규칙서": 취미 개척 등급이 오른 달의 사건 판(12-20 미니게임 페이즈 · 재미 재검토 5번 ②. 규칙은 engine/jobs/pioneer.js 의 reg("pioneer3")).
-// 모임이 커져 처음으로 '공식 규칙서'를 만든다. 회원들이 규칙을 한 장씩 내민다. 넣을지 뺄지 고른다.
-// 막대 셋(🎉 재미 · 🛟 안심 · 🙋 새 얼굴)을 끝에 모두 초록 칸(45~65)에 두면 대성공. 규칙마다 막대를 ▲ 10 · ▲▲ 20 씩 움직인다. 처음엔 막대 둘 이상이 칸 밖에 있다.
-// 아홉 장 가운데 몇 장만 골라 넣으면 셋 다 칸에 들어가게 짠다(풀 수 있는 판만 낸다). 다 넣거나 다 빼면 칸에 안 들어가게 짠다.
-// 조작: 누르기만(넣는다 · 뺀다). 한 장에 3.8초(ez 면 더 길게), 늦으면 뺀다. 한 판 30~40초.
-// 점수: 1 − (칸 밖으로 벗어난 거리 합) / 50. 셋 다 칸이면 1 · 하나가 5 벗어나면 0.9 · 10 벗어나면 0.8 · 25면 0.5.
-//   모의 5천 판: 한 장씩 따져 보는 사람 0.96 · 아무렇게나 0.29 · 다 넣음 0.04 · 다 뺌 0.08.
-// opts.ctx: { job, hob(취미 키), nm(모임 이름), who[회원 이름] } 없어도 돈다. 자동 조작 window.__mgdbg.pioneer3 = "good" | "bad"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
 const LO = 45, HI = 65, NC = 9, CARD = 3.8, DIV = 50;
 const GA = [["🎉", "재미"], ["🛟", "안심"], ["🙋", "새 얼굴"]];
 const LOW = ["다들 하품해요", "누가 다칠 뻔했대요", "텃세 같대요"], HIGH = ["난장판이 됐어요", "숨 막힌대요", "딴 목적인 사람이 섞여요"];
-// [규칙, 재미, 안심, 새 얼굴]
+ 
 const RULES = [
   ["처음 온 사람은 첫날 무료", 0, 0, 20], ["도구는 각자 사 오기", 0, 0, -20], ["다치면 바로 멈추고 쉬기", -10, 20, 0], ["실력 배지 다섯 단계", 10, 0, -10],
   ["뒤풀이는 늘 다 같이", 20, 0, -10], ["시작 전 몸풀기 10분", -10, 10, 0], ["모임 중 판매·영업 금지", 0, 10, -10], ["누구나 한 번씩 진행 맡기", 10, -10, 10],
@@ -36,7 +36,7 @@ const SAY = ["이것도 넣죠!", "이거 꼭 필요해요.", "다른 모임은 
 const out = (v) => v.reduce((a, x) => a + Math.max(0, LO - x, x - HI), 0);
 const mv = (v, c) => v.map((x, j) => clamp(x + c.e[j], 0, 100));
 
-// 판 짜기: 숨은 정답(아홉 장 중 4~5장)을 넣으면 셋 다 칸 안. 시작은 칸 밖 40 이상, 다 넣어도 칸 밖 50 이상
+ 
 function deal(hob) {
   const pool = [...RULES, ...(HOB[hob] || [])].map(([t, a, b, c]) => ({ t, e: [a, b, c] }));
   let last = null;
@@ -89,7 +89,7 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.pioneer3;
     const X = (opts && opts.ctx) || {}, D = deal(X.hob), who = shuffle((Array.isArray(X.who) ? X.who.filter((n) => typeof n === "string" && n).map((n) => (/씨$/.test(n) ? n : n + " 씨")) : []).concat(shuffle(WHO)));
-    const per = CARD * (1 + (Math.max(1, ez || 1) - 1) * 0.5); /* 머리의 시간 막대 = 이 규칙에 남은 시간 */
+    const per = CARD * (1 + (Math.max(1, ez || 1) - 1) * 0.5);  
     let v = D.st.slice(), i = -1, phase = "wait", over = false, tm = null, ct = 0, acc = 0;
     const F = frame(host, "pioneer3", X.name || "원조 규칙서", "", "", `<button class="mg-btn" data-a="no" disabled>🗑 뺀다</button><button class="mg-btn gold" data-a="yes" disabled>✅ 넣는다</button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6p3"><div class="a6p3-gs">${GA.map(([ic, n]) => `<div class="a6p3-g"><span>${ic} ${n}</span><div class="b"><u></u><i></i></div><em></em></div>`).join("")}</div>

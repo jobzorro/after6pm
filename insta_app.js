@@ -1,21 +1,21 @@
-// 인별 앱(v4.27): 게임 화면 위에 따로 뜨는 폰 모양 SNS 창. 흰 바탕·자체 글꼴·탭 5개(피드·댓글함·DM·인사이트·협찬함).
-// ui.js 가 ctx(jctx + faceSrc·meSrc·bodySrc)를 넘겨 openInsta(ctx, 탭) 으로 연다. 행동은 ctx.doAct 로(행동력·미니게임·장면 흐름 그대로).
+ 
+ 
 import * as INS from "./engine/insta.js";
-import * as IGTU from "./jobs/insta_tree_ui.js"; // 12-22 스킬 트리 전체 화면
-import * as IGP from "./engine/igpost.js"; // 12-09 게시물 그림·글(피드 칸 번호에서 다시 만든다)
-const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표(흰 바탕용)
+import * as IGTU from "./jobs/insta_tree_ui.js";  
+import * as IGP from "./engine/igpost.js";  
+const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>';  
 
-// 화보(ui.js CINE_BG·CINE_TAG 에 합친다). 그림 파일이 없으면 이 배경 + 사람 그림 겹치기
+ 
 export const CINE_BG = { in_hot_roof: "rooftop", in_hot_river: "street", in_hot_popup: "popup", in_hot_gallery: "gallery", in_collab: "cafe", in_shoot: "gallery", in_era: "rooftop", in_brand: "popup", in_fanmeet: "cafe" };
-// 12-19 플랫폼 묶음 화보(igp_*): 글 화보(칸 × 주제 묶음·장비·터진 날) · 대세가 바뀌는 날 · 손에 익은 날. 그림이 없으면 집 배경
+ 
 for (const c of ["photo", "reels", "info", "vlog"]) for (const g of ["life", "out", "work", "pro", "hit", "daily", "fit", "food", "space", "career", "travel", "pet", "fashion"]) CINE_BG[`igp_${c}_${g}`] = "home";
 for (const k of ["short", "live", "audio", "room", "letter"]) { CINE_BG[`igp_move_${k}`] = "home"; CINE_BG[`igp_fit_${k}`] = "home"; }
 CINE_BG.igp_post = "home";
 export const CINE_TAG = Object.fromEntries(Object.keys(CINE_BG).map((k) => [k, "인별그램"]));
-export const DUO = new Set(["in_collab", "in_shoot", "in_era", "in_hot_roof", "in_hot_river", "in_hot_popup", "in_hot_gallery"]); // 상대와 나를 같이 세운다
+export const DUO = new Set(["in_collab", "in_shoot", "in_era", "in_hot_roof", "in_hot_river", "in_hot_popup", "in_hot_gallery"]);  
 
-let X = null, el = null, tab = "feed", game = null, tick = null, poll = null, sig = "", sheet = null, edit = null, stOpen = false, ttlOpen = false, xArm = null, mxPick = {}; // stOpen: 12-14 분야 단계 카드 펼침 · xArm: 12-15 노트 카드 지우기(한 번 누르면 '지울까요?', 한 번 더 누르면 지움)
-let postI = null, fresh = null, freshT = null; // 12-09 크게 연 게시물(피드 칸 번호) · 방금 올린 글 알림
+let X = null, el = null, tab = "feed", game = null, tick = null, poll = null, sig = "", sheet = null, edit = null, stOpen = false, ttlOpen = false, xArm = null, mxPick = {};  
+let postI = null, fresh = null, freshT = null;  
 const TABS = [["feed", "▦", "피드"], ["inbox", "💬", "댓글함"], ["dm", "✉", "DM"], ["ins", "📈", "인사이트"], ["deal", "🤝", "협찬함"]];
 const HANDLE_T = { pastel: "soft", film: "film", black: "mono", bmov: "lol", lux: "luxe" }, HANDLE_P = { daily: "daily", fit: "fit", food: "eats", space: "room", career: "work", travel: "trip", pet: "paws", fashion: "look" };
 const k1 = (n) => (n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "만" : n >= 1000 ? (n / 1000).toFixed(1) + "천" : String(Math.round(n)));
@@ -25,7 +25,7 @@ function I() { return INS.ens(X.S); }
 function handle() { const i = I(), cc = i.cc; return cc ? `${HANDLE_T[cc.tone]}.${HANDLE_P[cc.topic]}_${(i.seed % 90) + 10}` : "새 계정"; }
 function badges() { const i = I(), s = S(); return { inbox: i.inbox && i.inbox.t === s.t && !i.inbox.done ? i.inbox.total : 0, dm: (i.dm || []).filter((d) => !d.done).length, deal: (i.offers || []).length }; }
 
-// ───────── 보드(ui.js pgInsta 가 부른다) ─────────
+ 
 export function board(ctx) {
   X = ctx; const i = I(), s = S(), esc = ctx.esc, b = badges();
   const n = INS.upsThisMonth(s), need = INS.needOf(s), st = INS.stageOf(i);
@@ -38,13 +38,13 @@ export function board(ctx) {
     ${b.inbox + b.dm + b.deal ? `<div class="igquick">${[["inbox", "💬 댓글함", b.inbox], ["dm", "✉ DM", b.dm], ["deal", "🤝 협찬함", b.deal]].filter((x) => x[2]).map(([k, t, c]) => `<button data-igopen="${k}">${t} <b>${c}</b></button>`).join("")}</div>` : ""}
     <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">인별이 크는 법 자세히 ▾</summary><div class="tiny muted">인별은 매력이 아니라 컨셉·꾸준함·댓글 관리로 커요. 약속한 만큼 못 올리면 연속 기록이 끊기고, 한 달을 통째로 쉬면 두 달간 노출이 반토막 나요.</div></details></div>${chBoard()}${adBoard()}`;
 }
-// 챌린지(11-26) 플랫폼 칸: 지금 대세 · 내가 있는 곳 · 협찬 단가 · 버티는 중이면 노출과 [갈아타기] · '진짜 사람' 신뢰도. 3년 차 예고부터 보인다
+ 
 function chInfo() {
   const i = I(), s = S(), P = i.pf, C = INS.IG_CH; if (!i.cc || !P || (P.v2 ? !(P.warn || P.era) : (s.t < C.mv.warnT && !P.era))) return null;
   return { P, C, hold: INS.holding(s), cut: Math.round((1 - INS.pfReach(s)) * 100), keep: Math.round(INS.moveKeep(s) * 100), pay: Math.round(INS.payPct(s) * INS.pfPay(s)), on: INS.realOn(s), real: Math.round(i.real), era: INS.platOf(P.era).n, at: INS.platOf(P.at).n, hm: INS.holdM(s) };
 }
 const REAL_HOW = "오르는 것: 얼굴 공개·브이로그로 올리기, 현장 촬영, 팬 모임, 핫플·화보·콜라보 촬영, 팬 DM에 길게 답하기. 그런 것 없이 올리기만 한 달은 −1.5, 안 올린 달은 −3.";
-const realHow = () => (INS.rpgOn(S()) ? REAL_HOW.replace("현장 촬영", "촬영(그달 첫 촬영)") : REAL_HOW); // 12-14 분야 RPG: 현장 촬영이 촬영에 합쳐졌다
+const realHow = () => (INS.rpgOn(S()) ? REAL_HOW.replace("현장 촬영", "촬영(그달 첫 촬영)") : REAL_HOW);  
 function chBoard() {
   const c = chInfo(); if (!c) return ""; const esc = X.esc, s = S(), A = c.C.ai;
   const state = c.hold ? `<span style="color:#e0245e;font-weight:700">버틴 지 ${c.hm}달 · 노출 −${c.cut}%</span> · 지금 갈아타면 팔로워 약 ${c.keep}%가 따라와요(1년 늦을 때마다 −${INS.mvShow().late}%p)` : c.P.newM > 0 ? `막 이사 왔어요. 새 문법을 익히는 ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}` : c.P.era ? "대세 안에 있어요. 대세는 4년쯤마다 또 바뀌어요." : "아직은 여기가 대세예요. 다만 요즘 애들은 다른 곳을 본다는 말이 들려요.";
@@ -54,7 +54,7 @@ function chBoard() {
     ${c.on ? `<div class="tiny" style="margin-top:8px">'진짜 사람' 신뢰도 <b>${c.real}</b> <span class="muted">· ${s.t >= A.t0 ? `AI 계정 탓에 단가가 해마다 ${INS.aiShow().perY}%씩(최대 ${INS.aiShow().max}%) 내려가요. 신뢰도가 높으면 절반만` : "사람이 직접 하는 계정이라는 믿음"}</span></div><div class="meter" style="margin-top:4px"><i style="width:${c.real}%;background:${c.real >= 60 ? "#2e9e5b" : c.real >= 35 ? "#d9a520" : "#e0245e"}"></i></div>
     <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">무엇으로 오르나 ▾</summary><div class="tiny muted">${realHow()} ${INS.rpgOn(s) ? "촬영(⚡1, 달 2번)은 앱의 피드에 있어요." : "현장 촬영(⚡1, 한 달 1번)은 앱의 피드에 있어요."}</div></details>` : ""}</div>`;
 }
-// 앱 피드의 플랫폼 카드: [갈아타기] · [현장 촬영]
+ 
 function chFeed() {
   const c = chInfo(); if (!c) return ""; const esc = X.esc, s = S(), whyS = INS.canShoot(s);
   if (!c.hold && !c.on && !(c.P.newM > 0)) return "";
@@ -65,9 +65,9 @@ function chFeed() {
     <div class="igacts" style="padding:0;margin-top:6px">${c.hold ? `<button class="igbtn pri" data-igmove>갈아타기</button>` : ""}${c.on && !INS.rpgOn(s) ? `<button class="igbtn" data-igfield ${whyS ? `data-why="${esc(whyS)}"` : ""}>현장 촬영 ⚡1</button>` : ""}</div></div>
     ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}${INS.pfLine(c.P.era) ? `<div style="font-weight:500;margin-top:2px">${esc(INS.pfLine(c.P.era).trim())}</div>` : ""}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow(S()).min}%)</span></button></div>` : ""}`;
 }
-function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return /계정$/.test(L[k].n) ? L[k].n : L[k].n + " 계정"; } // 12-05 "새 계정 계정"
+function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return /계정$/.test(L[k].n) ? L[k].n : L[k].n + " 계정"; }  
 
-// ───────── 창 열고 닫기 ─────────
+ 
 export function openInsta(ctx, t = "feed", opt = {}) {
   X = ctx; tab = TABS.some((x) => x[0] === t) ? t : t === "inboxplay" ? "inbox" : "feed"; sheet = t === "move" ? "move" : null; edit = !I().cc ? {} : null;
   if (!el) { el = document.createElement("div"); el.className = "igapp"; document.body.appendChild(el); }
@@ -76,13 +76,13 @@ export function openInsta(ctx, t = "feed", opt = {}) {
   clearInterval(poll); poll = setInterval(() => { if (!el || !el.isConnected) return clearInterval(poll); if (game) return; const s2 = sigOf(); if (s2 !== sig) draw(); }, 600);
 }
 export function closeInsta() { postI = null; fresh = null; clearTimeout(freshT); stopGame(); clearInterval(poll); el?.remove(); el = null; try { X?.render(); } catch (e) {} }
-function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, i.pf?.ad ? JSON.stringify(i.pf.ad) : "", ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, ttlOpen ? 1 : 0] : [])] : [])].join("|"); } // 12-15 묶음 5: 트리·칭호 // 12-14 분야 RPG: 촬영·노트가 바뀌면 다시 그린다
+function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, i.pf?.ad ? JSON.stringify(i.pf.ad) : "", ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, ttlOpen ? 1 : 0] : [])] : [])].join("|"); }  
 
-let drawK = ""; // 12-15 QA 2차: 같은 탭·같은 화면을 다시 그릴 때는 스크롤 자리를 지킨다(노트 × 첫 누름에 맨 위로 튀던 것)
+let drawK = "";  
 function draw() {
   if (!el) return; sig = sigOf();
   const dk = `${tab}|${edit ? 1 : 0}`, sc0 = dk === drawK ? el.querySelector(".igbody")?.scrollTop || 0 : 0; drawK = dk;
-  const b = badges(), esc = X.esc, K = I().cc ? KS() : null, KK = K && K.lay !== "grid" ? K : null; // 12-10 플랫폼 화면(컨셉이 생긴 뒤부터)
+  const b = badges(), esc = X.esc, K = I().cc ? KS() : null, KK = K && K.lay !== "grid" ? K : null;  
   if (KK) igkCss();
   const kst = KK ? ` style="--k-bg:${KK.col.bg};--k-fg:${KK.col.fg};--k-sub:${KK.col.sub};--k-ac:${KK.col.ac};--k-acfg:${KK.col.acFg};--k-card:${KK.col.card};--k-line:${KK.col.line}"` : "";
   el.innerHTML = `<div class="igph${KK ? ` igk igk-k-${KK.lay}` : ""}"${kst}><div class="igscr">
@@ -96,24 +96,24 @@ function draw() {
 }
 function body() { try { if (edit) return pgConcept(); return { feed: pgFeed, inbox: pgInbox, dm: pgDm, ins: pgIns, deal: pgDeal }[tab](); } catch (e) { console.warn(e); return `<div class="igpad">화면 오류: ${X.esc(String(e.message || e))}</div>`; } }
 
-// ───────── 피드 ─────────
+ 
 function feedParts() {
   const i = I(), s = S(), esc = X.esc, st = INS.stageOf(i), n = INS.upsThisMonth(s), need = INS.needOf(s), vb = KS()?.verb || {};
   const ap = X.E.apCost(s, "in_post"), why = X.E.canAct(s, "in_post", "on"), whyR = X.E.canAct(s, "in_reel");
   const rest = `<button class="igbtn" data-igreel ${whyR ? `data-why="${esc(whyR)}"` : ""}>${esc(vb.reel || "실험 릴스")} ⚡2</button><button class="igbtn" data-igplan>약속</button>${i.f >= INS.F30.sub.minF || i.sub?.f ? `<button class="igbtn" data-igsub>부계정</button>` : ""}`;
   return { ap, why, n, need, plan: INS.PLANS[i.plan].n,
-    cb: `<div class="igcb"><span>컨셉: ${esc(INS.ccName(i.cc))}</span><button data-igedit>바꾸기</button></div>${rpgImg()}`, // 12-15 분야 RPG 묶음 3: 컨셉 줄 아래 계정 이미지 한 줄(끄면 빈 글)
+    cb: `<div class="igcb"><span>컨셉: ${esc(INS.ccName(i.cc))}</span><button data-igedit>바꾸기</button></div>${rpgImg()}`,  
     meter: `<div class="igmeter"><div class="row"><span>컨셉 일관성 <b>${Math.round(i.cons)}</b></span><span>${esc(INS.PLANS[i.plan].n)} 약속 <b>${n}/${need}</b> · ${i.streak}달 연속${i.angry > 0 ? ' · <em class="igbad">노출 반토막</em>' : ""}</span></div><div class="igmb"><i style="width:${Math.round(i.cons)}%"></i></div></div>`,
     chips: `<div class="igchips"><span>수명 '${st.n}'</span>${i.trend ? `<span>유행 ${esc(INS.TOPICS[i.trend.topic].n)}×${esc(INS.FMTS[i.trend.fmt].n)}</span>` : ""}<span class="igfan">팬심 ${Math.round(i.fan)}</span><span class="igctv">논란 ${Math.round(i.ctrv)}</span></div>`,
     extra: `${f30Feed()}${rpgFeed()}${adFeed()}
-    ${KL() === "grid" || INS.holding(s) || INS.realOn(s) ? chFeed() : ""}`, // 12-10 플랫폼 화면은 '새 문법' 줄을 위에 따로 둔다
+    ${KL() === "grid" || INS.holding(s) || INS.realOn(s) ? chFeed() : ""}`,  
     acts: `<div class="igacts">${KL() === "live" ? "" : `<button class="igbtn pri" data-igpost ${why ? `data-why="${esc(why)}"` : ""}>${esc(vb.post || "＋ 올리기")} ⚡${ap}</button>`}${rest}</div>`,
     sheets: `${sheet === "sub" ? `<div class="igsheet"><div class="igsh">부계정 키우기 · 지금 ${(i.sub?.f || 0).toLocaleString()}명</div><button class="${i.sub?.on ? "on" : ""}" data-igsetsub="1"><b>키운다</b><span>매달 멘탈 ${INS.F30.sub.mental}·피로 조금. 본계정의 ${Math.round(INS.F30.sub.share * 100)}%까지 천천히 따라 커요. 본계정이 막히면 이사 갈 곳</span></button><button class="${i.sub?.on ? "" : "on"}" data-igsetsub="0"><b>안 키운다</b><span>품이 안 들어요. 대신 계정이 막히면 0부터</span></button></div>` : ""}
     ${sheet === "post" ? (INS.IG_PLAT_ON ? candSheet(vb) : `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>`) : ""}
     ${sheet === "plan" ? `<div class="igsheet"><div class="igsh">업로드 약속(올리기 1번 = 한 주치 몰아 올리기)</div>${Object.entries(INS.PLANS).map(([k, p]) => `<button class="${+k === i.plan ? "on" : ""}" data-igsetplan="${k}"><b>${esc(p.n)} · 한 달 ${p.need}번</b><span>노출 ×${p.mult}${p.mental ? ` · 매달 멘탈 ${p.mental}` : ""}</span></button>`).join("")}</div>` : ""}` };
 }
 function pgFeed() {
-  { const lay = KL(); if (lay !== "grid") { igkCss(); igCss(); return `${ttlBand()}${pgFeedK(lay)}`; } } // 12-15 묶음 5: 칭호 띠는 프로필 위 // 12-10 플랫폼 화면
+  { const lay = KL(); if (lay !== "grid") { igkCss(); igCss(); return `${ttlBand()}${pgFeedK(lay)}`; } }  
   const i = I(), esc = X.esc, Pt = feedParts();
   const cells = [...(i.feed || [])].slice(0, 9); while (cells.length < 9) cells.push(null);
   const pf = X.meSrc ? X.meSrc("smile") : "";
@@ -129,7 +129,7 @@ function pgFeed() {
     <div class="iggrid igp-grid">${cells.map((c, j) => c ? cellHtml(c, j) : `<div class="empty"></div>`).join("")}</div>
     <div class="igtip">${cells.some((c) => c && (c.k === "off" || c.k === "ad")) ? "테두리 친 칸이 컨셉을 벗어난 글이에요. 피드가 흩어질수록 일관성이 떨어져요." : cells.some(Boolean) ? "칸을 누르면 게시물이 크게 열려요." : "컨셉대로 올리면 피드가 한 장처럼 이어져요."}</div>`;
 }
-// 특이 요소(f30): 정지 배너 · 팬 모임 열기(팬심 70+일 때만) · 숨긴 광고 경고
+ 
 function f30Feed() {
   const i = I(), s = S(), esc = X.esc, out = [];
   if (INS.banned(s)) out.push(`<div class="igcard" style="border-color:#f6c6d4;background:#fff7f8;margin:0 14px 8px"><b style="color:#e0245e">⛔ 계정 정지 중 · ${i.ban.left}달 남음</b><div class="igsub" style="margin:2px 0 0">올리기·댓글·협찬이 멈췄어요. 팬심이 매달 식어요${i.sub?.on ? "(부계정에서 근황을 올려 덜 식어요)" : ""}.</div></div>`);
@@ -138,12 +138,12 @@ function f30Feed() {
   else if (i.fan >= INS.F30.meet.minFan - 10 && i.f >= INS.F30.meet.minF && !INS.banned(s)) out.push(`<div class="igtip" style="padding:0 14px 6px">🎉 팬 모임: ${esc(why)}</div>`);
   return out.join("");
 }
-// 12-14 분야 RPG 묶음 1(12-23 부터 기본 켬, 끄기 -igrpgoff): 첫 게시물 준비(촬영 n/3) · 콘텐츠 노트 6칸 · 촬영(⚡1, 달 2번) 장소 고르기
-// 12-15 분야 RPG 묶음 3: 계정 이미지 한 줄(최근 12편 중 같은 분야 8편 '굳는 중' · 11편 '굳음') · 지금 도는 밈. 일어난 것만 쓴다
+ 
+ 
 function rpgImg() {
   const s = S(), i = I(), R = i.rpg; if (!INS.rpgOn(s) || !R || !i.cc || !INS.RPGD.gateDone(R)) return "";
   const esc = X.esc, G = INS.RPGD, im = G.imgOf(R), a = INS.memeAge(s), M = a >= 0 ? G.MEME[R.mm.id] : null;
-  const V = INS.mixView ? INS.mixView(s) : null, mx = V?.mx ? ` · ${mxIc(V.mx.a, V.mx.b)} ${V.live ? `<b>'${esc(V.nf.n)}'</b>` : `섞는 중 <span style="white-space:nowrap">#${esc(G.tagName(V.mx.ka))} × #${esc(G.tagName(V.mx.kb))}</span>`}` : ""; // 12-15 묶음 6
+  const V = INS.mixView ? INS.mixView(s) : null, mx = V?.mx ? ` · ${mxIc(V.mx.a, V.mx.b)} ${V.live ? `<b>'${esc(V.nf.n)}'</b>` : `섞는 중 <span style="white-space:nowrap">#${esc(G.tagName(V.mx.ka))} × #${esc(G.tagName(V.mx.kb))}</span>`}` : "";  
   return `<div class="igrp-img">계정 이미지: ${im.st && im.f ? `<b>${esc(G.fieldN(im.f))} 계정</b>(${G.IMG_N[im.st]})` : esc(G.IMG_N[0])}${mx}${M ? ` · 지금 도는 밈 <b>'${esc(M.n)}'</b>${M.f.includes(i.cc.topic) ? '<span style="white-space:nowrap">(내 분야)</span>' : ""}` : ""}</div>`;
 }
 function rpgFeed() {
@@ -160,7 +160,7 @@ function rpgFeed() {
     <div class="igrp-note">${Array.from({ length: K.noteMax }, (_, j) => card(R.note[j])).join("")}</div>
     <div class="igacts" style="padding:0;margin-top:6px"><button class="igbtn${gate ? " pri" : ""}" data-igshoot ${ws ? `data-why="${esc(ws)}"` : ""}>📷 촬영 ⚡1 <small>${left}/${K.shoot.perMonth}</small></button></div></div>${spots}`;
 }
-// 12-14 분야 RPG 묶음 2: 분야 단계 카드(접으면 위 3줄) · 벽 앞일 때만 벽 카드. 얻은 힘만 적는다(앞으로 생길 힘은 쓰지 않는다)
+ 
 function rpgStage(s, i, R) {
   const esc = X.esc, G = INS.RPGD, Q = G.IG_G, tp = i.cc.topic;
   const fs = Object.keys(G.FIELDS).filter((f) => (R.gxp[f] || 0) > 0 || f === tp).sort((a, b) => (b === tp) - (a === tp) || G.gLv(R, b) - G.gLv(R, a) || (R.gxp[b] || 0) - (R.gxp[a] || 0));
@@ -173,22 +173,22 @@ function rpgStage(s, i, R) {
   if (lv >= 8) pw.push("같은 분야 리브랜딩에 팔로워 그대로");
   if (lv >= 10) pw.push("해마다 강의·심사 제안");
   const wf = INS.wallsNow(s)[0], W = wf ? INS.wallInfo(s, wf) : null, ff = wf || tp, bl = INS.bookLeft(s), vl = INS.videoLeft(s);
-  const why = (id) => X.E.canAct(s, id, ff), wb = why("in_book"), wm = why("in_meet"), wv = vl <= 0 ? `이번 달은 남의 피드를 ${Q.per.video}번 다 훑었어요` : null; /* 12-21 재미 손질: 단추 이름을 인별 말로 */
+  const why = (id) => X.E.canAct(s, id, ff), wb = why("in_book"), wm = why("in_meet"), wv = vl <= 0 ? `이번 달은 남의 피드를 ${Q.per.video}번 다 훑었어요` : null;  
   const btns = `<div class="igacts" style="padding:0;margin-top:6px"><button class="igbtn" data-igbook="${ff}" ${wb ? `data-why="${esc(wb)}"` : ""}>📖 레퍼런스 사진집 ⚡1 <small>${bl}/${Q.per.book}</small></button><button class="igbtn" data-igvideo="${ff}" ${wv ? `data-why="${esc(wv)}"` : ""}>🎬 남의 피드 훑기 <small>${vl}/${Q.per.video}</small></button><button class="igbtn" data-igmeetf="${ff}" ${wm ? `data-why="${esc(wm)}"` : ""}>👥 계정 모임 ⚡1</button></div>`;
   const wcard = W ? `<div class="igcard igrp igrp-wall" style="margin:0 14px 8px"><div class="row"><b>${esc(G.fieldN(wf))} · ${esc(W.name)}</b><small>${W.wait ? "숨 고르는 중" : W.ready ? "재료가 모였다" : `재료 ${W.got}/3`}</small></div>
     <div class="igsub" style="margin:2px 0 4px">경험치가 벽 앞에서 멈췄어요. ${W.n === 0 ? "재료 두 칸" : "앞의 두 칸"}이 차면 벽에 부딪쳐 볼 수 있어요. 세 칸이면 더 쉬워요.${W.rare ? ` 장소 도감 ${W.rare}칸도 힘이 돼요.` : ""}</div>
-    ${W.slots.map((x) => `<div class="igrp-slot${x.ok ? " ok" : ""}"><b>${x.ok ? "✓" : "·"} ${esc({ r: "인연", e: "경험", b: "공부", f: W.n === 1 ? "꾸준함" : "원조다움" }[x.k])}</b>${x.how && String(x.how).startsWith(x.n) ? `<span>${esc(x.how)}</span>` : `<span>${esc(x.n)}</span><small>${esc(x.how)}</small>`}</div>`).join("")}${btns}</div>` : ""; // 12-15 QA: 이름과 채우는 법이 같은 글이면 한 번만
+    ${W.slots.map((x) => `<div class="igrp-slot${x.ok ? " ok" : ""}"><b>${x.ok ? "✓" : "·"} ${esc({ r: "인연", e: "경험", b: "공부", f: W.n === 1 ? "꾸준함" : "원조다움" }[x.k])}</b>${x.how && String(x.how).startsWith(x.n) ? `<span>${esc(x.how)}</span>` : `<span>${esc(x.n)}</span><small>${esc(x.how)}</small>`}</div>`).join("")}${btns}</div>` : "";  
   return `${wcard}<div class="igcard igrp" style="margin:0 14px 8px"><div class="row" data-igstopen style="cursor:pointer"><b>분야 단계</b><small>${stOpen ? "접기 ▴" : fs.length > 3 ? `${fs.length}개 · 펼치기 ▾` : "펼치기 ▾"}</small></div>
     ${(stOpen ? fs : fs.slice(0, 3)).map(row).join("")}${stOpen && pw.length ? `<div class="igsub" style="margin:6px 0 0"><b>${esc(G.fieldN(tp))} Lv${lv}의 힘</b> · ${esc(pw.join(" · "))}</div>` : ""}${stOpen && !W ? btns : ""}</div>`;
 }
-// 12-15 묶음 5: 칭호 띠(프로필 위) · 스킬 트리 카드. 아직 일어나지 않은 판(2차판)은 그리지 않는다. 찍을 수 있는 칸만 버튼
+ 
 function ttlBand() {
   const s = S(), B = INS.titleBand ? INS.titleBand(s) : null; if (!B) return ""; rpgCss(); const esc = X.esc;
   const cur = B.cur ? B.name(B.cur) : "칭호 띠를 내려 두었다";
   const list = ttlOpen ? `<div class="igtt-list">${B.ids.map((id) => `<button class="${id === B.cur ? "on" : ""}" data-igttlpick="${id}"><b>${esc(B.name(id))}</b><small>${esc(B.how(id))}</small></button>`).join("")}<button data-igttlpick=""><b>띠 내리기</b><small>칭호를 걸지 않는다</small></button></div>` : "";
   return `<div class="igtt-band" data-igttl><span>🏷</span><b>${esc(cur)}</b><small>칭호 ${B.ids.length}개 ${ttlOpen ? "▴" : "▾"}</small></div>${list}`;
 }
-function treeCard(s) { // 12-22 누르면 전체 화면 트리(jobs/insta_tree_ui.js)
+function treeCard(s) {  
   const V = INS.treeView ? INS.treeView(s) : null; if (!V) return ""; IGTU.css();
   return `<div style="margin:0 14px 8px">${IGTU.card({ S: s, esc: X.esc }, { tree: V })}</div>`;
 }
@@ -224,14 +224,14 @@ function rpgCss() {
 .igtr-dir{display:flex;gap:4px;flex-wrap:wrap}.igtr-dir button{border:1px solid #dbdbdb;border-radius:14px;background:#fff;padding:3px 10px;font-size:12px}.igtr-dir button.on{background:#262626;color:#fff;border-color:#262626}`;
   document.head.appendChild(st);
 }
-// 컨셉 설계(처음·리브랜딩)
-// 12-15 분야 RPG 묶음 4: 컨셉 화면 조합 별(☆☆ · ★☆ · ★★) · 지금 도는 밈 · 리브랜딩 이탈(묶음 3 계정 이미지 15·25·35%). 끄면 빈 글 · 25
+ 
+ 
 function rpgCcLine(s, i, sel) {
   if (!INS.rpgOn(s) || !i.rpg) return ""; const G = INS.RPGD, n = G.comboStars(sel.topic, sel.fmt, sel.tone), a = INS.memeAge(s), M = a >= 0 ? G.MEME[i.rpg.mm.id] : null;
   return `<div class="igsub" style="margin:3px 0 0">조합 <b>${G.STARS2(n)}</b>${M ? ` · 지금 도는 밈 '${X.esc(M.n)}'${M.f.includes(sel.topic) ? "(이 주제)" : ""}` : ""}</div>`;
 }
 function rbPct(s, i) { return INS.rpgOn(s) && i.rpg ? INS.RPGD.IG_G3.img.rb[INS.RPGD.imgOf(i.rpg).st] : 25; }
-// 12-15 분야 RPG 묶음 4: 인사이트 탭 조합 도감 n/38(이번 판 · 지난 인생 · 힌트 · ???). 일어난 것만 쓴다
+ 
 function rpgDex(s) {
   if (!INS.rpgOn(s) || !I().rpg) return ""; rpgCss(); const esc = X.esc, G = INS.RPGD, L = INS.cbDex(s), got = L.filter((x) => x.here || x.past).length, F = INS.FMTS, T = INS.TONES;
   const one = (x) => { const c = x.c; if (x.here || x.past) return `<div class="igrp-cb on"><b>★ ${esc(c.n)}</b><small>${esc(G.fieldN(c.f))} · #${esc(G.tagName(c.k))} × ${esc(F[c.fmt].n)} × ${esc(T[c.tone].n)}${x.here ? "" : " · 지난 인생"}</small></div>`;
@@ -257,7 +257,7 @@ function pgConcept() {
       ${cool ? `<div class="igbad">리브랜딩은 석 달에 한 번이에요. 아직 석 달이 안 됐어요.</div>` : ""}</div>
     <div class="igacts"><button class="igbtn pri" data-igconfirm ${same || cool ? "disabled" : ""}>${first ? "이 컨셉으로 시작" : "리브랜딩하기"}</button>${first ? "" : `<button class="igbtn" data-igcancel>취소</button>`}</div>${first ? "" : mixCard(s, i)}</div>`;
 }
-// 12-15 분야 RPG 묶음 6: 분야 섞기(조건이 맞은 뒤에만 그린다) · 신분야 이름 고치기. 아이콘은 두 분야 아이콘 반씩
+ 
 const mxIc = (a, b) => { const F = INS.RPGD.FIELDS; return `<span class="igmx-ic" aria-hidden="true"><i>${F[a]?.ic || ""}</i><i>${F[b]?.ic || ""}</i></span>`; };
 function mixCard(s, i) {
   const V = INS.mixView ? INS.mixView(s) : null; if (!V) return ""; rpgCss(); const esc = X.esc, G = INS.RPGD, F = G.FIELDS, tg = (k) => esc(G.tagName(k));
@@ -279,7 +279,7 @@ function mixCard(s, i) {
     <div class="igacts" style="padding:0;margin-top:6px"><button class="igbtn pri" data-igmxgo="${b}|${ka}|${kb}" ${V.cool ? "disabled" : ""}>#${tg(ka)} × #${tg(kb)} 섞기</button></div></div>`;
 }
 
-// ───────── 댓글함(30초 판) ─────────
+ 
 function pgInbox() {
   const i = I(), s = S(), esc = X.esc, B = i.inbox;
   if (!B || B.t !== s.t) return `<div class="igpad"><div class="igtt">댓글함</div><div class="igsub">아직 쌓인 댓글이 없어요. 다음 달부터 매달 한 번 열려요.</div></div>`;
@@ -300,7 +300,7 @@ function pgInbox() {
   return `<div class="igpad igplay">${B.list.map((c) => `<div class="igcm ${c.k === "hate" || c.k === "cross" ? "warn" : ""}"><b>${esc(c.nm)}</b><p>${esc(c.tx)}</p><div class="igopt">${optsOf(c).map((a) => `<button class="${game.picks[c.id] === a ? "on" : ""}" data-igpick="${c.id}:${a}">${esc(INS.REPLY[a])}</button>`).join("")}</div></div>`).join("")}</div>
     <div class="iggauge sticky"><span>골랐다 ${Object.keys(game.picks).length}/${B.list.length}</span><span class="igtime">남은 시간 0:${String(left).padStart(2, "0")}</span><button data-igdone>다 했어요</button></div>`;
 }
-// 답 버튼 순서는 댓글마다 섞는다(늘 정답이 첫째가 아니게)
+ 
 function optsOf(c) { const o = INS.CM[c.k].opts.slice(), sd = (I().seed + c.id * 7 + S().t * 13) >>> 0; return o.map((a, k) => [a, (sd * (k + 3) * 2654435761) % 1000]).sort((x, y) => x[1] - y[1]).map((x) => x[0]); }
 function startGame() {
   const s = S(), why = X.E.canAct(s, "in_engage"); if (why) return X.toast([], why);
@@ -310,8 +310,8 @@ function startGame() {
 function stopGame() { clearInterval(tick); game = null; }
 function finishGame() { if (!game) return; const picks = game.picks; stopGame(); X.doAct("in_engage", picks); setTimeout(draw, 30); }
 
-// ───────── DM ─────────
-// 12-13 아는 계정: 인플루언서 이야기(engine/igcrew.js). 댓글 달기 · 합방하자고 하기
+ 
+ 
 function crewBox() {
   const esc = X.esc, L = INS.crewList(S()); if (!L.length) return "";
   return `<div class="igcrew"><div class="igcrewt"><b>아는 계정 ${L.length}</b><small>댓글 스태미너 ${INS.CREW.CW.hi.hp} · 합방 행동력 ${INS.CREW.CW.ask.ap}</small></div>${L.map((x) => { const face = X.faceSrc ? X.faceSrc(x.id, ["cold", "fight", "end"].includes(x.st) ? "neutral" : "smile") : "", w2 = x.st === "celeb" || x.ask === "-" ? null : x.ask;
@@ -319,7 +319,7 @@ function crewBox() {
       <div class="igcwb"><button data-igcwhi="${x.id}" ${x.hi ? `data-why="${esc(x.hi)}" class="off"` : ""}>댓글</button>${w2 === null ? "" : `<button data-igcwask="${x.id}" ${w2 ? `data-why="${esc(w2)}" class="off"` : `class="pri"`}>합방</button>`}</div></div>`; }).join("")}</div>`;
 }
 function pgDm() {
-  const i = I(), esc = X.esc, L = [...(i.dm || [])].sort((a, b) => (a.done - b.done) || ((b.k === "celeb") - (a.k === "celeb")) || b.id - a.id); // 안 읽은 것 → 유명인 → 최신
+  const i = I(), esc = X.esc, L = [...(i.dm || [])].sort((a, b) => (a.done - b.done) || ((b.k === "celeb") - (a.k === "celeb")) || b.id - a.id);  
   if (!L.length) return `<div class="igpad"><div class="igtt">DM</div>${crewBox()}<div class="igsub">새 메시지가 없어요. 팔로워가 늘면 팬, 브랜드, 그리고 가끔 유명인에게서도 연락이 와요.</div></div>`;
   return `<div class="igpad"><div class="igtt">DM</div>${crewBox()}<div class="igsub">협찬 중엔 진짜와 사기가 섞여 있어요(선입금·수상한 링크 주의). 답하는 데 행동력은 들지 않아요.</div>${L.map((d) => {
     const face = d.k === "celeb" && d.who && X.faceSrc ? X.faceSrc(d.who, "smile") : "";
@@ -328,9 +328,9 @@ function pgDm() {
       ${d.done ? `<div class="igres">답함: ${esc(d.ch[d.pick] || "")}</div>` : `<div class="igdmc">${d.ch.map((c, k) => `<button data-igdm="${d.id}:${k}">${esc(c)}</button>`).join("")}</div>`}</div>`; }).join("")}</div>`;
 }
 
-// ───────── 인사이트 ─────────
+ 
 function pgIns() {
-  const i = I(), s = S(), esc = X.esc, H = (i.rh || []).slice(-12), cc = i.cc, m = INS.market(s, cc), rv = i.reveal || 0, UF = INS.undFx(s); // UF: 11-28 업의 이해도 효과(스위치가 꺼져 있으면 모두 false)
+  const i = I(), s = S(), esc = X.esc, H = (i.rh || []).slice(-12), cc = i.cc, m = INS.market(s, cc), rv = i.reveal || 0, UF = INS.undFx(s);  
   const fs = (i.hist || []).slice(-24), mx = Math.max(10, ...fs), W = 300, Hh = 80;
   const pts = fs.map((v, k) => `${Math.round(k / Math.max(1, fs.length - 1) * W)},${Math.round(Hh - v / mx * (Hh - 6) - 3)}`).join(" ");
   const bm = Math.max(1, ...H.map((h) => h.g || 0));
@@ -351,7 +351,7 @@ function pgIns() {
     <button class="igbtn pri wide" data-iginsight ${i.insT === s.t ? "disabled" : ""}>${i.insT === s.t ? "이번 달 인사이트는 다 봤어요" : "인사이트 꼼꼼히 보기(한 달 1번)"}</button></div>`;
 }
 
-// ───────── 협찬함 ─────────
+ 
 function pgDeal() {
   const i = I(), s = S(), esc = X.esc, O = i.offers || [], why = X.E.canAct(s, "in_gong"), UF = INS.undFx(s);
   return `<div class="igpad"><div class="igtt">협찬함 <small>${O.length}건</small></div>
@@ -364,7 +364,7 @@ function pgDeal() {
     ${i.brand ? `<div class="igcard"><b>내 브랜드</b><div class="igsub">${S().t - i.brand.t0}달째 판매 중 · 매달 팬심과 참여율만큼 팔려요</div></div>` : ""}</div>`;
 }
 
-// 12-13 공동구매 고르기: 제안 3건(컨셉 맞음 · 회사 · 품질은 샘플을 써 봐야). 하나 골라 연다
+ 
 let gSel = -1;
 function gongCard(why) {
   const s = S(), esc = X.esc, head = `<div class="igcard"><b>공동구매</b> <small>석 달에 한 번</small><div class="igsub">제안 중 하나를 골라 열어요. 컨셉과 맞는 상품이 잘 팔리고, 회사마다 남는 몫과 품질이 달라요.</div>`;
@@ -375,7 +375,7 @@ function gongCard(why) {
   const o = L[gSel], ws = o ? X.E.canAct(s, "in_gsample", gSel) : "먼저 제안을 하나 골라요";
   return `${head}${L.map(card).join("")}<div class="igacts" style="padding:0"><button class="igbtn" data-iggsample ${ws ? `data-why="${esc(ws)}"` : ""}>샘플 써 보기 ⚡1</button><button class="igbtn pri" data-iggong ${o ? "" : 'data-why="먼저 제안을 하나 골라요"'}>이걸로 공구 열기 ⚡2</button></div></div>`;
 }
-// 숨긴 광고가 있을 때만: 몇 건, 언제까지 들킬 수 있는지(규칙은 접어 둔다)
+ 
 function hidCard() {
   const i = I(), s = S(), L = i.hidAds || [], A = INS.F30.ad; if (!L.length) return "";
   const end = Math.max(...L.map((x) => x.t + A.life)) - s.t;
@@ -388,14 +388,14 @@ function openMeet() {
   X.E.openScene(s, INS.fanMeetScene(s)); X.afterRes({ ok: true, lines: [] }); setTimeout(draw, 30);
 }
 
-// ───────── 버튼 ─────────
-function act(id, arg) { const f0 = I().feed?.[0]; X.doAct(id, arg); const f1 = I().feed?.[0]; if (f1 && f1 !== f0 && /^in_(post|reel|deal)$/.test(id) && IGP.ON()) { fresh = 1; postI = null; clearTimeout(freshT); freshT = setTimeout(() => { fresh = null; draw(); }, 7000); } setTimeout(draw, 30); } // 12-09 방금 올린 글 알림(7초)
+ 
+function act(id, arg) { const f0 = I().feed?.[0]; X.doAct(id, arg); const f1 = I().feed?.[0]; if (f1 && f1 !== f0 && /^in_(post|reel|deal)$/.test(id) && IGP.ON()) { fresh = 1; postI = null; clearTimeout(freshT); freshT = setTimeout(() => { fresh = null; draw(); }, 7000); } setTimeout(draw, 30); }  
 function bind() {
   const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.why) return X.toast([], b.dataset.why); fn(b); }));
   on("[data-igx]", () => closeInsta());
-  on("[data-igcell]", (b) => { postI = +b.dataset.igcell; fresh = null; draw(); }); // 12-09 게시물 크게 보기
+  on("[data-igcell]", (b) => { postI = +b.dataset.igcell; fresh = null; draw(); });  
   on("[data-igpx]", () => { postI = null; draw(); });
-  on("[data-igintro]", () => { const P = I().pf; if (P) P.seen = P.at; X.save(); draw(); }); // 12-10 이사한 달 첫 화면(한 번만)
+  on("[data-igintro]", () => { const P = I().pf; if (P) P.seen = P.at; X.save(); draw(); });  
   on("[data-igfresh]", () => { postI = 0; fresh = null; clearTimeout(freshT); draw(); });
   el.querySelector(".igp-ov")?.addEventListener("click", (e) => { if (e.target.classList.contains("igp-ov")) { postI = null; draw(); } });
   on("[data-igtab]", (b) => { if (game) return X.toast([], "댓글함 판을 먼저 끝내요"); tab = b.dataset.igtab; sheet = null; postI = null; edit = !I().cc ? {} : null; draw(); });
@@ -407,31 +407,31 @@ function bind() {
   on("[data-igplan]", () => { sheet = sheet === "plan" ? null : "plan"; draw(); });
   on("[data-igsetplan]", (b) => { const r = INS.setPlan(S(), b.dataset.igsetplan); X.toast([], r.msg); sheet = null; X.save(); draw(); });
   on("[data-igkind]", (b) => { sheet = null; act("in_post", b.dataset.igkind); });
-  on("[data-igcand]", (b) => { sheet = null; act("in_post", b.dataset.igcand); }); // 12-19 후보 카드 고르기 · 적응 과제
+  on("[data-igcand]", (b) => { sheet = null; act("in_post", b.dataset.igcand); });  
   on("[data-igad]", (b) => { const [id, oi] = b.dataset.igad.split(":"); const s = S(); if (s.pending) return X.afterRes({ ok: true, lines: [] }); const r = INS.adaptDo(s, id, +oi); if (!r.ok) return X.toast([], r.msg); X.afterRes(r); setTimeout(draw, 30); });
   on("[data-igadopen]", () => { adOpen = !adOpen; draw(); });
   on("[data-igreel]", () => act("in_reel"));
   on("[data-igsub]", () => { sheet = sheet === "sub" ? null : "sub"; draw(); });
   on("[data-igsetsub]", (b) => { const r = INS.setSub(S(), b.dataset.igsetsub === "1"); X.toast([], r.msg); sheet = null; X.save(); draw(); });
   on("[data-igmeet]", () => openMeet());
-  // 챌린지(11-26): 갈아타기(시트에서 한 번 더 확인) · 현장 촬영
+   
   on("[data-igmove]", () => { sheet = sheet === "move" ? null : "move"; draw(); });
   on("[data-igmovego]", () => { const r = INS.moveNow(S()); X.toast(r.lines || [], r.msg); sheet = null; X.save(); draw(); });
   on("[data-igcwhi]", (b) => { const r = INS.crewHi(S(), b.dataset.igcwhi); X.toast(r.lines || [], r.msg); X.save(); draw(); });
   on("[data-igcwask]", (b) => { const r = INS.crewAsk(S(), X.E.R(S()), b.dataset.igcwask); X.toast(r.lines || [], r.msg); X.save(); draw(); });
   on("[data-igfield]", () => { const r = INS.fieldShoot(S()); X.toast(r.lines || [], r.msg); X.save(); draw(); });
-  on("[data-igshoot]", () => { sheet = sheet === "shoot" ? null : "shoot"; draw(); }); // 12-14 분야 RPG: 촬영 장소 고르기 · 카드 지우기
+  on("[data-igshoot]", () => { sheet = sheet === "shoot" ? null : "shoot"; draw(); });  
   on("[data-igshootgo]", (b) => { sheet = null; act("in_shoot", b.dataset.igshootgo); });
-  on("[data-igcdrop]", (b) => { const id = +b.dataset.igcdrop; if (xArm !== id) { xArm = id; draw(); return; } xArm = null; const r = INS.dropCard(S(), id); X.toast([], r.msg); X.save(); draw(); }); // 12-15 QA: 두 번 눌러야 지운다
+  on("[data-igcdrop]", (b) => { const id = +b.dataset.igcdrop; if (xArm !== id) { xArm = id; draw(); return; } xArm = null; const r = INS.dropCard(S(), id); X.toast([], r.msg); X.save(); draw(); });  
   on("[data-igstopen]", () => { stOpen = !stOpen; draw(); });
-  on("[data-igmxb]", (b) => { mxPick = { b: b.dataset.igmxb }; draw(); }); // 12-15 묶음 6: 분야 섞기 고르기·시작·멈추기 · 신분야 이름
+  on("[data-igmxb]", (b) => { mxPick = { b: b.dataset.igmxb }; draw(); });  
   on("[data-igmxk]", (b) => { const [k, v] = b.dataset.igmxk.split(":"); mxPick = { ...mxPick, [k]: v }; draw(); });
   on("[data-igmxgo]", (b) => { const [f, ka, kb] = b.dataset.igmxgo.split("|"); const r = INS.mixStart(S(), f, ka, kb); X.toast([], r.msg); if (r.ok) { mxPick = {}; edit = null; X.save(); } draw(); });
   on("[data-igmxstop]", () => { const r = INS.mixStop(S()); X.toast([], r.msg); if (r.ok) X.save(); draw(); });
   on("[data-ignfname]", () => { const v = el.querySelector("[data-ignfin]")?.value; const r = INS.nfRename(S(), v); if (r.msg) X.toast([], r.msg); if (r.ok) X.save(); draw(); });
-  on("[data-trtopen]", () => IGTU.open({ ...X, render: () => { X.render(); draw(); } })); // 12-22 스킬 트리
+  on("[data-trtopen]", () => IGTU.open({ ...X, render: () => { X.render(); draw(); } }));  
   on("[data-igttl]", () => { ttlOpen = !ttlOpen; draw(); });
-  on("[data-igttlpick]", (b) => { const r = INS.treeTitle(S(), b.dataset.igttlpick || null); if (r.msg) X.toast([], r.msg); ttlOpen = false; if (r.ok) X.save(); draw(); }); // 12-14 묶음 2: 분야 단계 카드 펼치기 · 분야 책 · 분야 모임 · 레퍼런스 영상
+  on("[data-igttlpick]", (b) => { const r = INS.treeTitle(S(), b.dataset.igttlpick || null); if (r.msg) X.toast([], r.msg); ttlOpen = false; if (r.ok) X.save(); draw(); });  
   on("[data-igbook]", (b) => act("in_book", b.dataset.igbook));
   on("[data-igmeetf]", (b) => act("in_meet", b.dataset.igmeetf));
   on("[data-igvideo]", (b) => { const r = INS.watchVideo(S(), b.dataset.igvideo); X.toast([], r.msg); if (r.ok) X.save(); draw(); });
@@ -446,7 +446,7 @@ function bind() {
   on("[data-iggong]", () => { if (gSel >= 0) { const k = gSel; gSel = -1; act("in_gong", String(k)); } });
 }
 
-// ───────── 시험(#auto6-instatest): 컨셉 → 올리기 → 댓글함 판 → DM → 이벤트 장면 전부 → 저장/불러오기 ─────────
+ 
 export async function selfTest(ctx) {
   { const m = location.hash.match(/f30([a-z]+)/); if (m) return f30Test(ctx, m[1]); }
   X = ctx; const log = [], E = ctx.E, wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -454,39 +454,39 @@ export async function selfTest(ctx) {
   const flush = async () => { let g = 0; while (g++ < 60) { const c = document.querySelector(".cine"); if (c) { c._skip?.(); await wait(20); continue; } const b = document.querySelector("#modal .scene [data-ch]"); if (b) { b.click(); await wait(10); continue; } const ok = document.querySelector("#modal [data-ok]"); if (ok) { ok.click(); await wait(10); continue; } const s = ctx.S; if (s.pending) { ctx.afterRes({ ok: true, lines: [] }); await wait(10); continue; } if (s.sceneQ?.length) { E.nextQueuedScene(s); continue; } break; } };
   const click = async (sel) => { const b = el?.querySelector(sel); if (!b) throw new Error("버튼 없음: " + sel); b.click(); await wait(40); };
   try {
-    const s = ctx.S; s.ap = 99; s.hp = s.hpMax; s.mgT = { ...(s.mgT || {}), insta: s.t }; // 미니게임은 건너뛴다
-    // 1) 리브랜딩 화면에서 컨셉 고르기
+    const s = ctx.S; s.ap = 99; s.hp = s.hpMax; s.mgT = { ...(s.mgT || {}), insta: s.t };  
+     
     openInsta(ctx, "feed"); await wait(30);
     await click("[data-igedit]"); await click('[data-igax="topic:career"]'); await click('[data-igax="tone:bmov"]'); await click('[data-igax="fmt:info"]'); await click('[data-igax="face:hand"]');
     I().rbT = -99; draw(); await click("[data-igconfirm]");
     if (I().cc.topic !== "career" || I().cc.fmt !== "info") throw new Error("컨셉이 안 바뀜"); log.push("컨셉 OK: " + INS.ccName(I().cc));
-    // 2) 약속·올리기
+     
     await click("[data-igplan]"); await click('[data-igsetplan="3"]');
     const f0 = I().f, u0 = INS.upsThisMonth(s);
     await click("[data-igpost]"); await click('[data-igkind="on"]'); await flush();
     await click("[data-igpost]"); await click('[data-igkind="drift"]'); await flush();
     if (INS.upsThisMonth(s) !== u0 + 2) throw new Error("올리기 횟수 이상"); log.push(`올리기 OK: 팔로워 ${f0} → ${I().f}, 일관성 ${Math.round(I().cons)}, 피드 ${I().feed.length}칸`);
-    // 3) 댓글함 판(이번 달 것을 만들어서)
+     
     INS.testInbox(s, E.R(s)); await click('[data-igtab="inbox"]'); await click("[data-igstart]");
     for (const c of I().inbox.list) { const b = el.querySelector(`[data-igpick^="${c.id}:"]`); b.click(); }
     await click("[data-igdone]"); await flush();
     if (!I().inbox.done || !I().inbox.res) throw new Error("댓글함이 안 끝남"); log.push(`댓글함 OK: 잘 고른 것 ${I().inbox.res.filter((x) => x.good > 0).length}/${I().inbox.res.length}, 팬심 ${Math.round(I().fan)} 논란 ${Math.round(I().ctrv)}`);
-    // 4) DM 다섯 종류
+     
     s.ins.f = Math.max(s.ins.f, 70000);
     s.ins.dm = []; for (const k of ["celeb", "fan", "scam", "deal"]) INS.testDm(s, E.R(s), k);
     openInsta(ctx, "dm"); await wait(30); let dmN = 0;
     for (let g = 0; g < 8; g++) { const b = el.querySelector("[data-igdm]"); if (!b) break; b.click(); dmN++; await wait(40); await flush(); openInsta(ctx, "dm"); await wait(20); }
     INS.testDm(s, E.R(s), "revise"); openInsta(ctx, "dm"); await wait(20); { const b = el.querySelector("[data-igdm]"); if (b) { b.click(); dmN++; await wait(40); await flush(); } }
     log.push(`DM OK: ${dmN}개 답함, 만난 유명인 ${Object.keys(I().met).map((id) => E.CHAR[id]?.name).join("·") || "없음"}`);
-    // 5) 협찬함·인사이트
+     
     openInsta(ctx, "ins"); await wait(20); await click("[data-iginsight]");
     openInsta(ctx, "deal"); await wait(20); const db = el.querySelector("[data-igdeal]"); if (db) { db.click(); await wait(40); await flush(); }
     log.push(`인사이트·협찬 OK: 정보 ${I().reveal}/3, 협찬 ${I().dealsDone}건`);
-    // 6) 모든 인별 장면(위기 6 + 대박 + 전용 이벤트 + 트렌드 + 콜라보 + 브랜드)
+     
     closeInsta(); const scs = INS.testScenes(s, E.R(s)); let nSc = 0, nCine = 0;
     for (const sc of scs) { for (let ci = 0; ci < sc.choices.length; ci++) { const c2 = JSON.parse(JSON.stringify(sc)); s.ap = 99; s.hp = s.hpMax; E.openScene(s, c2); ctx.afterRes({ ok: true, lines: [] }); await wait(10); const bs = document.querySelectorAll("#modal .scene [data-ch]"); if (bs[ci]) { if (s.sceneQ.some((q) => q.cine)) nCine++; bs[ci].click(); await wait(10); if (s.sceneQ.some((q) => q.cine)) nCine++; } await flush(); nSc++; } }
     log.push(`장면 OK: ${scs.length}개 × 선택지 = ${nSc}번, 화보 ${nCine}번, 앨범 ${(ctx.meta?.().album || []).filter((a) => /^in_/.test(a.k)).length}장`);
-    // 7) 다음 달 넘기기 몇 번 + 저장/불러오기
+     
     for (let m = 0; m < 3; m++) { E.endMonth(s); await flush(); }
     const s2 = E.load(E.save(s)); if (!s2?.ins?.cc) throw new Error("저장/불러오기 실패");
     log.push(`월 넘김·저장 OK: 팔로워 ${I().f.toLocaleString()}, 유명인 관계 ${Object.keys(s.rel).filter((id) => E.CHAR[id]?.celeb).length}명`);
@@ -494,9 +494,9 @@ export async function selfTest(ctx) {
   } catch (e) { say(false, [String(e.stack || e), ...log]); }
 }
 
-// ───────── 특이 요소 시험(#auto6-insta-instatest-f30<무엇>) ─────────
-// all: 전부 자동으로(뒷광고 → 적발, 정지 → 부계정 이사·이의 신청 → 복구, 팬 모임 성공·박제, 저장) · 나머지는 화면을 띄우고 멈춘다(스크린샷용)
-// ad(협찬함: 숨긴 광고 1건 + 표시 고르기) · adx(적발 장면) · ban(정지 장면) · banned(정지 중 피드) · sub(부계정 시트) · meet(팬 모임 카드) · meetgo(팬 모임 장면) · meetok(성공 화보)
+ 
+ 
+ 
 async function f30Test(ctx, k) {
   X = ctx; const E = ctx.E, s = ctx.S, log = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const say = (ok, lines) => { const er = document.getElementById("err"); if (er) { ok = false; lines = [er.textContent, ...lines]; } const d = document.createElement("pre"); d.id = "igtest"; d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99;background:#000d;color:#9f9;font-size:11px;max-height:40vh;overflow:auto;margin:0;padding:6px"; d.textContent = [ok ? "F30 TEST OK" : "F30 TEST FAIL", ...lines].join("\n"); document.body.appendChild(d); };
@@ -509,7 +509,7 @@ async function f30Test(ctx, k) {
     if (!i.cc) INS.setConcept(s, { topic: "food", tone: "film", fmt: "photo", face: "hand" });
     i.f = Math.max(i.f, 9000); i.fan = 60;
     const offer = (nm, cat, fit) => { i.offers.push({ id: ++i.offSeq, nm, cat, fit, mul: fit ? 1.3 : 0.75, t: s.t }); i.deals = i.offers.length; return i.offers[i.offers.length - 1]; };
-    // ── 뒷광고 ──
+     
     if (/^(ad|adx|all)$/.test(k)) {
       i.offers = []; i.dm = []; const o1 = offer("동네 로스터리", "food", true), o2 = offer("밀키트 회사", "food", true);
       INS.testDm(s, E.R(s), "hidead", o1.id); INS.testDm(s, E.R(s), "hidead", o2.id);
@@ -523,15 +523,15 @@ async function f30Test(ctx, k) {
       if (k === "ad") return say(true, log);
       if (k === "adx") { closeInsta(); await scene(INS.testF30(s, E.R(s), "ad")); return say(true, log); }
       await click(`[data-igdeal="${o2.id}:lab"]`); await flush(); need(i.hidAds.length === 1, "표시하고 올렸는데 숨긴 광고가 늘었다"); log.push("표시하고 올리기 OK");
-      // 댓글함 거짓 해명 → 들킬 위험 +
+       
       INS.testInbox(s, E.R(s)); i.inbox.list[0] = { id: 0, k: "doubt", nm: "익명123", tx: "광고 아님?" }; const h0 = i.adHeat;
       closeInsta(); ctx.doAct("in_engage", { 0: "explain" }); await flush(); need(i.adHeat === h0 + 1, "거짓 해명 위험이 안 오름"); log.push(`거짓 해명 OK: 위험 ${i.adHeat}`);
-      // 들킨다(달 넘김)
+       
       i.hidAds.forEach((x) => (x.p = 5)); const cash0 = s.cash; let m = 0;
       while (!i.adCaught && m++ < 4) { E.endMonth(s); await flush(); }
       need(i.adCaught === 1 && !i.hidAds.length, "적발 장면이 안 나옴"); log.push(`적발 OK: ${m}달 만에, 돈 ${Math.round(s.cash - cash0)}`);
     }
-    // ── 계정 정지·부계정 ──
+     
     if (/^(ban|banned|sub|all)$/.test(k)) {
       i.f = Math.max(i.f, 9000);
       if (k === "sub") { openInsta(ctx, "feed"); await wait(30); await click("[data-igsub]"); return say(true, log); }
@@ -545,10 +545,10 @@ async function f30Test(ctx, k) {
       need(!!E.canAct(s, "in_post", "on"), "정지 중인데 올리기가 됨"); log.push(`이의 신청 OK: 정지 ${i.ban.left}달, 올리기 막힘 "${E.canAct(s, "in_post", "on")}"`);
       let m = 0; while (INS.banned(s) && m++ < 5) { E.endMonth(s); await flush(); }
       await flush(200); s.ap = 99;
-      if (s.pending) { log.push('연말 결산 등 남은 화면 닫음: ' + (s.pending.title || s.pending.kind)); s.pending = null; s.sceneQ = []; document.querySelector('#modal')?.replaceChildren(); ctx.render(); await wait(30); } // 시험용
+      if (s.pending) { log.push('연말 결산 등 남은 화면 닫음: ' + (s.pending.title || s.pending.kind)); s.pending = null; s.sceneQ = []; document.querySelector('#modal')?.replaceChildren(); ctx.render(); await wait(30); }  
       need(!INS.banned(s) && !i.ban, "복구가 안 됨 " + JSON.stringify(i.ban) + " m=" + m + " t=" + s.t); log.push(`복구 OK: ${m}달 뒤, 올리기 ${E.canAct(s, "in_post", "on") || "가능"}`);
     }
-    // ── 팬 모임 ──
+     
     if (/^(meet|meetgo|meetok|all)$/.test(k)) {
       i.ban = null; i.f = Math.max(i.f, 12000); i.fan = 86; i.meetT = -99;
       if (k === "meetok") i.loyal = 60;
@@ -564,7 +564,7 @@ async function f30Test(ctx, k) {
       need(i.lastMeet.ratio < INS.F30.meet.mid && i.ctrv > c0, "박제 결과가 안 나옴"); log.push(`팬 모임 박제 OK: ${i.lastMeet.att}/${i.lastMeet.seats}명, 논란 ${Math.round(c0)} → ${Math.round(i.ctrv)}`);
       log.push(`앨범 팬 모임 화보 ${(ctx.meta?.().album || []).filter((a) => a.k === "in_fanmeet").length}장`);
     }
-    // ── 봇 선택 + 저장 ──
+     
     const picks = ["meet", "ban", "ad"].map((q) => { const sc = INS.testF30(s, E.R(s), q); return `${sc.ev}:${INS.pickFor(s, sc)}`; });
     log.push("봇 기본 선택 " + picks.join(" "));
     const s2 = E.load(E.save(s)); need(s2?.ins?.sub && Array.isArray(s2.ins.hidAds), "저장/불러오기 실패"); log.push("저장/불러오기 OK");
@@ -572,8 +572,8 @@ async function f30Test(ctx, k) {
   } catch (e) { say(false, [String(e.stack || e), ...log]); }
 }
 
-// ───────── 12-09 게시물: 사진 칸 · 크게 보기 · 방금 올린 글 알림 ─────────
-// 톤은 그림을 따로 그리지 않고 필터·덧칠·테두리로(파스텔 밝고 흐리게 · 필름 세피아와 낟알 · 블랙 흑백 대비 · B급 채도와 스티커 · 고급 어둡게 금테)
+ 
+ 
 const STK = ["😎", "🤣", "👍", "💯", "🙃", "✌️", "🫠", "🤪"], BUB = ["ㅋㅋㅋ", "실화?", "레전드", "ㄹㅇ", "헐", "킹받네"];
 function igCss() {
   if (document.getElementById("igp-css")) return;
@@ -628,7 +628,7 @@ function postOv() {
   if (postI === null || tab !== "feed" || edit) return "";
   const f = (I().feed || [])[postI]; if (!f) return "";
   const lay = KL(), v = pv(f, postI) || (lay !== "grid" ? { cap: [], best: [], filt: "none" } : null); if (!v) return ""; igCss();
-  if (lay !== "grid") { igkCss(); return postOvK(lay, f, v); } // 12-10 플랫폼 화면
+  if (lay !== "grid") { igkCss(); return postOvK(lay, f, v); }  
   const esc = X.esc, me = handle(), pf = X.meSrc ? X.meSrc("smile") : "";
   return `<div class="igp-ov"><div class="igp-post">
     <div class="igp-hd"><div class="igp-av"><div>${pf ? `<img src="${pf}" alt="">` : ""}</div></div><b>${esc(me)}</b><span>· ${ago(f.t)}${v.ad ? " · 광고" : ""}</span><button data-igpx aria-label="닫기">✕</button></div>
@@ -642,7 +642,7 @@ function postOv() {
     ${madeHtml(f)}
   </div></div>`;
 }
-// ───────── 12-19 플랫폼 묶음: 후보 카드 석 장 · 적응 과제 · 글 화보 ─────────
+ 
 let adOpen = true;
 const CELL_T = { photo: "글·사진 · 그림 위주", reels: "영상 · 그림 위주", info: "글·사진 · 내용 위주", vlog: "영상 · 내용 위주" };
 const cellLine = (f) => (f.cl && INS.FMTS[f.cl] ? `${INS.FMTS[f.cl].n} · ${CELL_T[f.cl]}` : "");
@@ -683,7 +683,7 @@ function igpcCss() {
 .igk-feed .igad{background:var(--k-card);border-color:var(--k-line);color:var(--k-fg)}.igk-feed .igad-h span,.igk-feed .igad-r>span{color:var(--k-sub)}.igk-feed .igad-r{border-color:var(--k-line)}.igk-feed .igad-o button{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-line)}.igk-feed .igad-o button small{color:var(--k-sub)}.igk-feed .igad-pb{background:var(--k-line)}.igk-feed .igad-pb u{background:var(--k-ac)}`;
   document.head.appendChild(st);
 }
-// [올리기] → 후보 석 장 가운데 하나. 형식(영상 / 사진·카드) × 성격(내용 / 그림)에 따라 노출과 일관성이 갈린다
+ 
 function candSheet(vb) {
   const s = S(), esc = X.esc, L = INS.postCands(s); igpcCss();
   if (!L.length) return `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>`;
@@ -691,7 +691,7 @@ function candSheet(vb) {
   const one = (c) => `<button class="igpc-c${c.i === 0 ? " on0" : ""}" data-igcand="${c.arg}"><i${c.cg ? ` style="background-image:url(img/cg/${esc(c.cg)})"` : ""}>${c.cell === "reels" || c.cell === "vlog" ? "<u>▶ 영상</u>" : ""}</i><div><em>${esc(c.nm)} · ${esc(c.tag)}</em><b>${esc(c.title)}</b><p>${c.prac ? '<span class="p">적응 연습</span>' : ""}${c.i === 0 ? "" : c.why.map(chip).join("")}</p><small>${c.i === 0 ? "컨셉대로 · 일관성이 오른다" : `일관성 −${-(INS.IPL.K.drift ?? -4) - (c.two ? INS.IPL.K.two : 0)} · 노출 ×${c.mul.toFixed(2)} · 가끔 뜻밖의 반응`}</small></div></button>`;
   return `<div class="igsheet igpc"><div class="igsh">무엇을 올릴까요? <span style="font-weight:500">어느 것이든 ⚡는 같아요</span></div>${L.map(one).join("")}<button data-igkind="off"><b>오늘은 그냥 내 얘기</b><span>${esc(INS.POSTS.off.d)}</span></button></div>`;
 }
-// 적응 과제(앱 피드): 대세가 바뀐 뒤 세 가지. 연습 글은 올리면 저절로 세고, 나머지 둘은 여기서 고른다
+ 
 function adFeed() {
   const s = S(), A = INS.adaptInfo(s); if (!A) return ""; igpcCss(); const esc = X.esc;
   const head = A.ahead ? `${esc(A.nm)}에 갈 준비 · 남은 과제 ${A.left}` : `${esc(A.nm)} 적응 과제 · 남은 과제 ${A.left}`;
@@ -700,7 +700,7 @@ function adFeed() {
     return `<div class="igad-r${dn ? " ok" : ""}"><b><i>${dn ? "✓" : "○"}</i>${esc(r.n)}</b>${dn ? `<span>${esc(r.o[r.pick]?.t || "")}</span>` : `<span>${esc(r.d)}</span><div class="igad-o">${r.o.map((o, k) => { const why = INS.adaptWhy(s, r.id, k); return `<button class="${why ? "off" : ""}" data-igad="${r.id}:${k}" ${why ? `data-why="${esc(why)}"` : ""}><b>${esc(o.t)}</b><small>${esc(o.s)}</small></button>`; }).join("")}</div>`}</div>`; };
   return `<div class="igad${A.raw ? " raw" : ""}"><div class="igad-h" data-igadopen><i${A.cg ? ` style="background-image:url(img/cg/${esc(A.cg)})"` : ""}></i><div><b>${head}</b><span>${sub}</span></div><small>${adOpen ? "접기 ▴" : "펼치기 ▾"}</small></div>${adOpen ? A.rows.map(row).join("") : ""}</div>`;
 }
-// 적응 과제(보드): 무엇이 남았고 왜 노출이 깎이는지. 고르는 것은 앱에서
+ 
 function adBoard() {
   const s = S(), A = INS.adaptInfo(s); if (!A) return ""; const esc = X.esc;
   const st = A.ahead ? "버티는 동안 미리 해 둘 수 있어요" : A.raw ? `<span style="color:#e0245e;font-weight:700">문법이 아직 서툴러요 · 노출 −${Math.round((1 - INS.IPL.K.raw) * 100)}%</span> · 과제를 끝내면 사라져요` : A.newM > 0 ? `새 문법을 익히는 중 · ${A.newM}달 남음` : "세 가지를 끝내면 손에 익어요";
@@ -711,12 +711,12 @@ function freshHtml() {
   if (!fresh || tab !== "feed" || edit || postI !== null) return "";
   const f = (I().feed || [])[0]; if (!f || f.t !== S().t) return "";
   const v = pv(f, 0); if (!v) return ""; igCss();
-  const shot = INS.IG_PLAT_ON && f.cg ? (igpcCss(), `<div class="igpc-shot"><img src="img/cg/${X.esc(f.cg)}" alt=""><em>${X.esc(cellLine(f))}</em></div>`) : ""; // 12-19 이 글을 만든 장면(화보)
+  const shot = INS.IG_PLAT_ON && f.cg ? (igpcCss(), `<div class="igpc-shot"><img src="img/cg/${X.esc(f.cg)}" alt=""><em>${X.esc(cellLine(f))}</em></div>`) : "";  
   const rowH = `<div class="igp-fr t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i></div><div class="tx"><b>게시 완료${v.hit ? " 🔥" : ""}</b><span>${X.esc(v.first)}</span></div><button>보기</button>`;
   return shot ? `<div class="igp-fresh igpc-fr" data-igfresh>${shot}<div class="igpc-frrow">${rowH}</div></div>` : `<div class="igp-fresh" data-igfresh>${rowH}</div>`;
 }
-// ───────── 12-10 플랫폼 화면 6벌(data/insta_plat.json → INS.skinOf). 사진 피드(grid)는 위 pgFeed 그대로 ─────────
-// 숫자는 게시물 보기(IGP.view)의 좋아요·조회·댓글·저장에서 바로 만든다(엔진 값은 바꾸지 않는다)
+ 
+ 
 const KS = () => INS.skinOf(S());
 const KL = () => KS()?.lay || "grid";
 const kJo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
@@ -738,7 +738,7 @@ function kCells() { return [...(I().feed || [])].slice(0, 9).map((c, j) => (c ? 
 function kAv(cls = "igk-av") { const pf = X.meSrc ? X.meSrc("smile") : ""; return `<div class="${cls}">${pf ? `<img src="${pf}" alt="">` : ""}</div>`; }
 const kIni = (u) => X.esc(String(u || "?").replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, 1) || "?");
 const KDOT = ["#c98b6b", "#7d9ccf", "#b48ad6", "#e0a85a", "#6fb0a0", "#d98a9a", "#9aa86b", "#8c8c8c"];
-// 새 문법 익히는 달 · 여기서 잘 먹히는 것(접힘)
+ 
 function kNew() {
   const i = I(), P = i.pf, K = KS(); if (!K || !P) return "";
   const nm = P.newM > 0 ? `<div class="igk-newm">새 문법 익히는 중 · ${P.newM}달 남음 · ${X.esc(String(K.verb?.post || "올리기").replace(/^[^가-힣]+/, ""))} ⚡+${INS.IG_CH.mv.newAp}</div>` : "";
@@ -779,13 +779,13 @@ function pgFeedK(lay) {
       ${Pt.cb}${Pt.meter}${Pt.chips}${Pt.extra}${Pt.acts}${Pt.sheets}
       ${L.length > 6 ? `<div class="igk-sec">벽에 못 건 액자</div><div class="igk-more">${L.slice(6).map(({ c, j, V }) => `<div data-igcell="${j}">${kImg(c, V)}</div>`).join("")}</div>` : ""}${tip}`;
   }
-  // letter
+   
   const L0 = L[0], tot = I().posts + I().reels + I().dealsDone;
   return `<div class="igk-sum"><div><b>${k1(i.f)}</b><small>구독자</small></div><div><b>${L0 ? L0.N.open : "-"}%</b><small>이번 편지 열람률</small></div><div><b>${L0 ? L0.N.rep : 0}</b><small>답장</small></div></div>${mid}
     ${L.map(({ c, j, V, N }, q) => `<div class="igk-lt ${c.k}" data-igcell="${j}">${q === 0 ? '<span class="seal">✉</span>' : ""}<div class="no">No.${Math.max(1, tot - j)} · ${ago(c.t)}</div><b>${kTitle(V, c)}</b><p>${esc(String(V?.cap?.[1] || V?.cap?.[0] || "").slice(0, 40))}</p><div class="m"><span>열람 ${N.open}%</span><span>답장 ${N.rep}</span></div><div class="bar2"><i style="width:${N.open}%"></i></div></div>`).join("")}
     ${Pt.acts}${Pt.sheets}${tip}`;
 }
-// 크게 열기(플랫폼마다)
+ 
 function postOvK(lay, f, v) {
   const esc = X.esc, me = handle(), N = kNum(f, v, postI), x = `<button class="igk-x" data-igpx aria-label="닫기">✕</button>`, cap = (v.cap || []).map(esc);
   const best = (v.best || []).filter((b) => !b.me);
@@ -807,7 +807,7 @@ function postOvK(lay, f, v) {
       ${best.map((b) => `<div class="igk-rep"><b>답장 · ${esc(b.u)}</b> ${esc(b.t)}</div>`).join("")}<div class="igk-mu">답장 ${N.rep}통</div>${x}`;
   return `<div class="igp-ov"><div class="igp-post igk-post igk-p-${lay}">${h}</div></div>`;
 }
-// 이사한 달의 첫 화면(한 번만). 지나간 이사만 말한다
+ 
 function introK() {
   const i = I(), P = i.pf, K = KS(); if (!K || K.lay === "grid" || !P || !(P.at > 0) || P.seen === P.at || tab !== "feed" || edit || postI !== null) return "";
   const mv = P.mvF && P.mvT === P.mvFT ? `<div class="sub">팔로워 ${P.mvF[0].toLocaleString()} → ${P.mvF[1].toLocaleString()}(${Math.round(P.mvF[1] / Math.max(1, P.mvF[0]) * 100)}%가 따라왔어요)</div>` : "";
@@ -921,28 +921,28 @@ function igkCss() {
 .igk-intro button{display:block;width:100%;margin-top:10px;border:0;background:#111;color:#fff;border-radius:10px;padding:10px;font-weight:800;font-size:14px}`;
   document.head.appendChild(st);
 }
-// 시험 주소 #auto18-ig_post(_<주제>)(_<톤>)(_feed|_res|_old): 그 컨셉으로 피드 9칸을 채우고 첫 칸을 크게 연다.
-// _feed 는 피드만 · _res 는 실제로 한 번 올려 '게시 완료' 알림 · _old 는 번호 없는 예전 칸(그 자리에서 채운다)
+ 
+ 
 export function postDemo(ctx, topic, tone, mode) {
   X = ctx; const s = ctx.S, i = INS.ens(s), T = INS.TOPICS[topic] ? topic : "food", N = INS.TONES[tone] ? tone : "film";
   if (!i.cc) INS.setConcept(s, { topic: T, tone: N, fmt: "photo", face: "hand" }); i.cc.topic = T; i.cc.tone = N; i.f = Math.max(i.f, 3200);
-  const kinds = mode === "reel" ? [["on", "photo", 40], ["on", "reels", 80], ["on", "photo", 50], ["on", "vlog", 55], ["on", "reels", 1500, 1], ["drift", "reels", 30], ["on", "photo", 60], ["on", "vlog", 70], ["on", "reels", 90]] // 12-10 _reel: 릴스·브이로그 칸 위주(같은 주제 릴스 5칸 ≤ 그림 6장이라 모두 릴스 첫 장면)
+  const kinds = mode === "reel" ? [["on", "photo", 40], ["on", "reels", 80], ["on", "photo", 50], ["on", "vlog", 55], ["on", "reels", 1500, 1], ["drift", "reels", 30], ["on", "photo", 60], ["on", "vlog", 70], ["on", "reels", 90]]  
     : [["on", "photo", 40], ["on", "reels", 90], ["drift", "photo", 30], ["ad", "photo", 0], ["on", "photo", 55], ["off", "photo", 12], ["on", "vlog", 70], ["on", "photo", 1500, 1], ["on", "photo", 60]];
   i.feed = [];
   kinds.forEach(([k, fm, g, hit], j) => { i.posts = (i.posts || 0) + 1; const pal = INS.TONES[N].col; const it = { k, col: k === "ad" ? "#ffd166" : k === "off" ? "#4a90e2" : pal[j % pal.length], ic: k === "ad" ? "AD" : INS.TOPICS[T].ic, fmt: fm, g, hit: !!hit, t: s.t - (kinds.length - j) }; Object.assign(it, IGP.pick(s, i, k, fm) || {}); i.feed.unshift(it); });
   if (mode === "old") for (const f of i.feed) { delete f.p; delete f.c; delete f.tn; delete f.x; }
-  if (mode === "me") { i.cc.face = "face"; const L = IGP.demoMe(s); [0, 2, 4, 6, 8].forEach((j, q) => { if (L[q]) { i.feed[j].me = L[q]; delete i.feed[j].x; } }); } // 12-11 내 사진 시험(_me)
-  if (mode === "lv") { const id = IGP.demoLvId(); if (id) { Object.assign(i.feed[0], { x: "lover", lv: `${id}_date` }); Object.assign(i.feed[4], { x: "spouse", lv: `${id}_wed` }); } } // 12-10 연애 컷 글 시험
-  { const pm = location.hash.match(/_plat(\d+)/); if (pm) { const P = i.pf || (INS.ens(s), i.pf); const n = +pm[1]; P.era = P.at = n; P.holdT = null; P.mvT = s.t; P.mvFT = s.t; P.mvF = [Math.round(i.f / 0.42), i.f]; P.newM = 2; P.seen = /_intro/.test(location.hash) ? -1 : n; } } // 12-10 플랫폼 화면 시험
+  if (mode === "me") { i.cc.face = "face"; const L = IGP.demoMe(s); [0, 2, 4, 6, 8].forEach((j, q) => { if (L[q]) { i.feed[j].me = L[q]; delete i.feed[j].x; } }); }  
+  if (mode === "lv") { const id = IGP.demoLvId(); if (id) { Object.assign(i.feed[0], { x: "lover", lv: `${id}_date` }); Object.assign(i.feed[4], { x: "spouse", lv: `${id}_wed` }); } }  
+  { const pm = location.hash.match(/_plat(\d+)/); if (pm) { const P = i.pf || (INS.ens(s), i.pf); const n = +pm[1]; P.era = P.at = n; P.holdT = null; P.mvT = s.t; P.mvFT = s.t; P.mvF = [Math.round(i.f / 0.42), i.f]; P.newM = 2; P.seen = /_intro/.test(location.hash) ? -1 : n; } }  
   s.ap = Math.max(s.ap, 6); s.mgT = { ...(s.mgT || {}), insta: s.t };
-  if (INS.rpgOn(s) && /-igwall/.test(location.hash)) { const R = i.rpg; R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? -1; R.gxp[T] = 150; R.gxp.fit = 95; R.gxp.travel = 30; R.wl[T] = { n: 0, m: { b: 1 }, re: 0 }; } // 12-14 분야 RPG 묶음 2 시험 주소 -igrpg-igwall: 첫 게시물 뒤 · 그 주제 첫 벽 앞(공부 칸만 참)
-  if (/-igtree/.test(location.hash) && INS.IG_RPG_ON) { INS.treeTest(s, (/-igtree_(info|mood|deal|com)/.exec(location.hash) || [])[1] || "info", /-igtree_\w+_c2/.test(location.hash)); } // 12-22 시험 주소: -igtree_<갈래>(_c2 = 새 소개 뒤)
+  if (INS.rpgOn(s) && /-igwall/.test(location.hash)) { const R = i.rpg; R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? -1; R.gxp[T] = 150; R.gxp.fit = 95; R.gxp.travel = 30; R.wl[T] = { n: 0, m: { b: 1 }, re: 0 }; }  
+  if (/-igtree/.test(location.hash) && INS.IG_RPG_ON) { INS.treeTest(s, (/-igtree_(info|mood|deal|com)/.exec(location.hash) || [])[1] || "info", /-igtree_\w+_c2/.test(location.hash)); }  
   if (INS.rpgOn(s) && /-iglate/.test(location.hash) && i.rpg?.lt) { const R = i.rpg, L = R.lt, B = T === "fit" ? "food" : "fit"; s.t = Math.max(s.t, 131); R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? s.t - 130; L.t0 = s.t - 130; L.f0 = B; for (const f of [T, B]) { R.gxp[f] = 900; R.wl[f] = { n: 2, m: {}, re: 0 }; } i.rbT = -99; L.seen = 1;
-    if (/-iglate_nf/.test(location.hash)) { const ka = `${T}.${Object.keys(INS.RPGD.FIELDS[T].tags)[0]}`, kb = `${B}.${Object.keys(INS.RPGD.FIELDS[B].tags)[0]}`; L.mx = { a: T, b: B, ka, kb, t: s.t - 14, n: 31 }; L.mn = 31; L.nf = { n: INS.RPGD.nfNames(ka, kb)[0], a: T, b: B, ka, kb, t: s.t - 8, cp: s.t - 2, cpN: 1 }; } } // 12-15 묶음 6 시험 주소: -iglate(분야 섞기 고르기) · -iglate_nf(섞는 중 · 신분야)
-  if (INS.IG_PLAT_ON && /_adapt/.test(location.hash) && i.pf?.at >= 1) { INS.IPL.adStart(s, i.pf.at); if (/_adaptraw/.test(location.hash)) i.pf.newM = 0; if (/_adaptone/.test(location.hash)) { i.pf.ad.pr = 1; i.pf.ad.d.a = 1; } } // 12-19 시험 주소: _plat<n>_adapt(적응 과제) · _adaptraw(서툰 문법) · _adaptone(하나씩 한 상태) · _cand(후보 석 장 펼침)
+    if (/-iglate_nf/.test(location.hash)) { const ka = `${T}.${Object.keys(INS.RPGD.FIELDS[T].tags)[0]}`, kb = `${B}.${Object.keys(INS.RPGD.FIELDS[B].tags)[0]}`; L.mx = { a: T, b: B, ka, kb, t: s.t - 14, n: 31 }; L.mn = 31; L.nf = { n: INS.RPGD.nfNames(ka, kb)[0], a: T, b: B, ka, kb, t: s.t - 8, cp: s.t - 2, cpN: 1 }; } }  
+  if (INS.IG_PLAT_ON && /_adapt/.test(location.hash) && i.pf?.at >= 1) { INS.IPL.adStart(s, i.pf.at); if (/_adaptraw/.test(location.hash)) i.pf.newM = 0; if (/_adaptone/.test(location.hash)) { i.pf.ad.pr = 1; i.pf.ad.d.a = 1; } }  
   openInsta(ctx, "feed");
-  if (INS.IG_PLAT_ON && /_made/.test(location.hash) && i.feed[0]) Object.assign(i.feed[0], { cl: "photo", cg: "igp_photo_life_1.webp" }); // 12-19 시험 주소 _made: 게시물 크게 보기의 '이 글을 만든 날' 그림
-  if (INS.IG_PLAT_ON && /_mgf/.test(location.hash)) s.mgForce = 1; // 12-19 시험 주소 _mgf: 다음 올리기에 미니게임 제안(플랫폼별 게임 확인)
+  if (INS.IG_PLAT_ON && /_made/.test(location.hash) && i.feed[0]) Object.assign(i.feed[0], { cl: "photo", cg: "igp_photo_life_1.webp" });  
+  if (INS.IG_PLAT_ON && /_mgf/.test(location.hash)) s.mgForce = 1;  
   if (INS.IG_PLAT_ON && /_cand/.test(location.hash)) { sheet = "post"; draw(); return; }
   if (mode === "res") { act("in_post", "on"); return; }
   if (mode !== "feed") { postI = 0; draw(); }

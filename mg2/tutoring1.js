@@ -1,11 +1,11 @@
-// 미니게임 1탄(tutoring1) "쌤 렉 걸렸어요": 퇴근 후 화상과외. 학생은 캐릭터 그림(표정 시트), 방은 실제 배경 그림, 책상·고양이·칠판·아이콘은 고해상도 벡터(그림 실패 때만 도트).
-// 화상 수업 격자(학생 4명)에서 딴짓하는 학생을 찾아 이름을 불러 깨운다.
-// 졸기 = 톡톡(빠르게 두 번), 폰 보기 = [퀴즈 던지기] 버튼(또는 밀기), 카메라 끔 = [카메라 켜 줘] 버튼(또는 꾹 길게), 고양이·음소거 = 톡 한 번. 잘 듣는 학생을 부르면 서운해한다.
-// 중간 '오늘의 퀴즈' 때 모두 집중해 있으면 보너스. 끝나면 "감사합니다~" 하고 화면이 하나씩 꺼지고 학부모 메시지가 온다. 30초.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 학생 이름(흔한 이름, 실제 인물 아님)과 사는 곳(시공간 파괴: 전국 어디서든 접속)
+ 
 const NAMES = ["지우", "서준", "하윤", "도윤", "예린", "민재", "수아", "태오", "유나", "시우", "채원", "준호", "다인", "건우"];
 const TOWNS = ["제주", "부산", "강릉", "전주", "여수", "춘천", "목포", "울산", "안동", "통영", "속초", "포항"];
 const ya = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c <= 11171 && c % 28 ? "아" : "야"); };
@@ -23,7 +23,7 @@ const NUDGE = ["음냐…", "5분만…", "zz…"];
 const WRONGM = { sleep: "조는 학생은 톡톡! 빠르게 두 번", phone: "퀴즈 던지기 버튼을 눌러요!", camoff: "카메라 켜 줘 버튼을 눌러요!", cat: "고양이는 톡 한 번!", mute: "음소거는 톡 한 번!" };
 const TAG = { sleep: "톡톡", phone: "퀴즈 던지기", camoff: "카메라 켜 줘", cat: "톡", mute: "톡" };
 const GEST = { sleep: "dbl", phone: "swipe", camoff: "hold", cat: "tap", mute: "tap" };
-const HMODE = { dbl: "dbl", swipe: "tap", hold: "tap", tap: "tap" }, BT = { phone: 1, camoff: 1 }; // BT: 화면 안에 누르는 버튼이 뜨는 딴짓
+const HMODE = { dbl: "dbl", swipe: "tap", hold: "tap", tap: "tap" }, BT = { phone: 1, camoff: 1 };  
 const KINDS = ["sleep", "phone", "camoff", "cat", "mute"], KW = [3, 3, 2, 1.6, 1.4];
 const DRAIN = { sleep: 14, phone: 12, camoff: 16, cat: 10, mute: 9 };
 const MUTED = ["쌤! 질문 있어요!", "선생님~ 저 다 풀었어요!", "이거 왜 3이에요?", "쌤 안 들려요?"];
@@ -40,7 +40,7 @@ const CATS = [["#f0a040", "#c87020", "#ffe6c0"], ["#9aa0b0", "#6a7080", "#eef0f4
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 
 const tint = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0")).join(""); };
-// 어두운 1픽셀 테두리
+ 
 function outline(c) {
   const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height), a = d.data, W = c.width, H = c.height, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 200;
   const add = [];
@@ -51,30 +51,30 @@ function outline(c) {
 const mkCv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const PF = (g) => (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
-// 도트 손가락(안내). X 테두리, o 살
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function paintFinger(P, x0, y0) { FINGER.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(x0 + x, y0 + y, 1, 1, ch === "X" ? "#2a1e2e" : x <= 4 && y < 6 ? "#fff" : "#ffe6d6"); })); }
 function fingerURL() { const c = mkCv(13, 13), P = PF(c.getContext("2d")); paintFinger(P, 0, 0); return c.toDataURL(); }
 
-// 학생 겉모습
+ 
 function stuSpec(style) {
   return { skin: pick(SKIN), hair: pick(HAIR), style, top: pick(["hoodie", "uniform", "tee", "hoodie", "uniform"]), tc: pick(TOPS), glasses: rnd() < 0.3, headset: rnd() < 0.45, hs: pick(["#2a2a34", "#e8e8f0", "#ff7eb6", "#5fb8ff"]), desk: pick(DESKS), cat: pick(CATS) };
 }
-// 학생 상반신 + 책상. o: { dy 고개, eye n|close|down|happy|wide|sad, mouth n|open|o|smile|sad|drool, arm desk|write|phone|up|wave, f 프레임, glow, sweat, mark, card }
+ 
 function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
   const P = PF(g);
   if (o.noBody) { const dc = s.desk; P(tx, deskY, tw, bot - deskY, dc); P(tx, deskY, tw, 1, tint(dc, 1.15)); P(tx, deskY + 1, tw, 1, tint(dc, 0.85)); P(cx - 11, deskY + 2, 15, 5, "#f8f4e8"); P(cx - 11, deskY + 2, 15, 1, "#fff"); P(cx - 9, deskY + 3, 9, 1, "#c8c0d8"); P(cx - 9, deskY + 5, 7, 1, "#c8c0d8"); P(cx - 4, deskY + 2, 1, 5, "#e0d0c0"); return; }
   const sk = s.skin, skD = tint(sk, 0.86), hc = s.hair, hcL = tint(hc, 1.5), hcD = tint(hc, 0.72), tc = s.tc, tcD = tint(tc, 0.78), tcL = tint(tc, 1.18), D = "#2a1e2e";
   const sy = deskY - 13, hy = sy - 16 + (o.dy || 0), st = s.style, arm = o.arm || "desk", f = o.f || 0;
-  // 뒷머리
+   
   if (st === "long") P(cx - 9, hy + 3, 18, 22, hcD); else if (st === "bob") P(cx - 9, hy + 3, 18, 12, hcD); else if (st === "pony") { P(cx + 7, hy + 4, 4, 11, hcD); P(cx + 8, hy + 15, 3, 2, hcD); }
-  // 든 팔(몸통보다 먼저)
+   
   if (arm === "up" || arm === "wave") {
     const ax = cx + 12 + (arm === "wave" && f ? 2 : 0);
     P(cx + 11, sy + 1, 4, 4, tcD); P(ax + 1, sy - 9, 3, 11, tcD); P(ax, sy - 15, 5, 6, sk); P(ax, sy - 16, 1, 1, sk); P(ax + 2, sy - 17, 1, 2, sk); P(ax + 4, sy - 16, 1, 1, sk); P(ax, sy - 10, 5, 1, skD);
     if (o.card) { P(ax - 2, sy - 22, 9, 7, "#fffdf2"); P(ax - 2, sy - 22, 9, 1, "#ffd166"); P(ax + 1, sy - 20, 3, 1, "#e0307a"); P(ax + 3, sy - 19, 1, 1, "#e0307a"); P(ax + 2, sy - 18, 1, 1, "#e0307a"); P(ax + 2, sy - 16, 1, 1, "#e0307a"); }
   }
-  // 몸통
+   
   const tb = deskY - sy + 1;
   P(cx - 12, sy, 24, 2, tc); P(cx - 14, sy + 2, 28, tb - 2, tc); P(cx - 14, sy + 2, 2, tb - 2, tcD); P(cx + 12, sy + 2, 2, tb - 2, tcD); P(cx - 12, sy, 24, 1, tcL);
   if (s.top === "hoodie") { P(cx - 7, sy - 1, 14, 3, tcD); P(cx - 4, sy, 8, 2, tint(tc, 0.62)); P(cx - 3, sy + 2, 1, 6, "#f2f2f2"); P(cx + 2, sy + 2, 1, 6, "#f2f2f2"); P(cx - 7, deskY - 3, 14, 1, tcD); }
@@ -82,7 +82,7 @@ function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
   else { P(cx - 3, sy, 6, 2, sk); P(cx - 2, sy + 2, 4, 1, sk); P(cx - 4, sy + 5, 8, 4, tcL); P(cx - 1, sy + 6, 2, 2, "#fff"); }
   const nk = sy - (hy + 14);
   if (nk > 0) P(cx - 2, hy + 14, 4, nk + 1, skD);
-  // 머리
+   
   P(cx - 7, hy, 14, 15, sk); P(cx - 8, hy + 2, 16, 10, sk); P(cx - 6, hy + 14, 12, 1, skD);
   P(cx - 9, hy + 6, 1, 3, sk); P(cx + 8, hy + 6, 1, 3, sk);
   const ey = hy + 8, ex = [cx - 5, cx + 3], eye = o.eye || "n";
@@ -103,7 +103,7 @@ function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
   else if (mo === "drool") { P(cx - 1, my, 2, 2, "#6a1f2a"); P(cx + 1, my + 1, 1, 2, "#bfe8ff"); }
   else P(cx - 1, my, 2, 1, M);
   if (s.glasses) { const G = "#3a2a3a"; for (const x of [cx - 6, cx + 2]) { P(x, ey - 1, 4, 1, G); P(x, ey + 2, 4, 1, G); P(x, ey - 1, 1, 4, G); P(x + 3, ey - 1, 1, 4, G); } P(cx - 2, ey, 4, 1, G); }
-  // 앞머리
+   
   if (st === "buzz") { P(cx - 7, hy - 1, 14, 2, hc); P(cx - 8, hy + 1, 16, 2, hc); P(cx - 4, hy, 4, 1, hcL); }
   else {
     P(cx - 6, hy - 2, 12, 1, hc); P(cx - 8, hy - 1, 16, 3, hc); P(cx - 9, hy + 2, 18, 3, hc);
@@ -119,11 +119,11 @@ function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
   if (o.glow) { g.globalAlpha = 0.22; P(cx - 8, hy + 5, 16, 10, "#9fdcff"); g.globalAlpha = 1; }
   if (o.sweat) { P(cx + 9, hy + 1, 1, 2, "#9fd8ff"); P(cx + 8, hy + 3, 3, 2, "#9fd8ff"); P(cx + 9, hy + 3, 1, 1, "#e6f6ff"); P(cx - 7, hy - 1, 1, 3, "#8a9ad0"); P(cx - 4, hy - 2, 1, 3, "#8a9ad0"); }
   if (o.mark) { P(cx + 10, hy - 7, 3, 6, "#ffd166"); P(cx + 10, hy, 3, 2, "#ffd166"); P(cx + 11, hy - 7, 1, 6, "#fff3b0"); }
-  // 책상
+   
   const dc = s.desk;
   P(tx, deskY, tw, bot - deskY, dc); P(tx, deskY, tw, 1, tint(dc, 1.15)); P(tx, deskY + 1, tw, 1, tint(dc, 0.85));
   P(cx - 11, deskY + 2, 15, 5, "#f8f4e8"); P(cx - 11, deskY + 2, 15, 1, "#fff"); P(cx - 9, deskY + 3, 9, 1, "#c8c0d8"); P(cx - 9, deskY + 5, 7, 1, "#c8c0d8"); P(cx - 4, deskY + 2, 1, 5, "#e0d0c0");
-  // 팔·손
+   
   if (arm === "phone") {
     P(cx - 13, sy + 3, 3, tb - 6, tcD); P(cx + 10, sy + 3, 3, tb - 6, tcD);
     P(cx - 6, deskY - 5, 5, 4, sk); P(cx + 1, deskY - 5, 5, 4, sk);
@@ -136,7 +136,7 @@ function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
     }
   }
 }
-// 방 배경(학생마다 다름): 창문·포스터·책장·코르크판·시계·화분
+ 
 function paintRoom(c, lay, wall) {
   const w = c.width, h = c.height, g = c.getContext("2d"), P = PF(g);
   for (let y = 0; y < h; y++) P(0, y, w, 1, tint(wall, 0.6 + 0.32 * (y / h)));
@@ -172,13 +172,13 @@ function paintRoom(c, lay, wall) {
   const L = [[win, shelf], [poster, clock], [shelf, win], [cork, poster], [clock, cork], [win, poster]][lay % 6];
   L[0](3, 4); L[1](w - 19, 4);
   if (lay % 3 === 0) plant(2, h - 22); else if (lay % 3 === 1) lamp(w - 9, h - 26); else plant(w - 9, h - 22);
-  // 저녁 조명 느낌(가장자리 어둡게)
+   
   const vg = g.createRadialGradient(w / 2, h * 0.55, w * 0.2, w / 2, h * 0.5, w * 0.8); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(10,6,24,.35)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
 }
-// ── 벡터 그리기(고해상도 캔버스, 논리 좌표) ──
+ 
 const rrV = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const lgV = (g, x0, y0, x1, y1, cs) => { const q = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); return q; };
-// 고양이(벡터). ox,oy 왼쪽 위, w,h 크기. pose: walk(f) / sit(tail, blink)
+ 
 function catV(g, col, ox, oy, w, h, pose, f, tl, blink, flip) {
   const [c, cd, cl] = col, pink = "#ffa0b4", D = "#2a1e2e";
   g.save(); g.translate(ox + (flip ? w : 0), oy); g.scale((flip ? -1 : 1) * w / 40, h / 30);
@@ -210,7 +210,7 @@ function catV(g, col, ox, oy, w, h, pose, f, tl, blink, flip) {
   }
   g.restore();
 }
-// 카메라 꺼짐 화면(벡터)
+ 
 function camOffV(g, x, y, w, h, s, tm) {
   g.save(); g.fillStyle = lgV(g, 0, y, 0, y + h, ["#22232e", "#15161e"]); g.fillRect(x, y, w, h);
   const cx = x + w / 2, cy = y + h * 0.42, R = Math.min(w, h) * 0.2;
@@ -222,7 +222,7 @@ function camOffV(g, x, y, w, h, s, tm) {
   for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(cx - 4 + k * 4, cy + R + 6 + (Math.floor(tm * 4) % 3 === k ? -1 : 0), 1, 0, 6.3); g.fillStyle = "#9aa0b0"; g.fill(); }
   g.restore();
 }
-// 책상 + 공책(벡터)
+ 
 function deskV(g, x, w, deskY, bot, dc) {
   g.save(); g.fillStyle = lgV(g, 0, deskY, 0, bot, [tint(dc, 1.18), dc, tint(dc, 0.78)]); g.fillRect(x, deskY, w, bot - deskY);
   g.fillStyle = tint(dc, 1.3); g.fillRect(x, deskY, w, 0.6);
@@ -232,7 +232,7 @@ function deskV(g, x, w, deskY, bot, dc) {
   g.save(); g.translate(cx + 8, deskY + 3); g.rotate(-0.5); rrV(g, -4, -0.5, 8, 1.1, 0.5); g.fillStyle = "#ffc23f"; g.fill(); g.fillStyle = "#2a2a30"; g.fillRect(3.4, -0.5, 0.9, 1.1); g.restore();
   g.restore();
 }
-// 고양이 스프라이트(1배로 그리고 2배로 키워 씀: 카메라 바로 앞이라 크다)
+ 
 function catSprites(col) {
   const [c, cd, cl] = col, pink = "#ffa0b4", D = "#2a1e2e";
   const mk = (w, h, fn) => { const cv = mkCv(w + 2, h + 2), P0 = PF(cv.getContext("2d")); fn((x, y, ww, hh, cc) => P0(x + 1, y + 1, ww, hh, cc)); outline(cv); return cv; };
@@ -250,11 +250,11 @@ function catSprites(col) {
   });
   return { w0: walk(0), w1: walk(1), s0: sit(1, 0), s1: sit(0, 0), sb: sit(1, 1) };
 }
-// 카메라 꺼진 화면(학생마다 한 장)
+ 
 function camOffPic(w, h, s) {
   const c = mkCv(w, h), g = c.getContext("2d"), P = PF(g);
   P(0, 0, w, h, "#1b1c24"); for (let y = 0; y < h; y += 3) P(0, y, w, 1, "#ffffff05");
-  // 프로필 원(옷 색) 안에 흰 사람 모양(머리 + 어깨)
+   
   const cx = w >> 1, cy = Math.round(h * 0.42), R = 11, col = tint(s.tc, 0.85), ring = tint(s.tc, 1.25), sil = "#eef0f6";
   for (let j = -R - 1; j <= R + 1; j++) for (let i = -R - 1; i <= R + 1; i++) {
     const d = i * i + j * j;
@@ -263,14 +263,14 @@ function camOffPic(w, h, s) {
     const head = i * i + (j + 3) * (j + 3) <= 18, body = j >= 4 && (i * i) / 72 + ((j - 12) * (j - 12)) / 64 <= 1;
     P(cx + i, cy + j, 1, 1, head || body ? sil : col);
   }
-  // 카메라 꺼짐 아이콘
+   
   const ix = w - 15, iy = 4; P(ix, iy + 1, 8, 6, "#d0d0d8"); P(ix + 8, iy + 2, 3, 4, "#d0d0d8"); P(ix + 1, iy + 2, 6, 4, "#9aa0b0");
   for (let k = 0; k < 10; k++) P(ix - 1 + k, iy + k * 0.8, 1, 1, "#ff4a5a");
   return c;
 }
 
-// 방법 화면 그림 3장
-// 방법 그림(벡터 80x68)
+ 
+ 
 function stepPicsV() {
   const U = (t) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/\s*\n\s*/g, ""));
   const hand = (x, y) => `<g transform="translate(${x} ${y})"><path d="M5 0c1.6 0 2.4 1 2.4 2.4v7l1-.2c1.4-.2 2.4.6 2.6 1.6l.2.2c1.4-.4 2.6.4 2.8 1.6 1.4-.2 2.4.8 2.4 2v4.6c0 3.6-2.6 6.4-6.2 6.4H8.8c-2.2 0-3.6-1-4.8-2.8L.6 17.6c-.8-1.2-.4-2.6.8-3.2 1-.4 2-.2 2.8.6V2.4C2.6 1 3.4 0 5 0z" fill="#fff" stroke="#2a1e2e" stroke-width="1.3" stroke-linejoin="round"/></g>`;
@@ -441,7 +441,7 @@ export const GAME = {
     const cv = $(".tu-cv"), g0 = cv.getContext("2d"), cvF = $(".tu-fx"), gF = cvF.getContext("2d");
     const cfEl = $(".tu-cf"), cfBar = $(".tu-cf em"), cfTx = $(".tu-cf b"), bdEl = $(".tu-bd"), bdP = [...bdEl.querySelectorAll("p")], qzB = $(".tu-qz b"), qzS = $(".tu-qz small"), qzI = $(".tu-qz i");
     const sayEl = $(".tu-say"), ban = $(".tu-ban"), tutEl = $(".tu-tut"), tutP = $(".tu-tc p"), tutB = $(".tu-tb"), hand = $(".tu-hand"), meBox = $(".tu-me"), avEl = $(".tu-av"), mnm = $(".tu-mnm");
-    // 크기: 논리 폭 112칸 안팎을 정수배로
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 560;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1), KS = K * DPR;
@@ -457,9 +457,9 @@ export const GAME = {
     Object.assign(mnm.style, { left: ME_R.x * K + 4 + "px", top: (ME_R.y + ME_R.h) * K - 19 + "px" });
     Object.assign(sayEl.style, { left: ME_R.x * K + 2 + "px", bottom: sh - ME_R.y * K + 6 + "px" });
 
-    // ── 학생 4명 ──
+     
     const names = shuffle(NAMES).slice(0, 4), towns = shuffle(TOWNS).slice(0, 4), styles = shuffle(["short", "long", "bob", "spiky", "buzz", "bun", "pony"]), lays = shuffle([0, 1, 2, 3, 4, 5]), walls = shuffle(WALLS);
-    const STU_POOL = ["c002", "c009", "c010", "c016", "c021", "c022", "c024", "c025", "c028", "c030", "c034", "c039", "c047", "c051", "c052", "c053", "c054", "c055", "c057", "c063", "c064", "c069", "c079", "c083", "c084", "c085", "pM5", "pM8", "pF3", "pF6"]; // 학생 역할: 후드·티셔츠·니트 같은 캐주얼 차림만
+    const STU_POOL = ["c002", "c009", "c010", "c016", "c021", "c022", "c024", "c025", "c028", "c030", "c034", "c039", "c047", "c051", "c052", "c053", "c054", "c055", "c057", "c063", "c064", "c069", "c079", "c083", "c084", "c085", "pM5", "pM8", "pF3", "pF6"];  
     const myAv = typeof opts.avatar === "string" ? opts.avatar : "", stuKeys = shuffle(STU_POOL.filter((k) => k !== myAv && k !== "c018")).slice(0, 4);
     const studs = [0, 1, 2, 3].map((i) => {
       const r = { x: 2 + (i % 2) * (tileW + gap), y: gridTop + Math.floor(i / 2) * (tileH + gap), w: tileW, h: tileH };
@@ -480,7 +480,7 @@ export const GAME = {
     });
     const tileP = (s) => [(s.r.x + s.r.w / 2) * K, (s.r.y + s.r.h * 0.45) * K];
 
-    // 내 캐릭터(몸 그림 시트 3x2). 위쪽 260만 잘라서 화상 화면에 넣는다. 못 불러오면 도트 실루엣만.
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
@@ -493,12 +493,12 @@ export const GAME = {
     }
     let meX = "", meT = "";
 
-    // ── 고정 배경(한 번만): 바탕·위 띠·내 방·칠판 ──
+     
     const BG = mkCv(LW, LH);
     {
       const b = BG.getContext("2d"), P = PF(b);
       P(0, 0, LW, LH, "#121319"); P(0, 0, LW, hudH, "#1c1d27"); P(0, hudH, LW, 1, "#2a2c38");
-      // 내 방(따뜻한 조명, 책장, 줄전구)
+       
       const { x, y, w, h } = ME_R;
       for (let j = 0; j < h; j++) P(x, y + j, w, 1, tint("#6a5a7a", 0.75 + 0.35 * (j / h)));
       for (let k = x + 2; k < x + w; k += 5) P(k, y, 1, h, "#ffffff08");
@@ -507,14 +507,14 @@ export const GAME = {
       P(x + w - 9, y + 5, 7, 9, "#f4f4f8"); P(x + w - 8, y + 6, 5, 2, "#e0307a"); P(x + w - 8, y + 9, 5, 1, "#9aa0b0"); P(x + w - 8, y + 11, 3, 1, "#9aa0b0");
       for (let k = 0; k < w; k++) { const yy = y + 2 + Math.round(Math.abs(Math.sin((k / w) * Math.PI * 2)) * 2); P(x + k, yy, 1, 1, "#3a2a3a"); if (k % 5 === 2) P(x + k, yy + 1, 1, 2, ["#ffd166", "#ff7eb6", "#7fe0c0"][(k / 5 | 0) % 3]); }
       const rg = b.createRadialGradient(x + w - 6, y + 20, 2, x + w - 6, y + 20, 30); rg.addColorStop(0, "rgba(255,220,150,.35)"); rg.addColorStop(1, "rgba(255,220,150,0)"); b.fillStyle = rg; b.fillRect(x, y, w, h);
-      // 칠판(화면 공유)
+       
       const B = BD_R; P(B.x, B.y, B.w, B.h, "#8a5a3a"); P(B.x, B.y, B.w, 1, "#b07a4a"); P(B.x + 2, B.y + 2, B.w - 4, B.h - 6, "#2f5a44");
       for (let k = 0; k < 40; k++) P(B.x + 3 + rint(B.w - 6), B.y + 3 + rint(B.h - 9), 1 + rint(3), 1, "#ffffff10");
       P(B.x + 2, B.y + 2, B.w - 4, 4, "#24463a"); P(B.x + 4, B.y + 3, 2, 2, "#ff5a6a"); P(B.x + 7, B.y + 3, 2, 2, "#ffd166"); P(B.x + 10, B.y + 3, 2, 2, "#7fe0c0");
       P(B.x + 2, B.y + B.h - 4, B.w - 4, 2, "#6a4428"); P(B.x + 8, B.y + B.h - 5, 5, 1, "#fff"); P(B.x + 15, B.y + B.h - 5, 4, 1, "#ffd166"); P(B.x + 21, B.y + B.h - 5, 4, 1, "#7fd0ff"); P(B.x + B.w - 12, B.y + B.h - 6, 7, 2, "#3a3a46");
     }
 
-    // ── 실제 방 그림(학생 방·내 방) + 벡터 칠판: 불러오면 고해상도로 한 번 그려 둔다 ──
+     
     const RIMG = {}; const rimg = (k) => { if (!RIMG[k]) { const q = { ok: false, bad: false, im: new Image() }; q.im.onload = () => (q.ok = true); q.im.onerror = () => (q.bad = true); q.im.src = "img/bg/" + k + ".webp"; RIMG[k] = q; } return RIMG[k]; };
     const ROOMK = shuffle(["home", "online", "studyst", "library", "airbnb", "parents"]);
     const ROOMF = { home: [0.25, 0.4], online: [0.75, 0.35], studyst: [0.5, 0.4], library: [0.5, 0.35], airbnb: [0.6, 0.4], parents: [0.55, 0.4] };
@@ -527,7 +527,7 @@ export const GAME = {
       if (rimg("home").ok) b.drawImage(coverH("home", w, h, "rgba(40,24,50,.25)"), x, y, w, h);
       for (let k = 0; k <= w; k += 4) { const yy = y + 2.4 + Math.abs(Math.sin((k / w) * Math.PI * 2)) * 2; b.shadowColor = ["#ffd166", "#ff7eb6", "#7fe0c0"][(k / 4 | 0) % 3]; b.shadowBlur = 3 * KS; b.beginPath(); b.arc(x + k, yy + 1, 0.8, 0, 6.3); b.fillStyle = b.shadowColor; b.fill(); }
       b.shadowBlur = 0; b.shadowColor = "transparent";
-      // 칠판(화면 공유)
+       
       const B = BD_R;
       b.save(); b.shadowColor = "rgba(0,0,0,.5)"; b.shadowBlur = 3 * KS; rrV(b, B.x, B.y, B.w, B.h, 2.4); b.fillStyle = lgV(b, 0, B.y, 0, B.y + B.h, ["#b07a4a", "#8a5a3a", "#6a4428"]); b.fill(); b.restore();
       rrV(b, B.x + 2, B.y + 2, B.w - 4, B.h - 6, 1.4); b.fillStyle = lgV(b, B.x, B.y, B.x + B.w, B.y + B.h, ["#3a6a52", "#2f5a44", "#264a3a"]); b.fill();
@@ -540,7 +540,7 @@ export const GAME = {
       return c;
     };
 
-    // ── 상태 ──  tut: 0 리허설 전 / 1 졸기 / 2 폰 / 3 카메라 / 4 고양이 / 5 안내 카드 / -1 수업 중
+     
     let tut = 0, tutS = null, tutT = 0, tutWait = false;
     let over = false, done = false, raf = 0, last = 0, clk = 0, el = 0, tm = null;
     let fixes = 0, wrongs = 0, calls = 0, combo = 0, fSum = 0, fT = 0, distT = 0, nextSpawn = 1.2, lastKind = "", sayT = 0, lastSay = 0, lessonN = 0, quizOk = 0, quizS = 0;
@@ -548,7 +548,7 @@ export const GAME = {
     const fly = [], conf = [];
     const ME = { smile: 0, shock: 0, talk: 0, blush: 0 };
 
-    // ── 소리 ──
+     
     const bell = () => { tone(1568, 0.08, "square", 0.07); tone(2093, 0.14, "triangle", 0.08, 0, 0.06); };
     const meow = () => { tone(720, 0.18, "triangle", 0.07, 380, 0); tone(1100, 0.16, "sine", 0.05, -500, 0.16); };
     const buzz = () => { tone(140, 0.07, "square", 0.05); tone(140, 0.07, "square", 0.05, 0, 0.11); };
@@ -558,13 +558,13 @@ export const GAME = {
     const sad = () => { tone(440, 0.16, "triangle", 0.07, -120); tone(330, 0.22, "triangle", 0.06, -80, 0.14); };
     const kakao = () => { tone(1318, 0.1, "sine", 0.1); tone(1760, 0.16, "sine", 0.1, 0, 0.12); };
 
-    // ── 말풍선·배너 ──
+     
     const say = (text, cls = "", sec = 1.4) => { sayEl.textContent = text; sayEl.className = "tu-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; ME.talk = Math.min(sec, 1.2); };
     const bub = (s, text, cls = "", sec = 1.4) => { s.bub.textContent = text; s.bub.className = "tu-bub " + cls; void s.bub.offsetWidth; s.bub.classList.add("on"); s.bubT = sec; s.talk = Math.min(sec, 1.1); };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "tu-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
     const showTag = (s, on) => { const k = s.st; const show = on && GEST[k]; s.el.classList.toggle("tg", !!show); if (show) { s.tg.textContent = TAG[k]; s.tg.className = "tu-tg " + GEST[k] + (BT[k] ? " bt" : ""); } };
 
-    // ── 딴짓 시작 ──
+     
     const setOff = (s, kind) => {
       s.st = kind; s.t = 0; s.hand = false; s.ans = false; s.card = 0;
       if (kind === "sleep") { yawn(); s.zT = 0; }
@@ -573,7 +573,7 @@ export const GAME = {
       else if (kind === "cat") { const dir = rnd() < 0.5 ? 1 : -1; s.cat = { x: dir > 0 ? -36 : s.r.w + 2, dir, ph: "walk", t: 0, f: 0 }; meow(); }
       else if (kind === "mute") { bub(s, pick(MUTED), "mute", 2.4); }
     };
-    // 알맞게 깨움
+     
     const fix = (s) => {
       const k = s.st, p = tileP(s);
       s.st = "ok"; s.t = 0; s.grace = 0.45; s.lastTap = -9; fixes++; calls++; combo++;
@@ -589,7 +589,7 @@ export const GAME = {
       showTag(s, false);
       if (tut >= 1 && tut <= 4 && s === tutS && !tutWait) { tutWait = true; setTimeout(() => { tutWait = false; if (tut >= 1 && tut <= 4) tutNext(tut + 1); }, 1100); }
     };
-    // 잘 듣는 학생을 불렀다
+     
     const callWrong = (s) => {
       const p = tileP(s);
       wrongs++; calls++; combo = 0; s.sad = 1.8; s.focus = clamp(s.focus - 15, 0, 100); s.grace = 0.45; s.hand = false;
@@ -600,7 +600,7 @@ export const GAME = {
       const p = tileP(s); wrongs += 0.5; combo = 0; s.grace = 0.3;
       F.miss(p); F.msg(WRONGM[s.st]); showTag(s, true); ME.shock = 0.6;
     };
-    // 손짓 판정: tap / dbl / swipe / hold
+     
     const gesture = (s, gx) => {
       if (over || s.gone || s.grace > 0) return;
       if (tut >= 0 && (tut < 1 || tut > 4 || s !== tutS)) { if (tut >= 1 && tut <= 4) F.msg(`${tutS.name} 화면을 눌러요!`); return; }
@@ -612,7 +612,7 @@ export const GAME = {
       else if (tut >= 0) { F.msg(WRONGM[k]); SFX.tok(); }
       else wrongWay(s);
     };
-    // 입력: 화면마다 누르기·버튼(폰·카메라)·밀기·꾹
+     
     let pd = null;
     const ringOff = () => { studs.forEach((s) => { s.ring.classList.remove("on"); s.ring.style.setProperty("--p", 0); }); };
     studs.forEach((s) => {
@@ -632,7 +632,7 @@ export const GAME = {
 
     studs.forEach((s, i) => { s.roomK = ROOMK[i % ROOMK.length]; rimg(s.roomK); s.bgH = null; });
     rimg("home");
-    // ── 그리기 ──
+     
     let g = g0; const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const Zg1 = (x, y, c) => { P(x, y, 4, 1, c); P(x + 2, y + 1, 1, 1, c); P(x + 1, y + 2, 1, 1, c); P(x, y + 3, 4, 1, c); };
     const Zg = (x, y, c) => { Zg1(x + 1, y + 1, "#2a3a6a"); Zg1(x - 1, y, "#2a3a6a"); Zg1(x, y, c); };
@@ -663,27 +663,27 @@ export const GAME = {
         if (pArt) deskV(g, x, w, deskY, y + h, s.sp.desk); else paintStu(g, s.sp, cx, deskY, o, x, w, y + h);
         if (!pArt) drawTop(s, tmm, x, y, w, h, cx, deskY, k);
       }
-      // 잡음(카메라 켜고 끌 때)
+       
       if (s.fx > 0) { for (let k = 0; k < 90; k++) P(x + rint(w), y + rint(h), 2, 1, pick(["#fff", "#9aa0b0", "#3a3d4a", "#000"])); }
-      // 끝: 화면 꺼짐(가로줄로 접힘)
+       
       if (s.offP >= 0 && !s.gone) { const p = clamp(s.offP, 0, 1), band = Math.max(1, Math.round(h * (1 - p) * 0.5)), mid = y + (h >> 1); P(x, y, w, mid - band - y, "#0c0d12"); P(x, mid + band, w, y + h - mid - band, "#0c0d12"); if (p > 0.7) P(x, mid - 1, w, 2, "#fff"); }
       g.restore();
-      // 테두리: 말하는 사람은 초록
+       
       const bc = s.gone ? "#22242e" : s.talk > 0 && s.st !== "mute" ? "#7CFC9A" : s.hand && quiz.on ? "#ffd166" : "#2c2f3c";
       P(x - 1, y - 1, w + 2, 1, bc); P(x - 1, y + h, w + 2, 1, bc); P(x - 1, y, 1, h, bc); P(x + w, y, 1, h, bc);
       if (bc === "#7CFC9A" || bc === "#ffd166") { P(x, y, w, 1, bc); P(x, y + h - 1, w, 1, bc); P(x, y, 1, h, bc); P(x + w - 1, y, 1, h, bc); }
     };
-    // 학생 그림 위에 올라가는 것(졸음 Z·음소거·고양이): 그림 학생이면 위 캔버스에 그린다
+     
     const drawTop = (s, tmm, x, y, w, h, cx, deskY, k) => {
       {
-        // 졸음 Z
+         
         s.zz.forEach((z) => { g.globalAlpha = clamp(1.6 - z.t, 0, 1); g.save(); g.font = "900 6px sans-serif"; g.textBaseline = "top"; g.lineWidth = 1.6; g.strokeStyle = "#2a3a6a"; g.strokeText("Z", x + z.x, y + z.y); g.fillStyle = "#fff"; g.fillText("Z", x + z.x, y + z.y); g.restore(); }); g.globalAlpha = 1;
-        // 음소거 아이콘 + 안 들리는 소리
+         
         if (k === "mute") {
           micV(x + 2, y + 2, "#ff5a6a", true);
           const ph = (tmm * 2) % 1; g.globalAlpha = 0.7 * (1 - ph); P(cx - 13 - Math.round(ph * 5), deskY - 18, 1, 4, "#c8ccdc"); P(cx - 15 - Math.round(ph * 5), deskY - 19, 1, 6, "#c8ccdc"); g.globalAlpha = 1;
         } else if (s.micOk > 0) micV(x + 2, y + 2, "#7CFC9A", false);
-        // 고양이(카메라 바로 앞이라 2배)
+         
         const drawCat = (c) => {
           const sp = c.ph === "walk" || c.ph === "out" ? (c.f ? s.cats.w1 : s.cats.w0) : c.ph === "sit" ? (Math.floor(c.t * 0.7) % 5 === 4 ? s.cats.sb : Math.floor(c.t * 1.6) % 2 ? s.cats.s1 : s.cats.s0) : s.cats.s0;
           const W2 = sp.width * 2, H2 = sp.height * 2, cy = c.ph === "out" ? y + h - H2 + 2 - Math.round(Math.sin(Math.min(1, c.t / 0.5) * Math.PI) * 14) : y + h - H2 + 3;
@@ -694,9 +694,9 @@ export const GAME = {
         if (s.cat) drawCat(s.cat); if (s.catOut) drawCat(s.catOut);
       }
     };
-    // 마이크 아이콘(벡터)
+     
     const micV = (x, y, col, mute) => { g.save(); rrV(g, x, y, 9, 10, 2.4); g.fillStyle = "#000a"; g.fill(); rrV(g, x + 3, y + 1.6, 3, 5, 1.5); g.fillStyle = col; g.fill(); g.strokeStyle = col; g.lineWidth = 0.7; g.beginPath(); g.arc(x + 4.5, y + 5, 2.6, 0.1, Math.PI - 0.1); g.moveTo(x + 4.5, y + 7.6); g.lineTo(x + 4.5, y + 8.8); g.stroke(); if (mute) { g.strokeStyle = "#fff"; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(x + 1.6, y + 1.6); g.lineTo(x + 7.6, y + 8.6); g.stroke(); } g.restore(); };
-    // 그림 학생: 표정·고개·폰·손 들기
+     
     const PTX = { sleep: "blush", phone: "smile", cat: "smile", mute: "surprised" };
     const drawArt = (s, tmm) => {
       const { x, y, w, h } = s.r, cx = x + (w >> 1), deskY = y + h - 8, k = s.st;
@@ -721,7 +721,7 @@ export const GAME = {
       s.ph.classList.toggle("on", !hide && k === "phone"); s.ph.classList.toggle("pk", Math.floor(tmm * 6) % 5 === 0);
       s.hd.classList.toggle("on", !hide && k === "ok" && (s.hand || s.wave > 0 || s.card > 0));
       const hdT = s.card > 0 ? "🃏" : s.wave > 0 ? "👋" : "✋"; if (s.hd.textContent !== hdT) s.hd.textContent = hdT;
-      // 위 캔버스(타일 안으로 잘라서)
+       
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
       if (!s.gone && k !== "camoff") drawTop(s, tmm, x, y, w, h, cx, deskY, k);
       if (s.sad > 0 && !hide) { g.save(); g.fillStyle = "#9fd8ff"; g.beginPath(); g.moveTo(x + w - 11, y + 7.6); g.quadraticCurveTo(x + w - 8.6, y + 11.6, x + w - 11, y + 12.6); g.quadraticCurveTo(x + w - 13.4, y + 11.6, x + w - 11, y + 7.6); g.fill(); g.fillStyle = "#e6f6ff"; g.beginPath(); g.arc(x + w - 11.6, y + 11, 0.5, 0, 6.3); g.fill(); g.restore(); }
@@ -732,15 +732,15 @@ export const GAME = {
       if (!BGH && (rimg("home").ok || rimg("home").bad)) BGH = buildBGH();
       if (BGH) { g.imageSmoothingEnabled = true; g.drawImage(BGH, 0, 0, LW, LH); g.imageSmoothingEnabled = false; } else g.drawImage(BG, 0, 0);
       studs.forEach((s) => drawTile(s, tmm));
-      // 내 화면 테두리(말할 때 초록)
+       
       const r = ME_R, bc = ME.talk > 0 ? "#7CFC9A" : "#2c2f3c";
       P(r.x - 1, r.y - 1, r.w + 2, 1, bc); P(r.x - 1, r.y + r.h, r.w + 2, 1, bc); P(r.x - 1, r.y, 1, r.h, bc); P(r.x + r.w, r.y, 1, r.h, bc);
-      // 위 효과층: 날아가는 퀴즈 카드, 색종이
+       
       g = gF; g.setTransform(KS, 0, 0, KS, 0, 0); g.clearRect(0, 0, LW, LH); g.imageSmoothingEnabled = false;
       studs.forEach((s) => { if (s.pr.ok) drawArt(s, tmm); });
       fly.forEach((q) => { const p = clamp(q.t / q.d, 0, 1), xx = q.a[0] + (q.b[0] - q.a[0]) * p, yy = q.a[1] + (q.b[1] - q.a[1]) * p - Math.sin(p * Math.PI) * 18, sp = Math.floor(q.t * 20) % 2; P(Math.round(xx) - 4, Math.round(yy) - 3, sp ? 9 : 7, sp ? 7 : 8, "#fffdf2"); P(Math.round(xx) - 4, Math.round(yy) - 3, sp ? 9 : 7, 1, "#ffd166"); P(Math.round(xx) - 1, Math.round(yy) - 1, 2, 1, "#e0307a"); P(Math.round(xx), Math.round(yy), 1, 1, "#e0307a"); P(Math.round(xx), Math.round(yy) + 2, 1, 1, "#e0307a"); for (let k = 1; k < 4; k++) { const pp = Math.max(0, p - k * 0.06); g.globalAlpha = 0.25; P(Math.round(q.a[0] + (q.b[0] - q.a[0]) * pp), Math.round(q.a[1] + (q.b[1] - q.a[1]) * pp - Math.sin(pp * Math.PI) * 18), 2, 2, "#fff"); g.globalAlpha = 1; } });
       conf.forEach((c) => P(Math.round(c.x), Math.round(c.y), 1, c.k % 2 ? 2 : 1, c.c));
-      // 내 캐릭터 표정·몸짓
+       
       if (art) {
         const busy = studs.filter((s) => GEST[s.st]).length;
         const ex = ME.shock > 0 ? "surprised" : ME.blush > 0 ? "blush" : ME.smile > 0 ? "smile" : busy >= 3 ? "angry" : classF() < 40 ? "sad" : ME.talk > 0 ? "smile" : "neutral";
@@ -758,7 +758,7 @@ export const GAME = {
       studs.forEach((s) => { const v = Math.round(s.focus); if (v !== s.shownF) { s.shownF = v; s.fbE.style.setProperty("--f", v + "%"); s.fb.className = "tu-fb" + (v < 35 ? " low" : v < 65 ? " mid" : ""); } });
     };
 
-    // ── 흐름 ──
+     
     const pickKind = () => { let tot = 0; const ws = KINDS.map((k, i) => (k === lastKind ? KW[i] * 0.25 : KW[i])); ws.forEach((v) => (tot += v)); let r = rnd() * tot; for (let i = 0; i < KINDS.length; i++) { r -= ws[i]; if (r <= 0) return KINDS[i]; } return "sleep"; };
     const spawnOne = () => {
       const free = studs.filter((s) => s.st === "ok" && s.grace <= 0 && s.t > 1 && s.sad <= 0 && s.card <= 0);
@@ -784,7 +784,7 @@ export const GAME = {
       }
     };
 
-    // ── 리허설 ──
+     
     const handAt = (s, mode) => {
       if (!s) { hand.className = "tu-hand"; return; }
       hand.style.left = Math.round((s.r.x + s.r.w * 0.66) * K) + "px"; hand.style.top = Math.round((s.r.y + s.r.h * (BT[s.st] ? 0.66 : 0.5)) * K) + (BT[s.st] ? 10 : 0) + "px";
@@ -811,7 +811,7 @@ export const GAME = {
         tutB.innerHTML = `<button class="tu-go" data-go>수업 시작!</button>`;
       }
     };
-    // 리허설 글: 받침 따라 '가/이'
+     
     TUT[1][2] = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return `<b>${n}</b>${c >= 0 && c % 28 ? "이" : "가"} 졸아요! 화면을<br><b class="pu">톡톡</b> 빠르게 두 번 눌러 깨워요.`; };
     const startGame = () => {
       if (tut < 0) return; tut = -1; tutS = null; handAt(null); tutEl.classList.add("off");
@@ -825,18 +825,18 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
-    // ── 매 프레임 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
-      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; clk += dt; // 처음 두 번은 수업 시계가 천천히 흐른다
+      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; clk += dt;  
       if (tut >= 0) {
         tutT += dt;
         if (tut === 0 && (opts.retry || tutT > 0.5)) { if (opts.retry) startGame(); else tutNext(1); }
         if (tut >= 1 && tut <= 4 && tutS && GEST[tutS.st]) handAt(tutS, HMODE[GEST[tutS.st]]); else handAt(null);
       } else if (!over) {
         el += dt;
-        // 딴짓 생성
+         
         const prog = el / T, active = studs.filter((s) => GEST[s.st]).length, maxA = prog < 0.2 ? 1 : prog < 0.45 ? 2 : prog < 0.72 ? 3 : 4;
         if (el >= nextSpawn && !quiz.on) { if (active < maxA) spawnOne(); nextSpawn = el + (2.0 - 0.9 * prog) * ez * (0.8 + rnd() * 0.4); }
         if (el >= QUIZ_AT && !quiz.on && !quiz.done) startQuiz();
@@ -845,26 +845,26 @@ export const GAME = {
           studs.forEach((s) => { if (s.st === "ok" && s.sad <= 0 && s.card <= 0) { s.hand = true; if (!s.ans && quiz.t > 0.9 + s.i * 0.35) { s.ans = true; bub(s, quiz.q[2], "ans", 1.3); } } else s.hand = false; });
           if (quiz.t >= QLEN) endQuiz();
         }
-        // 칠판 진도
+         
         const ln = Math.min(LESSON.length, 1 + Math.floor(el / 6)); if (ln > lessonN) { lessonN = ln; bdP.forEach((p, i) => p.classList.toggle("on", i < ln)); }
-        // 집중도
+         
         studs.forEach((s) => {
           if (GEST[s.st]) s.focus -= dt * DRAIN[s.st] * (s.t > 5 ? 1.5 : 1) / ez;
           else if (s.sad <= 0) s.focus += dt * 9;
           s.focus = clamp(s.focus, 0, 100);
-          // 저절로 끝나는 딴짓: 고양이는 9초 뒤 떠나고, 음소거는 7초 뒤 포기
+           
           if (s.st === "cat" && s.t > 9) { s.catOut = s.cat ? { ...s.cat, ph: "out", t: 0 } : null; s.cat = null; s.st = "ok"; s.t = 0; s.focus = Math.max(0, s.focus - 5); }
           if (s.st === "mute" && s.t > 7) { s.st = "ok"; s.t = 0; bub(s, "(포기)…", "sad", 1); }
         });
         const cf = classF(); fSum += cf * dt; fT += dt; distT += dt * (studs.filter((s) => GEST[s.st]).length + studs.filter((s) => s.sad > 0).length * 0.5);
-        // 손가락·표시: 처음 8초는 할 일 표시 다 보이고, 그 뒤엔 오래 놔둔 것만
+         
         let worst = null;
         studs.forEach((s) => { if (GEST[s.st]) { showTag(s, el < 8 || s.t > 2.6 || quiz.on || BT[s.st]); if (!worst || s.t > worst.t) worst = s; } else showTag(s, false); });
         if (worst && (el < 6 || worst.t > 3.8 || (quiz.on && quiz.t > 1))) handAt(worst, HMODE[GEST[worst.st]]); else handAt(null);
         if (el - lastSay > 5 && el > 3 && sayT <= 0 && !quiz.on) say(pick(IDLE), "", 1.5);
         updHud();
       }
-      // 학생 상태 갱신
+       
       studs.forEach((s) => {
         s.t += dt; for (const k of ["grace", "sad", "jolt", "happy", "wave", "card", "talk", "fx", "micOk", "writing"]) if (s[k] > 0) s[k] -= dt;
         s.blink -= dt; if (s.blink < 0) s.blink = 1.8 + rnd() * 2.5;
@@ -882,7 +882,7 @@ export const GAME = {
       for (let i = conf.length - 1; i >= 0; i--) { const c = conf[i]; c.y += c.vy * dt; c.x += c.vx * dt; c.k = (c.k + 1) % 8; if (c.y > LH) conf.splice(i, 1); }
       for (const k of ["smile", "shock", "talk", "blush"]) if (ME[k] > 0) ME[k] -= dt;
       if (sayT > 0) { sayT -= dt; if (sayT <= 0) sayEl.classList.remove("on"); }
-      // 꾹 누르기 원
+       
       if (pd && !pd.fired && !pd.btn) {
         const held = (performance.now() - pd.t) / 1000;
         if (held > 0.12) { pd.s.ring.classList.add("on"); pd.s.ring.style.setProperty("--p", clamp((held - 0.12) / (HOLD - 0.12), 0, 1).toFixed(3)); }
@@ -892,7 +892,7 @@ export const GAME = {
       raf = requestAnimationFrame(loop);
     };
 
-    // ── 수업 끝: 감사합니다~ → 화면 하나씩 꺼짐 → 학부모 메시지 → 결과 ──
+     
     const end = () => {
       if (over) return; over = true; pd = null; ringOff(); handAt(null);
       if (quiz.on) endQuiz();

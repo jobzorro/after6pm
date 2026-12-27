@@ -1,16 +1,16 @@
-// 연애·결혼 19금 이벤트(v4.25). 말과 표정까지만, 장면은 암전으로 넘긴다.
-// core.js peopleMonth 에서 매달 flirtMonth(s, r, scenes) 를 부른다. 효과는 선택지 eff 만 쓴다(aff 는 sc.who 에게).
-// 한 판에 같은 이벤트는 한 번(s.flags["fl_<id>"]), 최소 4달 간격, 이번 달 다른 사건이 있으면 쉰다.
-import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
+ 
+ 
+ 
+import * as FIT from "./fit.js";  
 import { CHAR, jo } from "./core.js";
-import { jonOf } from "./love.js"; // 12-05 말투 벌: 존댓말 인물이면 아래 사건의 존댓말 벌(여덟째 칸)을 쓴다
+import { jonOf } from "./love.js";  
 
 const nm = (id) => CHAR[id]?.name || "그 사람";
 const GAP = 4;
 
-// [id, 대상("lover"|"spouse"|"both"), 조건, 제목, 표정, 본문, 선택지, 존댓말 벌{ title, text(n, s), c: [선택지마다 덮어쓸 칸] }]
-// 존댓말 벌에 없는 칸은 반말 벌 그대로 쓴다(상대가 존댓말 인물일 때만 덮는다. love.js jonOf)
-const atWork = (s) => !s.co?.quit && !s.co?.fired; // 12-05 회사 전제 사건은 다니는 동안만
+ 
+ 
+const atWork = (s) => !s.co?.quit && !s.co?.fired;  
 const EV = [
   ["lastbus", "lover", null, "막차를 놓친 척", "blush", (n) => `"어? 막차 끊겼다." ${n}의 휴대폰 화면엔 버스 도착 3분 전이 떠 있었다. 모른 척해 주기로 했다.`,
     [{ t: "\"우리 집 가서 라면 먹을래?\"", eff: { aff: 6, mental: 5 }, text: "라면은 끝내 끓이지 않았다." }, { t: "택시를 잡아 준다", eff: { aff: -2, mental: 1 }, text: "창문 너머로 입 모양이 보였다. \"바·보.\"" }],
@@ -34,7 +34,7 @@ const EV = [
   ["kidsleep", "spouse", (s) => s.fam.kids.length > 0, "아이가 잠든 밤 10시", "blush", (n) => `"애 잔다." ${jo(n, "이", "가")} 속삭였다. 노트북에는 이번 달 장부가 열려 있다. 시계는 10시 정각.`,
     [{ t: "노트북을 덮는다", eff: { family: 8, mental: 6, aff: 5, item: "m_ring" }, text: "정산은 내일 해도 된다. 오늘은 아니다." }, { t: "\"30분만, 이것만 끝내고.\"", eff: { family: -5 }, text: "30분 뒤 안방엔 코 고는 소리만 남았다." }],
     { text: (n) => `"애 자요." ${jo(n, "이", "가")} 속삭였다. 노트북에는 이번 달 장부가 열려 있다. 시계는 10시 정각.`, c: [null, { t: "\"30분만요, 이것만 끝내고요.\"" }] }],
-  ["anniv_night", "spouse", (s) => s.t - (s.fam.marriedT ?? s.t) >= 12 && (s.t - s.fam.marriedT) % 12 === 0 /* 12-24 결혼한 달에만 */, "기념일 밤의 와인", "blush", (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지. 알지?"`,
+  ["anniv_night", "spouse", (s) => s.t - (s.fam.marriedT ?? s.t) >= 12 && (s.t - s.fam.marriedT) % 12 === 0  , "기념일 밤의 와인", "blush", (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지. 알지?"`,
     [{ t: "휴대폰을 서랍에 넣는다", eff: { family: 10, mental: 6, aff: 6, cash: -15 }, text: "다음 날 아침, 서랍 속 휴대폰에 부재중 0통. 세상은 멀쩡했다." }, { t: "알림만 한 번 확인한다", eff: { family: -4 }, text: "\"…방금 그거 확인했지?\" 잔이 내려갔다." }],
     { text: (n, s) => `결혼기념일, ${s?.fam?.kids?.length ? "아이를 재우고 둘이서만" : "식탁에"} 와인 한 병. ${jo(n, "이", "가")} 잔을 부딪치며 말했다. "오늘은 휴대폰 금지예요. 알죠?"`, c: [null, { text: "\"…방금 그거 확인했죠?\" 잔이 내려갔다." }] }],
   ["shower", "spouse", null, "샤워실 문틈", "smile", (n) => `씻으려는데 ${jo(n, "이", "가")} 문틈으로 고개를 내밀었다. "물 아껴야지. 요즘 관리비 장난 아니던데."`,
@@ -59,7 +59,7 @@ const EV = [
 
 export function flirtMonth(s, r, scenes) {
   if (scenes.some((x) => x.kind === "event") || s.t - (s.flags.flT ?? -99) < GAP) return;
-  const hlFar = (id) => { const H = s.hl?.[id]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); }; // 11-25 멀리 있는 연인·배우자와는 이 사건이 안 뜬다
+  const hlFar = (id) => { const H = s.hl?.[id]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
   const sp = s.fam.spouse && !hlFar(s.fam.spouse) ? s.fam.spouse : null;
   const lovers = Object.entries(s.rel).filter(([id, x]) => x.lover && !x.spouse && CHAR[id] && !hlFar(id)).map(([id]) => id);
   if (!sp && !lovers.length) return;
@@ -70,6 +70,6 @@ export function flirtMonth(s, r, scenes) {
   const [id, who, , title, expr, text, choices, jon] = e;
   const target = who === "spouse" ? sp : who === "lover" ? r.pick(lovers) : (sp || r.pick(lovers));
   s.flags["fl_" + id] = s.t; s.flags.flT = s.t;
-  const J = jon && jonOf(target, s) ? jon : null; // 12-05 말투 벌: 존댓말 인물이면 존댓말 벌로 덮는다(없는 칸은 반말 벌 그대로)
-  scenes.push({ kind: "event", tag: "19금", ...(who !== "spouse" && !s.fam.spouse ? { when: { req: ["!married"] } } : {}) /* 12-24 미뤄 둔 연애 장면은 결혼한 뒤에 꺼내지 않는다 */, ...(id === "anniv_night" ? { now: true } : {}), who: target, expr, title: J?.title || title, text: (J?.text || text)(nm(target), s), choices: J?.c ? choices.map((c, i) => (J.c[i] ? { ...c, ...J.c[i] } : c)) : choices });
+  const J = jon && jonOf(target, s) ? jon : null;  
+  scenes.push({ kind: "event", tag: "19금", ...(who !== "spouse" && !s.fam.spouse ? { when: { req: ["!married"] } } : {})  , ...(id === "anniv_night" ? { now: true } : {}), who: target, expr, title: J?.title || title, text: (J?.text || text)(nm(target), s), choices: J?.c ? choices.map((c, i) => (J.c[i] ? { ...c, ...J.c[i] } : c)) : choices });
 }

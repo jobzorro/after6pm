@@ -1,15 +1,15 @@
-// After 6PM v4.25 · 성장 카드 고르기 · 카드팩 · 가방 화면
-// ui.js 가 dctx()(S·save·render·toast·openWin·closeWin·esc·won) + E(엔진)를 넘긴다.
-// - pickWin(ctx, next): S.gc.offers 맨 앞 카드 묶음을 뒤집어 보여 주고 1장 고르게 한다. 다 고르면 next()
-// - bagTab(ctx)·bagBind(root, ctx, redraw): 12-14 나 화면 '가방' 칸(착용 중·장비·세트·소모품·최종·카드팩) · bagWin(ctx): 같은 몸통의 창(시험 주소용)
-// - 광고 무료 팩: 12-05부터 ads.js rewarded("freePack")(보상형 광고 · 광고 없애기면 바로 · ID 전에는 지금처럼 '광고 자리' 막대). 하루 1개는 실제 날짜(localStorage, 실패해도 동작)
+ 
+ 
+ 
+ 
+ 
 import * as GC from "./engine/cards.js";
 import * as IT from "./engine/items.js";
-import * as ADS from "./ads.js"; // 12-05 보상형 광고
-import * as CAR from "./engine/car.js"; // 12-15 자동차 상점·연식
-import * as INS from "./engine/insta.js"; import * as IGP from "./engine/igpost.js"; // 12-15 아이템 크게 보기 → 인별에 자랑하기
+import * as ADS from "./ads.js";  
+import * as CAR from "./engine/car.js";  
+import * as INS from "./engine/insta.js"; import * as IGP from "./engine/igpost.js";  
 import { owned } from "./bm.js"; import * as SJ from "./engine/sj.js";
-function hideJobs(B, S) { // 12-23 아직 못 찾은 히든 투잡의 장비·세트는 가진 것이 있을 때만 보인다
+function hideJobs(B, S) {  
   const no = (x) => x.job && !x.own && !x.have && SJ.hidden(S, x.job), G = B.cats.gear, cut = G.list.filter(no).length;
   return cut || B.sets.some(no) ? { ...B, totalAll: B.totalAll - cut, sets: B.sets.filter((x) => !no(x)), cats: { ...B.cats, gear: { ...G, all: G.all - cut, list: G.list.filter((x) => !no(x)) } } } : B;
 }
@@ -77,7 +77,7 @@ function faceOf(e) {
   const c = GC.BY[e.id]; return { g: c.g, ic: { c: "🎴", r: "💠", h: "🔮", l: "🌟" }[c.g], n: c.n, d: c.d, tag: GC.GRADE[c.g] + " 카드" };
 }
 
-// 카드 고르기 창. next: 다 고른 뒤 부를 함수
+ 
 export function pickWin(ctx, next) {
   css();
   const { S, esc, save, openWin, closeWin } = ctx;
@@ -98,9 +98,9 @@ export function pickWin(ctx, next) {
   }, true, true);
 }
 
-// 광고 보고 무료 카드팩(12-05 ads.js). 보상이면 done(), 못 받으면 알림만(가방은 그대로 열려 있다)
+ 
 async function adWin(ctx, done) {
-  if (adUsed()) return; // 광고를 보는 사이 다른 데서 이미 받은 경우
+  if (adUsed()) return;  
   const r = await ADS.rewarded("freePack");
   if (r.ok) { if (r.via === "noAds") ctx.toast([], r.msg); return done(); }
   if (r.msg) ctx.toast([], r.msg);
@@ -113,10 +113,10 @@ function packOpen(ctx, free, back) {
   save(); pickWin(ctx, back);
 }
 
-// ───────── 가방(12-14 대표 승인: 나 화면 다섯째 칸 '가방') ─────────
-// 칸 차례: 착용 중(생활·기념품) → 투잡 장비·세트 → 소모품(쓰기) → 최종 → 카드팩·조각. 나 화면 칸(bagTab)과 가방 창(bagWin, 시험 주소용)이 같은 몸통을 쓴다
-// 아직 없는 장비·기념품·최종은 "???" 꼴(얻는 때를 미리 적지 않는다)
-const UI_ST = { other: false, life: false, memo: false, sets: false, cards: false, home: false }; // 접기 상태(다시 그려도 유지, 저장 안 함)
+ 
+ 
+ 
+const UI_ST = { other: false, life: false, memo: false, sets: false, cards: false, home: false };  
 const MYST = { gear: "투잡을 하다 보면 들이게 돼요", memo: "살다 보면 남는 물건이에요", final: "한 투잡을 끝까지 키운 사람에게 남는 물건이에요" };
 function bagBody(ctx) {
   css();
@@ -128,21 +128,21 @@ function bagBody(ctx) {
     const jn = x.job && !myst ? `${IT.jobN(x.job)} · ` : "";
     let right;
     if (x.cat === "cons") { const why = x.cnt ? IT.useWhy(S, x.id) : ""; right = x.cnt ? `<button data-use="${x.id}" ${why ? `disabled title="${esc(why)}"` : ""}>쓰기 ×${x.cnt}</button>` : x.price != null ? `<button data-buy="${x.id}">${won(x.price)}</button>` : `<em>선물·보상</em>`; }
-    else if (x.own) right = x.slot ? (x.wn ? `<em>착용 중</em>` : `<em class="off">보관 중</em>`) : x.cat === "memo" ? `<em>집에 둠</em>` : `<em>갖고 있음</em>`; // 12-15 장비 칸: 칸이 있는 물건은 낀 것만 효과
+    else if (x.own) right = x.slot ? (x.wn ? `<em>착용 중</em>` : `<em class="off">보관 중</em>`) : x.cat === "memo" ? `<em>집에 둠</em>` : `<em>갖고 있음</em>`;  
     else if (myst) right = "";
     else right = x.price != null ? `<button data-buy="${x.id}">${won(x.price)}</button>` : "";
-    const sub = myst ? MYST[x.cat] : x.cat === "cons" && x.cnt && IT.useWhy(S, x.id) ? `${x.d} · ${IT.useWhy(S, x.id)}` : x.cat === "life" && IT.BY[x.id]?.md ? IT.eqDesc(S, x.id) : x.d; // 12-15 낀 동안 효과가 있는 생활 물건은 사는 줄에도 '끼면 …'을 보인다(향수·전자책은 살 때 효과가 없어 줄이 비던 것)
-    const icH = myst ? `<span class="ic">❔</span>` : IT.hasImg(x.id) || (x.own && x.cat !== "cons") ? `<span class="ic it-plate"${x.own && x.cat !== "cons" ? ` data-itbig="${x.id}"` : ""}>${pic(x.id, CAT_IC[x.cat])}</span>` : `<span class="ic">${CAT_IC[x.cat]}</span>`; // 12-15 그림 · 가진 것은 눌러 크게 보기
+    const sub = myst ? MYST[x.cat] : x.cat === "cons" && x.cnt && IT.useWhy(S, x.id) ? `${x.d} · ${IT.useWhy(S, x.id)}` : x.cat === "life" && IT.BY[x.id]?.md ? IT.eqDesc(S, x.id) : x.d;  
+    const icH = myst ? `<span class="ic">❔</span>` : IT.hasImg(x.id) || (x.own && x.cat !== "cons") ? `<span class="ic it-plate"${x.own && x.cat !== "cons" ? ` data-itbig="${x.id}"` : ""}>${pic(x.id, CAT_IC[x.cat])}</span>` : `<span class="ic">${CAT_IC[x.cat]}</span>`;  
     return `<div class="bag-i ${x.own || x.cnt ? "" : "no"}">${icH}<div class="tx"><b>${myst ? "???" : esc(x.n)}</b><span>${esc(jn)}${esc(sub)}</span></div>${right}</div>`;
   };
   const sec = (t, sm, body) => `<div class="card bag-sec"><h3>${t}${sm ? ` <small>${sm}</small>` : ""}</h3>${body}</div>`;
-  // 1) 12-15 사람 모양 장비 칸(대표 승인 시안): 내 몸 그림 둘레 칸 8개(장비는 ①②). 칸을 누르면 고르기 창(eqPick)
-  const lifeBuy = L("life").filter((x) => !x.own && !(CAR.ON && x.id === "car")) /* 12-15 차는 탈것 칸의 차 상점에서 */, memoNo = L("memo").filter((x) => !x.own);
+   
+  const lifeBuy = L("life").filter((x) => !x.own && !(CAR.ON && x.id === "car"))  , memoNo = L("memo").filter((x) => !x.own);
   const homeOwn = [...L("memo").filter((x) => x.own && !x.slot), ...L("life").filter((x) => x.own && !x.slot)];
   const eqN = IT.eqInfo(S).filter((c) => c.id).length;
   const s1 = sec("몸에 지닌 것", `${eqN}/${IT.SLOTS.length}칸`, `${eqPanel(ctx)}
     ${fold("home", `집에 둔 물건 ${homeOwn.length}개`, homeOwn.map(row).join(""))}${fold("life", `생활·자기계발 사기 ${lifeBuy.length}개`, lifeBuy.map(row).join(""))}${fold("memo", `아직 없는 기념품 ${memoNo.length}개`, memoNo.map(row).join(""))}`);
-  // 2) 투잡 장비 · 세트
+   
   const gear = L("gear").slice().sort((a, b) => (act.has(b.job) - act.has(a.job)) || (b.own - a.own));
   const gMine = gear.filter((x) => x.own || act.has(x.job)), gRest = gear.filter((x) => !(x.own || act.has(x.job)));
   const setsMine = B.sets.filter((x) => act.has(x.job) || x.have > 0), setsRest = B.sets.filter((x) => !(act.has(x.job) || x.have > 0));
@@ -151,13 +151,13 @@ function bagBody(ctx) {
     `${gMine.length ? `<div class="bag-l">${gMine.map(row).join("")}</div>` : `<div class="bag-mini">아직 가진 장비가 없어요.</div>`}${fold("other", `다른 투잡 장비 ${gRest.length}개`, gRest.map(row).join(""))}
     <div class="bag-mini" style="margin:10px 0 6px">한 투잡의 장비 2개를 장비 ①②에 함께 끼면 세트가 돼요.</div>${setsMine.length ? `<div class="bag-set">${setsMine.map(setCell).join("")}</div>` : ""}
     ${setsRest.length ? `<details class="tjx-bagmore" data-bagfold="sets" ${UI_ST.sets ? "open" : ""}><summary>다른 투잡 세트 ${setsRest.length}개 ▾</summary><div class="bag-set">${setsRest.map(setCell).join("")}</div></details>` : ""}`);
-  // 3) 소모품
+   
   const cons = L("cons").slice().sort((a, b) => (b.cnt > 0) - (a.cnt > 0));
   const s3 = sec("소모품", `${cons.reduce((a, x) => a + x.cnt, 0)}개 · 같은 것은 한 달에 하나`, `<div class="bag-l">${cons.map(row).join("")}</div>`);
-  // 4) 최종: 가진 것 + 지금 하는 투잡의 것만
+   
   const fin = L("final").filter((x) => x.own || (IT.F_JOBS[x.id] || []).some((k) => act.has(k)));
   const s4 = sec("최종", `${B.cats.final.have}/${B.cats.final.all}`, fin.length ? `<div class="bag-l">${fin.map(row).join("")}</div>` : `<div class="bag-mini">아직 없어요.</div>`);
-  // 5) 카드팩 · 조각 · 성장 카드
+   
   const pl = GC.packLeft(S), pp = GC.packPrice(S), ad = adUsed(), busy = g.offers.length > 0, my = GC.myCards(S);
   const cardRows = my.map((c) => `<div class="bag-i"><span class="ic" style="color:${GCOL[c.g]}">${{ c: "🎴", r: "💠", h: "🔮", l: "🌟" }[c.g]}</span><div class="tx"><b>${esc(c.n)} <span style="display:inline;color:${GCOL[c.g]}">${GC.GRADE[c.g]}${c.lv > 1 ? ` · ${c.lv}단계` : ""}</span></b><span>${esc(c.d)}${c.lv > 1 && c.m ? ` (효과 ${(1 + 0.25 * (c.lv - 1)).toFixed(2)}배)` : ""}</span></div></div>`).join("");
   const s5 = sec("카드팩 · 조각", `성장 카드 ${my.length} · 조각 ${g.shards}/${GC.SHARD_N}`,
@@ -168,11 +168,11 @@ function bagBody(ctx) {
     ${fold("cards", `내 성장 카드 ${my.length}장`, cardRows)}`);
   return `<div class="bag-top"><div><b>${B.total}/${B.totalAll}</b><span>모은 물건</span></div><div><b>${B.sets.filter((x) => x.on).length}/${B.sets.length}</b><span>세트</span></div><div><b>${cons.reduce((a, x) => a + x.cnt, 0)}</b><span>소모품</span></div></div>${s1}${s2}${s3}${s4}${s5}`;
 }
-// 12-15 아이템 그림: 빌드 목록(GEN.ITEM_IMG)에 있으면 그림, 없거나 못 불러오면 아이콘. 판 색 #2b1d36
+ 
 const icOf = (id) => { const x = IT.BY[id]; return (x && CAT_IC[x.cat]) || "🎁"; };
 function pic(id, fb = icOf(id)) { const src = IT.imgSrc(id); return src ? `<img class="it-img" src="${src}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${fb}'))">` : fb; }
-// 크게 보기(대표 "큰 사진으로 볼 수 있고 인별그램은 자랑하기 가능하게"): 화보 창(.cine)과 같은 틀 · ✕·바깥 누르기·아래로 밀기로 닫기 · 좌우로 밀어 같은 목록의 다른 물건
-//   아래 한 줄: 이름 · 효과 · 얻은 때(얻는 조건·예고 없음). 인별을 하는 판이면 '인별에 자랑하기'(insta.js itemBrag, 막히면 이유를 단추에)
+ 
+ 
 function itemBig(ctx, id, list) {
   css(); const { S, esc, save, toast, E } = ctx; list = (list && list.length ? list : [id]).filter((k, i, a) => a.indexOf(k) === i); let i = Math.max(0, list.indexOf(id)), did = false;
   document.querySelector(".cine")?.remove(); const el = document.createElement("div"); el.className = "cine it-cine"; el.setAttribute("role", "dialog");
@@ -193,8 +193,8 @@ function itemBig(ctx, id, list) {
   el.addEventListener("click", (e) => { if (Date.now() - (el._sw || 0) < 400) return; if (e.target.closest("[data-itbrag]")) return; close(); });
   document.addEventListener("keydown", key); draw(); document.body.appendChild(el); setTimeout(() => el.classList.add("ready"), 50);
 }
-// 12-15 차 상점(대표 "중고차는 연식 보고 싸게"): 20대 + 트레일러. 새 차 또는 1~8년 된 중고를 골라 산다. 지금 차는 남은 값의 90%로 보상 판매
-//   끝나면 '첫 차 받는 날' 창(차마다 한 줄) → back(). 장면 '바꿀 때가 됐다'·카시트에서 바꾸기를 고르면 ui.js 가 이 창을 연다
+ 
+ 
 export function carShop(ctx, back = () => {}, only = null) {
   css(); const { S, esc, openWin, closeWin, toast, save, E } = ctx; if (!CAR.ON) return back();
   const L = CAR.shopList(S).filter((c) => (only ? c.g === only : c.g !== "트레일러" || CAR.curId(S))), G = ["국산", "외제차", "슈퍼카", "트레일러"].filter((g) => L.some((c) => c.g === g));
@@ -213,7 +213,7 @@ export function carShop(ctx, back = () => {}, only = null) {
     });
   });
 }
-// 12-15 사람 모양 칸: 왼쪽 옷·손목·반지·향 · 가운데 지금 나이의 내 몸 그림(ui.js gcx meBody) · 오른쪽 장비 ①②·가방 속·품속 · 아래 탈것
+ 
 function eqPanel(ctx) {
   const { S, esc } = ctx, by = Object.fromEntries(IT.eqInfo(S).map((c) => [c.k, c]));
   const cell = (k) => { const c = by[k]; return `<button class="eq-c${c.id ? " on" : ""}" data-eqslot="${k}" aria-label="${esc(c.n)} 칸">${c.id && IT.hasImg(c.id) ? `<i class="it-plate">${pic(c.id, c.ic)}</i>` : `<i>${c.id && IT.BY[c.id]?.ic ? IT.BY[c.id].ic : c.ic}</i>`}${c.id && IT.vehOf(c.id) && CAR.ON ? `<small class="eq-yr">${esc(CAR.yearTag(S, c.id))}</small>` : ""}<span><b>${esc(c.n)}</b><em>${c.x ? esc(c.x.n) : "비어 있음"}</em></span></button>`; };
@@ -221,7 +221,7 @@ function eqPanel(ctx) {
   const on = IT.setsOn(S).map((j) => `<span>세트 ${esc(IT.SETS[j].n)}</span>`).join("");
   return `<div class="eq-wrap"><div class="eq-col">${["cloth", "wrist", "ring", "scent"].map(cell).join("")}</div><div class="eq-fig">${src ? `<img class="body" src="${src}" alt="나">` : `<div class="eq-ph">🧍</div>`}</div><div class="eq-col">${["gear1", "gear2", "bag", "pocket"].map(cell).join("")}</div></div><div class="eq-ride">${cell("ride")}${by.tow ? cell("tow") : ""}</div>${on ? `<div class="eq-set">${on}</div>` : ""}`;
 }
-// 고르기 창(아래에서 뜨는 창): 그 칸에 낄 수 있는 가진 물건 · 끼기 · 빼기. 행동력 없음. 끝나면 back()
+ 
 function eqPick(ctx, k, back) {
   const { S, esc, openWin, closeWin, toast, save } = ctx, c = IT.SLOT_BY[k]; if (!c) return;
   const cur = IT.inCell(S, k), ok2 = c.gear ? (k === "gear1" ? "gear2" : "gear1") : null, other = ok2 ? IT.inCell(S, ok2) : null;
@@ -240,22 +240,22 @@ function eqPick(ctx, k, back) {
     const L2 = [...w.querySelectorAll("[data-itbig]")].map((x) => x.dataset.itbig); w.querySelectorAll("[data-itbig]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); itemBig(ctx, x.dataset.itbig, L2); });
   });
 }
-// root 안의 단추를 잇는다. redraw: 다시 그리기 · back: 카드 고르기가 끝난 뒤 돌아올 곳
+ 
 export function bagBind(root, ctx, redraw, back = redraw) {
   if (!root) return;
   const { S, E, save, toast } = ctx;
   root.querySelectorAll("[data-bagfold]").forEach((d) => d.addEventListener("toggle", () => { UI_ST[d.dataset.bagfold] = d.open; }));
-  root.querySelectorAll("[data-eqslot]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); eqPick(ctx, b.dataset.eqslot, back); }); // 12-15 장비 칸
-  { const L = [...root.querySelectorAll("[data-itbig]")].map((x) => x.dataset.itbig); root.querySelectorAll("[data-itbig]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); itemBig(ctx, x.dataset.itbig, L); }); } // 12-15 크게 보기
+  root.querySelectorAll("[data-eqslot]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); eqPick(ctx, b.dataset.eqslot, back); });  
+  { const L = [...root.querySelectorAll("[data-itbig]")].map((x) => x.dataset.itbig); root.querySelectorAll("[data-itbig]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); itemBig(ctx, x.dataset.itbig, L); }); }  
   root.querySelectorAll("[data-buy]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const r = E.buyItem(S, b.dataset.buy); toast(r.lines || [], r.msg); if (r.ok) save(); redraw(); });
   root.querySelectorAll("[data-use]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); const r = IT.use(S, b.dataset.use); toast(r.lines || [], r.msg); if (r.ok) { if (S.gc.shards >= GC.SHARD_N) GC.addShard(S, E.R(S), 0); save(); } redraw(); });
   root.querySelector("[data-pack]")?.addEventListener("click", (e) => { e.stopPropagation(); packOpen(ctx, false, back); });
   root.querySelector("[data-adpack]")?.addEventListener("click", (e) => { e.stopPropagation(); adWin(ctx, () => packOpen(ctx, true, back)); });
   root.querySelector("[data-gcpick]")?.addEventListener("click", (e) => { e.stopPropagation(); pickWin(ctx, back); });
 }
-// 나 화면 '가방' 칸(ui.js pgMe 가 넣고, bind 뒤에 bagBind 를 부른다)
+ 
 export function bagTab(ctx) { return `<div data-bagpane>${bagBody(ctx)}</div>`; }
-// 가방 창(시험 주소 #auto…-gcbag 용. 게임 안 입구는 나 화면 '가방' 칸)
+ 
 export function bagWin(ctx) {
   const { openWin, closeWin } = ctx;
   const draw = () => `<h2>가방 <button class="x" data-close>✕</button></h2>${bagBody(ctx)}`;

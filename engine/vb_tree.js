@@ -1,11 +1,11 @@
-// 12-15 바이브코딩 분야 RPG 묶음 5: 전직형 스킬 트리·칭호의 바이브 데이터(공통 틀 engine/tree.js 의 두 번째 손님). 스위치 VB_RPG_ON 을 켤 때만 읽힌다.
-// 12-22 타로처럼 바꿈(대표 "다른 것도 타로처럼"): 중후반에 갈래 하나를 골라 굳힌다. 기본기 3 → 갈래(외주·제품·자동화·게임) → 앞 장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 사람·관계도 둘 중 하나씩 셋.
-// 점수·여는 때는 engine/tree.js LATE(vibe.js treePts·openTick). 칸 그림은 web/img/vbt(칸 id 의 번호가 그림 번호).
-// 12-23 헛칸 고침: 업계 모임 두 칸(g5·a7)은 갈래를 고를 때 이해도가 이미 다 차 있어(60판 100%) 유지보수·견적 칸으로 바꿨다. 견적·유지보수 해지·앱 해지율은 바닥에 먹히던 것을 풀었다(vibe.js)
-// 효과 키는 엔진에서 읽는 곳이 하나씩이다(KEYS 옆 주석). 숫자는 작게.
+ 
+ 
+ 
+ 
+ 
 import * as VR from "./vb_rpg.js";
 
-// 효과 키 → 엔진에서 읽는 곳(vibe.js). 끈 판·트리 없는 판은 tx() 가 0 이라 식이 그대로다
+ 
 export const KEYS = {
   spd: "speed() 만들기 속도 배율", win: "winP 견적 따낼 확률", creep: "month 수정 요청 확률 배율", redo: "deliver 재작업 확률 배율",
   late: "month 마감 지난 달 평판 손해 줄이기", onTime: "deliver 제때 납품 평판", ret: "deliver 유지보수가 붙을 확률", retMax: "maxRets 유지보수 최대 건수",
@@ -21,8 +21,8 @@ const N = (id, n, d, fx, end) => ({ id, n, d, fx, ...(end ? { end: 1 } : {}) });
 export const VB_TREE = {
   id: "vibe",
   cost: { base: 1, grp: 2, s1: 2, s2: 3, half: 2 },
-  sub: 0, /* 12-22 다른 갈래는 못 찍는다 */
-  pairs: 1, /* 12-22 두 칸씩 둘 중 하나 */
+  sub: 0,  
+  pairs: 1,  
   base: [
     N("b1", "프롬프트 감", "만들기 속도 +5%", { spd: 0.05 }),
     N("b2", "커밋 습관", "납품 재작업 확률 −10%", { redo: -0.1 }),
@@ -101,16 +101,16 @@ export const VB_TREE = {
     ] },
   },
 };
-VB_TREE.extra = { n: "어제보다 커밋 하나 더", d: "앱 기획 점수 +1 · 새 문의 +2%", fx: { plan: 1, lead: 0.02 }, max: 5 }; /* 12-23 다 찍고 남은 점수 */
+VB_TREE.extra = { n: "어제보다 커밋 하나 더", d: "앱 기획 점수 +1 · 새 문의 +2%", fx: { plan: 1, lead: 0.02 }, max: 5 };  
 export const DIRS = Object.keys(VB_TREE.dirs);
-// 1차 전직 장면에서 추천하는 주방향: 간판 분야(웹·커머스 → 외주 장인 · 앱·AI → 제품 메이커 · 자동화·데이터 → 자동화 컨설턴트 · 게임 → 인디 게임)
-const DIR_ENV = typeof process !== "undefined" ? process.env?.VBTREE_DIR : null; // 봇 측정용: 추천 주방향을 고정(out·prod·auto·game)
+ 
+const DIR_ENV = typeof process !== "undefined" ? process.env?.VBTREE_DIR : null;  
 export const FIELD_DIR = { web: "out", shop: "out", app: "prod", ai: "prod", auto: "auto", data: "auto", game: "game" };
 export const recDir = (R) => (VB_TREE.dirs[DIR_ENV] ? DIR_ENV : null) || FIELD_DIR[R?.focus || VR.topField(R || {}) || "web"] || "out";
-// 봇의 부방향 순서(주방향마다)
+ 
 export const SUB_PREF = { out: ["auto", "prod", "game"], prod: ["game", "out", "auto"], auto: ["out", "prod", "game"], game: ["prod", "out", "auto"] };
 
-// 전직 장면 글(해설은 플레이어를 부르지 않는다 · 숫자를 쓰지 않는다)
+ 
 export const CLS_TXT = {
   c1: "폴더를 정리하다 손이 멈췄다. 가게 예약 페이지, 내 앱, 회사 보고서 자동화, 퇴근길에 만든 미니게임. 되는 대로 다 만들었다. 그런데 \"그래서 뭐 만드는 분이에요?\"라는 질문에는 매번 대답이 길어진다.",
   pick: { out: "남의 가게 일을 제때, 깔끔하게 끝내는 사람", prod: "내 앱을 계속 내놓는 사람", auto: "회사 일이 저절로 돌아가게 만드는 사람", game: "사람들이 한 판 더 하게 만드는 사람" },
@@ -122,8 +122,8 @@ export const CLS_TXT = {
   },
 };
 
-// ───────── 칭호(칭호 띠) ─────────
-// 분야 칭호: 그 분야 Lv5 · Lv7 · Lv10. 특별 칭호: 조건을 채운 달에 붙는다. 엔딩('퇴근 후 1인 개발사'·'솔로프리너 독립'·'엑싯의 맛')·특전·피날레·인별 칭호 이름과 겹치지 않게 지었다(점검 도구가 본다).
+ 
+ 
 export const FIELD_TITLES = {
   web: ["웹사이트 새내기", "믿고 맡기는 웹 장인", "웹사이트의 장인"],
   auto: ["자동화 새내기", "믿고 맡기는 자동화 장인", "자동화의 장인"],
@@ -136,11 +136,11 @@ export const FIELD_TITLES = {
 export const TITLE_LV = [5, 7, 10];
 const lvN = (R, L) => Object.keys(VR.FIELDS).filter((f) => VR.gLv(R, f) >= L).length, lv5N = (R) => lvN(R, 5);
 const comboN = (R, ng) => VR.VB_COMBOS.filter((c) => VR.comboKnown(R, ng, c.id)).length;
-// 쪽박 n개 뒤 대박: 낸 순서대로 세서, 대박 전에 쪽박이 n개 이상 쌓인 적이 있나
+ 
 const flopsBeforeHit = (V, n) => { let f = 0; for (const x of [...(V.appLog || [])].sort((a, b) => (a.t0 ?? 0) - (b.t0 ?? 0))) { if (x.vd === "flop") f++; else if (x.vd === "hit") { if (f >= n) return true; f = 0; } } return false; };
-// 특별 칭호: [id, 이름, 얻는 법, 조건(s, V, R, T)]
+ 
 export const SPECIAL_TITLES = [
-  ["t_two", "양손잡이 메이커", "두 분야 Lv7", (s, V, R) => lvN(R, 7) >= 2], // 두 분야 Lv5 는 봇 전원(600판 100%)이 받아 Lv7 로 올림
+  ["t_two", "양손잡이 메이커", "두 분야 Lv7", (s, V, R) => lvN(R, 7) >= 2],  
   ["t_five", "뭐든 만드는 사람", "다섯 분야 Lv5", (s, V, R) => lv5N(R) >= 5],
   ["t_surf", "붐 서퍼", "붐을 탄 납품·출시 10번", (s, V, R) => (R.bt || 0) >= 10],
   ["t_scope", "범위 지킴이", "꼼꼼한 계약서로 추가 견적 20번", (s, V, R, T) => (T.sc || 0) >= 20],
@@ -149,25 +149,25 @@ export const SPECIAL_TITLES = [
   ["t_rev", "역주행의 주인공", "역주행한 앱 하나", (s, V, R, T) => (T.rv || 0) >= 1],
   ["t_srv", "서버를 세 번 늘린 사람", "서버 증설 3번", (s, V, R, T) => (T.sv || 0) >= 3],
   ["t_combo", "명조합 수집가", "명조합 19개", (s, V, R) => comboN(R, s.ng) >= 19],
-  // 12-15 묶음 6: 10년 뒤(조건이 맞은 뒤에만 생기는 일이라 칭호도 그 뒤에만)
+   
   ["t_mix", "섞어 만드는 사람", "섞은 앱·패키지 10번", (s, V, R) => (R.lt?.mn || 0) + (R.lt?.pk || 0) >= 10],
-  ["t_nf", "신분야의 원조", "신분야 개척", (s, V, R) => !!R.lt?.nf], // 이름은 신분야 이름을 붙여 보인다(titleName 에 R)
-  ["t_ten", "첫 코드의 10년", "기념 칭호 · 첫 외주 가게와 10년", (s, V, R) => (R.lt?.agN || 0) >= 1], // 바이브를 10년 이어 온 판은 모두 받는 기념 칭호(봇 100%)
+  ["t_nf", "신분야의 원조", "신분야 개척", (s, V, R) => !!R.lt?.nf],  
+  ["t_ten", "첫 코드의 10년", "기념 칭호 · 첫 외주 가게와 10년", (s, V, R) => (R.lt?.agN || 0) >= 1],  
 ];
 export const titleName = (id, R) => {
   const m = /^f_(\w+)_(\d)$/.exec(id || ""); if (m) return FIELD_TITLES[m[1]]?.[+m[2]] || "";
-  if (id === "t_nf" && R?.lt?.nf?.n) return `${R.lt.nf.n}의 원조`; // 신분야 이름(지은 이름, 2~16자)
+  if (id === "t_nf" && R?.lt?.nf?.n) return `${R.lt.nf.n}의 원조`;  
   return SPECIAL_TITLES.find((x) => x[0] === id)?.[1] || "";
 };
 export const titleHow = (id) => {
   const m = /^f_(\w+)_(\d)$/.exec(id || ""); if (m) return `${VR.fieldN(m[1])} Lv${TITLE_LV[+m[2]]}`;
   return SPECIAL_TITLES.find((x) => x[0] === id)?.[2] || "";
 };
-// 지금 조건을 채운 칭호 id 목록(아직 안 받은 것만 골라 쓰는 쪽은 엔진)
+ 
 export function titlesNow(s, V, R, T) {
   const out = [];
   for (const f of Object.keys(FIELD_TITLES)) { const lv = VR.gLv(R, f); TITLE_LV.forEach((L, i) => { if (lv >= L) out.push(`f_${f}_${i}`); }); }
-  for (const [id, , , test] of SPECIAL_TITLES) { try { if (test(s, V, R, T)) out.push(id); } catch (e) { /* 조건 계산 실패는 건너뛴다 */ } }
+  for (const [id, , , test] of SPECIAL_TITLES) { try { if (test(s, V, R, T)) out.push(id); } catch (e) {   } }
   return out;
 }
 export const allTitleNames = () => [...Object.values(FIELD_TITLES).flat(), ...SPECIAL_TITLES.map((x) => x[1])];

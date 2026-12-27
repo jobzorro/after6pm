@@ -1,7 +1,7 @@
-// 12-27 재미 4점 묶음: 이달의 큰 저녁 글(35세부터 2·5·8·11월, 셋 중 하나를 고른다)
-// 한 편: id · t 제목 · h 고르기 전에 보이는 한 줄 · x 그 저녁의 글 · c 보기 둘 { t, r 결과, e 개인 효과(hp mental family cash), g 투잡·회사 효과(과외 par sat lead rev · 치킨 buzz star morale dem[배수, 달] · 회사 perf boss) } · m 더 있을 때 { x, t, r, no, nr, e, g }
-// 고르는 조건: rank [낮은, 높은] 직급 · age 이 나이부터 · need partner 연인이나 배우자 · spouse 배우자 · kid 아이 · parents 부모님 · way 그 갈래일 때만
-// 더 있을 때(m)는 앞에서 무엇을 골랐든 이어진다. 두 결과 어느 쪽 뒤에 붙어도 말이 되게 쓴다. 배달형 치킨집에는 홀이 없다
+ 
+ 
+ 
+ 
 export const CALL = { job: "먼저 전화가 왔다.", co: "먼저 메신저가 왔다.", ppl: "먼저 연락이 왔다." };
 export const JOB = {
   tutoring: [

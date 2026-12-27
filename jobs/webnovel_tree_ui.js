@@ -1,4 +1,4 @@
-// 웹소설 스킬 트리: 공통 화면(tree_ui.js)에 웹소설 자료를 끼운다. 그림은 web/img/wnt(art/tools/make_tree_ic.py)
+ 
 import * as WN from "../engine/jobs/webnovel.js";
 import * as WT from "../engine/wn_tree.js";
 import { make } from "./tree_ui.js";

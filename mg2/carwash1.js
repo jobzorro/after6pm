@@ -1,15 +1,15 @@
-// 미니게임 1탄(carwash1) "토요일 아침 세 대": 지하 주차장에서 세 대를 닦는다. 한 대에 18·21·24초(차가 클수록 길고, 능력치가 높으면 더 길다).
-// 얼룩을 톡 누르면 닦인다. 규칙은 셋.
-//   1) 위에서 아래로: 지붕 → 유리 → 옆면 → 아랫단 → 휠. 위가 남았는데 아래를 누르면 물이 흘러 순서 실수.
-//   2) 타월은 따로: 도장은 도장 타월, 휠은 휠 타월. 휠 타월로 도장을 닦으면 흠집. 도장 타월로 휠을 닦으면 그 타월이 더러워진다.
-//   3) 도장 타월은 여섯 번 쓰면 간다(타월 갈기). 더러운 타월로 닦으면 흠집.
-// 점수 = 닦은 곳 50% + 흠집 없이 30% + 순서 20%. 차는 사진 세 장(web/img/mg/cw_*.webp, 2:3 세로, 12-25 대표 "진짜 차로"). 사진을 못 받으면 같은 자리에 CSS 차를 그린다(.nop).
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
-const PER = [18, 21, 24], HIT = 20, FRESH = 6, SWAP = 0.5; // 차마다 시간(초. 11-28 QA: 30초는 헐거워 보통 솜씨로 2~5초 남게 줄임), 얼룩을 잡는 반지름(px), 도장 타월 한 장으로 닦는 횟수, 타월 가는 시간(초)
+const PER = [18, 21, 24], HIT = 20, FRESH = 6, SWAP = 0.5;  
 const ZN = ["지붕", "유리", "옆면", "아랫단", "휠"];
-// 구역 자리: 사진 원본(1024×1536) 픽셀. zb = 지붕 · 유리 · 옆면 · 아랫단 [x, y, 너비, 높이], wh = 바퀴 가운데 [x, y], r = 바퀴 반지름, xs · ys = 구역마다 얼룩 자리(이웃 구역 얼룩과 엇갈리게 놓았다)
+ 
 const PX = 10.24, PY = 15.36;
 const CARS = [
   { n: "경차", own: "302호", img: "cw_mini", c: "#a9dcc8", g: "#54615f", sp: [2, 2, 3, 2, 2], zb: [[400, 506, 470, 30], [250, 540, 600, 140], [50, 690, 920, 180], [270, 880, 500, 44]], wh: [[163, 902], [873, 902]], r: 88, xs: [[545, 745], [455, 690], [330, 600, 860], [400, 640]], ys: [522, 610, 765, 900] },
@@ -91,11 +91,11 @@ export const GAME = {
     const st = F.stage, $ = (q) => st.querySelector(q);
     const carEl = $(".cw-car"), tag = $(".cw-tag"), ban = $(".cw-ban"), tutEl = $(".cw-tut"), tutP = $(".cw-tc p"), tutB = $(".cw-tb"), hand = $(".cw-hand");
     const bP = F.foot.querySelector('[data-tw="p"]'), bW = F.foot.querySelector('[data-tw="w"]'), bX = F.foot.querySelector('[data-tw="x"]');
-    // ── 상태 ──  ph: tut 리허설 / run / gap(다음 차로) / over
+     
     let ph = "tut", tutN = 0, ci = 0, t = 0, phT = 0, lock = 0, done = false, raf = 0, last = 0;
-    let tool = "p", pUse = 0, pBad = false, spots = [], frz = false; // frz: 시험용 시계 멈춤(__mgdbg 로만 켠다)
+    let tool = "p", pUse = 0, pBad = false, spots = [], frz = false;  
     const S = { tot: CARS.reduce((a, c) => a + c.sp.reduce((x, y) => x + y, 0), 0), wiped: 0, scr: 0, ord: 0, cars: 0 };
-    const noPic = {}; CARS.forEach((c) => { const im = new Image(); im.onerror = () => { noPic[c.img] = 1; }; im.src = PIC(c.img); }); // 다음 차 사진도 미리 받는다
+    const noPic = {}; CARS.forEach((c) => { const im = new Image(); im.onerror = () => { noPic[c.img] = 1; }; im.src = PIC(c.img); });  
     const banner = (h) => { ban.innerHTML = h; ban.classList.remove("on"); void ban.offsetWidth; ban.classList.add("on"); };
     const left = (z) => spots.filter((p) => p.z === z && !p.done).length;
     const curZ = () => { for (let z = 0; z < 5; z++) if (left(z)) return z; return -1; };
@@ -118,7 +118,7 @@ export const GAME = {
     }
     function updHud() {
       const C = CARS[ci], z = curZ();
-      carEl.style.setProperty("--q", spots.length ? (spots.filter((p) => p.done).length / spots.length).toFixed(2) : 0); // 닦을수록 차가 밝아진다
+      carEl.style.setProperty("--q", spots.length ? (spots.filter((p) => p.done).length / spots.length).toFixed(2) : 0);  
       tag.innerHTML = `<b>${ci + 1}/3대</b> · ${C.own} ${C.n}${z >= 0 ? ` · 지금은 ${ZN[z]}` : ""}`;
       F.sc.textContent = `흠집 ${S.scr}`;
       F.bar.style.transform = `scaleX(${ph === "run" ? clamp(1 - t / T(), 0, 1) : 1})`;
@@ -137,7 +137,7 @@ export const GAME = {
       const p = spots[k]; if (!p || p.done || done || (ph !== "run" && ph !== "tut") || lock > 0) return;
       if (ph === "tut") { if (tutN !== 1) return; if (p.z !== 0) { F.msg("먼저 지붕의 얼룩을 눌러 봐요"); return; } }
       const cz = curZ();
-      if (p.z > cz) { // 위가 남았다: 물이 흘러 순서 실수
+      if (p.z > cz) {  
         S.ord++; F.miss(null); F.float(p.el, "위부터!", "bad"); F.msg(`${ZN[cz]}부터 닦아요 · 위에서 아래로`);
         const d = document.createElement("i"); d.className = "cw-drip"; d.style.left = `${p.x.toFixed(1)}%`; d.style.top = `${p.y.toFixed(1)}%`; carEl.appendChild(d); setTimeout(() => d.remove(), 720);
         updHud(); return;
@@ -188,7 +188,7 @@ export const GAME = {
         finish(score, `닦은 곳 <b>${S.wiped}/${S.tot}</b> · 흠집 ${S.scr} · 순서 실수 ${S.ord}`, "", [["닦은 곳", cleanR], ["흠집 없이", scrN], ["위에서 아래로", ordN]]);
       }, 3200);
     }
-    // ── 리허설 ──
+     
     const SKIP = `<button class="cw-skip" data-skip>건너뛰기</button>`;
     const handAt = (p) => { if (!p) { hand.classList.remove("on"); return; } const a = p.el.getBoundingClientRect(), b = st.getBoundingClientRect(); hand.style.left = a.left - b.left + 6 + "px"; hand.style.top = a.top - b.top + 14 + "px"; hand.classList.add("on"); };
     const tutNext = (n) => {
@@ -202,7 +202,7 @@ export const GAME = {
       ph = "run"; phT = 0; banner(`1대째<small>${CARS[0].own} ${CARS[0].n} · 위에서 아래로</small>`); SFX.go(); updHud();
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
-    // 누른 자리에서 반지름 HIT 안의 얼룩을 고른다. 이웃 구역과 겹치는 자리에서는 지금 닦을 구역의 얼룩이 먼저다(11-28 QA: 지붕을 눌렀는데 유리가 잡히던 것)
+     
     const pickAt = (cx, cy) => {
       const cz = curZ(); let best = -1, bd = 1e9, bz = false;
       spots.forEach((p, k) => { if (p.done) return; const q = p.el.getBoundingClientRect(), d = Math.hypot(cx - (q.left + q.width / 2), cy - (q.top + q.height / 2)); if (d > HIT) return; const inz = p.z === cz; if ((inz && !bz) || (inz === bz && d < bd)) { best = k; bd = d; bz = inz; } });
@@ -210,7 +210,7 @@ export const GAME = {
     };
     carEl.addEventListener("pointerdown", (e) => { const k = pickAt(e.clientX, e.clientY); if (k < 0) return; e.preventDefault(); tapSpot(k); });
     F.foot.addEventListener("pointerdown", (e) => { const b = e.target.closest("[data-tw]"); if (!b) return; e.preventDefault(); if (ph === "tut") { F.msg("리허설이 끝나면 쓸 수 있어요"); return; } setTool(b.dataset.tw); });
-    // ── 매 프레임 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
@@ -223,7 +223,7 @@ export const GAME = {
     if (dbg) dbg.carwash1 = {
       S, st: () => ({ ph, ci, t: +t.toFixed(2), tool, pUse, pBad, left: spots.filter((p) => !p.done).length, wiped: S.wiped, scr: S.scr, ord: S.ord }),
       tap: (k) => { lock = 0; tapSpot(k); }, tool: (k) => { lock = 0; setTool(k); }, start: startGame, freeze: (v) => { frz = !!v; }, spots: () => spots.map((p) => ({ z: p.z, done: p.done })),
-      // 시험용: 지금 차를 규칙대로 다 닦는다
+       
       auto: () => {
         if (ph === "tut") startGame();
         for (let z = 0; z < 5; z++) spots.forEach((p, k) => { if (p.z !== z || p.done || ph !== "run") return; lock = 0; if (z < 4) { if (pBad || pUse >= FRESH) setTool("x"); else if (tool !== "p") setTool("p"); } else if (tool !== "w") setTool("w"); lock = 0; tapSpot(k); });

@@ -1,10 +1,10 @@
-// 취미 개척 4묶음 자료(12-18, 설계 docs/design/(26-12-17) 취미모임_새설계_v2.html 6~8장 · 작업표 (26-12-18) 취미개척_4묶음_작업표_v1.md)
-// 화보(등급 넷) · 엔딩 넷 · 특전 둘 · 숨은 특성 둘 · 시너지 여섯 · 10년 섞기 표. 이 파일은 defs.js 와 core.js 의 jo(함수 안에서만)만 부른다(pioneer.js 가 맨 위에서 읽는다 · 순환 import 피하기)
-// 스위치 D.PN4_ON(끄면 pioneer.js 가 이 자료를 하나도 등록하지 않는다 → 3묶음과 같다)
-// 화면 글: 예고 금지 · '당신' 금지 · 실제 사람·회사·브랜드 이름 금지. 일어난 일로만 쓴다
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
-import { jo } from "../core.js"; // 함수 안에서만 쓴다(순환 import)
-import * as P5 from "./pioneer5.js"; // 함수 안에서만 쓴다(12-25 길 넷)
+import { jo } from "../core.js";  
+import * as P5 from "./pioneer5.js";  
 
 const T_ = (s) => s?.pioneer || null;
 const pg = (s) => T_(s)?.g || 0;
@@ -12,19 +12,19 @@ const g0 = (s) => T_(s)?.groups?.[0] || null;
 const NM = (s) => `「${g0(s)?.nm || "내 모임"}」`;
 const old = (s) => !!g0(s)?.old;
 const act = (s, k) => !!s?.sj?.active?.includes(k);
-const pnOn = (s) => act(s, "pioneer") && !!g0(s)?.made && !P5.solo(s); // 12-25 이 여섯은 사람을 모으는 길의 시너지다(혼자 하는 길은 pioneer5_ev.js SYN5)
+const pnOn = (s) => act(s, "pioneer") && !!g0(s)?.made && !P5.solo(s);  
 
-// 손잡이(봇 시험: PN4B='{"end":{"dict":{"studs":1200}}}'). 숫자는 봇으로 맞춘다(총괄 640판)
+ 
 export const P4B = {
-  syn: { vb: 0.1, ig: 0.25, igFm: 0.2, pr: 1, cs: 0.2, wn: 0.15, by: 0.1, fit: 1.5 }, // vb 모집 +10% · ig 짧은 영상 모집 +25%·이름값 +20% · pr 클래스 장소비 −100% · cs 워크숍 문의 +20% · wn 기록 이름값 +15% · by 키트 +10% · fit 잘 맞는 취미면 보탬 ×1.5
-  end: { one: { g: 5 }, star: { g: 4, ce: 3, studs: 2000 }, dict: { g: 5, studs: 2300, fame: 88, bm: 2 } /* 12-19 640판: 봇은 판 끝에 이름값 99 · 유명인 4 · 5단계가 거의 다라 수강생 수·유행 횟수로 가른다(유명인 ~25% · 사전 드묾) */, fade: { peak: 10, low: 2, mo: 6, from: 24 } },
-  mix: { at: 120, mo: 24, v: 10, vo: 5, fm: 80, fmK: 1.5 }, // 시작 120달 뒤 장면 · 섞은 뒤 24달 동안 달마다 보탬 v(추천 짝)·vo(다른 투잡) 만원×물가 · 이름값 fm 이상이면 ×fmK
+  syn: { vb: 0.1, ig: 0.25, igFm: 0.2, pr: 1, cs: 0.2, wn: 0.15, by: 0.1, fit: 1.5 },  
+  end: { one: { g: 5 }, star: { g: 4, ce: 3, studs: 2000 }, dict: { g: 5, studs: 2300, fame: 88, bm: 2 }  , fade: { peak: 10, low: 2, mo: 6, from: 24 } },
+  mix: { at: 120, mo: 24, v: 10, vo: 5, fm: 80, fmK: 1.5 },  
 };
 { const o = typeof process !== "undefined" && process.env?.PN4B ? JSON.parse(process.env.PN4B) : null; if (o) for (const [k, v] of Object.entries(o)) if (v && typeof v === "object" && P4B[k]) { for (const [k2, v2] of Object.entries(v)) if (v2 && typeof v2 === "object" && P4B[k][k2]) Object.assign(P4B[k][k2], v2); else P4B[k][k2] = v2; } else P4B[k] = v; }
 
 export const MN4 = { mix: "취미 개척 섞기 보탬" };
 
-// ───────── 화보: 단계 넷(pioneer.js STG_CINE 와 같은 키 → 해금 장면과 한 장면으로 합쳐진다) ─────────
+ 
 export const MILES = [
   { key: "pn_g2", title: "동네 고수", test: (s) => !P5.solo(s) && pg(s) >= 2, lines: (s) => [`{지문}"${NM(s).slice(1, -1)} 하면 누구예요?" 카페 사장님이 말없이 내 쪽을 가리켰다.`, "단톡방에 질문이 올라오면 다들 나를 태그한다. 처음 생긴 별명: 동네 고수."] },
   { key: "pn_g3", title: "강사가 된 날", test: (s) => !P5.solo(s) && pg(s) >= 3, lines: (s) => ["돈을 내고 배우러 온 사람 여섯이 나만 본다. 준비한 말 첫 줄을 두 번 했다.", `처음으로 '선생님'이라고 불렸다. ${NM(s)} 모임장 말고, 선생님. 대답이 한 박자 늦었다.`] },
@@ -32,8 +32,8 @@ export const MILES = [
   { key: "pn_g5", title: "1호 전문가", test: (s) => pg(s) >= 5, lines: (s) => P5.g5Lines(s) || ["업계 행사 무대. 명찰에 '1호'라고 적혀 있다. 객석 맨 앞줄에 첫 수강생이 앉아 있다.", `가방에 ${jo(NM(s), "을", "를")} 처음 적던 메모장을 넣어 왔다. 무대 뒤에서 한 번 펴 봤다.`] },
 ];
 
-// ───────── 엔딩 넷(end: true · 키는 그림 키와 같다: pnend_*) ─────────
-// 다니던 취미 길(isOld)도 같은 엔딩을 쓴다. 제목·에필로그는 두 길 모두 어색하지 않게 쓰고, 줄(lines)만 길에 맞춰 바꾼다. '사전에 실린 날'은 새 취미 길만(다들 아는 취미는 이미 사전에 있다)
+ 
+ 
 const EN = () => P4B.end;
 export const ENDS = [
   { key: "pnend_one", end: true, kind: "good", title: "이 취미의 1호 전문가", epi: "내가 시작한 모임은 지금도 매주 열린다. 그 분야를 물으면 사람들은 아직 내 이름을 먼저 댄다.",
@@ -50,7 +50,7 @@ export const ENDS = [
     lines: (s) => [`${NM(s)} 모임 날. 의자를 열 개 폈다가 아홉 개를 접었다.`, "단톡방 마지막 글은 반년 전 내가 올린 공지다. 읽음 표시가 하나씩 줄었다."] },
 ];
 
-// ───────── 특전 둘 · 숨은 특성 둘(효과는 mod(s, "pn…") 로 pioneer.js 계산에 붙는다) ─────────
+ 
 export const PERKS = [
   { id: "p_pn_origin", n: "원조의 이름값", line: "유행은 가도 원조는 남는다", pro: "취미 개척 이름값이 덜 식는다(−30%)", m: { pnDecay: 0.7 }, got: "취미 개척 그 분야 전문가 + 찾아온 사람 500명", test: (s) => pg(s) >= 4 && (T_(s)?.studs || 0) >= (P5.wk(s) === "care" ? 150 : 500) },
   { id: "p_pn_teach", n: "가르치는 손", line: "처음 온 사람의 손부터 본다", pro: "취미 개척 클래스 문의 +10%", m: { pnQ: 1.1 }, got: "취미 개척 수강생 1,200명", test: (s) => !P5.solo(s) && (T_(s)?.studs || 0) >= 1200 },
@@ -62,7 +62,7 @@ export const TRAITS = [
 ];
 export const SPOTS = { cafe: ["pn_meet"], cowork: ["pn_class"], library: ["pn_study"] };
 
-// ───────── 시너지(설계 7장). 효과는 pioneer4.js synK 가 계산에 붙인다. 잘 맞는 취미(fit)면 보탬 ×1.5 ─────────
+ 
 export const SYN_FIT = { vb: ["vibe", "bgmake"], ig: ["boulder", "scent", "plant"], pr: ["scent", "brew", "impro"], cs: ["impro", "vibe"], wn: ["zine", "brew"], by: ["scent", "plant", "bgmake"] };
 export const SYNERGY = [
   { id: "pn_vb", kind: "good", n: "바이브코딩 × 취미 개척", need: "바이브코딩 + 취미 개척", desc: "모임 신청 페이지를 직접 만든다: 취미 개척 모집 +10%(바이브코딩 모임·보드게임 만들기는 +15%)", test: (s) => pnOn(s) && act(s, "vibe") },
@@ -73,8 +73,8 @@ export const SYNERGY = [
   { id: "pn_by", kind: "good", n: "구매대행 × 취미 개척", need: "구매대행 + 취미 개척", desc: "키트 재료를 싸게 들여온다: 키트 수입 +10%(향·식물·보드게임 만들기는 더)", test: (s) => pnOn(s) && act(s, "buying") },
 ];
 
-// ───────── 10년 섞기(설계 8장): 취미마다 먼저 보여 줄 둘 · 섞은 모습 · 첫 2년 보탬 한 줄 ─────────
-// k: 추천 투잡 둘(SIDEJOBS 키) · L: 추천 짝마다 [섞은 모습(장면 제목), 첫 2년 보탬 한 줄]
+ 
+ 
 export const MIX = {
   vibe: { k: ["vibe", "cs"], L: { vibe: ["수강생이 첫 고객이 된 스튜디오", "첫 의뢰 셋이 수강생 회사에서 왔다"], cs: ["코딩 모임에서 시작한 커리어 상담", "수강생들이 첫 상담 손님이 됐다"] } },
   scent: { k: ["buying", "insta"], L: { buying: ["내 향을 파는 작은 브랜드", "키트가 첫 상품이 됐다. 첫 달 주문이 수강생에게서 왔다"], insta: ["향을 찍는 계정", "수강생들이 첫 팔로워가 됐다"] } },
@@ -85,16 +85,16 @@ export const MIX = {
   impro: { k: ["cs", "tarot"], L: { cs: ["면접 울렁증 클래스", "즉흥연기 수강생들이 면접 코칭을 물어 왔다"], tarot: ["상황극으로 읽는 카드", "수강생들이 첫 상담 손님이 됐다"] } },
   plant: { k: ["airbnb", "ucafe"], L: { airbnb: ["식물로 채운 숙소", "수강생들이 첫 후기를 남겼다"], ucafe: ["식물로 채운 카페", "잎 교환 모임이 첫 단골이 됐다"] } },
 };
-// 추천 짝이 아닌 투잡을 골랐을 때(또는 다니던 취미 길): 섞은 모습은 "「모임」과 ○○", 보탬 한 줄은 이것
+ 
 export const MIX_ANY = "모임 사람들이 첫 손님이 되어 줬다";
-export const MIX_ANY5 = "오래된 단골들이 첫 손님이 되어 줬다"; // 12-25 혼자 하는 길
-// 섞기 장면 글(새 취미 길 · 다니던 취미 길)
+export const MIX_ANY5 = "오래된 단골들이 첫 손님이 되어 줬다";  
+ 
 export const MIX_TX = {
-  x5: (nm, y, full) => `${nm} ${y}년 차. 오늘 할 일을 화이트보드에 적다가 손이 멈췄다. 적는 순서까지 외우고 있었다.\n\n아무도 안 하던 일을 내가 만들었다. 이제 와서 그걸 물어보는 사람들이 있다. ${full ? "일을 더 벌일 자리는 없다. 그래도 이 취미 안에는 안 가 본 데가 남았다." : "그 사람들 중엔 개발자도, 가게 사장님도, 회사 인사팀도 있다. 다른 일을 하나 이어 보면 어떨까."}\n\n화이트보드 한쪽에 선을 하나 그었다. 하던 건 그대로 두고.`, // 12-25 혼자 하는 길 · 투잡 자리가 다 찬 판
+  x5: (nm, y, full) => `${nm} ${y}년 차. 오늘 할 일을 화이트보드에 적다가 손이 멈췄다. 적는 순서까지 외우고 있었다.\n\n아무도 안 하던 일을 내가 만들었다. 이제 와서 그걸 물어보는 사람들이 있다. ${full ? "일을 더 벌일 자리는 없다. 그래도 이 취미 안에는 안 가 본 데가 남았다." : "그 사람들 중엔 개발자도, 가게 사장님도, 회사 인사팀도 있다. 다른 일을 하나 이어 보면 어떨까."}\n\n화이트보드 한쪽에 선을 하나 그었다. 하던 건 그대로 두고.`,  
   t: "이걸 다른 거랑 섞어볼까?",
   x: (nm, y, old) => `${nm} ${y}년 차. 작업실 화이트보드에 오늘도 다음 모임 순서를 적다가, 손이 멈췄다.\n\n${old ? "다니던 취미로 시작한 모임이 어느새 내 이름표가 됐다." : "아무도 안 하던 취미를 내가 만들었다."} 모임 사람 중엔 개발자도, 가게 사장님도, 회사 인사팀도 있다. 이 사람들과 다른 일을 하나 이어 보면 어떨까.\n\n화이트보드 한쪽에 선을 하나 그었다. 취미는 그대로 두고, 일을 하나 더.`,
   more: (nm) => `${nm} 사람들 얼굴을 하나씩 떠올리며, 메모장에 적어 둔 다른 일들을 훑었다.`,
-  no5: "선을 지웠다. 지금은 이 일 하나로 충분하다. 화이트보드에는 내일 할 일만 남았다.", // 12-26 혼자 하는 길
+  no5: "선을 지웠다. 지금은 이 일 하나로 충분하다. 화이트보드에는 내일 할 일만 남았다.",  
   no: "선을 지웠다. 지금은 이 모임 하나로 충분하다. 화이트보드에는 다음 모임 순서만 남았다.",
 };
 export const ON = () => !!D.PN4_ON;

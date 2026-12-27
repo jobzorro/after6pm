@@ -1,12 +1,12 @@
-// 12-22 스킬 트리 공통 화면(타로에서 만든 것을 투잡마다 끼워 쓰게 넓힘, 대표 "다른 것도 타로처럼 스킬 트리").
-// 보드의 '스킬 트리' 카드를 누르면 꽉 차게 열린다. 규칙(찍을 수 있나·값)은 모두 engine/tree.js 에 묻는다. 여기는 그리기와 누르기만.
-// 칸 모습: got 찍음 · can 지금 찍을 수 있음 · few 점수 모자람 · dark 아직(어두운 그림만, 이름·조건은 안 쓴다. 대표 결정 12-22) · shut 접어 둔 쪽
-// 투잡 파일(tarot_tree_ui.js 등)은 make(cfg) 에 자료만 넘긴다:
-//   def 트리 자료(기본 3 · 묶음 하나 6 · 갈래 3~4 × 앞 6·뒤 6) · img 그림 폴더(<갈래>.webp 4x4: 1~12 스킬 · 13 문장, bg.webp 배경) · ic 뿌리·기본·묶음 칸이 쓸 그림 { root, base:[], grp:[] }
-//   glow 갈래 빛깔 · root 뿌리 이름 · title 머리 작은 글 · pick 갈래마다 고르는 말 · ask 갈래 고르기 단추·머리 글 · gone 고른 뒤 안내 · done 뒷장이 열린 뜻
-//   ix(칸 id, 차례) 그림 번호(없으면 차례 그대로)
-//   st(S) 트리 상태 · free(S) 남은 점수 · full(S) 다 찍었나 · take(S,id) 찍기
-// 클래스는 trt- 로 시작. 저장 항목은 새로 만들지 않는다.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as TREE from "../engine/tree.js";
 
 const calm = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -59,7 +59,7 @@ html.big .trt-n span{font-size:16px;max-width:128px}html.big .trt-n.o span{font-
   document.head.appendChild(st);
 }
 
-let OPEN = null; // 열려 있는 트리 { back() }. 한 번에 하나만
+let OPEN = null;  
 export const isOpen = () => !!OPEN;
 export const back = () => { if (!OPEN) return false; OPEN.back(); return true; };
 
@@ -71,13 +71,13 @@ const DX = DK.length === 2 ? [0.27, 0.73] : DK.length === 3 ? [0.18, 0.5, 0.82] 
 const iconCss = (id) => { const [k, i] = IC[id] || IC.root; return `background-image:url(${cfg.img}/${k}.webp);background-position:${((i % 4) * 100) / 3}% ${(Math.floor(i / 4) * 100) / 3}%`; };
 const hasIcon = (id) => !!IC[id];
 
-// 보드 카드: 누르면 트리가 열린다
+ 
 function card(c, V) {
   const W = V.tree; if (!W) return ""; const { esc } = c, X = W.st, m = D[X.c1.d], now = W.open.length > 0;
   return `<button class="card trt-card" data-trtopen="${cfg.key}" style="--g:${GLOW[X.c1.d]}"><span class="em" style="${iconCss("@" + X.c1.d)}"></span><span class="grow"><h3>스킬 트리</h3><span class="small muted">${esc(X.c2 ? m.c2 : m.c1)}${(X.c2 ? m.c2 : m.c1).includes(m.n) ? "" : `(${esc(m.n)})`}${now ? ` · <b class="gold">지금 찍을 수 있다</b>` : ""}</span></span>${cfg.full(c.S) ? "" : `<span class="trt-orb${W.free ? "" : " zero"}" aria-label="남은 포인트 ${W.free}">${W.free}</span>`}</button>`;
 }
 
-// opt.sc = 갈래 고르기 장면(고르는 중) · opt.lit = "cls2" 새 간판 불 켜기부터 · opt.done = 닫은 뒤 이어 갈 일 · opt.reread = 갈래를 안 고르고 돌아갈 때
+ 
 function open(c, opt = {}) {
   if (typeof document === "undefined" || OPEN) return false; css();
   const { S, esc } = c, X = cfg.st(S); if (!X || (!X.c1 && !opt.sc)) return false;
@@ -93,7 +93,7 @@ function open(c, opt = {}) {
     if (d) { D[d].s1.forEach((x, i) => L.push({ ...x, t: "s1", i, x: i % 2 ? 0.73 : 0.27, y: 828 + (i >> 1) * 134, s: 72 }));
       L.push({ id: "gate", t: "gate", x: 0.5, y: 1240, s: 104, n: X.c2 ? D[d].c2 : "" });
       D[d].s2.forEach((x, i) => L.push({ ...x, t: "s2", i, x: i % 2 ? 0.73 : 0.27, y: 1404 + (i >> 1) * 134, s: 72 }));
-      if (DEF.extra && cfg.full(S)) L.push({ id: "@x", t: "x", x: 0.5, y: 1838, s: 84, d: DEF.extra.d, n: `${DEF.extra.n} ${X.x || 0}/${DEF.extra.max || 5}` }); } // 12-23 다 찍은 뒤 남는 점수
+      if (DEF.extra && cfg.full(S)) L.push({ id: "@x", t: "x", x: 0.5, y: 1838, s: 84, d: DEF.extra.d, n: `${DEF.extra.n} ${X.x || 0}/${DEF.extra.max || 5}` }); }  
     return L; };
   const pairOf = (n) => { const h = TREE.find(DEF, n.id); return h && h.tier !== "base" ? h.line[h.i ^ 1] : null; };
   const state = (n) => { if (n.t === "root") return "got"; if (n.t === "dir") return !dir() ? "can" : n.k === dir() ? "got" : "shut"; if (n.t === "gate") return X.c2 ? "got" : "dark"; if (n.t === "x") return (X.x || 0) >= (DEF.extra.max || 5) ? "got" : free() > 0 ? "can" : "few";
@@ -131,9 +131,9 @@ function open(c, opt = {}) {
       p.animate([{ transform: "translate(-3px,-3px)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.2)`, opacity: 0 }], { duration: 760, delay: 400, easing: "ease-out", fill: "both" }).onfinish = () => p.remove(); } };
   const banner = (a, b) => { const o = $(".trt-ban"); o.children[0].textContent = a; o.children[1].textContent = b; o.animate?.([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2400, delay: calm() ? 0 : 500 }); };
   const go = (y, slow = 1) => box.scrollTo({ top: Math.max(0, y - box.clientHeight * 0.42), behavior: slow && !calm() ? "smooth" : "auto" });
-  // 고른 칸이 설명 창에 가리면 위로 올린다
+   
   const see = () => { const n = sel && nodes().find((x) => x.id === sel), h = $(".trt-sh"); if (!n || h.hidden) return; const over = n.y + n.s / 2 + 44 - box.scrollTop - h.offsetTop; if (over > 0) box.scrollTo({ top: box.scrollTop + over, behavior: calm() ? "auto" : "smooth" }); };
-  // 처음 보여 줄 자리: 지금 찍을 수 있는 칸(갈래 쪽 먼저) → 점수 모자란 칸 → 맨 위
+   
   const front = () => { if (!dir()) return 700; const L = nodes(), s = (k) => L.filter((n) => state(n) === k && n.t !== "dir"), a = s("can"), b = s("few"), h = a.find((n) => n.t[0] === "s") || a[0] || b.find((n) => n.t[0] === "s") || b[0]; return h ? h.y + (h.t === "base" || h.t === "grp" ? 150 : 20) : X.c2 ? 1404 : 1000; };
   const light = (id, a, b) => { fresh = id; draw(); sparks(id); if (a) banner(a, b); };
   const pick = (n) => {
@@ -143,7 +143,7 @@ function open(c, opt = {}) {
     if (n.t === "x") { later(() => go(1838), 300); return; }
     if (cfg.full(S)) banner("끝까지 이은 길", `${D[dir()].c2}의 스킬을 다 찍었다`); else if (n.t[0] === "s" && n.i < 4) later(() => go(n.y + 110), 700); };
   const close = (keep) => { if (gone) return; gone = true; OPEN = null; timers.forEach(clearTimeout); removeEventListener("resize", onSize); document.removeEventListener("keydown", onKey, true); ov.remove(); try { prev?.focus?.({ preventScroll: true }); } catch (e) {} if (keep) return opt.reread?.(); c.render(); opt.done?.(); };
-  const leave = () => { if (sel) { sel = null; fresh = null; draw(); } else close(!!sc); }; // 갈래를 아직 안 골랐으면 장면 글로 돌아간다
+  const leave = () => { if (sel) { sel = null; fresh = null; draw(); } else close(!!sc); };  
   const onSize = () => { fresh = null; draw(); };
   const onKey = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); leave(); } else if (e.key === "Tab") { const F = [...ov.querySelectorAll("button")].filter((b) => b.offsetParent), a = F[0], z = F[F.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a?.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } };
   map.onclick = (e) => { const b = e.target.closest(".trt-n"); fresh = null; sel = b && b.dataset.id !== sel ? b.dataset.id : null; draw(); see(); };
@@ -155,7 +155,7 @@ function open(c, opt = {}) {
   return true;
 }
 
-// 갈래 고르기 장면(엔진 clsScene 1): 글을 읽고 → 트리 위에서 고른다. 고르면 장면이 끝난 것이라 닫은 뒤 이어서 간다
+ 
 function dirScene(c, sc, done) {
   const { esc } = c, pf = c.ui.preFx; c.ui.preFx = null; if (pf && (pf.msg || pf.lines?.length)) c.toast(pf.lines, pf.msg, pf.pic);
   const show = () => c.openWin(`<div class="scene"><h2>${esc(sc.title)} <span class="tag gold">${esc(sc.tag)}</span></h2><div class="txt">${esc(sc.text)}</div><div class="choices"><button data-trtgo>${esc(cfg.ask1)}</button></div></div>`, (el) => { el.querySelector("[data-trtgo]").onclick = () => { if (c.S.pending !== sc) { c.closeWin(); return done(); } c.closeWin(); open(c, { sc, done, reread: show }); }; }, true, true);

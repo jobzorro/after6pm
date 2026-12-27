@@ -1,4 +1,4 @@
-// 온잡(전업)과 명성: 투잡이 아주 잘되면 회사를 나와 판을 키운다. 극소수만 크게 터진다.
+ 
 import * as D from "./defs.js";
 import { addMoney, log, mod, won, gainStat, applyEff } from "./core.js";
 import * as SYN from "./syn.js";
@@ -8,7 +8,7 @@ export const isFull = (s) => !!((s.co.quit || s.co.fired) && s.sj.active.length)
 export const fame = (s) => s.fame || 0;
 export function init() { return { fran: null, plat: null, vip: false, prconT: -1, aiT: -99 }; }
 
-// 행동 조건
+ 
 export function can(s, id) {
   const B = s.big, f = fame(s), act = (k) => s.sj.active.includes(k);
   if (id === "bg_prcon") { if (!act("pr")) return "파티룸을 하고 있어야 해요"; if (s.pr.rooms.length < 3 || f < 35 || s.pr.know < 60) return `지점 3곳·명성 35·노하우 60부터(지금 ${s.pr.rooms.length}곳·${Math.round(f)}·${Math.round(s.pr.know)})`; if (B.prconT === s.t && !isFull(s)) return "회사 다니면서는 한 달에 한 번"; return null; }
@@ -28,9 +28,9 @@ export function act(s, r, id) {
     B.fran = { n: 0, t: s.t, fee: 0 }; s.cash -= 1500; addMoney(s, "exp", "가맹 사업 준비(법률·매뉴얼)", 1500); log(s, "공간 브랜드 가맹 사업을 시작했다.", "work");
     return { lines: ["가맹 사업 시작 −1,500만(정보공개서·매뉴얼)", "매달 가맹 문의가 들어와요"], msg: "내 파티룸 이름으로 간판이 하나 더 걸리는 상상을 했다." };
   }
-  if (id === "bg_vip") { B.vip = true; log(s, "VIP 이직 패키지를 출시했다.", "work"); if (D.CS2_ON) return { lines: ["VIP 이직 패키지 출시", "이직컨설팅 최고가 문의가 늘어요"], msg: "\"임원 면접까지 1:1로 갑니다.\" 이직 최고가 상품 맨 위에 이름을 올렸다." }; /* 11-28 처방형: 새 구조에서는 이직 최고가 문의 증가 */ return { lines: ["VIP 이직 패키지 출시(건당 수백만)", "명성이 높을수록 문의가 와요"], msg: "\"임원 면접까지 1:1로 갑니다.\" 가격표에 0을 하나 더 붙였다." }; }
+  if (id === "bg_vip") { B.vip = true; log(s, "VIP 이직 패키지를 출시했다.", "work"); if (D.CS2_ON) return { lines: ["VIP 이직 패키지 출시", "이직컨설팅 최고가 문의가 늘어요"], msg: "\"임원 면접까지 1:1로 갑니다.\" 이직 최고가 상품 맨 위에 이름을 올렸다." };   return { lines: ["VIP 이직 패키지 출시(건당 수백만)", "명성이 높을수록 문의가 와요"], msg: "\"임원 면접까지 1:1로 갑니다.\" 가격표에 0을 하나 더 붙였다." }; }
   if (id === "bg_ai") {
-    // 처음엔 개발비 2,000만. 이미 소소하게 운영 중이면 1년 뒤 리뉴얼(1,000만)로 다시 대박을 노린다
+     
     if (!B.plat) { B.plat = { prog: 0, users: 0, live: false, tier: null }; s.cash -= 2000; addMoney(s, "exp", "AI 플랫폼 개발비", 2000); }
     else if (B.plat.live && B.plat.prog >= 100) { B.plat.prog = 0; B.plat.renew = true; s.cash -= 1000; addMoney(s, "exp", "AI 플랫폼 리뉴얼비", 1000); }
     const P = B.plat, g = Math.round(10 + s.st.num / 15 + s.st.sense / 25 + (s.sj.found.vibe !== undefined ? 6 : 0)); P.prog = Math.min(100, P.prog + g); gainStat(s, "num", 0.6);
@@ -44,7 +44,7 @@ export function act(s, r, id) {
   return null;
 }
 
-// 매달: 명성, 전업 비용, 가맹점, 플랫폼
+ 
 export function month(s, r, notes, scenes) {
   const B = s.big, pr = s.pr, cs = s.cs, pi = SYN.pi(s);
   let g = 0;
@@ -58,17 +58,17 @@ export function month(s, r, notes, scenes) {
     const side = s.hist.at(-1)?.side ?? 0;
     if (side < 0.8 * (s.month?.exp ? 300 : 300)) { s.mental = clamp(s.mental - 2, 0, 100); }
   }
-  // 방송·인터뷰 섭외(명성 높을 때)
+   
   if (fame(s) >= 55 && r.chance(0.04)) { s.fame = clamp(fame(s) + 3, 0, 100); const sc = { kind: "story", title: "방송 섭외", text: r.pick(["\"퇴근 후 사장님\" 특집 다큐에서 연락이 왔다. 카메라 앞에서 손이 떨렸다.", "경제 너튜브 인터뷰 조회수 40만. 댓글에 \"저도 해 볼래요\"가 가득."]) + " (명성 +3)", choices: [{ t: "계속", eff: {}, text: "" }] };
-    if (s.t - (B.bcT ?? -99) >= 12) { B.bcT = s.t; scenes.push(sc); } else notes.push("방송 섭외가 또 들어와 짧게 다녀왔다. 명성 +3"); } // 12-24 같은 섭외 장면은 12달에 한 번
-  // 가맹 사업
+    if (s.t - (B.bcT ?? -99) >= 12) { B.bcT = s.t; scenes.push(sc); } else notes.push("방송 섭외가 또 들어와 짧게 다녀왔다. 명성 +3"); }  
+   
   if (B.fran) {
     const F = B.fran;
     if (r.chance(clamp(0.08 + fame(s) / 400, 0, 0.35))) { F.n++; const fee = Math.round(1500 * pi); s.cash += fee; addMoney(s, "inc", "가맹비", fee); notes.push(`가맹점 ${F.n}호 계약! 가맹비 ${won(fee)}`); }
     if (F.n) { const roy = Math.round(F.n * 90 * pi * (s.era.winter ? 0.7 : 1)); s.cash += roy; addMoney(s, "inc", "가맹 로열티", roy); }
     if (F.n >= 3 && r.chance(0.04)) { const c = Math.round(r.int(300, 1200) * pi); s.cash -= c; addMoney(s, "exp", "가맹점 분쟁", c); s.fame = clamp(fame(s) - 4, 0, 100); notes.push(`가맹점 분쟁: 합의금 ${won(c)}, 명성 −4`); if (r.chance(0.3)) { F.n--; notes.push("가맹점 한 곳이 계약을 끊었다"); } }
   }
-  // AI 플랫폼
+   
   if (B.plat?.live) {
     const P = B.plat, cap = P.tier === "big" ? 3000 + fame(s) * 500 : 400 + fame(s) * 15;
     P.users = Math.round(Math.min(cap, P.users * (1.12 + (s.era.ai ? 0.04 : 0)) + 50) * (P.users > cap * 0.9 ? 0.99 : 1));
@@ -78,8 +78,8 @@ export function month(s, r, notes, scenes) {
     P.last = { users: P.users, paid, rev, cost };
   }
 }
-// 전업이면 판이 커진다: 컨설팅 처리량·문의, 인별 성장, 파티룸 평일 영업
-export const fullCap = (s) => (isFull(s) ? 2.0 : 0.6); // 회사 다니면 주 10시간 남짓
+ 
+export const fullCap = (s) => (isFull(s) ? 2.0 : 0.6);  
 export const fullLead = (s) => (isFull(s) ? 1.5 * (1 + fame(s) / 120) : 1 + fame(s) / 500);
 export const fullGrow = (s) => (isFull(s) ? 1.3 * (1 + fame(s) / 200) : 1 + fame(s) / 600);
 export const fullWk = (s) => (isFull(s) ? 1.15 : 1);

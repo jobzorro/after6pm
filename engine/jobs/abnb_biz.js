@@ -1,25 +1,25 @@
-// 12-17 에어씨앤씨 사업형 장치(스위치 AB_BIZ_ON, 대표 "지속적인 투자, 적절할 때 엑시트, 변화주기가 필요한 투잡").
-// 낡음(숙소마다 0~100) · 손보기(리모델링: 낡음 0, 공사 달 예약 절반, 끝나면 '새 단장') · 바꾸기(테마: 몇 달 예약 +, 같은 걸 되풀이하면 덜 듣는다)
-// · 옆 숙소(문 연 뒤 주변에 새로 생긴 숙소, 예약을 조금씩 깎는다) · 넘기기(운영권 양도: 보증금 + 권리금).
-// 파티룸(pr.js 식상함·가구 교체·컨셉 변경·지점 양도)과 무인카페(ucafe.js UC_CH.sale 권리금·이 자리는 단물이 빠졌다)와 같은 느낌으로 맞췄다.
-// 저장 칸: 숙소 u.wear · u.wSeen · u.fixN · u.fixT · u.fixHalf · u.freshT · u.thm · u.thmS · u.thmT · u.thmX · u.thmH · u.rivN · u.carryN / 보드 A.bz = { sold, keySum, offT, last, carry }
-// 스위치가 꺼져 있으면 모든 배율이 1 이고 저장 칸도 안 만든다.
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
 import { addMoney, log, won } from "../core.js";
 import * as SYN from "../syn.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const on = () => !!D.AB_BIZ_ON;
-// 손잡이(봇 시험: 환경변수 ABBZ='{"wear":{"base":0.8}}')
+ 
 export const AB_BIZ = {
-  wear: { base: 0.5, stay: 0.09, long: 0.05 }, /* 12-17 대표 "파티룸 수준 35~40%": 0.75 · 0.13 → 0.5 · 0.09, 손보기 값 ↓, 권리금 24 → 30달치. 2회차 봇 100판 −20 · 211 · 266 · 282 · 263 · 156만, 파이어 31 → 37%, 파산 1% */ // 달마다 낡음 += base + stay × 이번 달 단기 손님 팀 수 + long × 한 달 살기 팀 수(100까지)
-  hit: { occ: 0.15, adr: 0.1, star: 0.2, pow: 1.7 }, // 낡음 100에서 예약 −15% · 받는 값 −10%(매출 약 −24%) · 별점 목표 −0.2. 중간은 (낡음/100)^pow 만큼(50까지는 거의 티가 안 난다)
-  fix: { k: 0.35, lo: 200, hi: 600, half: 0.5, fresh: 6, freshOcc: 0.07 }, // 손보기 값 = 세팅비 × 집 등급 × k (300~900만) × 물가. 공사하는 달 예약 절반, 끝난 뒤 6달 '새 단장' 예약 +7%
-  thm: { k: 0.18, lo: 100, hi: 300, mo: 6, occ: 0.13, same: 0.5, soonMo: 12, soon: 0.6, min: 0.03 }, // 바꾸기 값 = 세팅비 × 등급 × k (100~300만) × 물가. 6달 예약 +13%. 전에 써 본 테마는 한 번마다 ×0.5, 12달 안에 또 바꾸면 ×0.6
-  riv: { p0: 0.006, up: 0.005, max: 3, occ: 0.03, from: 24 }, // 옆 숙소: 문 연 지 2년부터 달마다 p0 + up × 문 연 햇수 확률로 하나 늘고(3곳까지) 하나마다 예약 −3%
-  mk: { from: 72, yr: 0.01, max: 0.06 }, // 동네 공유숙박이 늘어난다: 에어씨앤씨를 시작한 지 6년부터 해마다 모든 숙소 예약 −1%(−6%까지). 넘기거나 손봐도 이 몫은 남는다. 봇 80판: −2.5%/−15% 면 파이어 41.5 → 25%로 너무 셌다
-  carry: { mo: 12, rev: 0.3, max: 40 }, // 넘긴 뒤 12달 안에 새 숙소를 열면 호스트 후기 30%(40개까지)를 들고 간다(첫 후기 5개 고생을 건너뛸 수 있다)
-  sale: { mo: 30, wearMo: 8, perRiv: 3, min: 6, young: 0.5, ill: 0.6, offer: [1.1, 1.3], offerP: 0.03, offerGap: 10, offerM: 18 }, // 권리금 = 최근 6달 평균 이익 × (24달 − 낡음 100이면 8달 − 옆 숙소 1곳마다 3달, 최소 6달). 1년 안 된 숙소 ×0.5, 미등록 ×0.6
+  wear: { base: 0.5, stay: 0.09, long: 0.05 },    
+  hit: { occ: 0.15, adr: 0.1, star: 0.2, pow: 1.7 },  
+  fix: { k: 0.35, lo: 200, hi: 600, half: 0.5, fresh: 6, freshOcc: 0.07 },  
+  thm: { k: 0.18, lo: 100, hi: 300, mo: 6, occ: 0.13, same: 0.5, soonMo: 12, soon: 0.6, min: 0.03 },  
+  riv: { p0: 0.006, up: 0.005, max: 3, occ: 0.03, from: 24 },  
+  mk: { from: 72, yr: 0.01, max: 0.06 },  
+  carry: { mo: 12, rev: 0.3, max: 40 },  
+  sale: { mo: 30, wearMo: 8, perRiv: 3, min: 6, young: 0.5, ill: 0.6, offer: [1.1, 1.3], offerP: 0.03, offerGap: 10, offerM: 18 },  
 };
 if (typeof process !== "undefined" && process.env?.ABBZ) { const o = JSON.parse(process.env.ABBZ); for (const [k, v] of Object.entries(o)) Object.assign(AB_BIZ[k], v); }
 export const AB_THEMES = {
@@ -38,25 +38,25 @@ export const wearOf = (u) => clamp(u.wear || 0, 0, 100);
 const wx = (u) => Math.pow(wearOf(u) / 100, AB_BIZ.hit.pow);
 export const fixCost = (s, u) => Math.round(clamp(base(u) * AB_BIZ.fix.k, AB_BIZ.fix.lo, AB_BIZ.fix.hi) * pi(s) / 10) * 10;
 export const thmCost = (s, u) => Math.round(clamp(base(u) * AB_BIZ.thm.k, AB_BIZ.thm.lo, AB_BIZ.thm.hi) * pi(s) / 10) * 10;
-export const thmLive = (s, u) => (u.thmT ?? -1) > s.t; // 바꾼 효과가 남아 있나(thmT = 끝나는 달)
+export const thmLive = (s, u) => (u.thmT ?? -1) > s.t;  
 export const freshLive = (s, u) => (u.freshT ?? -1) > s.t;
-// 이 테마로 바꾸면 얼마나 더 차나(0~0.13)
+ 
 export function thmGain(s, u, k) { const K = AB_BIZ.thm, used = (u.thmH || []).filter((x) => x === k).length, soon = u.thmS != null && s.t - u.thmS < K.soonMo; return Math.max(K.min, K.occ * Math.pow(K.same, used) * (soon ? K.soon : 1)); }
 
-// 동네 공유숙박이 늘어난 몫(0~0.06). 에어씨앤씨를 처음 연 달(s.ab.t0)부터 센다
+ 
 export function mkHit(s) { const K = AB_BIZ.mk, t0 = s.ab?.t0; if (!on() || t0 == null) return 0; const y = Math.floor((s.t - t0 - K.from) / 12) + 1; return y > 0 ? Math.min(K.max, y * K.yr) : 0; }
-// ── 달 정산에서 부르는 배율(스위치가 꺼져 있으면 1) ──
+ 
 export function occF(s, u) {
   if (!on()) return 1;
   const H = AB_BIZ.hit; let f = (1 - H.occ * wx(u)) * (1 - AB_BIZ.riv.occ * (u.rivN || 0)) * (1 - mkHit(s));
-  if (u.fixHalf) f *= AB_BIZ.fix.half; // 손보는 달
+  if (u.fixHalf) f *= AB_BIZ.fix.half;  
   if (freshLive(s, u)) f *= 1 + AB_BIZ.fix.freshOcc;
   if (thmLive(s, u)) f *= 1 + (u.thmX || 0);
   return f;
 }
-export const revF = (u) => (on() ? 1 - AB_BIZ.hit.adr * wx(u) : 1); // 낡은 숙소는 깎아 줘야 팔린다(받는 값)
+export const revF = (u) => (on() ? 1 - AB_BIZ.hit.adr * wx(u) : 1);  
 export const starHit = (u) => (on() ? AB_BIZ.hit.star * wx(u) : 0);
-// 손님이 묵고 난 뒤: 낡음이 쌓이고, 옆 숙소가 생길 수 있다. 알림은 50·80을 처음 넘을 때 한 번씩
+ 
 export function after(s, r, u, shortStays, longStays, notes) {
   if (!on()) return;
   const W = AB_BIZ.wear, was = wearOf(u);
@@ -69,7 +69,7 @@ export function after(s, r, u, shortStays, longStays, notes) {
   if ((u.rivN || 0) < R.max && (u.months || 0) >= R.from && r.chance(R.p0 + R.up * y)) { u.rivN = (u.rivN || 0) + 1; notes.push(`${u.name}: 같은 골목에 숙소가 하나 더 생겼다(문 연 뒤 +${u.rivN}곳 · 예약 −${Math.round(R.occ * u.rivN * 100)}%)`); }
 }
 
-// ── 손보기 · 바꾸기 ──
+ 
 export function canFix(s, u) { if (!on()) return "꺼져 있어요"; if (!u) return "숙소가 없어요"; if (u.regT != null) return "등록이 끝난 뒤에 손볼 수 있어요"; if (u.fixHalf) return "이번 달에 이미 공사 중이에요"; if (wearOf(u) < 15) return "아직 손볼 데가 거의 없어요"; return null; }
 export function fix(s, id) {
   const u = s.ab.units.find((x) => x.id === id), why = canFix(s, u); if (why) return { ok: false, msg: why };
@@ -90,7 +90,7 @@ export function theme(s, id, k) {
   return { ok: true, msg: `${u.name}: '${AB_THEMES[k].n}'으로 바꿨다(${won(c)}). ${AB_BIZ.thm.mo}달 동안 예약 +${Math.round(g * 100)}%${used ? " · 전에 해 본 테마라 효과가 덜해요" : ""}` };
 }
 
-// ── 넘기기(운영권 양도) ──
+ 
 const avg6 = (u) => { const h = (u.hist || []).slice(-6); return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
 export function quote(s, u) {
   const K = AB_BIZ.sale, a = avg6(u), dep = u.dep || 0;
@@ -99,7 +99,7 @@ export function quote(s, u) {
   const key = Math.round(a * mo * (u.reg === "illegal" ? K.ill : 1) / 10) * 10;
   return { dep, key, mo: Math.round(mo * 10) / 10, avg: Math.round(a), total: dep + key, ill: u.reg === "illegal" };
 }
-// 넘긴다(보증금 + 권리금). extra: 장면에서 더 받은 값(권리금에 더함). 넘긴 뒤 '그동안 번 돈·남긴 것' 한 줄을 돌려준다
+ 
 export function sell(s, id, price) {
   const A = s.ab, u = A.units.find((x) => x.id === id); if (!u) return { ok: false, msg: "숙소가 없어요" };
   const q = quote(s, u), key = price != null ? Math.max(0, price - q.dep) : q.key;
@@ -113,7 +113,7 @@ export function sell(s, id, price) {
   log(s, `${u.name} 넘김. 보증금 ${won(q.dep)}${key > 0 ? ` + 권리금 ${won(key)}` : ""} · ${y}년 ${m}달 운영 · 그동안 남긴 돈 ${won(cum)}`, "work");
   return { ok: true, key, dep: q.dep, sum, msg: key > 0 ? `${u.name} 넘김: 보증금 ${won(q.dep)} + 권리금 ${won(key)}` : `${u.name} 정리: 보증금 ${won(q.dep)} 회수`, lines: [key > 0 ? `보증금 ${won(q.dep)} + 권리금 ${won(key)}` : `보증금 ${won(q.dep)} 회수`, sum] };
 }
-// 새 숙소를 열 때(abnb.js contract): 넘긴 지 12달 안이면 호스트 후기 일부를 들고 간다
+ 
 export function onOpen(s, u) {
   const B = s.ab.bz; if (!on() || !B?.carry) return null;
   const C = B.carry; delete B.carry; if (s.t - C.t > AB_BIZ.carry.mo) return null;
@@ -123,7 +123,7 @@ export function onOpen(s, u) {
 }
 export const value = (s) => s.ab.units.reduce((a, u) => a + quote(s, u).total, 0);
 
-// ── 숙소 넘겨받고 싶다는 연락(달 끝, 다른 장면이 없을 때) ──
+ 
 export function month(s, r, notes, scenes, n0) {
   if (!on()) return;
   if (s.cal === 1 && s.ab.units.length) { const h = mkHit(s), y = Math.floor((s.t - s.ab.t0 - AB_BIZ.mk.from) / 12) + 1; if (h > 0 && y * AB_BIZ.mk.yr <= AB_BIZ.mk.max + 1e-9) notes.push(`동네에 공유숙박이 또 늘었다. 같은 손님을 더 여럿이 나눠 받는다(모든 숙소 예약 −${Math.round(h * 100)}%)`); }
@@ -153,10 +153,10 @@ export const CHOOSE = {
     return [`${u.name} 넘김 +${won(price)}`, out.sum];
   },
 };
-// 시험용
+ 
 export function demoOffer(s) { const u = s.ab.units[0]; if (!u) return null; const q = quote(s, u); return offerScene(s, u, q, Math.round((q.dep + Math.max(q.key, 300) * 1.2) / 10) * 10); }
 
-// ── 화면용(숙소 카드): 낡음 막대·옆 숙소·지금 넘기면 얼마 ──
+ 
 export function card(s, u) {
   const q = quote(s, u), w = Math.round(wearOf(u)), hitPct = Math.round((1 - (1 - AB_BIZ.hit.occ * wx(u)) * (1 - AB_BIZ.hit.adr * wx(u))) * 100);
   return { mk: Math.round(mkHit(s) * 100), wear: w, hit: hitPct, riv: u.rivN || 0, rivPct: Math.round(AB_BIZ.riv.occ * (u.rivN || 0) * 100), q, fix: fixCost(s, u), fixWhy: canFix(s, u), thm: thmCost(s, u), thmWhy: canTheme(s, u), cur: u.thm ? AB_THEMES[u.thm]?.n : null,

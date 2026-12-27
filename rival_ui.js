@@ -1,14 +1,14 @@
-// 라이벌 칸(v4.25): 투잡 보드 위쪽(boardHead)에 작게. 엔진은 engine/rival.js
-import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
+ 
+import { plain as tagOff } from "./engine/extras.js";  
 import { boardInfo, rivalDemo } from "./engine/rival.js";
-import { thumbStyle } from "./people_dex.js"; // v4.29 선배 출신 라이벌 얼굴
+import { thumbStyle } from "./people_dex.js";  
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pc = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.round(Math.abs(x) * 100)}%`;
 export const RIVAL_CINE_TAG = { rival_appear: "라이벌", rival_war: "라이벌", rival_close: "라이벌", rival_team: "라이벌", rival_win: "라이벌", rival_lose: "라이벌", rival_friend: "라이벌", rival_copy: "라이벌" };
 
 export function rivalBox(S, k) {
-  try { if (/-rvtest/.test(location.hash)) rivalDemo(S, k); } catch (e) {} // 시험용 해시
+  try { if (/-rvtest/.test(location.hash)) rivalDemo(S, k); } catch (e) {}  
   const b = boardInfo(S, k); if (!b) return "";
   const live = b.list.filter((x) => x.st !== "gone"), gone = b.list.length - live.length;
   const col = (v) => (v < 0 ? "var(--red)" : v > 0 ? "var(--green)" : "var(--muted)");

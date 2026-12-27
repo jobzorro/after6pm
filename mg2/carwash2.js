@@ -1,13 +1,13 @@
-// 미니게임(carwash2) "입찰가 써 내기": 출장세차 '차량 관리 회사' 단계의 법인 계약 재입찰에 붙는 사건 판(12-19 미니게임 페이즈. 규칙 engine/mg_phase.js).
-// 발주처 쪽지에서 무엇을 보는 곳인지 읽고(값 · 사고 없는 곳 · 약속한 날), 내 강점 카드 5장 중 맞는 3장을 고른다.
-// 경쟁 두 곳의 지난번 값과 버릇으로 이번 값을 어림해, 대당 단가를 막대(− ＋ 100원씩)로 정하고 '써 내기'.
-// 값을 보는 곳은 가장 싼 곳보다 낮아야 하고, 값을 덜 보는 곳은 강점이 다 맞으면 400원까지 높아도 된다. 너무 낮으면 남는 게 없다.
-// opts.ctx: { cars: 달마다 대수, corp: 발주처 이름, see: "p" | "s" | "t" (시험용. 발주처가 보는 것을 정한다) }  없으면 지어낸 기본값
-// opts.ctx.n = 이번이 몇 번째 판(12-20 고수 판)
-//   다섯 번째 판부터: [대사] 쪽지가 돌려 말한다(NOTES2: 무엇을 보는지 낱말로 안 나온다) · [패] 안 맞는 패 한 장이 '그럴듯한 패'(LIKE: 좋아 보이지만 이 발주처가 안 보는 것) · [규칙] 딱 좋은 값 폭 400 → 300원
-//   열 번째 판부터: 위에 더해 [대사] 옆 부서 쪽지가 한 장 더 붙는다(결재는 담당자 쪽지대로) · [패] 안 맞는 두 장이 다 그럴듯한 패 · [규칙] 시간 40 → 32초
-// 자동 조작 window.__mgdbg.carwash2: "good"(석 장 + 딱 좋은 값) · "bad"(엉뚱한 패 + 높은 값) · "half"(두 장 + 좋은 값) · "low"(석 장 + 헐값)
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const NOTES = {
@@ -16,7 +16,7 @@ const NOTES = {
   t: ["영업 차량이라 아침 여덟 시면 다 나가요. 그 전에 끝나 있어야 해요.", "지난 업체는 \"내일 갈게요\"를 세 번 했어요. 달력대로만 와 주면 돼요.", "월요일 아침마다 본사 손님이 와요. 전날 밤에 빠진 차가 있으면 안 돼요.", "차가 나가는 날이 정해져 있어요. 하루 밀리면 배차표를 다시 짜야 해요."],
 };
 const SEE = { p: "값을 봐요", s: "사고 없는 곳을 봐요", t: "약속한 날을 지키는 곳을 봐요" };
-// 12-20 고수 판: 돌려 말하는 쪽지 · 그럴듯하지만 이 발주처가 안 보는 패 · 옆 부서 쪽지(다른 것을 말한다)
+ 
 const NOTES2 = {
   p: ["결재판에 올라가는 건 표 맨 아래 한 칸이에요.", "팀장님이 올해는 '작년보다'라는 말만 하세요.", "견적서가 두꺼우면 오히려 안 읽혀요. 한 장이면 돼요.", "다른 데도 다 하는 일이잖아요. 차이는 결국 하나죠."],
   s: ["지난번 업체 때 보험사랑 통화만 일주일 했어요.", "반납 검수 날마다 제가 불려 가요.", "임원 차는 손대기 전에 사진부터 찍어 달래요.", "작년 사고 보고서가 아직도 제 서랍에 있어요."],
@@ -36,16 +36,16 @@ const LOW = ["늘 가장 싸게 내요.", "혼자 뛰어 값이 낮아요.", "�
 const HIGH = ["보험 서류가 두꺼워요.", "직원이 많은 곳이에요.", "큰 건물을 여럿 맡아요.", "오래돼 이름값이 있어요."];
 const TREND = [[0, "이번에도 거의 같대요."], [0, "값은 잘 안 바꿔요."], [-200, "200원쯤 내린대요."], [-300, "300원쯤 내린대요."], [-500, "500원쯤 확 내린대요."], [200, "200원쯤 올린대요."], [300, "300원쯤 올린대요."]];
 const CORPS = ["한빛물산", "솔마루상사", "누리봄유통", "다온길물류"];
-// 가장 싼 경쟁 값보다 얼마까지 높아도 되는가(통한 강점 0~3장). p = 값을 보는 곳, q = 값을 덜 보는 곳
+ 
 const ALLOW = { p: [-300, -200, -100, -100], q: [-500, -300, 100, 400] };
 const CV = [0, 0.1, 0.5, 1], SWEET = 400, STEP = 100;
 const won = (v) => `${Math.round(v).toLocaleString("ko-KR")}원`;
 const man = (v) => { const a = Math.abs(v), m = Math.round(a / 10000); return `${v < 0 ? "−" : ""}${m ? m.toLocaleString("ko-KR") + "만 원" : won(a)}`; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// 판정: type 발주처가 보는 것, cnt 통한 강점 수, bid 내 값, L 가장 싼 경쟁 값, C 내 원가
-// 뽑히려면 bid ≤ L + 여유. 뽑혔을 때 값 자리 pv 는 '받을 수 있던 가장 높은 값'에서 400원 안이면 1, 그 아래는 남는 돈 비율의 제곱
-// 등급: 석 장 + 딱 좋은 값 = 대성공 · 두 장 + 좋은 값 = 성공 · 석 장인데 값이 어긋남(밀림 · 헐값) = 보통 · 강점이 덜 맞고 값도 어긋나면 아쉬움
+ 
+ 
+ 
 function judge(type, cnt, bid, L, C, sweet = SWEET) {
   const allow = ALLOW[type === "p" ? "p" : "q"][cnt], d = bid - L, win = d <= allow, cv = CV[cnt], best = L + allow, under = best - bid, margin = bid - C;
   let pv = 0, score;
@@ -127,16 +127,16 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.carwash2;
     const X = (opts && opts.ctx) || {};
-    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0, sweet = pro ? PRO.sweet : SWEET; /* 12-20 고수 판 */
+    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0, sweet = pro ? PRO.sweet : SWEET;  
     const cars = Number.isFinite(+X.cars) && +X.cars > 0 ? Math.round(+X.cars) : pick([120, 160, 200]);
     const corp = (typeof X.corp === "string" && X.corp.trim()) || pick(CORPS);
     const type = NOTES[X.see] ? X.see : pick(["p", "s", "t"]), other = ["p", "s", "t"].filter((k) => k !== type);
-    // 값: 내 원가 C, 경쟁 두 곳의 이번 값 now(가장 싼 값 L). 화면에는 지난번 값과 버릇만 보인다(이번 값 = 지난번 값 + 버릇 ± 100원)
+     
     const C = 11000 + STEP * rint(21), L = C + 2400 + STEP * rint(9), names = shuffle(RIVALS).slice(0, 2);
     const mk = (now, lowSide, n) => { const [d, t] = pick(TREND), last = now - d - STEP * (rint(3) - 1); return { n, now, last, low: lowSide, t: `${pick(lowSide ? LOW : HIGH)} ${t}` }; };
     const rv = shuffle([mk(L, true, names[0]), mk(L + 300 + STEP * rint(13), false, names[1])]);
     const lowR = rv.find((r) => r.low), MIN = C - 400, MAX = Math.max(...rv.map((r) => Math.max(r.now, r.last))) + 500;
-    // 패: 맞는 3장 + 안 맞는 2장(다른 것을 보는 곳에 맞는 패 · 상관없는 패)
+     
     const zs = shuffle(CARDS.z), lk = shuffle(LIKE[type]), wrong0 = shuffle([pick(CARDS[other[0]]), pick(CARDS[other[1]]), zs[0], zs[1]]).slice(0, 2);
     const wrong = pro >= 2 ? lk.slice(0, 2) : pro ? [lk[0], wrong0[0]] : wrong0;
     const cards = shuffle([...shuffle(CARDS[type]).slice(0, 3).map((t) => ({ t, g: 1 })), ...wrong.map((t) => ({ t, g: 0 }))]);
@@ -167,7 +167,7 @@ export const GAME = {
     const submit = (timeUp) => {
       if (phase !== "play") return; phase = "lock"; lock(true);
       if (tm) tm.stop();
-      if (!host.isConnected) return; /* 그만하기로 창이 닫힌 뒤 */
+      if (!host.isConnected) return;  
       const sel = picked(), isG = (b) => !!cards[+b.dataset.k].g, cnt = sel.filter(isG).length, bid = +sl.value, J = judge(type, cnt, bid, L, C, sweet);
       btns.forEach((b) => { if (b.classList.contains("on")) b.classList.add(isG(b) ? "ok" : "ng"); else if (isG(b)) b.classList.add("ms"); });
       const lose = !J.win, red = J.win && J.margin <= 0, thin = J.win && !red && J.pv < 0.8;

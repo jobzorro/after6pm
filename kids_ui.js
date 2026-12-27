@@ -1,23 +1,23 @@
-// 12-08 가족 개편 화면(엔진 engine/kids.js → E.KD). 대표 시안 docs/family_v1/(26-12-08) After6PM_가족개편_시안_v1 의 모양을 따른다.
-// - famStrip: 배우자 창(loveWin) 큰 그림 아래 '우리 가족' 띠(배우자 얼굴 + 아이 얼굴 + 한마디)
-// - kidWin: 아이 창(성향 칩·입버릇·한마디·성장 앨범 4칸·자란 기록·같이 놀기)
-// - famFrame / planRow: 가족 화면(pgFamily)의 가족 틀과 '아이 계획' 줄
-// - nameBox: 이름 짓기 장면의 직접 쓰기 칸 · dexHtml: 인물 도감 '우리 아이'(meta.kidAlbum)
-// 얼굴: web/img/kid/<키>.webp 480×480 2×2(왼위 아기 · 오른위 유아 · 왼아래 어린이 · 오른아래 십대). 없으면 흐린 그림자.
-// CSS: style.css 끝 '가족 개편(a6k-)' 칸. 클래스는 모두 a6k- 로 시작한다(다른 화면과 안 겹치게).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as E from "./engine/core.js";
 import * as GEN from "./gen/data.js";
 const KD = () => E.KD;
-const POS = ["2% 2%", "98% 2%", "2% 98%", "98% 98%"]; // 칸 사이 틈이 안 보이게 210% 로 키워 안쪽만
+const POS = ["2% 2%", "98% 2%", "2% 98%", "98% 98%"];  
 const SIL = ["👶", "🧒", "🧒", "🧑"];
 const e0 = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// 아이 얼굴(단계 si 칸). key 가 없으면 흐린 그림자
+ 
 export function face(key, si, cls = "") {
   if (!key) return `<span class="a6k-av sil ${cls}" aria-hidden="true">${SIL[si] || "👶"}</span>`;
   return `<span class="a6k-av ${cls}" style="background-image:url(img/kid/${key}.webp);background-position:${POS[si] || POS[0]}" aria-hidden="true"></span>`;
 }
-const quote = (st, t) => (st === "baby" ? t : `“${t}”`); // 아기 줄은 행동 묘사, 나머지는 말(따옴표는 화면이 붙인다)
-// 배우자 창 아래 가족 띠. spId 와 같이 사는 아이 + (배우자가 아니어도) 그 사람과의 아이
+const quote = (st, t) => (st === "baby" ? t : `“${t}”`);  
+ 
 export function famStrip(S, spId, spFace) {
   const V = KD().view(S), kids = V.kids.filter((x) => x.k.sp === spId), isSp = S.fam.spouse === spId;
   if (!isSp && !kids.length) return "";
@@ -29,7 +29,7 @@ export function famStrip(S, spId, spFace) {
     ${isSp && V.preg ? `<div class="a6k-fc wait"><span class="a6k-av sil">🤍</span><small>${V.preg.left}달 뒤<i>${V.preg.twin ? "쌍둥이" : V.preg.known ? (V.preg.g?.[0] === "M" ? "아들" : "딸") : "기다리는 중"}</i></small></div>` : ""}
   </div>${say ? `<div class="a6k-say">${say}</div>` : ""}</div>`;
 }
-// 아이 창
+ 
 export function kidWin(S, id) {
   const K = KD(), k = K.kidById(S, id); if (!k) return "";
   const x = K.view(S).kids.find((q) => q.id === id), si = x.si, key = x.face, T = x.type;
@@ -46,7 +46,7 @@ export function kidWin(S, id) {
     <button class="btn gold a6k-play" data-a6kplay="${k.id}" ${played ? "disabled" : ""}>${played ? "이번 달은 같이 놀았어요" : "같이 놀기 · ⚡1"}</button>
     <div class="tiny muted" style="margin-top:6px">같이 놀면 가족 행복 +4 · 멘탈 +2 · 가족과 보낸 달이 돼요(아이 보며 힘내기 +1).</div></div>`;
 }
-// 가족 화면의 가족 틀(배우자·아이 얼굴) — 배우자가 없어도 아이가 있으면
+ 
 export function famFrame(S, spFace) {
   const V = KD().view(S); if (!V.kids.length && !V.preg) return "";
   return `<div class="a6k-row" style="margin-top:8px">${V.kids.map((x) => `<button class="a6k-fc" data-a6kid="${x.id}">${face(x.face, x.si)}<small>${e0(x.name)}<i>${x.age}살 · ${x.type.emoji}${e0(x.type.name)}</i></small></button>`).join("")}${V.preg ? `<div class="a6k-fc wait"><span class="a6k-av sil">🤍</span><small>${V.preg.left}달 뒤<i>${V.preg.twin ? "쌍둥이" : "기다리는 중"}</i></small></div>` : ""}</div>`;
@@ -60,17 +60,17 @@ export function planRow(S) {
   return `<div class="a6k-plan"><div><b>아이 계획</b> <span class="tiny muted">${e0(nm)} · ${e0(KD().WISH_N[V.wish] || "")}</span><div class="small">${e0(st)}${n ? ` · 아이 ${n}/${KD().KID.max}` : ""}</div></div>
     ${can ? `<div class="a6k-pb">${V.trying ? "" : `<button class="btn sm" data-a6kplan="now">${n ? "한 명 더 갖자" : "아이를 갖자"}</button>`}<button class="btn sm" data-a6kplan="later">조금 뒤에</button><button class="btn sm" data-a6kplan="none">우리 이대로</button></div>` : S.age >= KD().KID.ageMax && V.plan !== "done" && n < KD().KID.max ? `<div class="tiny muted">임신은 ${KD().KID.ageMax}세 전까지만 시작할 수 있어요</div>` : ""}</div>`;
 }
-// 이름 짓기: 후보 셋 + 직접 쓰기(한글 1~4자)
+ 
 export function nameBox(sc) { return sc?.kidName ? `<div class="a6k-name"><input type="text" maxlength="4" placeholder="직접 지을 이름(한글 1~4자)" data-a6kname autocomplete="off"><div class="tiny muted">이름을 쓰고 맨 아래 '내가 직접 지을래'를 누르면 그 이름으로 정해져요</div></div>` : ""; }
 export const nameOk = (v) => /^[가-힣]{1,4}$/.test(String(v || "").trim());
-// 인물 도감 '우리 아이'(meta.kidAlbum[배우자][slot] = { n 이름, g, f 얼굴 키, t 성향, s 본 단계[] })
+ 
 export function dexHtml(meta) {
   const A = meta?.kidAlbum || {}, I = new Set(GEN.KID_IMG?.kid || []), L = [];
   for (const [sp, o] of Object.entries(A)) for (const [sl, v] of Object.entries(o || {})) L.push({ sp, sl, ...v });
   if (!L.length) return "";
   return `<div class="a6k-dex"><h4>우리 아이 <small>${L.length}명</small></h4><div class="a6k-row wrap">${L.map((v) => { const si = Math.max(0, ...KD().STAGES.map((st, i) => ((v.s || []).includes(st.k) ? i : 0))); const T = KD().typeInfo(v.t); return `<div class="a6k-fc">${face(I.has(v.f) ? v.f : null, si)}<small>${e0(v.n)}<i>${T.emoji}${e0(T.name)} · ${e0(E.CHAR[v.sp]?.name || "")}</i></small></div>`; }).join("")}</div></div>`;
 }
-// 아이 사건·아이 까톡 장면 머리: 그 아이 얼굴(지금 단계) · 이름 · 나이 · 성향
+ 
 export function sceneHead(S, sc) {
   const id = sc?.kid || sc?.kidChat; if (!id) return "";
   const x = KD().view(S).kids.find((q) => q.id === id); if (!x) return "";

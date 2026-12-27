@@ -1,13 +1,13 @@
-// 웹소설 1탄(webnovel1) "작가님 마감이요": 밤 11시 55분, 퇴근하고 책상 앞. 자정까지 오늘 회차 5,000자를 채운다.
-// 아래 세 줄로 문장 조각(대사·묘사·반전)이 내려온다. 오늘 장르와 같은 색 조각만 톡 → 원고에 타자로 쌓인다.
-// 다른 장르·빨간 밑줄 오타·딴짓 조각은 흘려보낸다. 졸음이 차면 눈꺼풀이 내려오니 커피 조각을 톡.
-// 자정 종이 울리면 '업로드' 버튼을 바로 누르는 것이 클라이맥스. 그 뒤 독자 댓글이 쏟아진다.
-// 그림(11-22 2차): 방은 실제 배경 그림(img/bg/online.webp)+흐림, 나는 캐릭터 그림 표정 시트, 책상·노트북·스탠드·머그·시계·키보드·조각 아이콘은 기기 해상도 벡터.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const T = 30, GOAL = 5000;
-// 장르: 이름, 색, 작품 제목, 대사·묘사·반전·오타({}가 틀린 글자)
+ 
 const GEN = {
   reg: { n: "회귀물", c: "#5fb8ff", t: "회귀한 신입은 칼퇴한다", op: "다시, 월요일",
     line: ["“이번 생엔 안 당해.”", "“그 주식, 지금 사.”", "“10년 전이라고?”", "“부장님, 그거 망해요.”", "“이번엔 내가 먼저다.”", "“너, 날 배신했지.”"],
@@ -28,7 +28,7 @@ const GEN = {
 const DIST = ["쇼츠 딱 한 편만…", "침대가 부른다", "5분만 눈 감을까", "단톡방 알림 99+", "야식 시킬까?", "내일 쓰면 안 되나"];
 const COF = ["샷 추가 아메리카노", "식은 믹스커피", "에너지 드링크"];
 const GAIN = { 대사: 120, 묘사: 140, 반전: 280 };
-// 독자 댓글(닉네임은 지어낸 말 조합)
+ 
 const NICK_A = ["새벽", "출근길", "야근", "정주행", "월요병", "퇴근한", "졸린", "말랑", "주말", "통통", "꿈꾸는", "느긋한"];
 const NICK_B = ["독자", "감자", "고양이", "만두", "펭귄", "라떼", "도토리", "붕어빵", "호떡", "두부", "판다", "치즈"];
 const C_GOOD = ["작가님 오늘도 감사합니다", "다음 화 언제요ㅠㅠ", "이 맛에 노블리 해요", "오늘 분량 혜자네요", "출근길 유일한 낙이에요", "작가님 건강 챙기세요!", "정주행 3회차입니다", "코인 아깝지 않다", "와 끊는 거 미쳤다", "댓글 1등 하려고 기다림"];
@@ -37,24 +37,24 @@ const C_MEH = ["오늘 좀 짧네요ㅠ", "분량 실화…?", "다음 화는 �
 const C_TYPO = ["3번째 줄 오타 있어요~", "맞춤법… 작가님 피곤하신 듯ㅋㅋ"];
 const C_ON = ["자정 땡! 바로 왔어요", "업로드 알람 맞춰 놨어요", "12시 정각 칼업로드 ㄷㄷ"];
 const C_LATE = ["12시 땡 하고 왔는데 없어서 놀람", "오늘 지각 업로드ㅋㅋ"];
-// ── 벡터 그림 도구(도트 대신 기기 해상도 그림) ──
+ 
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
 const svgW = (vb, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${inner}</svg>`;
-// 둥근 네모 길
+ 
 function rr(c, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 const lin = (c, x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 const rad = (c, x, y, r0, r1, st) => { const g = c.createRadialGradient(x, y, r0, x, y, r1); st.forEach(([o, col]) => g.addColorStop(o, col)); return g; };
 function star5(c, x, y, r, fill, stroke) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = r * 0.18; c.stroke(); } }
-// 7세그먼트 숫자(디지털 시계)
+ 
 const SEG7 = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
 function seg7(c, d, x, y, w, h, col, dim) {
   const t = w * 0.26, m = y + h / 2, S = { a: [x + t, y, x + w - t, y], b: [x + w, y + t, x + w, m - t * 0.6], c: [x + w, m + t * 0.6, x + w, y + h - t], d: [x + t, y + h, x + w - t, y + h], e: [x, m + t * 0.6, x, y + h - t], f: [x, y + t, x, m - t * 0.6], g: [x + t, m, x + w - t, m] };
   c.lineCap = "round"; c.lineWidth = t;
   for (const k of "abcdefg") { const on = SEG7[d].includes(k); if (!on && !dim) continue; c.strokeStyle = on ? col : dim; c.beginPath(); c.moveTo(S[k][0], S[k][1]); c.lineTo(S[k][2], S[k][3]); c.stroke(); }
 }
-// 아래를 가리키는 손(리허설 안내)
+ 
 const HAND_URL = svgU(svgW("0 0 40 40", `<rect x="10" y="0.8" width="24" height="5.4" rx="2" fill="#5fb8ff" stroke="#2a1e2e" stroke-width="1.6"/><g stroke="#2a1e2e" stroke-width="2" stroke-linejoin="round"><rect x="8.5" y="4" width="27" height="19" rx="7" fill="#ffe6d6"/><rect x="10" y="12" width="9.6" height="26" rx="4.8" fill="#fff4ec"/></g><path d="M23 12.5v7.5M28 12.5v7.5M32.4 13.5v5.5" stroke="#d8a898" stroke-width="1.5" stroke-linecap="round"/><path d="M12.6 33.4a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="#e8b8a8" stroke-width="1.3"/><path d="M12 15v8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`));
-// 장르·조각 아이콘(32칸 기준 벡터)
+ 
 const ICON_SVG = {
   reg: `<rect x="7" y="2.5" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><rect x="7" y="25.7" width="18" height="3.8" rx="1.6" fill="#ffd166" stroke="#5a3a10" stroke-width="1.2"/><path d="M9.6 6.3h12.8c0 6-6.2 7-6.2 9.7s6.2 3.7 6.2 9.7H9.6c0-6 6.2-7 6.2-9.7S9.6 12.3 9.6 6.3z" fill="#d6f0ff" stroke="#2a3a5a" stroke-width="1.2"/><path d="M12.2 9h7.6c-.6 2.6-3.8 3.4-3.8 5.6-.1-2.2-3.2-3-3.8-5.6z" fill="#ffb03b"/><path d="M11.6 25.4c.6-3 4.4-3.8 4.4-6.4 0 2.6 3.8 3.4 4.4 6.4z" fill="#ffb03b"/><path d="M16 15.5v3.3" stroke="#ffb03b" stroke-width="1"/><path d="M11 7.5c.4 2 1 3.2 2.2 4.2" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/>`,
   rof: `<path d="M16 17c-1.2 5-1.2 9 0 13" stroke="#3f9a4c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M16 24.5c3-3.2 7.4-3.2 8.6-1-2.2 2.4-5.6 3.2-8.6 1z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><path d="M15.6 22c-2.6-2.6-6.4-2.4-7.4-.4 2 2 5 2.4 7.4.4z" fill="#5fc06c" stroke="#2f6a3a" stroke-width=".8"/><circle cx="16" cy="11" r="8.2" fill="#ff6fa8" stroke="#8a1f4a" stroke-width="1.2"/><path d="M10.5 11.5c.8-4.6 10.2-4.6 11 0-2.4-2.4-8.4-2.4-11 0z" fill="#ffb0d0"/><path d="M12.6 13.2c2 2.4 5.4 2.2 6.8-1" stroke="#b8205a" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M13.4 9.4c1.6-1.8 4.4-1.8 5.6.2" stroke="#b8205a" stroke-width="1.1" fill="none" stroke-linecap="round"/><circle cx="12.8" cy="7.8" r="1.3" fill="#fff" opacity=".7"/>`,
@@ -71,7 +71,7 @@ const tint = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n
 const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
 const plain = (s) => s.replace(/[{}]/g, "");
 
-// 방법 화면 그림(벡터 3장)
+ 
 function stepPics() {
   const bg = `<rect width="80" height="80" rx="12" fill="#17142c"/>`;
   const card = (x, y, w, col, k, extra = "") => `<rect x="${x + 1}" y="${y + 2.5}" width="${w}" height="22" rx="5" fill="#0006"/><rect x="${x}" y="${y}" width="${w}" height="22" rx="5" fill="#fffaf0"/><path d="M${x + 5} ${y}h-0a5 5 0 0 0-5 5v12a5 5 0 0 0 5 5z" fill="${col}"/>${icG(k, x + 7, y + 3, 0.32)}<rect x="${x + 19}" y="${y + 5}" width="${w - 26}" height="3" rx="1.5" fill="${col}"/><rect x="${x + 8}" y="${y + 14}" width="${w - 18}" height="2.4" rx="1.2" fill="#8a7a8a"/>${extra}`;
@@ -217,7 +217,7 @@ export const GAME = {
   run(host, ez, finish, skill, opts = {}) {
     const dbg = typeof window !== "undefined" && window.__mgdbg;
     const F = frame(host, "webnovel1", "작가님 마감이요", "wn-st");
-    const myG = opts.ctx && GEN[opts.ctx.genre] ? opts.ctx.genre : null; // 11-24 내가 연재하는 장르(mg_pick.js mgCtx). 판타지·연습 판은 없으니 무작위
+    const myG = opts.ctx && GEN[opts.ctx.genre] ? opts.ctx.genre : null;  
     const GK = myG || pick(Object.keys(GEN)), G = GEN[GK], OTH = Object.keys(GEN).filter((k) => k !== GK), EP = 30 + rint(90);
     const st = F.stage;
     st.style.setProperty("--gc", G.c);
@@ -234,7 +234,7 @@ export const GAME = {
     const tutEl = $(".wn-tut"), tutP = $(".wn-tc p"), tutB = $(".wn-tb"), hand = $(".wn-hand");
     tutEl.style.setProperty("--gd", G.c);
 
-    // ── 크기: 논리 폭 112칸 안팎을 정수배로 ──
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 540;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1), KS = K * DPR;
@@ -254,7 +254,7 @@ export const GAME = {
     tutEl.style.top = ppTop - 2 + "px";
     F.root.querySelector(".mg-msg").style.top = laneTop + 6 + "px";
 
-    // 내 캐릭터 그림(3x2 표정 시트, 칸 240x540 중 위쪽 312만). 노트북 뒤에 앉은 앞모습.
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     const lidW = 52, lidH = 24, lidX = cx - (lidW >> 1), lidY = deskY - lidH + 3;
@@ -270,16 +270,16 @@ export const GAME = {
     const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
     let meX = "", meT = "";
 
-    // ── 배경(한 번만): 방은 실제 그림(.wn-bgi) 위에 어둠만 / 아래 조각 길·키보드는 벡터 ──
+     
     const hiC = () => { const c = document.createElement("canvas"); c.width = Math.round(LW * KS); c.height = Math.round(LH * KS); const x = c.getContext("2d"); x.setTransform(KS, 0, 0, KS, 0, 0); return [c, x]; };
     const [BG, b0] = hiC();
     const keys = [];
     const lt = laneTop / K, kt = kbTop / K, hl = hitY / K;
     {
       const b = b0;
-      // 방 아래쪽(책상 뒤) 살짝 어둡게
+       
       b.fillStyle = lin(b, 0, 0, 0, RH, [[0, "rgba(8,6,24,.28)"], [0.45, "rgba(8,6,24,0)"], [1, "rgba(8,6,24,.35)"]]); b.fillRect(0, 0, LW, RH);
-      // 포스트잇(벽): 오늘 목표
+       
       b.save(); b.translate(LW - 25, 5); b.rotate(0.07);
       b.fillStyle = "rgba(0,0,0,.35)"; b.fillRect(0.8, 1, 19, 13);
       b.fillStyle = lin(b, 0, 0, 0, 13, [[0, "#fff2a0"], [1, "#ffd95a"]]); b.fillRect(0, 0, 19, 13);
@@ -287,14 +287,14 @@ export const GAME = {
       b.fillStyle = "#d0303a"; b.font = "900 4.6px sans-serif"; b.textAlign = "center"; b.fillText("5,000자", 9.5, 7.2);
       b.fillStyle = "#7a5a2a"; b.font = "800 3.2px sans-serif"; b.fillText("자정까지!", 9.5, 11.2);
       b.restore();
-      // 조각 길: 깊은 남색 원고지
+       
       b.fillStyle = lin(b, 0, lt, 0, kt, [[0, "#141128"], [1, "#1f1b3a"]]); b.fillRect(0, lt, LW, kt - lt);
       b.strokeStyle = "rgba(159,216,255,.05)"; b.lineWidth = 0.3; for (let y = lt + 6; y < kt; y += 6) { b.beginPath(); b.moveTo(0, y); b.lineTo(LW, y); b.stroke(); }
       b.strokeStyle = "rgba(255,255,255,.13)"; b.lineWidth = 0.35; b.setLineDash([1.6, 1.6]);
       for (let l = 1; l < 3; l++) { const x = (6 + lw * l) / K; b.beginPath(); b.moveTo(x, lt); b.lineTo(x, kt); b.stroke(); }
       b.setLineDash([]);
       b.fillStyle = lin(b, 0, lt, 0, lt + 6, [[0, "rgba(0,0,0,.45)"], [1, "rgba(0,0,0,0)"]]); b.fillRect(0, lt, LW, 6);
-      // 키보드(알루미늄 몸체 + 둥근 키)
+       
       b.fillStyle = lin(b, 0, kt, 0, LH, [[0, "#3a3850"], [0.08, "#2c2a3e"], [1, "#1a1826"]]); b.fillRect(0, kt, LW, LH - kt);
       b.fillStyle = "rgba(255,255,255,.28)"; b.fillRect(0, kt, LW, 0.35);
       const kw = 6, cols = Math.floor((LW - 3) / (kw + 1)), ox = Math.floor((LW - cols * (kw + 1) + 1) / 2);
@@ -308,18 +308,18 @@ export const GAME = {
         keys.push({ x, y, w, bs: r === 0 && i === cols - 1, t: 0 });
       }
     }
-    // 앞쪽 고정(책상·노트북 뒷면·스탠드·책 더미)
+     
     const [FG, f0] = hiC();
     const mugX = lidX - 12, clkX = lidX + lidW + 4, clkY = deskY - 9, lampX = 1;
     {
       const b = f0;
-      // 책상(나뭇결)
+       
       b.fillStyle = lin(b, 0, deskY, 0, RH, [[0, "#a06c44"], [0.15, "#83552f"], [1, "#4a2e1a"]]); b.fillRect(0, deskY, LW, RH - deskY);
       b.fillStyle = "#d7a273"; b.fillRect(0, deskY, LW, 0.5);
       b.strokeStyle = "rgba(50,24,8,.28)"; b.lineWidth = 0.3;
       for (let i = 0; i < 7; i++) { const y = deskY + 2.5 + i * ((RH - deskY - 3) / 7); b.beginPath(); b.moveTo(0, y); b.bezierCurveTo(LW * 0.3, y + 0.8, LW * 0.6, y - 0.8, LW, y + 0.4); b.stroke(); }
       b.fillStyle = "rgba(0,0,0,.45)"; b.fillRect(0, RH - 0.8, LW, 0.8);
-      // 노트북 그림자 + 뒷면
+       
       b.fillStyle = rad(b, cx, lidY + lidH + 2, 1, lidW * 0.6, [[0, "rgba(0,0,0,.45)"], [1, "rgba(0,0,0,0)"]]); b.fillRect(lidX - 10, lidY + lidH - 2, lidW + 20, 8);
       b.save(); b.shadowColor = "rgba(140,200,255,.55)"; b.shadowBlur = 5 * KS;
       rr(b, lidX, lidY, lidW, lidH + 1, 2.4); b.fillStyle = lin(b, lidX, lidY, lidX + lidW, lidY + lidH, [[0, "#eef1f6"], [0.45, "#c9ced8"], [1, "#9aa0ae"]]); b.fill(); b.restore();
@@ -328,16 +328,16 @@ export const GAME = {
       b.restore();
       rr(b, lidX + 0.2, lidY + 0.2, lidW - 0.4, lidH + 0.6, 2.3); b.strokeStyle = "rgba(255,255,255,.75)"; b.lineWidth = 0.35; b.stroke();
       rr(b, lidX - 3, lidY + lidH, lidW + 6, 2.4, 1.1); b.fillStyle = lin(b, 0, lidY + lidH, 0, lidY + lidH + 2.4, [[0, "#a3a8b6"], [1, "#5d6270"]]); b.fill();
-      // 로고(빛나는 펜촉)
+       
       const ly = lidY + lidH * 0.5;
       b.fillStyle = rad(b, cx, ly, 0.5, 5, [[0, "rgba(255,255,255,.95)"], [0.6, "rgba(190,228,255,.8)"], [1, "rgba(190,228,255,0)"]]); b.beginPath(); b.arc(cx, ly, 5, 0, 7); b.fill();
       b.fillStyle = "#1f6fd0"; b.beginPath(); b.moveTo(cx, ly + 3); b.lineTo(cx - 2, ly - 0.6); b.lineTo(cx - 1.2, ly - 3); b.lineTo(cx + 1.2, ly - 3); b.lineTo(cx + 2, ly - 0.6); b.closePath(); b.fill();
       b.strokeStyle = "#fff"; b.lineWidth = 0.4; b.beginPath(); b.moveTo(cx, ly + 2.4); b.lineTo(cx, ly - 0.4); b.stroke(); b.fillStyle = "#fff"; b.beginPath(); b.arc(cx, ly - 0.6, 0.55, 0, 7); b.fill();
-      // 스티커: 별, 하트, 원고지
+       
       star5(b, lidX + 7, lidY + 6, 3.2, "#ffd166", "#b07800");
       b.save(); b.translate(lidX + lidW - 9, lidY + lidH - 7); b.rotate(0.18); rr(b, -4.5, -3.2, 9, 6.4, 1.2); b.fillStyle = "#ff8fc8"; b.fill(); b.strokeStyle = "#fff"; b.lineWidth = 0.5; b.stroke();
       b.fillStyle = "#fff"; b.fillRect(-3, -1.6, 6, 0.7); b.fillRect(-3, 0.2, 4, 0.7); b.restore();
-      // 스탠드(왼쪽)
+       
       b.fillStyle = "rgba(0,0,0,.4)"; b.beginPath(); b.ellipse(lampX + 5.5, deskY + 2.6, 6, 1.4, 0, 0, 7); b.fill();
       b.fillStyle = lin(b, 0, deskY, 0, deskY + 3, [[0, "#5a6a80"], [1, "#253040"]]); b.beginPath(); b.ellipse(lampX + 5.5, deskY + 1.6, 5.2, 1.6, 0, 0, 7); b.fill();
       b.strokeStyle = "#7a8aa0"; b.lineCap = "round"; b.lineWidth = 1.1;
@@ -346,12 +346,12 @@ export const GAME = {
       b.save(); b.translate(lampX + 14, deskY - 13); b.rotate(0.35);
       b.beginPath(); b.moveTo(-2.5, -2); b.lineTo(2.5, -2); b.lineTo(5.5, 3); b.lineTo(-5.5, 3); b.closePath(); b.fillStyle = lin(b, 0, -2, 0, 3, [[0, "#4fae76"], [1, "#1e5a3a"]]); b.fill();
       b.fillStyle = "rgba(255,255,255,.3)"; b.fillRect(-1.8, -1.6, 1, 4); b.fillStyle = "#fff6cc"; b.beginPath(); b.ellipse(0, 3, 5.2, 0.9, 0, 0, 7); b.fill(); b.restore();
-      // 책 더미(오른쪽 끝)
+       
       const bx = LW - 14;
       [["#5fb8ff", 0], ["#ffb03b", 3], ["#e05a5a", 6]].forEach(([c, d]) => { const x = bx - (d % 2), y = deskY + 2 - d; rr(b, x, y, 12.5, 3, 0.7); b.fillStyle = lin(b, 0, y, 0, y + 3, [[0, tint(c, 1.2)], [1, tint(c, 0.78)]]); b.fill(); b.fillStyle = "#f2ead8"; b.fillRect(x + 10.2, y + 0.5, 2, 2); b.fillStyle = "rgba(255,255,255,.5)"; b.fillRect(x + 1.5, y + 1.2, 6, 0.4); });
     }
 
-    // ── 상태 ── tut: 0 대기 / 1 같은 장르 톡 / 2 다른 장르·오타 흘려보내기 / 3 커피 / 4 시작 카드 / -1 본게임
+     
     let tut = 0, tutT = 0, tm = 0;
     let over = false, done = false, raf = 0, last = 0, el = 0, started = false;
     let chars = 0, queue = [], typeBud = 0, bs = 0, combo = 0, maxCombo = 0, right = 0, wrong = 0, missed = 0, passOk = 0, wrongG = 0, wrongGK = "", typoW = 0, distW = 0, cofOk = 0, twistOk = 0;
@@ -363,7 +363,7 @@ export const GAME = {
     const cs = { happy: 0, shock: 0, angry: 0, blush: 0 };
     const decks = {}; const deal = (k, pool) => { if (!decks[k] || !decks[k].length) decks[k] = shuffle(pool.slice()); return decks[k].pop(); };
 
-    // ── 소리 ──
+     
     const keySnd = () => { noise(0.018, 2400 + rnd() * 1800, 0.035, 0, 3); };
     const bsSnd = () => { noise(0.03, 900, 0.05, 0, 2); tone(220, 0.04, "square", 0.03); };
     const perfSnd = () => { tone(1568, 0.05, "square", 0.05); tone(2093, 0.09, "triangle", 0.06, 0, 0.04); };
@@ -373,7 +373,7 @@ export const GAME = {
     const fanfare = () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.12, "square", 0.06, 0, i * 0.07)); };
     const upSnd = () => { tone(400, 0.6, "sawtooth", 0.05, 1600); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.14, "triangle", 0.08, 0, 0.6 + i * 0.08)); noise(0.2, 6000, 0.06, 0.6, 2); };
 
-    // ── 화면 글자 ──
+     
     const say = (t, cls = "", sec = 1.4) => { sayEl.textContent = t; sayEl.className = "wn-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "wn-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
     let shownC = -1;
@@ -390,7 +390,7 @@ export const GAME = {
     const cur = document.createElement("i"); cur.className = "wn-cur";
     const updCombo = () => { if (combo >= 3) { cbEl.textContent = `콤보 ${combo} · 타자 ${Math.round(14 + Math.min(combo, 15) * 2.6)}타/초`; cbEl.classList.add("on"); cbEl.classList.remove("bump"); void cbEl.offsetWidth; cbEl.classList.add("bump"); } else cbEl.classList.remove("on"); };
 
-    // ── 조각 ──
+     
     const center = (p) => [6 + p.lane * lw + cw / 2 + 3, laneTop + p.y + p.h / 2];
     const TAGS = { good: "톡", off: "패스", typo: "오타 패스", dist: "딴짓 패스", cof: "톡!" };
     const addPiece = (kind, lane, o = {}) => {
@@ -412,7 +412,7 @@ export const GAME = {
     const place = (p) => { p.el.style.transform = `translate(${Math.round(6 + p.lane * lw + 3)}px,${Math.round(p.y)}px)`; };
     const kill = (p, cls, ms = 420) => { p.gone = true; p.judged = true; if (cls) p.c.classList.add(cls); setTimeout(() => p.el.remove(), ms); };
     const freeLane = () => { const ok = [0, 1, 2].filter((l) => !pieces.some((p) => !p.gone && p.lane === l && p.y < p.h + 12)); return ok.length ? pick(ok) : -1; };
-    // 원고에 글 넣기(글자마다 점수를 나눠 싣는다)
+     
     const pushText = (s, gain) => { const arr = [...(s + " ")]; const per = gain / arr.length; arr.forEach((ch) => queue.push([ch, per])); if (rnd() < 0.3) queue.push(["\n", 0]); };
     const backspace = (n, pen) => { bs += n; chars = Math.max(0, chars - pen); updC(); };
 
@@ -449,27 +449,27 @@ export const GAME = {
     };
     lnEl.addEventListener("pointerdown", (e) => { const t = e.target.closest(".wn-p"); if (!t || !t._p) return; e.preventDefault(); tapP(t._p); });
 
-    // ── 그리기 ──
+     
     let g = gB; const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const render = () => {
       g = gB; g.clearRect(0, 0, LW, LH); g.drawImage(BG, 0, 0, LW, LH);
-      // 스탠드 불빛(벽에 둥글게)
+       
       g.globalCompositeOperation = "lighter";
       const lg = g.createRadialGradient(lampX + 14, deskY - 8, 2, lampX + 14, deskY - 2, 26); lg.addColorStop(0, "rgba(255,220,150,.28)"); lg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = lg; g.fillRect(0, 0, 50, RH);
       g.globalCompositeOperation = "source-over";
-      // 타자 라인
+       
       const flash = fx.length ? 0.5 : 0;
       g.globalAlpha = 0.16; P(0, hl - Math.round(PERF / K), LW, Math.round((PERF * 2) / K), G.c); g.globalAlpha = 0.75 + flash * 0.5; P(0, hl, LW, 1, G.c); g.globalAlpha = 0.35; P(0, hl - 1, LW, 1, G.c); P(0, hl + 1, LW, 1, G.c); g.globalAlpha = 1;
       for (let x = (tm * 20) % 8; x < LW; x += 8) { rr(g, x, hl - 0.15, 2, 0.5, 0.25); g.fillStyle = "#ffffffcc"; g.fill(); }
-      // 키보드 불빛
+       
       keys.forEach((k) => { if (k.t > 0) { const c = k.bs ? "#ff7a8a" : G.c; g.save(); g.shadowColor = c; g.shadowBlur = 3 * KS; rr(g, k.x, k.y, k.w, 4.8, 1); g.fillStyle = c; g.fill(); g.restore(); rr(g, k.x + 0.6, k.y + 0.4, k.w - 1.2, 1.6, 0.7); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); } });
       g = gF; g.clearRect(0, 0, LW, LH);
-      // 모니터 빛이 얼굴에 비침
+       
       const sg = g.createRadialGradient(cx, lidY - 6, 2, cx, lidY - 6, 26); sg.addColorStop(0, `rgba(140,200,255,${0.13 + (queue.length ? 0.05 * Math.sin(tm * 30) : 0)})`); sg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = sg; g.fillRect(cx - 30, 0, 60, deskY);
       g.drawImage(FG, 0, 0, LW, LH);
-      // 노트북 위 화면 새는 빛
+       
       g.globalAlpha = 0.45 + 0.2 * Math.sin(tm * 3); rr(g, lidX + 2, lidY - 0.7, lidW - 4, 0.8, 0.4); g.fillStyle = "#bfe6ff"; g.fill(); g.globalAlpha = 1;
-      // 머그컵 + 김(벡터)
+       
       const my = deskY - 8;
       g.fillStyle = "rgba(0,0,0,.4)"; g.beginPath(); g.ellipse(mugX + 4.5, my + 9.2, 5.6, 1.2, 0, 0, 7); g.fill();
       g.strokeStyle = "#e4e4ec"; g.lineWidth = 1.2; g.beginPath(); g.arc(mugX + 8, my + 4.2, 2.2, -1.3, 1.3); g.stroke();
@@ -480,7 +480,7 @@ export const GAME = {
       g.strokeStyle = "#fff"; g.lineWidth = 0.25; g.beginPath(); g.ellipse(mugX + 4.1, my + 0.7, 4.1, 0.9, 0, 0, 7); g.stroke();
       const wisps = buff > 0 ? 3 : 2; g.lineCap = "round"; g.lineWidth = 0.7;
       for (let i = 0; i < wisps; i++) { const ph = (tm * 0.7 + i / wisps) % 1, x0 = mugX + 2.5 + i * 1.6, y0 = my - 0.5 - ph * 8; g.strokeStyle = `rgba(255,255,255,${(0.55 * (1 - ph)).toFixed(2)})`; g.beginPath(); g.moveTo(x0 + Math.sin((tm + i) * 3) * 1.2, y0); g.bezierCurveTo(x0 - 1.4, y0 - 1.5, x0 + 1.4, y0 - 2.5, x0 + Math.sin((tm + i) * 3 + 1) * 1.2, y0 - 4); g.stroke(); }
-      // 탁상시계(빨간 7세그먼트): 23:55 → 00:00
+       
       rr(g, clkX - 1.2, clkY - 1.2, 21.4, 11.6, 1.8); g.fillStyle = lin(g, 0, clkY - 1, 0, clkY + 10, [[0, "#2a2434"], [1, "#0e0a14"]]); g.fill();
       rr(g, clkX, clkY, 19, 9, 1); g.fillStyle = "#050308"; g.fill();
       g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(clkX - 1, clkY + 10.4, 21, 0.8);
@@ -492,15 +492,15 @@ export const GAME = {
       g.restore();
       if (Math.floor(tm * 2) % 2 === 0) { g.fillStyle = dc; g.beginPath(); g.arc(clkX + 9.6, clkY + 3.3, 0.45, 0, 7); g.arc(clkX + 9.6, clkY + 5.7, 0.45, 0, 7); g.fill(); }
       g.fillStyle = "rgba(255,255,255,.08)"; rr(g, clkX, clkY, 19, 3.5, 1); g.fill();
-      // 졸음 Zzz
+       
       g.textAlign = "left"; zz.forEach((z) => { g.globalAlpha = clamp(z.life, 0, 1); g.font = `900 ${z.big ? 8 : 5}px sans-serif`; g.lineWidth = 0.8; g.strokeStyle = "#2a2450"; g.strokeText("Z", z.x, z.y + 5); g.fillStyle = "#d8d0ff"; g.fillText("Z", z.x, z.y + 5); }); g.globalAlpha = 1;
-      // 색종이
+       
       conf.forEach((c, i) => { g.save(); g.translate(c.x, c.y); g.rotate(tm * 6 + i); g.scale(1, Math.cos(tm * 9 + i)); g.fillStyle = c.c; g.fillRect(-0.9, -0.5, 1.8, 1); g.restore(); });
-      // 가장자리 어둡게(방)
+       
       const vg = g.createLinearGradient(0, 0, 0, RH); vg.addColorStop(0, "rgba(5,3,14,.35)"); vg.addColorStop(0.3, "rgba(0,0,0,0)"); g.fillStyle = vg; g.fillRect(0, 0, LW, RH);
     };
 
-    // ── 나(표정·몸짓) ──
+     
     const meTick = () => {
       if (!art) return;
       const sleepy = drowsy >= 60;
@@ -515,7 +515,7 @@ export const GAME = {
       if (tf !== meT) { meT = tf; meEl.style.transform = tf; }
       meEl.classList.toggle("sl", sleepy);
     };
-    // 눈꺼풀: 졸음 35부터 내려오기 시작, 졸릴 땐 가끔 깜빡 감김
+     
     const lidTick = (dt) => {
       blinkT -= dt; let k = clamp((drowsy - 35) / 65, 0, 1) * 0.36;
       if (drowsy >= 60 && blinkT < 0.18 && blinkT > 0) k = Math.max(k, 0.42);
@@ -524,7 +524,7 @@ export const GAME = {
       lidT.style.setProperty("--lh", (k * 100).toFixed(1) + "%"); lidB.style.setProperty("--lh", (k * 45).toFixed(1) + "%");
     };
 
-    // ── 흐름 ──
+     
     const spawn = () => {
       const lane = freeLane(); if (lane < 0) return false;
       const prog = el / T;
@@ -557,7 +557,7 @@ export const GAME = {
         if (p.y > laneH + 4) { p.gone = true; p.el.remove(); pieces.splice(i, 1); if (tut === 2 && p.tut) tutCheck2(); }
       }
     };
-    // 타자: 콤보가 길수록 빨라진다
+     
     const typeTick = (dt) => {
       const cps = over ? 260 : 14 + Math.min(combo, 15) * 2.6 + (buff > 0 ? 6 : 0);
       if (bs > 0) { typeBud += dt * 40; while (typeBud >= 1 && bs > 0) { typeBud--; bs--; if (text.length > 12) text = text.slice(0, -1); bsSnd(); const k = keys.find((x) => x.bs); if (k) k.t = 0.12; } }
@@ -593,7 +593,7 @@ export const GAME = {
       moveAll(dt);
     };
 
-    // ── 리허설 ──
+     
     const handAt = (p) => {
       if (!p || p.gone) { hand.className = "wn-hand"; return; }
       const c = center(p); hand.style.left = Math.round(c[0] + 6) + "px"; hand.style.top = Math.round(c[1] + 4) + "px"; hand.className = "wn-hand on";
@@ -633,7 +633,7 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
-    // ── 자정: 업로드 → 댓글 ──
+     
     const end = () => {
       if (over) return; over = true; st.classList.remove("spurt", "tags");
       pieces.forEach((p) => { if (!p.gone) { p.judged = true; p.c.classList.add("fade"); } });
@@ -644,7 +644,7 @@ export const GAME = {
       if (upState !== 1) return; upState = 2; upTime = auto ? 9 : upT; late = auto || upT > 1.6;
       upBtn.classList.remove("on"); upBtn.classList.add("on", "ing"); upBtn.style.setProperty("--p", "100%");
       upBtn.querySelector("small").textContent = "업로드 중…"; upSnd(); vib(20);
-      // 남은 타자는 그대로 점수로 친다
+       
       queue.forEach(([, gg]) => (chars += gg)); queue = []; updC();
       setTimeout(() => {
         if (done) return; upBtn.classList.add("done");
@@ -673,7 +673,7 @@ export const GAME = {
       const tg = [views, +star, cmt], bsE = ov.querySelectorAll("[data-k]"), t1 = performance.now();
       const cnt = () => { if (!ov.isConnected) return; const p = clamp((performance.now() - t1 - 200) / 1400, 0, 1), e = 1 - Math.pow(1 - p, 3); bsE.forEach((b, i) => (b.textContent = i === 1 ? (tg[1] * e).toFixed(1) : fmt(tg[i] * e))); if (p < 1) { if (rnd() < 0.4) SFX.tick(); requestAnimationFrame(cnt); } else { SFX.ding(4); vib(15); } };
       requestAnimationFrame(cnt);
-      // 댓글 고르기: 칭찬·분량·오타·장르·업로드 시각
+       
       const list = [];
       list.push([late ? pick(C_LATE) : pick(C_ON), late ? "meh" : ""]);
       if (s.vol < 0.75) { list.push([pick(C_MEH), "meh"]); if (s.vol < 0.45) list.push([pick(C_MEH.filter((x) => x !== list[list.length - 1][0])), "meh"]); }
@@ -699,7 +699,7 @@ export const GAME = {
       finish(s.score, line, "", [["분량", s.vol], ["장르 정확도", s.acc], ["업로드 타이밍", s.upS]]);
     };
 
-    // ── 돌리기 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;

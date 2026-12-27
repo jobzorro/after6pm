@@ -1,6 +1,6 @@
-// 인별그램 미니게임 "결정적 순간": 여행 중 "뭘 올리지…" 하다가 갑자기 나타난 장관(고래·토네이도·유성·번개·오로라·불꽃)을 찍는다.
-// 가로 160칸 논리 좌표로 그리되, 캔버스는 기기 해상도로 키워 매끈하게 그린다(11-22 도트 → 고해상도). 화면을 끌어 카메라를 돌리고, 분위기가 꼭대기일 때 셔터.
-// mg.js 와 서로 불러 쓰므로, 이 파일 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
 import { frame, SFX, tone, noise, vib, rnd, pick, shuffle, clamp, RM, shutterSound } from "./mg.js";
 
 const TRIPS = [
@@ -55,7 +55,7 @@ export const IN_CSS = `
 `;
 
 export function gIN2(host, ez, finish, skill = 0, opts = {}) {
-  const slow = opts.slow || 1; // 12-23 처음 두 번은 장관이 천천히 지나간다
+  const slow = opts.slow || 1;  
   const N = 3, dbgT = typeof window !== "undefined" && window.__mgdbg && window.__mgdbg.trip, trips = dbgT ? [TRIPS.find((x) => x.id === dbgT), ...shuffle(TRIPS.filter((x) => x.id !== dbgT))].slice(0, N) : shuffle(TRIPS).slice(0, N);
   const F = frame(host, "insta", "이건 인생샷 각", "mg-trip", "", `<div class="mg-shots">${trips.map(() => "<span>-</span>").join("")}</div><button class="mg-shut" data-shut aria-label="셔터"></button>`);
   F.foot.style.alignItems = "center"; F.foot.style.justifyContent = "space-between";
@@ -70,7 +70,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
   const shotV = [];
   F.bar.style.transform = "scaleX(1)";
 
-  // ── 카메라 돌리기 ── 12-23 누르면 누른 곳이 가운데로 온다(장관이 화면 밖일 때 가장자리를 누르면 크게 돈다). 8px 넘게 움직이면 예전처럼 끌기
+   
   let px = null, x0 = 0, y0 = 0, mvd = false, panTo = null;
   const aim = (e) => {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1) * VW, off = x - VW / 2;
@@ -82,7 +82,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
   cv.addEventListener("pointermove", (e) => { if (px == null) return; if (!mvd) { if (Math.hypot(e.clientX - x0, e.clientY - y0) <= 8) return; mvd = true; panTo = null; } const dx = (e.clientX - px) * VW / (cv.clientWidth || 1); px = e.clientX; cam = clamp(cam - dx, 0, WW - VW); if (Math.abs(dx) > 0.5) { dragged = true; dragHint.classList.remove("on"); } });
   cv.addEventListener("pointerup", (e) => { if (px != null && !mvd) aim(e); px = null; }); cv.addEventListener("pointercancel", () => { px = null; });
 
-  // ── 한 판 준비: 장소 그림 재료(별·산·건물·물결)를 미리 만든다 ──
+   
   const setup = () => {
     if (k >= N) return end();
     const T = trips[k], W = cv.clientWidth || 320, H = cv.clientHeight || 400;
@@ -98,7 +98,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
       rows: Array.from({ length: 40 }, () => [rnd() * WW, rnd()]),
       bolt: null, bursts: [],
     };
-    // 번개 모양(본 줄기 + 가지)
+     
     if (T.id === "bolt") {
       const mk = (x, y, len, dx) => { const pts = [[x, y]]; for (let i = 0; i < len; i++) { x += (rnd() - 0.5) * 7 + dx; y += 3 + rnd() * 3; pts.push([x, y]); } return pts; };
       const main = mk(0, VH * 0.1, Math.ceil((HZ - VH * 0.1) / 4.5), 0); main[main.length - 1][1] = HZ - 6;
@@ -107,7 +107,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
     }
     if (T.id === "fire") st.bursts = [[0.08, -40, 0.3, 11, "#ff5e7e"], [0.2, 35, 0.22, 13, "#5ec8ff"], [0.3, -15, 0.34, 10, "#b07dff"]].map(([pb, dx, y, r, c]) => ({ pb, dx: dx * (0.8 + rnd() * 0.4), y: VH * y, r, c, big: 0 })).concat([{ pb: PEAK - 0.08, dx: 0, y: VH * 0.24, r: 52, c: "#ffd166", big: 1 }]);
     if (T.id === "meteor") st.frag = Array.from({ length: 16 }, () => [rnd() * 6.283, 18 + rnd() * 30]);
-    // 처음엔 장관이 화면 밖(옆)에 있게
+     
     cam = clamp(ex - VW / 2 + (rnd() < 0.5 ? -1 : 1) * (VW * (0.6 + rnd() * 0.25)), 0, WW - VW);
     panTo = null; busy = false; F.sc.textContent = `${k + 1}/${N}장`;
     placeEl.textContent = "📍 " + T.place; story.classList.remove("off"); thinkEl.textContent = "";
@@ -116,9 +116,9 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
     if (!dragged && k === 0) setTimeout(() => dragHint.classList.add("on"), 600);
   };
 
-  // ── 분위기(타이밍) ──
+   
   const mood = (p) => (p < PEAK ? Math.pow(p / PEAK, 1.6) : Math.max(0, 1 - (p - PEAK) / 0.3));
-  // 장관의 화면 위치(구도 계산용)
+   
   const evPos = (p, t) => {
     const T = st.T, sx = st.ex - cam;
     if (T.id === "whale") { const q = (p - 0.38) / 0.44; const by = HZ + (VH - HZ) * 0.3; if (q <= 0 || q >= 1) return [sx + (q >= 1 ? 13 * st.dir : 0), by]; return [sx + (q - 0.5) * 26 * st.dir, by - Math.sin(q * Math.PI) * VH * 0.3]; }
@@ -131,7 +131,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
   };
   const meteorHead = (p) => { const q = Math.pow(clamp(p / PEAK, 0, 1), 1.3); return [lerp(st.ex - st.dir * 80, st.ex + st.dir * 6, q), lerp(VH * 0.04, VH * 0.3, q)]; };
 
-  // ── 그리기 ──
+   
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const ell = (x, y, rx, ry, c, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.283); g.fill(); g.globalAlpha = 1; };
   const glow = (x, y, r, c, a = 1) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, c + "00"); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
@@ -185,7 +185,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
     if (T.ground === "river" || T.ground === "bay") { R(0, VH - 5, VW, 1, "#6b6f80"); for (let x = -((cam * 1.8) % 12); x < VW; x += 12) R(x, VH - 5, 1, 5, "#6b6f80"); }
   };
 
-  // ── 장관 그리기 ──
+   
   const drawWhale = (p, t) => {
     const by = HZ + (VH - HZ) * 0.3, sx0 = st.ex - cam, s = VH / 200, d = st.dir;
     if (p < 0.4) { for (let i = 0; i < 3; i++) { const r = ((p * 2.6 + i / 3) % 1) * 16; g.globalAlpha = (1 - r / 16) * 0.8; g.strokeStyle = "#e8f6ff"; g.lineWidth = 1; g.beginPath(); g.ellipse(sx0, by, r * s + 1, r * 0.25 * s + 0.5, 0, 0, 6.283); g.stroke(); } g.globalAlpha = 1;
@@ -194,7 +194,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
     if (q > 0 && q < 1) {
       const x = sx0 + (q - 0.5) * 26 * d, y = by - Math.sin(q * Math.PI) * VH * 0.3, ang = -(0.5 - q) * 1.9 * d;
       g.save(); g.translate(x, y); g.rotate(ang); g.scale(d * s * 1.3, s * 1.3);
-      // 꼬리 → 몸 → 배 → 지느러미
+       
       g.fillStyle = "#24364a"; g.beginPath(); g.moveTo(-18, -2); g.lineTo(-30, -1); g.lineTo(-38, -8); g.lineTo(-33, 0); g.lineTo(-38, 8); g.lineTo(-30, 1); g.lineTo(-18, 3); g.fill();
       ell(0, 0, 24, 8, "#2d4560"); ell(-4, -2, 18, 4.5, "#3a5878");
       ell(3, 3.5, 19, 4, "#d6e2ea"); g.fillStyle = "#9fb3c2"; for (let i = -10; i < 18; i += 3) g.fillRect(i, 2, 1, 4);
@@ -203,7 +203,7 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
       g.restore();
       for (let i = 0; i < 12; i++) R(x - d * (rnd() * 26 * s) , y + rnd() * 10 * s + Math.sin(q * Math.PI) * rnd() * 12, 1, 1 + rnd(), "#ffffff");
     }
-    // 물기둥: 뛰어오를 때와 떨어질 때
+     
     for (const [c, a] of [[0.38, 0.12], [0.82, 0.18]]) { const b = (p - c) / a; if (b < 0 || b > 1) continue; const x = sx0 + (c === 0.38 ? -13 : 13) * d; for (let i = 0; i < 40; i++) { const ang = -Math.PI / 2 + (i / 40 - 0.5) * 2.4, sp = (8 + (i * 37 % 13)) * s * (c === 0.82 ? 1.6 : 1); const dx = Math.cos(ang) * sp * b * 1.4, dy = Math.sin(ang) * sp * b * 2.2 + b * b * 14 * s; g.globalAlpha = 1 - b; R(x + dx, by + dy, 1 + (i % 3 === 0), 1 + (i % 2), "#ffffff"); } g.globalAlpha = 1; ell(x, by, 10 * s * (1 + b), 2 * s, "#ffffff", 0.6 * (1 - b)); }
   };
   const drawTornado = (p, t) => {
@@ -291,10 +291,10 @@ export function gIN2(host, ez, finish, skill = 0, opts = {}) {
     if (p >= 0 && T.id === "bolt") DRAW.bolt(p, t);
     drawGround(t);
     if (p >= 0 && (T.id === "whale" || T.id === "tornado")) DRAW[T.id](p, t);
-    // 손떨림 느낌의 아주 작은 흔들림은 캔버스 전체를 CSS로
+     
   };
 
-  // 지금 구도(0~1): 장관이 가운데에 가까울수록
+   
   const framing = () => {
     const [x, y] = evPos(st.p, 0);
     if (x < 0 || x > VW) return 0;

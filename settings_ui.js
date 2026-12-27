@@ -1,11 +1,11 @@
-// After 6PM 설정 창(12-03 온보딩 재설계, 시안 8번). 다섯 묶음: 내 인생 / 소식·도움 / 화면·소리 / 게임 도움 / 계정 + 픽션·투자 조언 아님 고지 + 버전.
-// - settingsWin(ctx, slots): 시작 화면(slots 있음, S 없음)과 게임 안(S 있음) 둘 다에서 연다
-// - askNextOn(): "다음 달" 한 번 더 묻기(행동력이 남았을 때만 묻는다. ui.js endMonthFlow 가 읽는다)
-// - storyAutoOn(): 이야기 자동 넘김(story_ui.js 가 localStorage a6_story_auto 를 직접 읽어도 된다)
-// - bindSettings(getCtx): ui.js 가 한 번 부른다. 오류 신고 모드의 🐞 단추가 창을 열 때 쓴다
-// 이 기기에만 저장하는 값(localStorage): a6_next_ask("0"=끔, 기본 켬) · a6_story_auto("1"=켬) · a6_bug_mode("1"=켬) · a6_love_num("1"=켬, 12-02부터)
-//   소리·진동·큰 글씨·음악은 예전처럼 fx.js 의 after6pm_set. 투잡 코치는 저장(S.sj.coachOff)
-// ctx = { S, SLOT, FX, BGM, ST, E, esc, toast, openWin, closeWin, save, render, renderTitle, shop, newLife, toSlots, startWizard, loadCode, lvtOn, loveNum, version, round, coName }
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as RD from "./engine/round.js";
 import * as ST from "./store.js";
 
@@ -16,7 +16,7 @@ export const bugOn = () => LS("a6_bug_mode") === "1";
 const isAndroid = () => { try { return /android/i.test(navigator.userAgent || "") && typeof navigator.vibrate === "function"; } catch (e) { return false; } };
 const B64 = { en: (s) => btoa(unescape(encodeURIComponent(s))), de: (s) => decodeURIComponent(escape(atob(s.replace(/\s+/g, "")))) };
 
-// 다시 살기(계정당 1회) 썼나: 엔진 쪽 확인 함수가 있으면 그것, 없으면 기기 기록(a6_restart_used)
+ 
 function restartUsed(cb) {
   let v = null;
   try { const f = typeof RD.restartUsed === "function" ? RD.restartUsed : typeof ST.restartUsed === "function" ? ST.restartUsed : null; if (f) v = f(); } catch (e) { v = null; }
@@ -27,7 +27,7 @@ function restartUsed(cb) {
 let getCtx = null;
 export function bindSettings(fn) { getCtx = fn; bugMount(); }
 
-// 줄 하나: 아이콘 · 제목(+작은 설명) · 오른쪽(값·스위치·›)
+ 
 const row = (ic, t, small, right, attr = "", cls = "") => `<button class="st-row${cls ? " " + cls : ""}" ${attr}><span class="st-ic">${ic}</span><span class="st-t"><b>${t}</b>${small ? `<small>${small}</small>` : ""}</span>${right}</button>`;
 const tg = (on) => `<span class="st-tg${on ? " st-on" : ""}" aria-hidden="true"></span>`;
 const chev = `<span class="st-chev">›</span>`;
@@ -70,7 +70,7 @@ export function settingsWin(ctx, slots) {
       ${row("📊", "홈 능력치 간략히", "육각형을 작은 아이콘으로 접어 홈을 한 화면에", tg(LS("a6_stat_mini") === "1"), 'data-st="statmini"')}
     </div>
     <div class="st-sec">계정</div><div class="st-grp">
-      ${(() => { const u = ST.who(); if (!u && !ST.hasApi()) return ""; /* 12-24 묶음 1: 로그인이 붙기 전에는 권하지 않는다 */ return row("👤", "로그인 · 저장 지키기", u ? `로그인됨${u.nick ? " · " + esc(u.nick) : ""} · 기기를 바꿔도 이어 해요` : `<span class="st-g">로그인하면 기기를 바꿔도 이어 해요</span>`, chev, 'data-st="login"'); })()}
+      ${(() => { const u = ST.who(); if (!u && !ST.hasApi()) return "";   return row("👤", "로그인 · 저장 지키기", u ? `로그인됨${u.nick ? " · " + esc(u.nick) : ""} · 기기를 바꿔도 이어 해요` : `<span class="st-g">로그인하면 기기를 바꿔도 이어 해요</span>`, chev, 'data-st="login"'); })()}
       ${S ? row("📋", "인생 코드 복사", ST.hasApi() ? "로그인 없이 백업 · 앱을 지우기 전에" : "저장은 이 기기에만 남아요 · 다른 기기로 옮길 때 붙여 넣어요", chev, 'data-st="bkcopy"') : row("📥", "인생 코드로 불러오기", empty ? `${empty.slot}번 칸으로 불러와요` : "불러오려면 빈 칸이 하나 있어야 해요", chev, 'data-st="bkload"')}
     </div>
     <div class="st-foot">현실을 바탕으로 만든 <b>픽션 게임</b>입니다. 나오는 회사·상표는 이름을 바꿨고, 시세·수익은 게임 안에서만 쓰이며 <b>투자 조언이 아닙니다</b>. 게임 속 돈은 현금으로 바꿀 수 없습니다.<br>After 6PM <b>${esc(ctx.version || "")}</b> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <span data-st="terms" role="button" tabindex="0">이용약관</span></div>
@@ -83,16 +83,16 @@ export function settingsWin(ctx, slots) {
       if (k === "sound" || k === "vib" || k === "big") { FX.put(k, !FX.get()[k]); flip(b, FX.get()[k]); if (FX.get()[k]) FX.play("ok"); return; }
       if (k === "music") { BGM.setOn(!FX.get().music); const on = FX.get().music; flip(b, on); w.querySelector(".st-vol")?.classList.toggle("st-off", !on); if (on) FX.play("ok"); return; }
       if (k === "asknext") { const on = !askNextOn(); LS("a6_next_ask", on ? null : "0"); flip(b, on); FX.play("ok"); return; }
-      if (k === "statmini") { const on = LS("a6_stat_mini") !== "1"; LS("a6_stat_mini", on ? "1" : null); flip(b, on); FX.play("ok"); if (S) ctx.render(); return; } // 12-04 한 화면: 홈 능력치 육각형 접기(이 기기에만 저장, 홈의 '간략히' 단추와 같은 값)
+      if (k === "statmini") { const on = LS("a6_stat_mini") !== "1"; LS("a6_stat_mini", on ? "1" : null); flip(b, on); FX.play("ok"); if (S) ctx.render(); return; }  
       if (k === "storyauto") { const on = !storyAutoOn(); LS("a6_story_auto", on ? "1" : null); flip(b, on); FX.play("ok"); return; }
       if (k === "bug") { const on = !bugOn(); LS("a6_bug_mode", on ? "1" : null); flip(b, on); bugMount(); toast([], on ? "오류 신고 모드: 화면 왼쪽 아래 🐞 단추를 누르면 적을 수 있어요" : "오류 신고 모드를 껐어요"); return; }
       if (k === "coach" && S) { S.sj.coachOff = !S.sj.coachOff; flip(b, !S.sj.coachOff); ctx.save(); ctx.render(); return; }
-      if (k === "lovenum") { const on = !ctx.loveNum(); LS("a6_love_num", on ? "1" : null); flip(b, on); FX.play("ok"); if (S) ctx.render(); return; } // 12-02 연애 숫자 보기(화면만, 엔진은 안 읽는다)
+      if (k === "lovenum") { const on = !ctx.loveNum(); LS("a6_love_num", on ? "1" : null); flip(b, on); FX.play("ok"); if (S) ctx.render(); return; }  
       if (k === "slots") { if (S) return ctx.toSlots(); closeWin(); return toast([], "시작 화면의 칸을 눌러 이어 하거나 새로 시작해요"); }
       if (k === "newlife") { if (S) return ctx.newLife(); if (empty) { closeWin(); return ctx.startWizard(empty.slot); } return toast([], "빈 칸이 없어요. 칸 하나를 지우거나 상점에서 저장 칸을 늘려요"); }
       if (k === "restart") return toast([], restartUsed(() => {}) ? "다시 살기는 계정당 한 번이에요. 이미 썼어요. 이어 가기는 늘 돼요" : "1회차 3년 결산 갈림길에서 '돌아간다'를 고르면 써요. 계정당 한 번");
       if (k === "shop") return ctx.shop();
-      if (k === "guide2" && ctx.guideAgain) return ctx.guideAgain(); // 12-17
+      if (k === "guide2" && ctx.guideAgain) return ctx.guideAgain();  
       if (k === "story") {
         let M = null; try { M = await import("./story_ui.js"); } catch (err) { M = null; }
         if (!M || typeof M.storyReplayMenu !== "function") return toast([], "이야기 다시 보기는 준비 중이에요");
@@ -108,9 +108,9 @@ export function settingsWin(ctx, slots) {
   });
 }
 
-// 12-13 대표 "설정 편집에서 메인에 넣을 수 있는 할 일들 설정, 기타엔 세 개까지" → "우리가 주는 걸 기본으로 놔두고, 하나 끄고 하나 켤 수 있게, 순서도 메인 1 2 3…·기타 1 2 3"
-//   창은 지금 설정(없으면 기본 배치 MA.def)에서 시작한다. 줄마다 ▲▼(순서) · 끄기, 아래 '꺼 둔 행동'에서 메인·기타로 켠다. 이 기기에 저장(ui.js mainCfg)
-//   그 달에 할 수 없는 행동(회사 밖의 동료 점심 등)은 빠지고, 빈 칸은 남은 행동으로 자동으로 채운다
+ 
+ 
+ 
 function mainActsWin(ctx) {
   const MA = ctx.mainActs, K = Object.fromEntries(MA.keys.map((x) => [x[0], x])), c0 = MA.get() || (MA.def ? MA.def() : { m: [], x: [] }), st = { m: c0.m.filter((k) => K[k]), x: c0.x.filter((k) => K[k]) }, esc = ctx.esc;
   const nm = (k) => `<span class="ma-t"><b>${esc(K[k][1])}</b>${K[k][2] ? `<small>${esc(K[k][2])}</small>` : ""}</span>`;
@@ -150,7 +150,7 @@ function loadWin(ctx, empty) {
   }, false, true);
 }
 
-// 오류·건의: 서버로 보내는 곳이 아직 없어서, 적은 내용에 버전·게임 날짜·화면을 붙여 복사해 준다(개인정보는 넣지 않는다)
+ 
 function reportWin(ctx) {
   const S = ctx.S, where = S ? `${S.year}년 ${S.cal}월(t=${S.t}) · ${ctx.page || "홈"} · ${ctx.round || 1}회차` : "시작 화면";
   ctx.openWin(`<h2>오류·건의 보내기 <button class="x" data-close>✕</button></h2><div class="tiny muted">무엇을 하다가 어떻게 됐는지 적어 주세요. 버전과 게임 날짜를 붙여 복사해 드려요. 복사한 글을 알려 주신 곳(문의 창구)에 붙여 보내 주세요. 이름·연락처는 적지 않아도 돼요.</div>
@@ -166,7 +166,7 @@ function reportWin(ctx) {
   }, false, true);
 }
 
-// 오류 신고 모드: 켜져 있으면 화면 왼쪽 아래에 🐞 단추
+ 
 function bugMount() {
   if (typeof document === "undefined" || !document.body) return;
   let b = document.getElementById("st-bug");

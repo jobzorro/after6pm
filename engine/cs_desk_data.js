@@ -1,7 +1,7 @@
-// 첨삭 책상(11-28, 스위치 CSDESK_ON) 자료: 증상 10개와 서류·답변 예문. 초안 docs/cs_feel/desk_data_draft.json 을 옮기며 헷갈리는 줄을 고쳤다.
-// SYMPTOMS[키] = { n 처방 단추 글, kind essay|interview, why 왜 중요한가, hit 적중 한 줄들, miss 빗나감 한 줄들 }
-// LINES = [{ id, sym 정답 증상, who 고객(직무·처지), niche 분야, text 서류/답변 한두 문장, wrong 오답 둘, fix 고친 문장, head 소제목(있을 때만. "" 이면 소제목 없음) }]
-// 글 규칙: 실제 회사·브랜드·사람 이름 없음. AI 문체는 ai 증상 예문에만.
+ 
+ 
+ 
+ 
 export const SYMPTOMS = {
   "lead": {
     "n": "두괄식으로",
@@ -272,5 +272,5 @@ export const LINES = [
   {"id":"link_11","sym":"link","who":"8년 차 영업 이직 면접자","niche":"interview","text":"Q. 본인을 한 문장으로 소개하면요? — \"신규 거래처 23곳을 연 영업 사원입니다. 이 실적으로 동기 중 가장 먼저 과장이 됐습니다.\"","wrong":["case","first"],"fix":"신규 거래처 23곳을 연 영업 사원입니다. 귀사가 아직 못 들어간 권역을 여는 데 이 경험을 쓰겠습니다."},
   {"id":"link_12","sym":"link","who":"공기업 회계직 면접자","niche":"interview","text":"Q. 자격증을 딴 이유는요? — \"결산 보조를 하다 부족함을 느껴 전산세무 2급을 땄습니다. 석 달 만에 합격해 스스로 한계를 넘었다고 느꼈습니다.\"","wrong":["first","intent"],"fix":"결산 보조 때 부족함을 느껴 땄습니다. 덕분에 입사 첫 결산부터 전표 검증을 맡을 수 있습니다."},
 ];
-// 손에 익음: 같은 증상을 need 번 맞히면 자동 처방. 전형이 바뀌면 shake 개의 증상이 back 번째로 돌아간다
+ 
 export const DESK = { need: 8, shake: 2, back: 3 };

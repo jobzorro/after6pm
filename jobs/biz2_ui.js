@@ -1,9 +1,9 @@
-// 12-17 사업형 공통 카드(스위치 BIZ2_ON): 파티룸 지점 · 무인카페 매장 · 치킨집 매장에 에어씨앤씨 숙소 카드와 같은 모양
-// — 낡음 막대 · 아랫줄(새 단장·바꾼 효과·이 자리 사정) · [손보기] [바꾸기] · 지금 넘기면 얼마 · [넘기기].
-// 숫자는 엔진(engine/jobs/biz2.js) 그대로. 클래스는 에어씨앤씨 카드와 같은 a6bz- 를 쓴다(같은 모양. 사이트 공통 CSS 와 안 겹친다).
-// 부르는 곳: ui.js roomCard(파티룸) · pgUcafe store(무인카페) · jobs/chicken_ui.js storeCard·storeCardBig(치킨). c 는 ui.js jctx() 문맥(S·esc·won·save·render·toast·openWin·closeWin).
-// 버튼은 문서 전체에서 한 번만 붙인 클릭(잡기 단계)으로 받는다 → ui.js 의 bind 를 고치지 않아도 된다.
-// 시험 주소: #auto18-pr-prone-bz2demo · #auto18-ucf-ucafe-ucst3-bz2demo(-bz2offer 면 '매장 넘겨받고 싶다는 연락') · #auto18-chicken-bz2demo
+ 
+ 
+ 
+ 
+ 
+ 
 import * as BZ from "../engine/jobs/biz2.js";
 
 const CSS = `
@@ -33,7 +33,7 @@ const css = () => { if (cssDone || typeof document === "undefined") return; cssD
 const JOB = { pr: "pr", ucafe: "uc", uc: "uc", chicken: "ch", ch: "ch" };
 const list = (S, j) => (j === "pr" ? S.pr?.rooms : j === "uc" ? S.uc?.stores : S.chicken?.stores) || [];
 
-// 카드 한 장(꺼져 있거나 문을 안 연 곳이면 빈 글)
+ 
 export function card(c, job, x) {
   const j = JOB[job]; if (!BZ.on() || !x || !j) return "";
   if ((j === "pr" && x.status !== "open") || (j === "ch" && (x.months || 0) < 1)) return "";
@@ -50,7 +50,7 @@ export function card(c, job, x) {
   </div>`;
 }
 
-// 클릭: 문서 전체에 한 번(잡기 단계라 다른 버튼 처리가 전파를 막아도 받는다)
+ 
 function hook() {
   if (bound || typeof document === "undefined") return; bound = true;
   document.addEventListener("click", (e) => {
@@ -83,7 +83,7 @@ function sellWin(c, j, id) {
     });
 }
 
-// 시험 주소(ui.js): 첫 지점·매장을 낡은 몇 년 차로. 돌려준 장면(무인카페 -bz2offer)은 ui.js 가 띄운다
+ 
 export function demo(S, h) {
   if (!BZ.on() || !h.includes("-bz2demo")) return null;
   const j = /-pr(one|n\d)/.test(h) || /[-_]pr(\b|$)/.test(h) ? "pr" : /ucafe/.test(h) ? "uc" : /chicken/.test(h) ? "ch" : null; if (!j) return null;

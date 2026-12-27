@@ -1,108 +1,108 @@
-// 프랜차이즈 치킨(투자형): "알바가 그만두면 내가 튀긴다."
-// 가맹 상담·정보공개서 → 점주 교육 → 1억+ 창업(대출) → 오픈 → 배달퉁 별점·플레이스 순위 → 점장·2호점 → 3형제.
-// 매출에서 재료 47%(본사 물류 마진 포함)·배달 수수료와 배달비 15~17%·인건비 17%·임차료 10%를 빼면 11%가 남는다. 그 11%를 지키는 게임.
-// 11-27 첫 5년 현실화(CH_REAL): 오픈 효과 석 달 → 꺼짐 → 두 해에 걸쳐 회복 → 3년 차부터 단골. 첫 해는 대출 원리금을 내면 남는 게 거의 없다.
-// 돈 단위 만원. 규약: engine/jobs/README.md
+ 
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, creditRoom, addLoan, salary, spouseIncome, monthlySpend, quitCompany, debt, pushUnl, jo } from "../core.js";
 import * as SYN from "../syn.js";
-import { makeDay } from "./dayjob.js"; // 12-13 낮의 일
-const offCo = (s) => !!(s.co?.quit || s.co?.fired); // 12-05 회사를 나온 판(장면 글에서 회사 얘기를 뺀다)
-// 12-05 가족에게 빌린 돈: 한 판에 두 번까지(famN) · 흑자인 달에 순이익의 20%(최소 50만)를 갚는다 · 마지막 매장을 넘기면 생활비 석 달 치를 남기고 먼저 갚는다
+import { makeDay } from "./dayjob.js";  
+const offCo = (s) => !!(s.co?.quit || s.co?.fired);  
+ 
 export const FAM = { max: 2, amt: 1000, rate: 0.2, min: 50, keepM: 3, idle: 50 };
-function famPay(s, amt, keep = 0) { // 갚은 만큼 한 줄을 돌려준다(못 갚으면 빈 글). 통장이 마이너스가 되게 갚지는 않는다
+function famPay(s, amt, keep = 0) {  
   const C = s.chicken, pay = Math.min(C.famDebt || 0, Math.round(amt), Math.max(0, Math.floor(s.cash - keep))); if (!(pay > 0)) return "";
   s.cash -= pay; addMoney(s, "exp", "가족에게 갚은 돈", pay); C.famDebt -= pay;
   if (C.famDebt <= 0) { C.famDebt = 0; log(s, "가족에게 빌린 돈을 다 갚았다.", "work"); return `가족에게 빌린 돈 ${won(pay)} 갚음 · 다 갚았다`; }
   return `가족에게 빌린 돈 ${won(pay)} 갚음 · 남은 ${won(C.famDebt)}`;
 }
-function famIdle(s, notes) { const C = s.chicken; if (!(C?.famDebt > 0) || (s.month?.exp?.["가족에게 갚은 돈"] || 0) > 0) return; /* 12-05 QA 뒤 손질: 마지막 매장을 정리하며 이미 갚은 달(famSettle)에는 또 갚지 않는다 */ const l = famPay(s, FAM.idle, monthlySpend(s) * FAM.keepM); if (l && notes) notes.push(`치킨: ${l}`); } // 매장이 없는 달: 생활비 석 달 치가 넘는 돈에서 50만씩
-function famSettle(s, out) { const C = s.chicken; if (C.stores.length || !(C.famDebt > 0)) return; const l = famPay(s, C.famDebt, monthlySpend(s) * FAM.keepM); out.push(l || `가족에게 빌린 돈 ${won(C.famDebt)}은 그대로 남았다`); if (C.famDebt > 0) out.push("남은 가족 빚은 여유가 생기는 달마다 50만씩 갚아요"); } // 마지막 매장을 넘기거나 닫을 때
-import * as BR from "./chbrand.js"; // 11-23 브랜드 선택·브랜드 인기·갈아타기 제안
-import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
-import * as F4 from "../fun4.js"; /* 12-27 재미 4점: 이달의 사정 · 갈래 일(스위치 FUN4_ON) */ import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
-import * as BZ2 from "./biz2.js"; // 12-17 사업형 공통 틀(스위치 BIZ2_ON). 이 파일 맨 끝에서 use() 로 함수를 넘긴다
-import * as TREE from "../tree.js"; // 12-23 공통 스킬 트리 틀
-import * as CKT from "../ck_tree.js"; // 12-23 치킨 스킬 트리 자료(스위치 CK_TREE=0 · -cktreeoff)
-import * as SP from "../space.js"; // 11-25 재계약 인상(건물주 성향)·지점 수 파손 배율·히든 길 켜짐 여부
-const CH_NWK = (typeof process !== "undefined" && +process.env.CHNWK) || 0.7; // 11-27 대표 결정: 순자산에는 가게 값(보증금을 뺀 영업양수도 값)의 70%만 넣는다. 팔 때는 전액. 봇 손잡이 CHNWK
-// 11-25 히든 길 '내 브랜드 독립'(hidden.js): 열린 뒤로는 가맹 본사가 없다. 재료 원가 −mat(매출 대비 %p), 본사 광고 분담금·리뉴얼 요구·본사 사건(근접 출점·영업지역·오너 논란) 없음.
-// 소스 납품 수입은 hidden.js HID_REW.chicken.fix. 간판을 바꾼 날 입소문은 0에서 다시(hidden.js openPath)
+function famIdle(s, notes) { const C = s.chicken; if (!(C?.famDebt > 0) || (s.month?.exp?.["가족에게 갚은 돈"] || 0) > 0) return;   const l = famPay(s, FAM.idle, monthlySpend(s) * FAM.keepM); if (l && notes) notes.push(`치킨: ${l}`); }  
+function famSettle(s, out) { const C = s.chicken; if (C.stores.length || !(C.famDebt > 0)) return; const l = famPay(s, C.famDebt, monthlySpend(s) * FAM.keepM); out.push(l || `가족에게 빌린 돈 ${won(C.famDebt)}은 그대로 남았다`); if (C.famDebt > 0) out.push("남은 가족 빚은 여유가 생기는 달마다 50만씩 갚아요"); }  
+import * as BR from "./chbrand.js";  
+import * as SJ from "../sj.js";  
+import * as F4 from "../fun4.js";   import * as UND from "../und.js";  
+import * as BZ2 from "./biz2.js";  
+import * as TREE from "../tree.js";  
+import * as CKT from "../ck_tree.js";  
+import * as SP from "../space.js";  
+const CH_NWK = (typeof process !== "undefined" && +process.env.CHNWK) || 0.7;  
+ 
+ 
 export const CH_HID = { mat: 0.08 };
-// 11-28 업의 이해도 효과(스위치 UND_ON). 전문(600)부터: 초보 로스(폐기) ×waste · 숨은 인건비 7% → hidLab. 장인(1,000)부터: 가맹 계약 갱신에 "장부를 펴 놓고 조건을 다시 쓴다" 선택지(chbrand.js)
+ 
 export const CH_UND = { waste: 0.5, hidLab: 0.065 };
 export const undPro = (s) => UND.at(s, "chicken", UND.TH.전문);
-// 11-27 첫 5년 현실화(대표 지시 "치킨집 첫 5년을 좀 손봐 줘. 현실성 가미"). 숫자는 여기만 고친다. 세기 손잡이 CHRK(기본 1): 깎는 쪽(오픈 뒤 꺼짐·초보 로스·오픈 행사비·배달비·숨은 인건비·자리 운 폭)에만 곱한다
-// 고치기 전(봇 400판): 오픈 첫 달부터 흑자, 적자 달 0%, 투자금 회수 19달, 5년 순자산 가운데 2.55억. 현실은 오픈 효과가 석 달이면 빠지고, 첫 해는 대출 원리금을 내면 남는 게 없고, 회수에 3년 안팎이 걸린다
-// 고친 뒤 봇 값은 docs 가 아니라 이 줄에: 첫 5년 순자산 가운데 약 1.9억, 투자금 회수 가운데 33달 안팎, 넉 달째(오픈 효과가 빠진 달) 적자 가게 절반. 2회차 파이어율은 예전과 같게(단골·장기 가맹점 우대로 메운다)
+ 
+ 
+ 
 const CHRK = (typeof process !== "undefined" && process.env.CHRK !== undefined && process.env.CHRK !== "" ? +process.env.CHRK : 1);
 export const CH_REAL = {
-  open: { m: 3, mul: 1.08, promo: 0.03 },      // 오픈 효과: 첫 석 달 주문 ×1.08(본사 오픈 행사·배달앱 '신규' 딱지) · 오픈 행사(쿠폰·전단·시식)는 점주 부담, 매출의 3%
-  dip: { depth: 0.28, end: 30 },               // 오픈 효과가 빠진 넉 달째 주문 ×0.72 → 30달째까지 단골이 쌓이며 1로
-  rookie: { waste: 0.045, m: 12 },             // 초보 사장 로스(폐기·기름·실수): 재료비가 매출의 4.5%p 더 → 12달에 걸쳐 0
-  rider: { fresh: 0.04, old: 0.012, m: 42 },   // 배달비 점주 부담(중개 수수료와 따로): 배달 매출의 4% → 42달 뒤 1.2%(단골이 포장·전화 주문으로 넘어온다)
-  hidLab: 0.07,                                // 숨은 인건비(주휴수당·퇴직금·4대 보험): 알바 인건비 +7%
-  self: { save: 60, max: 3, hpFrom: 3, hp: 4 }, // 직접 튀기면 한 번에 인건비 −60만(예전 45만, 한 달 3번까지). 한 달 3번째부터는 몸이 상한다(체력 −4씩)
-  luck: { sd: 0.11, up: 1.35, lo: 0.78, hi: 1.3, sv: 0.5 }, // 자리 운(열어 봐야 아는 것: 골목 동선·경쟁점): 주문 ×(1 ± 11%), 좋은 쪽은 폭이 1.35배(대박 자리). 창업 전에 상권 분석을 했으면 아주 나쁜 자리(−5.5% 밑)는 피한다
-  young: 12,                                   // 문 연 지 12달이 안 된 가게: 적자가 석 달 이어져도 통장이 1년 넘게 버티면 '위험'이 아니라 '주의'
-  vet: 0.5,                                    // 2호점부터(재창업 포함): 겪어 본 사장이라 오픈 뒤 꺼짐이 절반, 초보 로스 없음
-  reg: { from: 42, to: 102, max: 0.07 },       // 늦게 나는 열매 1. 단골: 3년 반부터 8년 반까지 주문 +7%
-  loyal: { from: 60, mat: 0.01 },              // 늦게 나는 열매 2. 장기 가맹점: 5년을 넘기면 본사 물류 단가 −1%p(리뉴얼을 거부한 매장은 빼고)
-  hq: 0.09,                                    // 화면 표시용: 재료비 안에 든 본사 물류 마진(차액가맹금)이 매출의 9%쯤. 총액은 안 바뀐다
+  open: { m: 3, mul: 1.08, promo: 0.03 },       
+  dip: { depth: 0.28, end: 30 },                
+  rookie: { waste: 0.045, m: 12 },              
+  rider: { fresh: 0.04, old: 0.012, m: 42 },    
+  hidLab: 0.07,                                 
+  self: { save: 60, max: 3, hpFrom: 3, hp: 4 },  
+  luck: { sd: 0.11, up: 1.35, lo: 0.78, hi: 1.3, sv: 0.5 },  
+  young: 12,                                    
+  vet: 0.5,                                     
+  reg: { from: 42, to: 102, max: 0.07 },        
+  loyal: { from: 60, mat: 0.01 },               
+  hq: 0.09,                                     
 };
-if (typeof process !== "undefined" && process.env?.CHRP) { const o = JSON.parse(process.env.CHRP); for (const k of Object.keys(o)) CH_REAL[k] = typeof o[k] === "object" ? { ...CH_REAL[k], ...o[k] } : o[k]; } // 봇 시험용
-// 매장 나이에 따른 주문 배수: 공사·오픈 반달 0.75 → 오픈 효과 석 달 → 꺼짐 → 회복 → 단골
+if (typeof process !== "undefined" && process.env?.CHRP) { const o = JSON.parse(process.env.CHRP); for (const k of Object.keys(o)) CH_REAL[k] = typeof o[k] === "object" ? { ...CH_REAL[k], ...o[k] } : o[k]; }  
+ 
 export function ageMul(st) {
   const R = CH_REAL, m = st.months || 0, clamp01 = (x) => Math.max(0, Math.min(1, x));
   if (m <= 0) return 0.75;
-  if (st.pre && m < R.dip.end) return Math.min(1, 0.8 + 0.035 * m); // 11-27 현실화 전에 문 연 매장(예전 저장): 예전 6개월 램프 그대로, 꺼짐 없음
+  if (st.pre && m < R.dip.end) return Math.min(1, 0.8 + 0.035 * m);  
   if (m <= R.open.m) return R.open.mul;
   const low = 1 - R.dip.depth * CHRK * (st.vet ? R.vet : 1);
   if (m < R.dip.end) return low + (1 - low) * (m - R.open.m - 1) / Math.max(1, R.dip.end - R.open.m - 1);
   return 1 + R.reg.max * clamp01((m - R.reg.from) / (R.reg.to - R.reg.from));
 }
-// 화면용: 지금 단계 이름과 설명
+ 
 export function ageInfo(st) {
   const R = CH_REAL, m = st.months || 0, v = ageMul(st), pc = `${v >= 1 ? "+" : "−"}${Math.abs(Math.round((v - 1) * 100))}%`;
   if (m <= 0) return { k: "build", n: "공사·오픈 준비", t: "첫 달은 반달 영업이에요" };
   if (m <= R.open.m) return { k: "open", n: "오픈 효과", t: `본사 오픈 행사로 주문이 몰려요(${R.open.m - m + 1}달 남음). 행사비는 점주 몫이에요` };
-  if (st.pre && m < R.dip.end) return { k: "set", n: "자리 잡는 중", t: `주문 ${pc}. 문 연 지 ${m}달, 주문이 차오르는 중이에요` }; // 현실화 전에 문 연 매장은 꺼짐이 없다
+  if (st.pre && m < R.dip.end) return { k: "set", n: "자리 잡는 중", t: `주문 ${pc}. 문 연 지 ${m}달, 주문이 차오르는 중이에요` };  
   if (m < R.dip.end) return { k: "dip", n: "오픈 효과 빠짐", t: `주문 ${pc}. 단골이 쌓이는 ${R.dip.end}달째까지 조금씩 돌아와요` };
   if (m < R.reg.from || v <= 1) return { k: "set", n: "자리 잡는 중", t: `오픈 뒤 꺼졌던 주문이 다 돌아왔어요. ${Math.max(0, R.reg.from - m)}달 뒤부터 단골 주문이 붙어요` };
   return { k: "reg", n: "자리 잡은 가게", t: `단골 주문 ${pc}${m < R.reg.to ? `(${Math.round(R.reg.to / 12)}년 차까지 +${Math.round(R.reg.max * 100)}%)` : ""}` };
 }
-// 화면용: 투자금 회수까지 남은 달(최근 여섯 달 평균 순익 기준). 다 찾았으면 0, 지금 흐름으로 안 되면 null
+ 
 export function payback(s, st) {
   const left = st.invested - st.cum; if (left <= 0) return { left: 0, m: 0, avg: Math.round(avgP(st)) };
   const a = avgP(st); return { left: Math.round(left), m: a > 0 && st.hist.length >= 3 ? Math.ceil(left / a) : null, avg: Math.round(a) };
 }
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const tx = (s, k) => (CKT.ON && !D.F4NODE_ON /* 12-27 칸 넷짜리 갈래는 fun4.js 가 효과를 준다 */ && s.chicken?.tr ? TREE.fx(CKT.CK_TREE, s.chicken.tr, k) : 0); // 12-23 스킬 트리에서 찍은 칸의 효과 합(끈 판·트리 없는 판은 0)
+const tx = (s, k) => (CKT.ON && !D.F4NODE_ON   && s.chicken?.tr ? TREE.fx(CKT.CK_TREE, s.chicken.tr, k) : 0);  
 const BRAND = "황금닭";
-// 매장 종류: 배달형 10평 / 홀+배달 20평. base = 보통 운영 때 월매출(만원, 물가 1 기준)
+ 
 export const TYPES = {
   deliv: { n: "배달형 10평", base: 4100, rent: 380, dep: 2000, keyM: 1500, fit: 7000, lab: 280, crew: 4, dshare: 0.92, desc: "홀 없이 배달·포장만. 공시 창업비 5천, 실제는 1억 넘게" },
   hall: { n: "홀+배달 20평", base: 5600, rent: 650, dep: 3000, keyM: 2500, fit: 10500, lab: 450, crew: 6, dshare: 0.68, desc: "맥주 손님까지. 매출이 크지만 월세·인건비도 크다" },
 };
-// 공시 창업비(가맹금·보증금·인테리어·간판·주방기기) + 실제로 붙는 것(임차보증금·권리금·전기·가스·닥트·철거·소방)
+ 
 export function quote(s, type, disc = 0) {
-  const T = TYPES[type], pi = SYN.pi(s), fr = (s.me?.traits || []).includes("frugal") ? 0.9 : 1, op = s.chicken?.stores?.length ? 1 - tx(s, "open") : 1; /* 12-23 트리: 둘째 매장부터 보증금 뺀 창업비 */
-  const notice = Math.round((type === "hall" ? 7000 : 5000) * pi * BR.f(s).cost * op), /* 브랜드마다 공시 창업비가 다르다 */ extra = Math.round((T.fit - (type === "hall" ? 7000 : 5000)) * pi * fr * op);
+  const T = TYPES[type], pi = SYN.pi(s), fr = (s.me?.traits || []).includes("frugal") ? 0.9 : 1, op = s.chicken?.stores?.length ? 1 - tx(s, "open") : 1;  
+  const notice = Math.round((type === "hall" ? 7000 : 5000) * pi * BR.f(s).cost * op),   extra = Math.round((T.fit - (type === "hall" ? 7000 : 5000)) * pi * fr * op);
   const total = Math.round((notice + extra) * fr) + T.dep + Math.round(T.keyM * pi * op) - disc;
   return { notice, extra, dep: T.dep, key: Math.round(T.keyM * pi * op), total };
 }
-// 11-21 밸런스(10개 투잡 공통 비교). 원래: 인건비 = 기본 × 최저임금 지수(해마다 +3~7%) × 물가 지수 → 물가를 두 번 곱해 10년 뒤 1호점이 적자로 돌아섰다.
-// 지금: 최저임금 지수에서 물가 몫(wageInfl %p)을 빼고 실질 인상분만 쌓는다. 화면 안내(최저임금 +X%)는 그대로.
+ 
+ 
 export const CH_BAL = { wageInfl: 3.5 };
-// 11-22 특이 요소 3개(배달앱 깃발 광고, 5년 리뉴얼, 리뷰 이벤트). 효과 크기는 여기만 고친다.
+ 
 export const CH_F30 = {
-  // 깃발: 1개 월 9만(물가). 기본 2개(예전 '기타' 고정비 45만 안에 18만이 들어 있던 셈). 내 깃발 1개 = 주문 +3%(5개째부터 반), 옆 가게 깃발 1개 = −3%
-  // 내가 더 많으면 옆 가게가 달마다 30% 확률로 맞불, 가끔(2.5%) 먼저 늘린다. 기본보다 많고 내가 적거나 같으면 15% 확률로 하나 줄인다
+   
+   
   flag: { def: 2, max: 6, cost: 9, per: 0.03, rival: 0.03, rvUp: 0.3, rvRand: 0.025, rvDown: 0.15, gap: 6 },
-  // 리뉴얼: 가맹 60달마다 본사 요구. 배달형 2,500만·홀 4,000만(물가). 하면 24달 주문 +8%(대략 본전), 거부하면 낡은 매장 −3%·12달 뒤 45% 확률로 재계약 거절 통보
+   
   renew: { every: 60, cost: { deliv: 2500, hall: 4000 }, boost: 0.08, boostM: 24, old: 0.03, wait: 12, refuseP: 0.45, late: 1.1 },
-  // 리뷰 이벤트: 별점 목표 +0.12, 원가 매출의 2%. 3달 넘게 하다 끊으면 4달 동안 별점 목표 −0.12
+   
   rev: { star: 0.12, cost: 0.02, off: 0.12, offM: 4, minM: 3 },
 };
 export function flagMul(st) {
@@ -116,26 +116,26 @@ export function toggleRev(s, id) {
   if (st.revEv) { st.revEv = false; if ((st.revM || 0) >= CH_F30.rev.minM) { st.revOff = CH_F30.rev.offM; st.revM = 0; return `${st.name} 리뷰 이벤트 끝: ${CH_F30.rev.offM}달 동안 "이제 서비스 안 줘요?" 별점이 내려가요`; } st.revM = 0; return `${st.name} 리뷰 이벤트 끝`; }
   st.revEv = true; return `${st.name} 리뷰 이벤트 시작: 별점 +, 원가 매출의 ${Math.round(CH_F30.rev.cost * 100)}%`;
 }
-// 11-23 글 속 숫자가 읽는 값(효과는 그대로): 본사 논란 불매 동안 주문 ×scandal, 오토 운영(점장만·인센티브 없음) 주문 ×auto
+ 
 export const CH_TXT = { scandal: 0.78, auto: 0.95 };
-// 11-23 치킨집에서만 생기는 골치 4개(튀김기·라이더·닭 수급·기름). 효과 크기는 여기만 고친다
+ 
 export const CH_EV2 = {
-  fryer: { fix: 80, lost: 0.06, star: -0.03, close: 0.12, hp: 5 },       // 야간 출장 수리비(물가) / 한 대로 버티면 다음 달 매출·별점 / 주말 휴업
-  rider: { okStar: 0.03, ngStar: -0.08, ngLost: 0.04, hp: -10, eye: 4, selfStar: 0.04, zone: 0.96 }, // 대행사 교체(말빨) / 직접 배달 / 반경 축소
-  bird: { okLost: 0.02, ngLost: 0.06, soldout: 0.08, hp: 4, catchP: 0.35, fine: 100, mental: -4 }, // 메뉴 전환(마케팅) / 조기 품절 / 사입(적발 확률·위약 벌금)
-  oil: { cost: 40, star: 0.04, reuse: -0.06, save: 30, kit: 15, okStar: 0.02, ngStar: -0.03 },       // 매일 교체 / 하루 더 / 산가 측정(숫자)
+  fryer: { fix: 80, lost: 0.06, star: -0.03, close: 0.12, hp: 5 },        
+  rider: { okStar: 0.03, ngStar: -0.08, ngLost: 0.04, hp: -10, eye: 4, selfStar: 0.04, zone: 0.96 },  
+  bird: { okLost: 0.02, ngLost: 0.06, soldout: 0.08, hp: 4, catchP: 0.35, fine: 100, mental: -4 },  
+  oil: { cost: 40, star: 0.04, reuse: -0.06, save: 30, kit: 15, okStar: 0.02, ngStar: -0.03 },        
 };
 export const renewCost = (s, st) => Math.round(CH_F30.renew.cost[st.type] * BR.f(s).renew * SYN.pi(s) * (1 - tx(s, "renew")) / 10) * 10;
-// 큰돈 쓰기: 모자라면 신용대출
+ 
 function payBig(s, st, v, out) {
   v = Math.round(v); const lack = v - Math.max(0, s.cash);
   if (lack > 0) { const a = Math.min(lack, Math.max(0, Math.round(creditRoom(s)))); if (a > 0) { addLoan(s, "신용대출", a, 0.065); s.cash += a; out.push(`신용대출 ${won(a)}`); } }
   s.cash -= v; addMoney(s, "exp", "치킨 리뉴얼비", v); if (st) st.invested += v; out.push(`리뉴얼비 −${won(v)}`);
 }
-export const LOAN_MAX = 8000; // 창업대출(정책자금+은행) 한도
+export const LOAN_MAX = 8000;  
 export function capacity(s) { return Math.max(0, s.cash) + LOAN_MAX - (s.chicken?.loan || 0) + creditRoom(s) * 0.8; }
-// 단계 5개(levels)
-export const LV2_STAR = 4.75; // 12-01 대표 결정: Lv2 별점 조건 4.8 → 4.75(근무를 다 채운 매장의 별점 목표가 4.72~4.77이라 리뷰 이벤트가 사실상 강제였다). 엔진 판정·화면 글이 모두 이 값을 쓴다
+ 
+export const LV2_STAR = 4.75;  
 export const LV = [
   { n: "가맹 상담 중", need: "상담·정보공개서 → 점주 교육 → 오픈", open: "" },
   { n: "가맹 계약서에 서명", need: `월매출 3,200만 3개월 연속 + 배달퉁 별점 ${LV2_STAR}`, open: "본사 매뉴얼·오픈 마케팅·배달퉁 입점" },
@@ -144,29 +144,29 @@ export const LV = [
   { n: "투자금 70% 회수", need: "매장 3곳 + 치킨 순이익이 월급의 1.5배", open: "2·3호점 출점(1호점 투자금을 다 찾은 뒤)·영업양수도" },
   { n: "치킨 3형제", need: "끝까지 왔다", open: "법인 전환·본업 전환" },
 ];
-// 12-05 단계 속도(측정 담당 추천·대표 승인): Lv2 월매출 4,000→3,200 · Lv3 매출 5,000→4,200 · 순이익 600→400 · Lv4 1호점 투자금 100%→70% 회수.
-// 2호점 문은 예전처럼 1호점 투자금을 다 찾은 뒤(Lv4 + bepFull). 이미 2곳 이상 낸 판은 그대로 열어 둔다(새 저장 항목 없이)
+ 
+ 
 export const LV_K = { r2: 3200, r3: 4200, p3: 400, bep: 0.7 };
 export function bepNeedOf(s, st1) { return (st1?.invested || 0) - ((s.me?.traits || []).includes("cfo") ? Math.max(0, avgP(st1)) * 6 : 0); }
 export function bepFull(s) { const C = s.chicken, st1 = C?.stores?.[0]; return (C?.stores?.length || 0) >= 2 || (!!st1 && st1.cum >= bepNeedOf(s, st1)); }
-const SEAS = [1.08, 0.9, 0.93, 0.95, 1.0, 1.04, 1.1, 1.08, 0.97, 1.0, 0.98, 1.12]; // 1~12월: 연말·여름 맥주 성수기, 2월 비수기
+const SEAS = [1.08, 0.9, 0.93, 0.95, 1.0, 1.04, 1.1, 1.08, 0.97, 1.0, 0.98, 1.12];  
 export const seas = (cal) => SEAS[(cal || 1) - 1];
-// ───────── 11-30 커지면 보드 바꾸기(CH_STAGE_ON, 대표 "추천대로 2단계") ─────────
-// 보드는 두 가지: 0 시작 보드(매장 열기 전, 창업 준비에 꼭 필요한 칸만) → 1 커진 보드(첫 매장을 연 달부터: 요약 한 줄 + 접힌 매장 카드).
-// 한번 커지면 매장을 다 팔아도 시작 보드로 돌아가지 않는다(C.stg.sg). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸.
-// 처음 재는 판(예전 저장)은 지금 단계까지 본 것으로 친다. 돈·난수에 닿지 않는다(스위치가 꺼져 있으면 C.stg 도 만들지 않는다)
+ 
+ 
+ 
+ 
 export const STG_ON = D.CH_STAGE_ON;
 const STG_U = {
   1: { t: "간판에 불이 들어왔다. 이제 매일 튀기고, 매일 정산한다.", L: [["이번 달 요약", "순익 · 매장 수 · 지금 챙길 것 하나를 맨 위 한 줄로", "sum"], ["매장 카드", "근무 · 알바 · 배달퉁 · 가격 · 깃발. 접힌 한 줄을 누르면 펼쳐져요", "store"], ["출점과 양수도", "1호점 투자금을 다 찾으면 2 · 3호점, 매장을 넘기거나 닫는 것도 매장 카드에서", ""]] },
 };
-const STG_CINE = { 1: "ch_sign" }; // 같은 달 레벨업 화보(milestones ch_sign: lv >= 1). 해금 장면을 화보에 합친다(core.js mergeUnlock)
+const STG_CINE = { 1: "ch_sign" };  
 const stgNow = (s) => { const C = s.chicken; return (C.lv || 0) >= 1 || C.stores.length || C.step >= 3 ? 1 : 0; };
 export function stageOf(s) {
   const C = s.chicken; if (!C) return 0; const g = stgNow(s); if (!D.CH_STAGE_ON) return g;
   if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
   return C.stg.sg;
 }
-export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 커진 달에 해금 장면 한 번
+export function stageTick(s, notes, scenes) {  
   if (!D.CH_STAGE_ON || !s.chicken) return; const g = stageOf(s), T = s.chicken.stg;
   while ((T.sn || 0) < g) { const n = (T.sn = (T.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
     T.nw = { ...(T.nw || {}), ...Object.fromEntries(U.L.filter((x) => x[2]).map((x) => [x[2], 1])) };
@@ -174,8 +174,8 @@ export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 커진 �
     const title = `${n}단계 · ${LV[n].n} 해금`, L = U.L.map((x) => [x[0], x[1]]);
     if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "pub", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], chUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
 }
-export function stageSeen(s, k) { const T = s.chicken?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
-export function stageNext(s) { // 다음 단계까지(시작 보드 맨 아래): 채울 것과 열릴 칸 이름(내용은 숨긴다)
+export function stageSeen(s, k) { const T = s.chicken?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } }  
+export function stageNext(s) {  
   const C = s.chicken, g = stageOf(s);
   if (g >= 1) return { g, name: LV[Math.max(1, C.lv)].n, next: null, pct: 100, nw: { ...(C.stg?.nw || {}) } };
   const need = quote(s, "deliv", C.disc).total + 300, cap = Math.round(capacity(s));
@@ -183,17 +183,17 @@ export function stageNext(s) { // 다음 단계까지(시작 보드 맨 아래):
   const pct = Math.round(((Math.min(1, C.step / 3)) * 0.75 + Math.min(1, cap / need) * 0.25) * 100);
   return { g, name: LV[0].n, next: { name: LV[1].n, items, locks: STG_U[1].L.map((x) => x[0]) }, pct, nw: {} };
 }
-export function stageTest(s, unlock) { // 시험 화면용: 커진 보드로(unlock 이면 해금 장면을 돌려준다). 스위치가 켜졌을 때만
+export function stageTest(s, unlock) {  
   if (!D.CH_STAGE_ON || !s.chicken) return null; const C = s.chicken; C.stg = { sg: unlock ? 0 : 1, sn: unlock ? 0 : 1 };
   if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
 }
 export const needAp = (s, st) => (st.mgr ? 0.5 : 2);
 const pi = (s) => SYN.pi(s);
 
-// ───────── 12-13 낮의 일(dayjob.js 공통 엔진 · 글은 data/day_jobs/chicken.json) ─────────
-// 회사를 다니면 점심 장사·입고 검수·구청 점검처럼 평일 낮에만 되는 일을 놓치고, 나오면 내가 직접 서서 받는다.
-// 단계: 첫 매장(Lv1) 0 · 별점 관리 사장님(Lv2)부터 1 · 투자금 70% 회수(Lv4) 또는 매장 2곳부터 2. '못 간 낮'에서 바로 본업으로 가는 건 1부터.
-// 본업 길 배율(perX)은 주문에 곱한다: 내가 서는 매장은 다, 점장에게 맡긴 매장은 절반만(chDayX)
+ 
+ 
+ 
+ 
 export const DAYCH = makeDay({
   key: "chicken", pre: "ch_", tag: "치킨집", full: "chicken",
   get: (s) => (s.chicken?.stores?.length ? s.chicken : null),
@@ -203,41 +203,41 @@ export const DAYCH = makeDay({
   star(s, dv) { for (const st of s.chicken.stores) st.rating = clamp(st.rating + dv, 3.4, 5); },
   num: { star: 0.02, fp: 0.45 },
 });
-const chDayGood = (s) => { for (const st of s.chicken.stores) st.buzz = clamp(st.buzz + 6, 0, 100); }; // 나온 뒤 단체 행사 주문을 받은 달: 동네 입소문 +6
+const chDayGood = (s) => { for (const st of s.chicken.stores) st.buzz = clamp(st.buzz + 6, 0, 100); };  
 export const chDayX = (s, st) => { const x = DAYCH.perX(s); return st?.mgr ? 1 + (x - 1) / 2 : x; };
 
 function newStore(s, type, disc, opts = {}) {
   const C = s.chicken, n = C.stores.length + 1, q = quote(s, type, disc), T = TYPES[type];
-  const pk = !C.stores.length && C.pickA ? C.pickA : null, ai = pk ? pk.ai : (C.seq + (opts.area || 0)) % 5, areaN = BR.AREAS[ai].n; if (pk && !opts.loc) opts = { ...opts, loc: pk.loc }; // 11-23 첫 매장은 내가 고른 자리
+  const pk = !C.stores.length && C.pickA ? C.pickA : null, ai = pk ? pk.ai : (C.seq + (opts.area || 0)) % 5, areaN = BR.AREAS[ai].n; if (pk && !opts.loc) opts = { ...opts, loc: pk.loc };  
   return { id: "K" + (++C.seq), name: `${BR.name(s)} ${n}호점`, area: areaN, ai, type, rent: Math.round(T.rent * BR.AREAS[ai].rent * pi(s)), invested: q.total, dep: T.dep, equip: Math.round(T.fit * 0.45 * pi(s)),
     loc: opts.loc || 1, months: 0, rating: 4.6, buzz: 25, rank: 18, fry: 0.45, ap: 0, shifts: 0, mk: 0, crew: T.crew, crewNeed: T.crew, morale: 60,
     mgr: false, mgrIdle: 0, price: 1, app: false, flags: CH_F30.flag.def, rv: CH_F30.flag.def, revEv: false, revM: 0, revOff: 0, fam: false, inc: false, cum: 0, loss: 0, last: null, hist: [], revOk: 0, risk: opts.risk || 0, t0: s.t, stV: 1 };
 }
-// 12-05 성적표 평생 기록(보드 판을 누르면 뜨는 창): t0 계약한 달 · bestM·worstM 매출(rev)이 가장 높은·낮은 달 {t, v}. 번 돈은 원래 있던 cum
-// 옛 저장은 처음 한 번 채운다(계약한 달은 지금 − 운영 달, 최고·최저는 지난달 매출만)
+ 
+ 
 function fillStats(st, t) {
   if (st.stV) return;
   if (st.t0 == null && t != null) st.t0 = t - (st.months || 0);
   if (!st.bestM && st.last && st.last.rev != null && t != null) { st.bestM = { t: t - 1, v: st.last.rev }; st.worstM = { t: t - 1, v: st.last.rev }; }
   st.stV = 1;
 }
-// 화면용(저장을 건드리지 않음). t = 지금 달 번호(s.t)
+ 
 export function storeStats(st, t) { let c = st; if (!st.stV) { c = { last: st.last, months: st.months, t0: st.t0 }; fillStats(c, t); } return { cum: st.cum || 0, bestM: c.bestM || null, worstM: c.worstM || null, t0: c.t0 ?? null }; }
 
-// ───────── 12-21 자리 잡은 가게(5년 차 뒤) 사건 10개 ─────────
-// 재미 검토(공간장사형 v2 6-3): 투잡 80달째 뒤로 새 치킨 장면이 없고 8년 차부터 고르는 장면 없는 달이 82~84%였다.
-// 가장 오래된 매장 나이(mo)로 문을 연다(60·66·72·84·96·108·120·132·150·168달). 한 번만 오는 것과 몇 해 쉬고 다시 오는 것(gap)이 섞여 있다.
-// 효과는 돈·별점·알바·입소문과 '몇 달 동안 주문 ±%'(매장 칸 bon {x, m}) 로 숫자가 보이게 한다. 다시 오는 사건은 글이 벌마다 다르다(C.ltN{사건: 본 횟수})
-// 자리 잡은 가게는 사건이 조금 더 자주 온다(달마다 13% → LATE.p). 끄기(봇 견주기): CHLATE=0
+ 
+ 
+ 
+ 
+ 
 export const CH_LATE = { on: !(typeof process !== "undefined" && process.env?.CHLATE === "0"), p: 0.25, from: 60,
   at: { l01: 60, l02: 66, l03: 72, l04: 84, l05: 96, l06: 108, l07: 120, l08: 132, l09: 150, l10: 168 },
   gap: { l02: 54, l03: 60, l04: 48, l06: 48, l08: 60, l09: 42 }, w: 1,
-  at45: { l11: 45, l12: 45.5, l13: 46, l14: 45, l15: 46.5, l16: 45.5, l17: 47, l18: 46 }, w45: 3, mo45: 24 }; // 12-23 대표 "추천대로": 45~50세에만 오는 여덟 장면(나이로 연다. 한 판에 한 번씩, 문 연 지 두 해가 지난 매장)
-const LATE_N = (C, k) => (C.ltN?.[k] || 0); // 이 사건을 본 횟수(글 벌 고르기)
+  at45: { l11: 45, l12: 45.5, l13: 46, l14: 45, l15: 46.5, l16: 45.5, l17: 47, l18: 46 }, w45: 3, mo45: 24 };  
+const LATE_N = (C, k) => (C.ltN?.[k] || 0);  
 function lateL(s, st, nm, P, C) {
   if (!st) return {};
   const y = Math.max(1, Math.floor((st.months || 0) / 12)), hall = st.type === "hall", W = (v) => won(Math.round(v * P));
-  const v2 = LATE_N(C, "l02") % 3, v9 = LATE_N(C, "l09") % 3, v3 = LATE_N(C, "l03") % 3, v4 = LATE_N(C, "l04"), v6 = LATE_N(C, "l06") % 3, v8 = LATE_N(C, "l08") % 3; // 다시 오는 사건은 세 벌을 돈다
+  const v2 = LATE_N(C, "l02") % 3, v9 = LATE_N(C, "l09") % 3, v3 = LATE_N(C, "l03") % 3, v4 = LATE_N(C, "l04"), v6 = LATE_N(C, "l06") % 3, v8 = LATE_N(C, "l08") % 3;  
   return {
     l01: { t: "점장 해 보고 싶어요", x: `${nm} 마감 뒤, ${Math.min(y, 6)}년째 일하는 알바 반장이 앞치마를 접으며 말했다. "사장님, 저 점장 한번 해 보고 싶어요. 근무표랑 발주는 제가 다 짤 수 있어요." 지금 알바 ${st.crew}/${st.crewNeed}명, 사기 ${Math.round(st.morale)}.`,
       c: [{ t: `반장 수당을 붙여 근무표를 맡긴다 (격려금 ${W(100)})`, eff: {}, text: "반장이 근무표를 2주 먼저 짜 왔다. 빈칸이 하나도 없다." },
@@ -281,7 +281,7 @@ function lateL(s, st, nm, P, C) {
       c: [{ t: `제값에 넘긴다 (약 ${won(sellPrice(s, st))})`, eff: { mental: 4 }, text: "열쇠 꾸러미를 건넸다. \"튀김기 온도는 3도 낮게 보세요.\" 마지막 당부였다." },
         { t: "넘기는 대신 매출 성과급을 약속한다 (매출의 1.5%)", eff: { mental: 2 }, text: "\"그럼 제 가게처럼 할게요.\" 다음 날부터 매출표를 먼저 본다." },
         { t: "아직은 내 가게다", eff: {}, text: "\"알겠습니다.\" 대답은 했는데 얼굴이 조금 굳었다." }] },
-    // 12-23 45~50세에만 오는 여덟 장면(CH_LATE.at45)
+     
     l11: { t: "주문표가 흐릿하다", x: `${nm} 주문표를 팔 길이만큼 떨어뜨려 들었다. 그래야 글자가 보인다. '양념 반'을 '양념 빼'로 읽어서 한 마리를 다시 튀겼다.`,
       c: [{ t: `주방 화면을 큰 것으로 바꾼다 (${W(50)})`, eff: {}, text: "글자가 손바닥만 해졌다. 알바가 전광판 같다고 했다." },
         { t: "돋보기를 목에 걸고 다닌다", eff: { mental: -1 }, text: "기름 김이 서려 삼 분마다 닦는다. 알바들은 교장 선생님이라고 부른다." },
@@ -315,8 +315,8 @@ function lateL(s, st, nm, P, C) {
         { t: "사다리를 빌려 직접 간다 (손재주 판정)", check: { stat: "hands", dc: 50 }, ok: { text: "등 하나 값으로 끝냈다. 위에서 본 가게는 생각보다 작았다.", eff: { mental: 3 } }, ng: { text: "사다리 위에서 옆 글자까지 꺼 버렸다. 결국 사람을 불렀다.", eff: { hp: -5 } } }] },
   };
 }
-// 매장에 '몇 달 동안 주문 ×x' 를 건다(이미 걸려 있으면 새것으로). 정산에서 곱하고, 한 달 지날 때마다 줄인다
-export function lateTest(s, id) { const C = s.chicken, st = [...C.stores].sort((a, b) => b.months - a.months)[0]; return st ? scene(s, id, st) : null; } // 시험용: 자리 잡은 가게 사건을 바로 만든다
+ 
+export function lateTest(s, id) { const C = s.chicken, st = [...C.stores].sort((a, b) => b.months - a.months)[0]; return st ? scene(s, id, st) : null; }  
 export const easeTest = (s, dg) => easeScene(s, dg || danger(s));
 function bonSet(st, x, m, out) { st.bon = { x, m }; out.push(`${st.name} ${m}달 동안 주문 ${x >= 1 ? "+" : "−"}${Math.round(Math.abs(x - 1) * 100)}%`); }
 function lateChoose(s, r, i, ok, st, id, out, spend, rate) {
@@ -331,12 +331,12 @@ function lateChoose(s, r, i, ok, st, id, out, spend, rate) {
     case "l03": if (i === 0) { spend(60 * P); buzz(20); bonSet(st, 1.05, 12, out); } else if (i === 1) { spend(150 * P); st.fry = clamp(st.fry + 0.1, 0, 1); rate(0.04); out.push("튀김 품질 +10"); C.seen.e17 = s.t; } else bonSet(st, 1.02, 6, out); break;
     case "l04": if (i === 0 && ok) { cashIn(200 * P, "치킨 상금"); bonSet(st, 1.05, 12, out); out.push("본사 광고에 매장이 나갔다"); } else cashIn(50 * P, "치킨 상금"); break;
     case "l05": if (i === 0) { if (st.crew < st.crewNeed) { st.crew++; out.push(`알바 ${st.crew}/${st.crewNeed}명`); } mor(st.crew >= st.crewNeed ? 15 : 10); } else { spend(2 * P); buzz(5); } break;
-    case "l06": if (i === 0) bonSet(st, 1.04, 18, out); else if (i === 1) bonSet(st, 1.02, 12, out); else out.push(["일요일 오전은 그대로 쉰다", "토요일 저녁 준비는 그대로", "수요일 마감은 제시간에"][(LATE_N(C, "l06") - 1) % 3]) /* 12-23 벌마다 요일이 다르다 */; break;
+    case "l06": if (i === 0) bonSet(st, 1.04, 18, out); else if (i === 1) bonSet(st, 1.02, 12, out); else out.push(["일요일 오전은 그대로 쉰다", "토요일 저녁 준비는 그대로", "수요일 마감은 제시간에"][(LATE_N(C, "l06") - 1) % 3])  ; break;
     case "l07": if (i === 0) { spend(300 * P); rate(0.05); bonSet(st, 1.03, 24, out); C.seen.e17 = s.t; } else if (i === 1) { spend(40 * P); rate(-0.02); } else if (ok) rate(0.02); else { st.lost = (st.lost || 0) + 0.06; out.push("다음 달 주문 −6%"); } break;
     case "l08": if (i === 0) rent(ok ? 0.03 : 0.12); else if (i === 1) rent(0.08); else { spend(1200 * P, "치킨 비용"); rent(-0.1); st.lost = (st.lost || 0) + 0.15; buzz(-10); out.push("옮기는 달 주문 −15%"); } break;
     case "l09": if (i === 0) { cashIn(80 * P); buzz(15); } else { cashIn(30 * P); buzz(8); } break;
     case "l10": if (i === 0) out.push(...sellStore(s, st.id, 1)); else if (i === 1) { st.inc = true; st.mgrIdle = 0; mor(20); out.push("매출 성과급 켜짐: 매출의 1.5%"); } else mor(-5); break;
-    // 12-23 45~50세 장면
+     
     case "l11": if (i === 0) { spend(50 * P); rate(0.03); } else if (i === 1) rate(0.01); else mor(8); break;
     case "l12": if (i === 0) spend(90 * P); else if (i === 1) rate(0.03); else if (!ok) rate(-0.03); break;
     case "l13": if (i === 0) { spend(2 * P); buzz(6); } else buzz(3); break;
@@ -347,16 +347,16 @@ function lateChoose(s, r, i, ok, st, id, out, spend, rate) {
     case "l18": if (i === 0) { spend(40 * P); buzz(3); } else if (i === 1) buzz(8); else spend((ok ? 5 : 45) * P); break;
   }
 }
-// ───────── 12-21 가게를 넘기고 회사로(개인회생 앞 마지막 갈림길) ─────────
-// 파티룸 '다시 회사를 알아볼까'(pr.js easeMonth) 꼴. 카드값이 밀리기 시작했거나 버틸 달이 석 달 밑이면, 통장 경보보다 먼저 한 번(12달에 한 번).
-// 고르면 모든 매장을 시세의 90%에 넘기고(창업대출은 갚는다) 2년은 다시 열지 않는다. 회사를 나온 판이면 전업 표시를 내려 재취업을 할 수 있게 한다
-export const CH_EASE = { on: !(typeof process !== "undefined" && process.env?.CHEASE === "0"), f: 0.9, one: 0.75, run: 3, gap: 12, rest: 24, keep: 3 }; // keep: 넘긴 뒤 생활비 석 달 치는 남아야 장면을 낸다
+ 
+ 
+ 
+export const CH_EASE = { on: !(typeof process !== "undefined" && process.env?.CHEASE === "0"), f: 0.9, one: 0.75, run: 3, gap: 12, rest: 24, keep: 3 };  
 function easeScene(s, dg) {
   const C = s.chicken, E5 = CH_EASE; if (!E5.on || !C.stores.length || s.t - (C.easeT ?? -99) < E5.gap) return null;
   if (!((s.debtLate || 0) >= 1 || (dg.lv >= 3 && dg.runway < E5.run))) return null;
-  const net = (st, f) => sellPrice(s, st, f) - Math.min(st.loan || 0, C.loan || 0); // 넘기면 창업대출을 먼저 갚는다: 손에 남는 돈
+  const net = (st, f) => sellPrice(s, st, f) - Math.min(st.loan || 0, C.loan || 0);  
   const all = C.stores.reduce((a, st) => a + net(st, E5.f), 0), w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0], off = offCo(s);
-  if (s.cash + all < monthlySpend(s) * E5.keep) return null; // 넘겨도 통장이 살아나지 않으면(대출이 가게 값보다 크면) 이 장면은 없다. 통장 경보가 대신 뜬다
+  if (s.cash + all < monthlySpend(s) * E5.keep) return null;  
   C.easeT = s.t;
   return { kind: "event", tag: "치킨", title: off ? "가게를 넘기고 회사로 돌아갈까" : "가게를 넘기고 월급만 남길까", onChoose: "ch_ease", chEz: { w: w.id },
     text: `${(s.debtLate || 0) >= 1 ? `카드값이 ${s.debtLate}달째 밀렸다. 석 달이면 개인회생이다.` : `통장이 버틸 날이 ${Math.max(0, Math.round(dg.runway))}달 남짓이다.`} 창업대출 ${won(C.loan)}. 매장 ${C.stores.length}곳을 지금 다 넘기면 대출을 갚고 약 ${won(all)}이 남는다.${off ? " 튀김기 앞에서 보낸 시간도 경력기술서에는 한 줄이 된다." : " 월급이 아직 있다. 가게만 내려놓으면 숨은 쉰다."}`,
@@ -364,21 +364,21 @@ function easeScene(s, dg) {
       ...(C.stores.length >= 2 ? [{ t: `가장 약한 ${w.name}만 넘긴다 (대출을 갚고 약 +${won(Math.max(0, net(w, E5.one)))})`, eff: { mental: -2 }, text: "한 곳만 내려놓았다. 남은 가게에 힘을 모은다." }] : []),
       { t: "버틴다", eff: { mental: -4 }, text: "앞치마를 다시 맸다. 다음 달은 다르겠지." }] };
 }
-function quitShop(s) { // 모든 매장을 넘기고 2년은 다시 열지 않는다(마지막 갈림길 · 세 번째 통장 경보가 같이 쓴다)
+function quitShop(s) {  
   const C = s.chicken, out = []; for (const st of [...C.stores]) out.push(...sellStore(s, st.id, CH_EASE.f));
   C.exited = s.t; C.restT = s.t + CH_EASE.rest; C.rkN = 0;
   if (offCo(s)) { s.fullJob = null; s.sideStreak = 0; out.push("재취업 알아보기: 행동에서 '재취업'을 할 수 있어요"); }
   log(s, "치킨집을 모두 넘겼다. 숨부터 돌린다.", "work"); return out;
 }
-export const CH_RISK = { gap: 4, from: 3, gap2: 12 }; // 12-23 통장 경보: 넉 달에 한 번 → 세 번째부터 '가게를 넘긴다'를 같이 보여 주고, 버티면 열두 달에 한 번
-// 12-23 테스터 피드백 15 "다 정리했는데 치킨집 미션이 뜬다": 매장이 0곳이 되면 투잡도 접을지 한 번 묻는다(그대로 두면 열두 달 뒤 다시). 전에는 '하는 투잡'에 계속 남아 사건이 왔다
+export const CH_RISK = { gap: 4, from: 3, gap2: 12 };  
+ 
 export const CH_SHUT = { gap: 12 };
 export const shutDue = (s) => { const C = s.chicken; return !!C && SJ.isActive(s, "chicken") && C.step >= 3 && !C.stores.length && s.t - (C.shutT ?? -99) >= CH_SHUT.gap; };
 export function shutScene(s) { s.chicken.shutT = s.t;
   return { kind: "event", tag: "치킨", title: "불 꺼진 튀김기", onChoose: "ch_shut", text: "마지막 가게 열쇠를 넘겼다. 앞치마에서는 아직 기름 냄새가 난다. 배달앱 사장님 계정에 로그아웃 단추가 보인다. 치킨집은 여기까지 할까?", choices: [
     { t: "치킨집을 접는다", eff: { mental: 3 }, text: "로그아웃을 눌렀다. 밤 11시에 울리던 주문 소리가 이제 안 들린다." },
     { t: "쉬었다가 다른 자리를 알아본다", eff: {}, text: "계정은 남겨 두었다. 다음 자리는 월세부터 볼 생각이다." }] }; }
-function shutChoose(s, r, i) { if (s.chicken?.stores?.length) return ["그 사이 새 가게를 열었다. 치킨집은 그대로 간다"]; /* 12-24 */ if (i !== 0) return ["치킨집은 그대로 둔다"]; const q = SJ.stop(s, "chicken"); return [q.msg]; }
+function shutChoose(s, r, i) { if (s.chicken?.stores?.length) return ["그 사이 새 가게를 열었다. 치킨집은 그대로 간다"];   if (i !== 0) return ["치킨집은 그대로 둔다"]; const q = SJ.stop(s, "chicken"); return [q.msg]; }
 function easeChoose(s, r, i, ok, sc) {
   const C = s.chicken, out = [], n = sc?.choices?.length || 3; if (!C?.stores?.length) return out;
   if (i === n - 1) return ["그대로 버틴다"];
@@ -387,19 +387,19 @@ function easeChoose(s, r, i, ok, sc) {
   return out;
 }
 
-// ───────── 이벤트 16개(+통장 경보) ─────────
+ 
 function scene(s, id, st, extra = {}) {
-  const C = s.chicken, chEv = { id, st: st?.id || null, ...extra }; s._chEv = chEv; // 11-28 사건 정보는 장면이 직접 들고 간다(chEv). 한 달에 치킨 장면이 둘 겹치면 s._chEv 하나로는 뒤 장면이 앞 장면을 덮어썼다
-  const nm = st?.name || `${BR.name(s)} 매장`, P = pi(s), E2 = CH_EV2; // 12-23 보기에 적힌 돈 = 실제로 나가는 돈(전에는 물가를 소수 한 자리로 잘라 150만이라 쓰고 157만이 나갔다)
+  const C = s.chicken, chEv = { id, st: st?.id || null, ...extra }; s._chEv = chEv;  
+  const nm = st?.name || `${BR.name(s)} 매장`, P = pi(s), E2 = CH_EV2;  
   const L = {
-    e01: { t: "오늘 계약하시면", best: [0], /* 12-05 '추천'은 숨은 계약 위험까지 본 선택(14일 검토)에 */ x: `가맹 상담실. 담당자가 웃는다. "오늘 사인하시면 가맹비 반값입니다." 정보공개서는 아직 받지도 않았다.`,
+    e01: { t: "오늘 계약하시면", best: [0],   x: `가맹 상담실. 담당자가 웃는다. "오늘 사인하시면 가맹비 반값입니다." 정보공개서는 아직 받지도 않았다.`,
       c: [{ t: "정보공개서를 받고 14일을 꽉 채워 검토한다", eff: { stat: { num: 1 }, hp: -4, ap: -1 }, text: "\"영업지역 반경 500m\"… 1km가 아니다. 불리한 조항에 밑줄을 쳤다." },
         { t: `가맹거래사를 붙여 7일 만에 끝낸다 (${won(Math.round(50 * P))})`, eff: {}, text: "위약금·영업지역 조항을 고쳐 달라고 했다. 본사가 조금 물러섰다." },
         { t: "할인에 끌려 바로 서명한다 (가맹비 −500만)", eff: { mental: 2 }, text: "500만 원 아꼈다. 계약서 7쪽은 아직 안 읽었다." }] },
     e02: { t: "공시가의 함정", x: `본사 공시 창업비는 ${won(quote(s, "deliv", C.disc).notice)}이었다. 견적서에 전기 증설, 가스, 닥트, 철거, 소방이 줄줄이 붙는다. 임차보증금과 권리금까지 더하니 숫자가 두 배가 넘는다. (홀+배달 20평 ${won(quote(s, "hall", C.disc).total)} · 배달형 10평 ${won(quote(s, "deliv", C.disc).total)} · 내 현금 ${won(Math.max(0, s.cash))})`,
       c: [{ t: `대출을 끌어 원래 계획대로 홀+배달 20평`, eff: { mental: -4 }, text: "창업대출 서류에 도장을 열두 번 찍었다. 매달 원금이 나간다." },
         { t: `홀 없는 배달형 10평으로 줄인다`, eff: { mental: -1 }, text: "매출 상한은 낮아졌다. 대신 밤에 잠은 잔다." },
-        { t: "이번에는 열지 않는다", eff: { mental: 1 }, text: "견적서를 접어 가방에 넣었다. 도장은 아무 때나 찍어도 된다. 안 찍은 도장은 돈이 안 든다." }] }, // 12-23 테스터 피드백 15: 견적 창에 안 여는 길이 없었다
+        { t: "이번에는 열지 않는다", eff: { mental: 1 }, text: "견적서를 접어 가방에 넣었다. 도장은 아무 때나 찍어도 된다. 안 찍은 도장은 돈이 안 든다." }] },  
     e03: { t: "튀김기 앞 점주 교육", x: "본사 교육장, 180도 기름 앞에 섰다. 팔뚝에 작은 화상이 하나 생겼다. 교육은 평일 낮에 닷새다.",
       c: [offCo(s) ? { t: "닷새를 꼬박 나가 끝까지 직접 배운다", eff: { stat: { hands: 2 }, hp: -6 }, text: "닭 염지부터 기름 교체까지 몸으로 배웠다. 닷새가 금방 갔다." } : { t: "연차를 몰아 쓰고 끝까지 직접 배운다", eff: { eye: 8, stat: { hands: 2 }, hp: -6 }, text: "닭 염지부터 기름 교체까지 몸으로 배웠다. 팀장이 \"요즘 왜 이렇게 쉬어?\" 한다." },
         { t: "점장 될 직원만 교육 보낸다", eff: {}, text: offCo(s) ? "닷새를 벌었다. 대신 매장 레시피는 남의 손에 있다." : "회사는 조용했다. 대신 매장 레시피는 남의 손에 있다." }] },
@@ -436,7 +436,7 @@ function scene(s, id, st, extra = {}) {
     e13: { t: "850m 옆 같은 간판", x: `${offCo(s) ? "매장으로 가는 길" : "퇴근길"}, 직선거리 850m에 ${BR.name(s)} 간판이 올라가고 있다. 본사에게 들은 이야기는 없다. 다음 날부터 배달 구역이 겹친다.`,
       c: [{ t: "점주 협의회와 공정거래 기관에 문제를 제기한다", check: { stat: "talk", dc: 50 }, ok: { text: "본사가 그 점포 배달 구역을 조정했다. 시간은 엄청 들었다.", eff: { mental: -4, hp: -6 } }, ng: { text: "서류만 쌓였다. 구역은 그대로 겹친다.", eff: { mental: -8, hp: -6 } } },
         { t: `참고 지역 마케팅을 늘린다 (광고비 ${won(Math.round(60 * P))})`, eff: { mental: -3 }, text: "아파트 엘리베이터 광고를 붙였다. 매출은 조금 빠졌다." }] },
-    e14: { t: "영업지역 축소 재계약", x: "재계약 시즌, 본사 공문이 왔다. 영업지역을 줄이는 변경 계약에 동의하지 않으면 재계약이 어렵다고 한다. 축소 폭은 최대 72%다.",
+    e14: { t: "영업지역 축소 재계약", x: "본사 공문이 왔다. 영업지역을 줄이는 변경 계약에 동의하지 않으면 재계약이 어렵다고 한다. 축소 폭은 최대 72%다.",
       c: [{ t: "다른 점주들과 연대해 신고하고 끝까지 다툰다", check: { stat: "num", dc: 55 }, ok: { text: "시정명령이 나왔다. 손해배상 2,500만 원.", eff: { mental: -6, hp: -8 } }, ng: { text: "1년을 다퉜다. 결론은 아직이다. 지쳤다.", eff: { mental: -12, hp: -8 } } },
         { t: "울며 겨자 먹기로 서명한다", eff: { mental: -6 }, text: "배달 반경이 줄었다. 지도 앱의 원이 작아졌다." }] },
     e15: { t: "본사 오너가 뉴스에 나왔다", x: `포털 메인에 ${BR.name(s)} 본사 오너 논란 기사가 떴다. 동네 맘카페에 "이 브랜드 안 먹어요" 글이 올라온다. 주문이 ${Math.round((1 - CH_TXT.scandal) * 100)}% 줄었다.`,
@@ -463,19 +463,19 @@ function scene(s, id, st, extra = {}) {
         { t: `산가 측정지를 사서 숫자로 정한다 (${won(Math.round(E2.oil.kit * pi(s)))}, 숫자 판정)`, check: { stat: "num", dc: 45 }, ok: { text: "주문 적은 날은 하루 반, 금요일은 그날 교체. 기름값과 맛을 둘 다 지켰다.", eff: {} }, ng: { text: "기준을 헷갈려 주말에 묵은 기름으로 튀겼다.", eff: {} } }] },
     ...lateL(s, st, nm, P, C),
     risk: { t: "통장 경보: 개인회생이 보인다", x: `${extra.why || "적자가 이어진다."} 창업대출 ${won(C.loan)}, 남은 신용 한도 ${won(creditRoom(s))}. 카드값을 3달 못 내면 개인회생이다.`,
-      c: [(C.famN || 0) >= FAM.max ? { t: "가족에게는 더는 말을 꺼낼 수 없다 (이미 두 번 빌렸다)", eff: { mental: -4 }, text: "전화기를 들었다가 내려놓았다. 두 번이면 됐다.", lock: true } /* 12-05 한 판에 두 번까지. 자리(0번)는 그대로 두고 글만 바꾼다. lock 은 화면이 회색으로 그릴 때 쓰라고 붙였다 */
+      c: [(C.famN || 0) >= FAM.max ? { t: "가족에게는 더는 말을 꺼낼 수 없다 (이미 두 번 빌렸다)", eff: { mental: -4 }, text: "전화기를 들었다가 내려놓았다. 두 번이면 됐다.", lock: true }  
         : { t: `가족에게 1,000만 원을 빌린다 (${(C.famN || 0) + 1}/${FAM.max}번째 · 흑자인 달마다 조금씩 갚는다)`, eff: { family: -10, mental: -3 }, text: (C.famN || 0) >= 1 ? "가족 단톡방에 한 줄을 썼다 지웠다 했다. 이체 알림이 먼저 왔다." : "아버지가 말없이 이체했다. 고맙다는 말이 안 나왔다." },
         { t: `가장 약한 매장을 급매로 넘긴다 (약 ${won(extra.fire || 0)})`, eff: { mental: -6 }, text: "권리금을 반값에 넘겼다. 그래도 숨은 쉰다." },
         { t: "버틴다. 다음 달은 다르겠지", eff: { mental: -4 }, text: "계산기를 덮었다. 그 계산기는 틀린 적이 없었다." },
-        ...(extra.quit ? [{ t: `가게를 모두 넘기고 ${offCo(s) ? "회사로 돌아간다" : "월급으로 산다"} (대출을 갚고 약 ${extra.quit.net >= 0 ? "+" : "−"}${won(Math.abs(extra.quit.net))})`, eff: { mental: 4 }, text: offCo(s) ? "열쇠를 넘기고 이력서 파일을 열었다. 마지막으로 고친 날짜가 까마득했다." : "열쇠를 넘기고 집에 일찍 왔다. 저녁밥이 따뜻할 때 먹었다." }] : [])] }, /* 12-23 세 번째 경보부터 */
+        ...(extra.quit ? [{ t: `가게를 모두 넘기고 ${offCo(s) ? "회사로 돌아간다" : "월급으로 산다"} (대출을 갚고 약 ${extra.quit.net >= 0 ? "+" : "−"}${won(Math.abs(extra.quit.net))})`, eff: { mental: 4 }, text: offCo(s) ? "열쇠를 넘기고 이력서 파일을 열었다. 마지막으로 고친 날짜가 까마득했다." : "열쇠를 넘기고 집에 일찍 왔다. 저녁밥이 따뜻할 때 먹었다." }] : [])] },  
   };
   if (F4.on()) Object.assign(L, sc4(s, st, nm, P));
   const e = L[id];
   const kind = "event";
-  return { kind, tag: "치킨", title: e.t, text: e.x, choices: e.c, onChoose: "ch_ev", chEv, ...(e.f4 ? { f4c: 1 } : {}), ...(e.best ? { best: e.best } : {}), ...(e.nl ? { noLead: true } : {}) /* 12-23 QA: 손님이 부르는 "엄마"를 보고 내 어머니 그림이 서던 것 */ };
+  return { kind, tag: "치킨", title: e.t, text: e.x, choices: e.c, onChoose: "ch_ev", chEv, ...(e.f4 ? { f4c: 1 } : {}), ...(e.best ? { best: e.best } : {}), ...(e.nl ? { noLead: true } : {})   };
 }
 
-// ───────── 12-27 재미 4점: 보기마다 얻는 것과 내놓는 것(금요일 잠수 · 별점 1점 · 리뉴얼 공문은 renew4) ─────────
+ 
 function sc4(s, st, nm, P) {
   const C = s.chicken, n6 = C.n6 || 0, n7 = C.n7 || 0, off = offCo(s), help = C.fHelp;
   return {
@@ -513,10 +513,10 @@ function renew4Choose(s, st, i, o, out) {
   return out;
 }
 
-// ───────── 11-22 특이 요소 장면 ─────────
+ 
 function flagScene(s, st) {
   const F3 = CH_F30.flag, c = Math.round(F3.cost * pi(s)), fl1 = !s.chicken.flagCg; s._chFl = { id: st.id }; s.chicken.flagCg = 1;
-  return { kind: "event", tag: "치킨", title: "깃발 전쟁", onChoose: "ch_flag", ...(fl1 ? { cine: "ch_flag" } : {}), // 화보는 처음 한 번만
+  return { kind: "event", tag: "치킨", title: "깃발 전쟁", onChoose: "ch_flag", ...(fl1 ? { cine: "ch_flag" } : {}),  
     text: `${st.name} 근처 치킨집이 배달앱 광고 깃발을 ${st.rv}개로 늘렸다. 우리 동네 주문 화면 첫 줄을 그 집이 차지했다. 깃발은 하나에 월 ${won(c)}. 우리는 지금 ${st.flags}개.`,
     choices: [
       { t: "리뷰 답글·포장 할인으로 버틴다", eff: {}, text: "깃발 대신 단골을 챙겼다. 첫 줄은 내줬다." },
@@ -530,7 +530,7 @@ function renewScene(s, st, mode) {
     text: `${st.name}: 본사가 재계약 거절을 통보했다. 리뉴얼을 안 한 매장은 브랜드 기준 미달이라고. 계약 만료까지 석 달.`,
     choices: [{ t: `지금이라도 리뉴얼한다 (${won(Math.round(cost * R3.late))})`, eff: {}, text: "공사 가림막을 쳤다. 처음부터 할 걸 그랬다." }, { t: "간판을 내리고 폐점한다", eff: {}, text: "마지막 주문을 튀겼다." }] };
   if (F4.on()) return renew4(s, st, cost, Math.round(st.months / 12));
-  const yr = Math.round(st.months / 12), again = st.months > R3.every; // 60달마다 다시 온다: 10년 차엔 10년 차라고
+  const yr = Math.round(st.months / 12), again = st.months > R3.every;  
   return { kind: "event", tag: "치킨", title: `${yr}년 차 리뉴얼 공문`, onChoose: "ch_renew",
     text: `${st.name} 가맹 ${yr}년 차. ${again ? "5년 전 그 공문이 날짜만 바뀌어 또 왔다. " : ""}본사 공문: "브랜드 이미지 통일을 위해 매장 리뉴얼(인테리어·간판·주방 일부)을 진행해 주십시오." 견적 ${won(cost)}. 거부하면 재계약 심사에 반영된다고 한다.`,
     choices: [
@@ -548,7 +548,7 @@ function revScene(s, mode) {
     text: `동네 치킨집 리뷰 다섯 개 중 넷이 '리뷰 이벤트 참여'다. 콜라·치즈볼을 주면 별점은 오른다. 원가는 매출의 ${Math.round(CH_F30.rev.cost * 100)}%쯤. 한번 시작하면 끊기 어렵다.`,
     choices: [{ t: "맛으로 승부한다(안 한다)", eff: {}, text: "서비스 대신 튀김 온도를 1도 더 봤다." }, { t: "전 매장에서 시작한다", eff: {}, text: "포스기 옆에 콜라 박스가 쌓였다." }] };
 }
-// 시험용: #auto…-chicken-f30flag|f30renew|f30deny|f30rev|f30trap
+ 
 export function f30Scene(s, r, what) {
   const st = s.chicken.stores[0]; if (!st) return null;
   if (what === "flag") { st.rv = Math.max(st.rv ?? 2, 3); return flagScene(s, st); }
@@ -558,7 +558,7 @@ export function f30Scene(s, r, what) {
 }
 function f30Choose(s, r, i, ok, name, sc) {
   const C = s.chicken, out = [];
-  if (name === "ch_renew" && sc?.f4r) { const st = C.stores.find((x) => x.id === sc.f4r.id); s._chRn = null; return st ? renew4Choose(s, st, i, sc.f4r, out) : out; } // 12-27
+  if (name === "ch_renew" && sc?.f4r) { const st = C.stores.find((x) => x.id === sc.f4r.id); s._chRn = null; return st ? renew4Choose(s, st, i, sc.f4r, out) : out; }  
   if (name === "ch_flag") {
     const st = C.stores.find((x) => x.id === s._chFl?.id); s._chFl = null; if (!st) return out; C.flagN = (C.flagN || 0) + 1;
     if (i === 0) { st.buzz = Math.min(100, st.buzz + 8); out.push(`${st.name} 입소문 +8`); }
@@ -569,7 +569,7 @@ function f30Choose(s, r, i, ok, name, sc) {
   }
   if (name === "ch_renew") {
     const o = s._chRn || {}, st = C.stores.find((x) => x.id === o.id), R3 = CH_F30.renew; s._chRn = null; if (!st) return out;
-    const fresh = (m) => { if (D.BIZ2_ON) st.rnM = st.months; /* 12-17 낡음 막대가 0부터 */ st.freshM = m; st.old = false; st.refuseT = undefined; st.rating = clamp(st.rating + 0.05, 3.4, 5); out.push(`새 단장: ${m}달 동안 주문 +${Math.round(R3.boost * 100)}%`, ...CKT.gain(C, s.t)); };
+    const fresh = (m) => { if (D.BIZ2_ON) st.rnM = st.months;   st.freshM = m; st.old = false; st.refuseT = undefined; st.rating = clamp(st.rating + 0.05, 3.4, 5); out.push(`새 단장: ${m}달 동안 주문 +${Math.round(R3.boost * 100)}%`, ...CKT.gain(C, s.t)); };
     if (o.mode === "deny") { if (i === 0) { payBig(s, st, o.cost * R3.late, out); fresh(R3.boostM); } else out.push(...closeStore(s, st.id)); return out; }
     C.renewN = (C.renewN || 0) + 1;
     if (i === 0) { payBig(s, st, o.cost, out); fresh(R3.boostM); }
@@ -586,20 +586,20 @@ function f30Choose(s, r, i, ok, name, sc) {
   return out;
 }
 
-// 12-23 가격 상한(1.2)에 걸린 매장은 실제로 오른 만큼만 적는다. 하나도 안 오르면 글도 바꾼다
+ 
 function priceUp(s, d, out) {
   const L = s.chicken.stores.map((x) => { const a = x.price; x.price = clamp(Math.round((a + d) * 100) / 100, 0.85, 1.2); return Math.round((x.price - a) * 100); }), hi = Math.max(0, ...L), lo = Math.min(...L);
   if (hi > 0) return out.push(`메뉴 가격 +${lo !== hi && lo >= 0 ? `${lo}~${hi}` : hi}%`);
   out.push("메뉴 가격은 그대로(더 올릴 데가 없다)"); s._sceneText = "가격표를 뽑으려다 말았다. 이미 동네에서 제일 비싸다.";
 }
-// 장면 선택 결과
+ 
 function evChoose(s, r, i, ok, sc) {
   const C = s.chicken, ev = sc?.chEv || s._chEv || {}, st = C.stores.find((x) => x.id === ev.st) || C.stores[0], out = [], P = pi(s);
   const spend = (v, nm = "치킨 비용") => { v = Math.round(v); s.cash -= v; addMoney(s, "exp", nm, v); out.push(`돈 −${won(v)}`); };
   const rate = (v) => { if (st) { st.rating = clamp(st.rating + v, 3.4, 5); out.push(`${st.name} 별점 ${v > 0 ? "+" : ""}${v.toFixed(2)}`); } };
-  if (!ev.id) { s._chEv = null; return out; } // 사건 정보가 없는 장면(예전 저장에서 겹쳐 있던 뒤 장면): 아무것도 적지 않는다
+  if (!ev.id) { s._chEv = null; return out; }  
   C.seen[ev.id] = s.t; if (ev.id === "e11") C.e11n = (C.e11n || 0) + 1;
-  if (F4.on() && sc?.f4c && (ev.id === "e06" || ev.id === "e07")) { if (st) choose4(s, i, st, ev.id, out, rate, spend, P); if (s._chEv?.id === ev.id) s._chEv = null; return out; } // 12-27
+  if (F4.on() && sc?.f4c && (ev.id === "e06" || ev.id === "e07")) { if (st) choose4(s, i, st, ev.id, out, rate, spend, P); if (s._chEv?.id === ev.id) s._chEv = null; return out; }  
   switch (ev.id) {
     case "e01": C.step = Math.max(C.step, 1);
       if (i === 0) { C.risk = 0; out.push("14일 숙려: 계약 위험 낮음"); }
@@ -609,10 +609,10 @@ function evChoose(s, r, i, ok, sc) {
     case "e03": C.step = Math.max(C.step, 2); C.trained = i === 0; out.push(i === 0 ? "점주 교육 수료: 튀김 품질 +" : "직원만 교육: 매장이 점장 손에"); break;
     case "e02": case "e10": {
       if (ev.id === "e10" && i === 2) { C.nextT = s.t + 6; out.push("출점 보류(6개월 뒤 다시)"); break; }
-      if (ev.id === "e02" && i === 2) { out.push("개업 보류"); break; } // 12-23: 단계 · 계약은 그대로, 다음에 다시 견적을 받는다
+      if (ev.id === "e02" && i === 2) { out.push("개업 보류"); break; }  
       const type = ev.id === "e02" ? (i === 0 ? "hall" : "deliv") : "deliv"; if (ev.id === "e02" && C.step >= 3) C.disc = 0;
       const n0 = C.stores.length, o = openStore(s, r, type, ev.id === "e10" ? { loc: i === 0 ? r.range(0.98, 1.1) : r.range(0.72, 1.16), risk: i === 0 ? 0 : 1, area: C.stores.length } : { risk: C.risk });
-      if (C.stores.length === n0) s._sceneText = "펜까지 들었는데 잔금이 모자랐다. 자리는 다음 사람에게 갔다."; // 12-23 계약을 못 했는데 "도장을 찍었다"가 뜨던 것
+      if (C.stores.length === n0) s._sceneText = "펜까지 들었는데 잔금이 모자랐다. 자리는 다음 사람에게 갔다.";  
       out.push(...o); if (ev.id === "e02") C.step = 3; break; }
     case "e04": if (st) { if (i === 0) rate(0.05); else { const v = Math.round(st.last ? st.last.rev * 0.06 * 0.35 : 90 * P); s.cash += v; addMoney(s, "inc", "치킨 매출", v); out.push(`추가 이익 +${won(v)}`); rate(-0.12); } } break;
     case "e05": C.fee = 0.17; if (i === 0) { for (const x of C.stores) x.app = true; spend(30 * P); out.push("자사 앱 할인 켜짐: 수수료 −20%"); } else priceUp(s, 0.08, out); break;
@@ -630,9 +630,9 @@ function evChoose(s, r, i, ok, sc) {
     case "e18": if (st) { const F = CH_EV2.rider; if (i === 0) { if (ok) rate(F.okStar); else { rate(F.ngStar); st.lost = (st.lost || 0) + F.ngLost; out.push(`다음 달 매출 −${Math.round(F.ngLost * 100)}%`); } } else if (i === 1) rate(F.selfStar); else { st.zone = (st.zone || 1) * F.zone; out.push(`배달 반경 축소: 매출 −${Math.round((1 - F.zone) * 100)}%`); } } break;
     case "e19": if (st) { const F = CH_EV2.bird; if (i === 0) { const v = ok ? F.okLost : F.ngLost; st.lost = (st.lost || 0) + v; out.push(`다음 달 매출 −${Math.round(v * 100)}%`); } else if (i === 1) { st.lost = (st.lost || 0) + F.soldout; out.push(`조기 품절: 다음 달 매출 −${Math.round(F.soldout * 100)}%`); } else if (r.chance(F.catchP)) { spend(F.fine * P, "치킨 비용"); s.mental = clamp(s.mental + F.mental, 0, 100); out.push("슈퍼바이저가 냉장고를 열어 봤다. 사입 적발, 위약 벌금", `멘탈 ${F.mental}`); } else out.push("이번엔 아무도 몰랐다. 매출은 지켰다"); } break;
     case "e20": if (st) { const F = CH_EV2.oil; if (i === 0) { spend(F.cost * P); rate(F.star); } else if (i === 1) { const v = Math.round(F.save * P); s.cash += v; addMoney(s, "inc", "치킨 매출", v); out.push(`기름값 아낌 +${won(v)}`); rate(F.reuse); } else { spend(F.kit * P); rate(ok ? F.okStar : F.ngStar); } } break;
-    case "l01": case "l02": case "l03": case "l04": case "l05": case "l06": case "l07": case "l08": case "l09": case "l10": case "l11": case "l12": case "l13": case "l14": case "l15": case "l16": case "l17": case "l18": if (st) lateChoose(s, r, i, ok, st, ev.id, out, spend, rate); break; /* 12-21 자리 잡은 가게 사건 */
+    case "l01": case "l02": case "l03": case "l04": case "l05": case "l06": case "l07": case "l08": case "l09": case "l10": case "l11": case "l12": case "l13": case "l14": case "l15": case "l16": case "l17": case "l18": if (st) lateChoose(s, r, i, ok, st, ev.id, out, spend, rate); break;  
     case "risk": C.riskT = s.t;
-      if (i === 3) out.push(...quitShop(s)); // 12-23 가게를 넘기고 회사로
+      if (i === 3) out.push(...quitShop(s));  
       else if (i === 1) { const w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0]; if (w) out.push(...sellStore(s, w.id, 0.6)); }
       else if (i === 0) { if ((C.famN || 0) >= FAM.max) out.push("가족에게는 더 빌리지 않았다"); else { s.cash += FAM.amt; addMoney(s, "inc", "가족에게 빌린 돈", FAM.amt); C.famDebt = (C.famDebt || 0) + FAM.amt; C.famN = (C.famN || 0) + 1; out.push(`현금 +${won(FAM.amt)}(가족 빚 ${won(C.famDebt)} · ${C.famN}/${FAM.max}번째)`); } }
       break;
@@ -641,11 +641,11 @@ function evChoose(s, r, i, ok, sc) {
   return out;
 }
 
-// ───────── 오픈·양수도·폐점 ─────────
+ 
 function openStore(s, r, type, opts = {}) {
   const C = s.chicken, q = quote(s, type, C.stores.length ? 0 : C.disc || 0);
   let lack = q.total - Math.max(0, s.cash) + 300, out = [];
-  if (lack > 0 && lack > capacity(s) - Math.max(0, s.cash)) { // 큰 매장을 못 하면 작은 매장으로
+  if (lack > 0 && lack > capacity(s) - Math.max(0, s.cash)) {  
     if (type === "hall") return openStore(s, r, "deliv", opts).concat(["자금이 모자라 배달형 10평으로"]);
     return ["창업 자금이 모자라 계약하지 못했다"];
   }
@@ -653,17 +653,17 @@ function openStore(s, r, type, opts = {}) {
   if (lack > 0) { const a = Math.min(lack, LOAN_MAX - C.loan); if (a > 0) { addLoan(s, "창업대출", a, 0.052); s.cash += a; C.loan += a; loanAdd = a; lack -= a; } if (lack > 0) { addLoan(s, "신용대출", lack, 0.065); s.cash += lack; out.push(`신용대출 ${won(lack)}`); } }
   s.cash -= q.total; addMoney(s, "exp", "치킨 창업비", q.total);
   const st = newStore(s, type, C.stores.length ? 0 : C.disc || 0, opts); st.invested = q.total; st.loan = loanAdd; st.loan0 = loanAdd;
-  { const L = CH_REAL.luck; let z = r.normal(); if (C.sv?.[st.ai]) z = Math.max(z, -L.sv); st.luck = +clamp(1 + L.sd * CHRK * z * (z > 0 ? L.up || 1 : 1), L.lo, L.hi).toFixed(3); st.vet = (C.opened || 0) >= 1; } // 11-27 자리 운(열어 봐야 안다)·겪어 본 사장
+  { const L = CH_REAL.luck; let z = r.normal(); if (C.sv?.[st.ai]) z = Math.max(z, -L.sv); st.luck = +clamp(1 + L.sd * CHRK * z * (z > 0 ? L.up || 1 : 1), L.lo, L.hi).toFixed(3); st.vet = (C.opened || 0) >= 1; }  
   if (!C.stores.length) { C.rkN = 0; delete C.shutT; } C.stores.push(st); C.invested += q.total; C.opened++;
   if (C.lv < 1) C.lv = 1;
   log(s, `${st.name} 오픈(${TYPES[type].n}). 창업비 ${won(q.total)}${loanAdd ? `, 창업대출 ${won(loanAdd)}` : ""}`, "work");
   return [`${st.name} 계약·공사 시작`, `창업비 ${won(q.total)}`, ...(loanAdd ? [`창업대출 ${won(loanAdd)} (5년 원금 상환)`] : []), ...out];
 }
 const avgP = (st) => { const h = st.hist.slice(-6); return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
-export function sellPrice(s, st, f = 1) { const ap = Math.max(0, avgP(st)); return Math.round((st.dep + Math.min(ap * BZ2.chKeyMo(st) /* 12-17 낡을수록 권리금 달 수가 준다(꺼져 있으면 14) */, st.invested * 0.9) + st.equip * Math.max(0, 1 - st.months / 60) * 0.3) * f / 10) * 10; }
+export function sellPrice(s, st, f = 1) { const ap = Math.max(0, avgP(st)); return Math.round((st.dep + Math.min(ap * BZ2.chKeyMo(st)  , st.invested * 0.9) + st.equip * Math.max(0, 1 - st.months / 60) * 0.3) * f / 10) * 10; }
 export function closeCost(s, st) { const pen = st.months < 60 ? Math.round(st.invested * 0.15) : 0; return { pen, back: Math.round(st.dep - 500 * pi(s) - pen) }; }
 function payLoan(s, st, out) { const C = s.chicken; const p = Math.min(st.loan || 0, C.loan); if (p > 0) { const l = s.loans.find((x) => x.n === "창업대출"); s.cash -= p; C.loan -= p; if (l) { l.amt -= p; if (l.amt <= 1) s.loans = s.loans.filter((x) => x !== l); } out.push(`창업대출 ${won(p)} 일시 상환`); } }
-// 12-12 점장이 있던 마지막 매장을 넘기거나 닫으면 투잡 칸이 준다. 막지는 않고 알린다(하던 투잡은 그대로)
+ 
 const slotDown = (s, n0, out) => { const n = SJ.slots(s), k = s.sj?.active?.length || 0; if (n < n0) out.push(`점장이 빠져 투잡 칸이 ${n}개로 줄었어요${k > n ? `. 하던 투잡 ${k}개는 그대로 이어 가요` : ""}`); };
 export function sellStore(s, id, f = 1) {
   const C = s.chicken, st = C.stores.find((x) => x.id === id), n0 = SJ.slots(s); if (!st) return ["매장이 없어요"];
@@ -686,10 +686,10 @@ export function setPrice(s, id, d) { const st = s.chicken.stores.find((x) => x.i
 export function toggle(s, id, k) { const C = s.chicken, st = C.stores.find((x) => x.id === id); if (!st) return; if (k === "app" && C.lv >= 2) st.app = !st.app; if (k === "fam" && C.lv >= 3) st.fam = !st.fam; if (k === "inc" && C.lv >= 3) st.inc = !st.inc; }
 export function corp(s) { const C = s.chicken; if (C.lv < 5 || C.corp) return "치킨 3형제(Lv5)부터"; const c = Math.round(300 * pi(s)); s.cash -= c; addMoney(s, "exp", "치킨 비용", c); C.corp = true; log(s, "치킨 3형제를 법인으로 전환했다.", "work"); return `법인 전환(${won(c)}): 세무 관리로 기타 비용 −1.5%p`; }
 
-// ───────── 위험 신호(개인회생) ─────────
+ 
 export function danger(s) {
   const C = s.chicken; if (!C) return { lv: 0, n: "안전" };
-  // 한 달 현금 흐름(다른 투잡은 빼고 보수적으로): 월급 + 배우자 + 치킨 순익(최근 3달 평균) − 창업대출 원금 − 생활비·주거·이자
+   
   const h = C.hist.slice(-3), chk = h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0;
   const prin = C.stores.reduce((a, st) => a + (st.loan > 0 ? Math.min(st.loan, (st.loan0 || st.loan) / 60) : 0), 0);
   const flow = Math.round(salary(s) + spouseIncome(s) + chk - prin - monthlySpend(s));
@@ -697,7 +697,7 @@ export function danger(s) {
   const runway = burn > 0 ? buf / burn : 99;
   const late = s.debtLate || 0, loss = C.lossRun || 0;
   let lv = 0;
-  const young = C.stores.length > 0 && Math.max(...C.stores.map((x) => x.months)) < CH_REAL.young; // 11-27 첫 해 적자는 흔하다: 통장이 1년 넘게 버티면 적자가 이어져도 '주의'까지만(통장 경보 장면이 달마다 뜨지 않게)
+  const young = C.stores.length > 0 && Math.max(...C.stores.map((x) => x.months)) < CH_REAL.young;  
   if (late > 0 || runway < 3 || (s.cash < 0 && room < 300)) lv = 3; else if (runway < 8 || (loss >= 3 && !(young && runway >= 12))) lv = 2; else if (runway < 18 || loss >= 1) lv = 1;
   return { lv, n: ["안전", "주의", "위험", "매우 위험"][lv], runway, burn, flow, late, loss, room, debt: Math.round(debt(s)), loan: Math.round(C.loan), prin: Math.round(prin) };
 }
@@ -710,32 +710,32 @@ function pickEvent(s, r) {
   add("e05", 1, mo >= 4 && !seen("e05") && C.fee < 0.17);
   add("e06", 1 + (st.morale < 45 ? 2 : 0), mo >= 3 && !seen("e06", 10) && !st.mgr);
   add("e07", 0.6 + (st.rating < 4.6 ? 1.5 : 0), mo >= 3 && !seen("e07", 12) && !F4.val(s, "chicken", "hole"));
-  add("e17", 0.6 * SP.dmgX(stores.length), mo >= 12 && !seen("e17", 36)); // 11-25 지점 하나 늘 때마다 튀김기 고장 +30%
+  add("e17", 0.6 * SP.dmgX(stores.length), mo >= 12 && !seen("e17", 36));  
   add("e18", 0.6, mo >= 4 && !seen("e18", 30));
   add("e19", 0.4, mo >= 6 && !seen("e19", F4.on() ? 999 : 48));
   add("e20", 0.6, mo >= 5 && !seen("e20", F4.on() ? 999 : 36));
   add("e08", 0.8, mo >= 5 && !seen("e08"));
   add("e11", 0.7, C.lv >= 4 && !seen("e11", F4.on() && (C.e11n || 0) >= 2 ? 72 : 24) && stores.every((x) => x.months >= 12));
-  const hq = !SP.hidOpen(s, "chicken"); // 11-25 내 브랜드로 독립하면 본사 사건이 없다
+  const hq = !SP.hidOpen(s, "chicken");  
   add("e13", 0.5 * BR.f(s).near, hq && mo >= 10 && !seen("e13"));
   add("e14", 0.6, hq && mo >= 30 && !seen("e14"));
-  add("e15", 0.4 * BR.f(s).risk, hq && mo >= 8 && !seen("e15", BR.f(s).risk > 1.5 ? 72 : 999)); // 사고 잦은 본사는 6년 뒤 또 터질 수 있다
-  // 12-21 자리 잡은 가게 사건(가장 오래된 매장 나이로 연다. 본사 사건 l04 는 독립하면 없다)
+  add("e15", 0.4 * BR.f(s).risk, hq && mo >= 8 && !seen("e15", BR.f(s).risk > 1.5 ? 72 : 999));  
+   
   const old = [...stores].sort((a, b) => b.months - a.months)[0], LT = CH_LATE;
   if (LT.on && old.months >= LT.from) for (const k of Object.keys(LT.at)) add(k, LT.w, old.months >= LT.at[k] && !seen(k, LT.gap[k] ?? 999) && (k !== "l01" || !old.mgr) && (k !== "l04" || hq));
-  if (LT.on && s.age >= 45 && old.months >= LT.mo45) for (const k of Object.keys(LT.at45)) add(k, LT.w45, s.age >= LT.at45[k] && !seen(k) && (k !== "l13" || old.months >= 120)); // 12-23
+  if (LT.on && s.age >= 45 && old.months >= LT.mo45) for (const k of Object.keys(LT.at45)) add(k, LT.w45, s.age >= LT.at45[k] && !seen(k) && (k !== "l13" || old.months >= 120));  
   if (!P.length) return null;
   const tot = P.reduce((a, x) => a + x[1], 0); let v = r.next() * tot, id = P[0][0];
   for (const [k, w] of P) { v -= w; if (v <= 0) { id = k; break; } }
   if (id === "e11") { const price = Math.round(stores.reduce((a, x) => a + sellPrice(s, x), 0) * r.range(1.0, 1.15)); return scene(s, id, st, { price }); }
-  if (id === "e17") return scene(s, id, [...stores].sort((a, b) => b.months - a.months)[0]); // 가장 오래된 매장 튀김기
-  if (/^l\d\d$/.test(id)) return scene(s, id, old); // 12-21 자리 잡은 가게 사건은 가장 오래된 매장에서
+  if (id === "e17") return scene(s, id, [...stores].sort((a, b) => b.months - a.months)[0]);  
+  if (/^l\d\d$/.test(id)) return scene(s, id, old);  
   return scene(s, id, id === "e06" || id === "e07" ? (stores.find((x) => x.morale < 45 && !x.mgr) || st) : st);
 }
 
-// ───────── 12-23 스킬 트리(공통 틀 tree.js · 자료 ck_tree.js) ─────────
-// 매장이 있는 판이 40세가 되면 갈래를 고른다. 상태는 s.chicken.tr(tree.js newState + pt 지킨 것 점수 · am 흑자인 달 · sr 별점을 내리 지킨 달 · cr 알바 자리를 비우지 않은 달 · gt 재계약·리뉴얼 점수를 받은 달 · ln 갚던 대출이 있었나 · q1·q2 장면을 낸 달).
-// 점수 = 들고 들어온 점수(CK.start) + 흑자인 달 열두 번마다 1 + 별점 4.7을 내리 열두 달 1(못 받는 동안은 알바 자리를 안 비운 스무 달마다 1) + 가맹 재계약·리뉴얼 1(한 해에 하나까지, ck_tree.js gain) + 대출을 다 갚음 1 + 직함 1 + 갈래 장면(tree_ev.js)
+ 
+ 
+ 
 export const treeOn = (s) => CKT.ON && !!s.chicken?.tr;
 export const treePts = (s) => { const T = s.chicken?.tr; return T?.c1 ? TREE.latePts(T, T.pt) - TREE.LATE.start + CKT.CK.start : 0; };
 export const treeFree = (s) => (treeOn(s) && !D.F4NODE_ON ? Math.max(0, treePts(s) - (s.chicken.tr.sp || 0)) : 0);
@@ -747,15 +747,15 @@ function treeTick(s, total, notes, scenes) {
     const room = !treeFull(s) || (T.x || 0) < (CKT.CK_TREE.extra.max || 5), tell = (x) => { if (D.F4NODE_ON) { node4(s, x, notes); return; } if (room) notes.push(`치킨집: ${x} · 스킬 포인트 +1`); }, plus = (x) => { T.pt = (T.pt || 0) + 1; tell(x); };
     if (total > 0) { T.am = (T.am || 0) + 1; if (T.am % TREE.LATE.ptMon === 0) tell("흑자로 마감한 달이 열두 번 쌓였다"); }
     if (C.stores.some((x) => x.rating >= K.star)) { T.sr = (T.sr || 0) + 1; if (T.sr >= K.starM) { T.sr = 0; T.cr = 0; plus(`별점 ${K.star}을 열두 달 내리 지켰다`); } } else T.sr = 0;
-    if (C.stores.every((x) => x.mgr || x.crew >= x.crewNeed)) { T.cr = (T.cr || 0) + 1; if (T.cr >= K.crewM) { T.cr = 0; plus("알바 자리를 비우지 않은 달이 스무 번 쌓였다"); } } // 별점 점수를 받으면 처음부터 다시 센다(별점을 못 지키는 가게도 버틴 만큼은 받게)
-    if (C.loan > 0) T.ln = 1; else if (T.ln) { T.ln = 0; if (!(s.t - T.lnT < 24)) { T.lnT = s.t; plus("창업대출을 다 갚았다"); } } /* 12-23 QA: 빌리고 갚기를 되풀이해도 두 해에 한 번만 */
+    if (C.stores.every((x) => x.mgr || x.crew >= x.crewNeed)) { T.cr = (T.cr || 0) + 1; if (T.cr >= K.crewM) { T.cr = 0; plus("알바 자리를 비우지 않은 달이 스무 번 쌓였다"); } }  
+    if (C.loan > 0) T.ln = 1; else if (T.ln) { T.ln = 0; if (!(s.t - T.lnT < 24)) { T.lnT = s.t; plus("창업대출을 다 갚았다"); } }  
   }
   const mine = (x) => x?.kind === "event" && /^치킨|^가맹/.test(x.tag || ""), wait = [s.pending, ...(s.sceneQ || []), ...(s.sceneLater || [])].some((x) => x?.onChoose === "ch_cls");
-  if (wait || scenes.some(mine)) return; const again = (q) => q === undefined || s.t - q >= 3; // 그달 치킨 장면이 있으면 다음 달로 · 밀려 사라졌으면 석 달 뒤 다시
+  if (wait || scenes.some(mine)) return; const again = (q) => q === undefined || s.t - q >= 3;  
   if (!T.c1) { if (again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); } return; }
   if ((D.F4NODE_ON ? !T.c2 && F4.nodeN(s, "chicken") >= 2 : TREE.lateUp(CKT.CK_TREE, T)) && s.t > T.c1.t && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
-function node4(s, x, notes) { const T = s.chicken.tr, n = F4.nodeN(s, "chicken"); if (T.n4 == null && Object.keys(T.got || {}).length > 1) notes.push("치킨집: 갈래 칸이 넷으로 줄었다. 그동안 찍은 것은 새 칸으로 옮겼다"); if (n > (T.n4 || 0)) { T.n4 = n; const v = F4.wayView(s, "chicken")?.nodes[n - 1]; if (v) notes.push(`치킨집: ${x} · 갈래 칸 '${v.n}' · ${v.d}`); } } // 12-27
+function node4(s, x, notes) { const T = s.chicken.tr, n = F4.nodeN(s, "chicken"); if (T.n4 == null && Object.keys(T.got || {}).length > 1) notes.push("치킨집: 갈래 칸이 넷으로 줄었다. 그동안 찍은 것은 새 칸으로 옮겼다"); if (n > (T.n4 || 0)) { T.n4 = n; const v = F4.wayView(s, "chicken")?.nodes[n - 1]; if (v) notes.push(`치킨집: ${x} · 갈래 칸 '${v.n}' · ${v.d}`); } }  
 function clsScene(s, n) {
   const T = s.chicken.tr, D0 = CKT.CK_TREE.dirs, X = CKT.CLS_TXT;
   if (n === 1) { const rec = CKT.DIRS.indexOf(CKT.recDir(s.chicken));
@@ -775,13 +775,13 @@ export function treeTake(s, id) {
   return res.ok ? { ok: true, msg: `「${h.node.n}」 ${h.node.d}` } : { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
 }
 export function treeView(s) { if (!treeOn(s) || D.F4NODE_ON || !s.chicken.tr.c1) return null; const T = s.chicken.tr, free = treeFree(s); return { def: CKT.CK_TREE, st: T, pts: treePts(s), free, open: TREE.open(CKT.CK_TREE, T, free), sub: 0 }; }
-export function treeBot(s) { if (!treeOn(s)) return; const T = s.chicken.tr; for (let g = 0; g < 40; g++) { const id = TREE.botPick(CKT.CK_TREE, T, treeFree(s)); if (!id) break; TREE.take(CKT.CK_TREE, T, id, treeFree(s)); } } // 봇(sim/balance_bot.mjs)
-export function treeTest(s, d, up) { // 시험용: d "dir" 이면 갈래 고르기 장면, 갈래 이름이면 그 갈래를 고른 상태(up = 직함까지)
+export function treeBot(s) { if (!treeOn(s)) return; const T = s.chicken.tr; for (let g = 0; g < 40; g++) { const id = TREE.botPick(CKT.CK_TREE, T, treeFree(s)); if (!id) break; TREE.take(CKT.CK_TREE, T, id, treeFree(s)); } }  
+export function treeTest(s, d, up) {  
   const C = s.chicken; if (!CKT.ON || !C) return null; if (!C.stores.length) testStore(s); C.tr = TREE.newState(); if (d === "dir") return clsScene(s, 1);
   TREE.classUp1(CKT.CK_TREE, C.tr, CKT.CK_TREE.dirs[d] ? d : "taste", s.t); Object.assign(C.tr, { am: 0, pt: 0, sr: 0 }); if (up) { C.tr.pt = 40; for (const x of [...CKT.CK_TREE.base, ...CKT.CK_TREE.dirs[C.tr.c1.d].s1.filter((_, i) => i % 2 === 0)]) TREE.take(CKT.CK_TREE, C.tr, x.id, treeFree(s)); return clsScene(s, 2); } return null;
 }
-export function testStore(s) { s.chicken.stores.push(newStore(s, "deliv", 0)); s.chicken.stores[0].months = 40; } // 시험 주소용(s2goal.js forceEnd): 문 연 지 3년 넘은 배달형 매장 하나
-// ───────── 플러그인 ─────────
+export function testStore(s) { s.chicken.stores.push(newStore(s, "deliv", 0)); s.chicken.stores[0].months = 40; }  
+ 
 export default {
   key: "chicken", prefix: "ch_", hubName: "치킨집",
   init: () => ({ v: 2, lv: 0, step: 0, disc: 0, risk: 0, trained: false, stores: [], seq: 0, loan: 0, invested: 0, recovered: 0, profitCum: 0, opened: 0,
@@ -802,7 +802,7 @@ export default {
     if (id === "ch_survey") return BR.surveyOpen(s) ? null : `계약 갱신 석 달 전에 열려요${C.ctT != null ? `(${C.ctT - s.t}개월 뒤 갱신)` : ""}`;
     if (id === "ch_prep") {
       if (C.step < 3) { if (C.prepT === s.t) return ["다음 달에", "정보공개서 14일 숙려 중: 다음 달에", "교육 끝, 견적은 다음 달에"][C.step]; if (C.step === 2 && capacity(s) < quote(s, "deliv", C.disc).total + 300) return `창업 자금 부족: 배달형도 ${won(quote(s, "deliv", C.disc).total)} 필요(현금+대출 한도 ${won(capacity(s))})`; return null; }
-      if (!C.stores.length && s.t < (C.restT ?? -99)) return `가게를 넘기고 쉬는 중(${C.restT - s.t}개월)`; // 12-21 가게를 넘기고 회사로: 2년은 다시 열지 않는다
+      if (!C.stores.length && s.t < (C.restT ?? -99)) return `가게를 넘기고 쉬는 중(${C.restT - s.t}개월)`;  
       if (!C.stores.length) return capacity(s) < quote(s, "deliv", 0).total + 300 ? `재창업 자금 부족(${won(quote(s, "deliv", 0).total)} 필요)` : null;
       if (F4.one(s)) return "맛으로 가기로 한 가게는 한 곳뿐이에요";
       if (C.lv < 4 || !bepFull(s)) return C.lv < 4 ? "2호점은 Lv4부터 · 1호점 투자금을 다 찾은 뒤" : "2호점은 1호점 투자금을 다 찾은 뒤부터";
@@ -813,7 +813,7 @@ export default {
     }
     if (!C.stores.length) return C.step < 3 ? "먼저 창업 준비(오픈)" : "매장이 없어요";
     if (id === "ch_shift") { const st = C.stores.find((x) => x.id === arg) || C.stores[0]; if (st.months === 0 && st.ap >= 2) return "오픈 준비 근무는 충분해요"; }
-    if (id === "ch_mgr") { const st = C.stores.find((x) => x.id === arg) || C.stores[0]; if (st.mgr) { const why = SJ.slotLock(s, () => { st.mgr = false; return () => { st.mgr = true; }; }); if (why) return why; } } // 버그 6: 마지막 점장을 끊으면 투잡 칸이 준다
+    if (id === "ch_mgr") { const st = C.stores.find((x) => x.id === arg) || C.stores[0]; if (st.mgr) { const why = SJ.slotLock(s, () => { st.mgr = false; return () => { st.mgr = true; }; }); if (why) return why; } }  
     return null;
   },
   act(s, r, id, arg, boost = 1) {
@@ -839,7 +839,7 @@ export default {
       return { lines: [`${st.name} 근무 ${Math.round(st.ap * 10) / 10}/${needAp(s, st)}`, `튀김 품질 ${Math.round(st.fry * 100)}`, st.shifts > CH_REAL.self.max ? "인건비 절감 없음(한 달 " + CH_REAL.self.max + "번까지)" : `인건비 −${won(Math.round(CH_REAL.self.save * P))}`, ...(st.shifts >= CH_REAL.self.hpFrom ? [`이번 달 ${st.shifts}번째 근무: 몸이 상해요(월말 스태미너 −${(st.shifts - CH_REAL.self.hpFrom + 1) * CH_REAL.self.hp})`] : [])], msg: r.pick(["180도 기름, 7분 30초. 바구니를 올리면 탁탁 소리가 난다.", "금요일 밤 9시, 주문 알림이 멈추질 않는다. 앞치마가 기름으로 반짝였다.", "알바가 그만둔 자리, 오늘은 내가 튀긴다.", "치킨무를 세 박스째 채웠다. 손목이 시큰하다."]) };
     }
     if (id === "ch_market") {
-      st.mk = (st.mk || 0) + 1; const eff = st.mk <= 2 ? 1 : 0.35; // 한 달 두 번까지 제대로, 그 뒤는 체감
+      st.mk = (st.mk || 0) + 1; const eff = st.mk <= 2 ? 1 : 0.35;  
       const add = Math.round((14 + s.st.mkt / 8) * eff * Math.min(1.3, boost) * (1 - st.buzz / 130));
       st.buzz = clamp(st.buzz + add, 0, 100); st.rating = clamp(st.rating + 0.015 * eff, 3.4, 5);
       const ad = Math.round(25 * P); s.cash -= ad; addMoney(s, "exp", "치킨 비용", ad);
@@ -863,126 +863,126 @@ export default {
   month(s, r, notes, scenes) {
     const C = s.chicken, P = pi(s); let total = 0, rev0 = 0, fsc = null;
     BR.brandMonth(s, r, notes, scenes);
-    stageTick(s, notes, scenes); // 11-30 커지면 보드 바꾸기(스위치가 꺼져 있으면 아무 일도 안 한다)
+    stageTick(s, notes, scenes);  
     if (!C.stores.length) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); famIdle(s, notes); if (shutDue(s)) scenes.push(shutScene(s)); return 0; }
     if (C.costUp > 0) C.costUp--;
     if (C.scandal > 0) C.scandal--;
     if (C.selfFill > 0) C.selfFill--;
     const syn = (SYN.on(s, "ch_insta") ? 1.04 : 1) * (SYN.on(s, "ch_ucafe") || C.barter ? 1.03 : 1);
-    const indep = SP.hidOpen(s, "chicken"), matR = BR.f(s).mat - (indep ? CH_HID.mat : 0) - tx(s, "mat"), adR = indep ? 0 : BR.f(s).ad; // 11-25 내 브랜드 독립
-    const RL = CH_REAL, uPro = undPro(s), uW = uPro ? CH_UND.waste : 1, uH = uPro ? CH_UND.hidLab : RL.hidLab; // 11-28 업의 이해도 전문부터: 폐기·숨은 인건비가 준다
+    const indep = SP.hidOpen(s, "chicken"), matR = BR.f(s).mat - (indep ? CH_HID.mat : 0) - tx(s, "mat"), adR = indep ? 0 : BR.f(s).ad;  
+    const RL = CH_REAL, uPro = undPro(s), uW = uPro ? CH_UND.waste : 1, uH = uPro ? CH_UND.hidLab : RL.hidLab;  
     UND.fxNote(s, "chicken", C, notes, [[UND.TH.전문, `발주량과 근무표가 손에 익었어요. 폐기(초보 로스)가 절반으로, 숨은 인건비가 ${+(RL.hidLab * 100).toFixed(1)}% → ${+(CH_UND.hidLab * 100).toFixed(1)}%로 줄어요`], [UND.TH.장인, "가맹 계약 갱신 때 '장부를 펴 놓고 조건을 다시 쓴다' 선택지가 생겨요"]]);
-    const X = Object.fromEntries(Object.keys(CKT.KEYS).map((k) => [k, tx(s, k)])), se0 = seas(s.cal), se = se0 < 1 ? 1 - (1 - se0) * (1 - X.seas) : 1 + (se0 - 1) * (1 + X.peak); // 12-23 스킬 트리 효과(없으면 모두 0) · 비수기·성수기 폭
+    const X = Object.fromEntries(Object.keys(CKT.KEYS).map((k) => [k, tx(s, k)])), se0 = seas(s.cal), se = se0 < 1 ? 1 - (1 - se0) * (1 - X.seas) : 1 + (se0 - 1) * (1 + X.peak);  
     if (X.mind) s.mental = clamp(s.mental + X.mind, 0, 100);
     for (const st of C.stores) {
-      fillStats(st, s.t); // 12-05 성적표 평생 기록(옛 저장은 처음 한 번 채운다)
+      fillStats(st, s.t);  
       const T = TYPES[st.type], need = needAp(s, st) + (C.selfFill && !st.mgr ? 1 : 0), q = st.mgr ? clamp(0.85 + 0.15 * st.ap / need, 0, 1) : clamp(st.ap / need, 0, 1), own = st.mgr ? 0 : Math.min(RL.self.max, st.shifts);
-      const age0 = st.months, ageK = ageMul(st) + X.reg * clamp((st.months - RL.reg.from) / (RL.reg.to - RL.reg.from), 0, 1); // 11-27 매장 나이(이번 달 정산 기준)
-      // 알바: 사기·이탈·태업
+      const age0 = st.months, ageK = ageMul(st) + X.reg * clamp((st.months - RL.reg.from) / (RL.reg.to - RL.reg.from), 0, 1);  
+       
       const short = Math.max(0, st.crewNeed - st.crew), cover = Math.min(short, Math.floor(st.shifts / 2)), unc = short - cover;
       st.morale = clamp(st.morale + (58 - st.morale) * 0.25 - (C.wage > 1.08 ? 2 : 0) + (st.inc ? 4 : 0) - unc * 4 + (q - 0.5) * 6, 0, 100);
-      // 별점·순위
-      const fry = Math.min(st.mgr && !st.shifts ? 0.45 : 1, F4.chFry(s), st.fry); // 12-27 배달 장사 · 여러 매장은 내가 튀겨도 별점이 안 오른다
+       
+      const fry = Math.min(st.mgr && !st.shifts ? 0.45 : 1, F4.chFry(s), st.fry);  
       let target = 4.32 + 0.28 * q + 0.22 * fry + (C.trained ? 0.04 : 0) + (SYN.on(s, "ch_cook") ? 0.05 : 0) + mod(s, "chStar", 0) + X.star - 0.07 * unc - 1.4 * Math.max(0, st.price - 1) - (st.morale < 35 ? 0.1 : 0) + (st.revEv ? CH_F30.rev.star : 0) - (st.revOff > 0 ? CH_F30.rev.off : 0);
       st.rating = clamp(st.rating + (target - st.rating) * 0.4 + 0.03 * r.normal(), 3.4, 5);
       st.rank = clamp(Math.round(29 - st.buzz * 0.17 - (st.rating - 4.4) * 22 + r.int(-1, 1)), 1, 30);
       const mk = (30 - st.rank) / 29;
-      // 주문 → 매출
+       
       let dem = (0.9 + 0.25 * mk) * (1 + (st.rating - 4.6) * 0.35) * se * st.loc * (st.zone || 1) * C.pop * syn * (0.75 + 0.25 * q) * Math.pow(st.price, -1.5);
-      dem *= ageK * (st.luck ?? 1); // 11-27 공사 반달 → 오픈 효과 석 달 → 꺼짐·회복 → 단골(ageMul) × 자리 운. 예전: 6개월 램프(0.8 + 0.035 × 달)
-      dem *= SJ.ramp(s, "chicken"); // 첫 매장 초반 고생: 배달앱 순위·리뷰가 쌓일수록 1로(sj.js ENTRY)
-      dem *= chDayX(s, st); // 12-13 낮의 일: 회사를 나온 뒤 본업 길 배율(회사를 다니면 1)
+      dem *= ageK * (st.luck ?? 1);  
+      dem *= SJ.ramp(s, "chicken");  
+      dem *= chDayX(s, st);  
       dem *= 1 + X.dem; if (unc) dem *= 1 - 0.08 * unc;
       if (st.morale < 35) dem *= 0.95;
-      if (st.mgr && !st.inc && st.shifts < 1) dem *= Math.min(1, CH_TXT.auto + X.auto); // 오토 운영: 직원은 매출을 올릴 이유가 없다
+      if (st.mgr && !st.inc && st.shifts < 1) dem *= Math.min(1, CH_TXT.auto + X.auto);  
       if (C.scandal) dem *= CH_TXT.scandal;
-      dem *= BR.dem(s) * BR.fitOf(s, st); // 11-23 브랜드 힘 × 올해 인기 × 상권 궁합·상권 크기
+      dem *= BR.dem(s) * BR.fitOf(s, st);  
       if (st.lost) { dem *= 1 - st.lost; st.lost = 0; }
       if (s.era?.winter) dem *= 0.95;
       if (st.app) dem *= 0.985;
-      dem *= F4.chMul(s, st) * flagMul(st) * (st.freshM > 0 ? 1 + (st.frB ?? CH_F30.renew.boost) : 1) * (st.old ? 1 - CH_F30.renew.old : 1); // 11-22 깃발·리뉴얼
-      dem *= BZ2.chMul(s, st); // 12-17 사업형 틀: 낡음 · 신메뉴(꺼져 있으면 1)
-      if (st.bon?.m > 0) dem *= st.bon.x; // 12-21 자리 잡은 가게 사건: 몇 달 동안 주문 ±%
+      dem *= F4.chMul(s, st) * flagMul(st) * (st.freshM > 0 ? 1 + (st.frB ?? CH_F30.renew.boost) : 1) * (st.old ? 1 - CH_F30.renew.old : 1);  
+      dem *= BZ2.chMul(s, st);  
+      if (st.bon?.m > 0) dem *= st.bon.x;  
       dem = Math.max(0.2, dem * (1 + 0.05 * r.normal()));
       const orders = Math.round(T.base * D.sideK("chicken") * dem / 2.4), rev = Math.round(orders * 2.4 * P * st.price);
-      const loyal = !indep && !st.old && age0 >= RL.loyal.from ? RL.loyal.mat : 0; // 장기 가맹점 물류 단가 인하
-      const waste0 = st.vet || st.pre ? 0 : rev / st.price * RL.rookie.waste * CHRK * clamp(1 - age0 / RL.rookie.m, 0, 1), waste = waste0 * uW; // 초보 사장 로스
+      const loyal = !indep && !st.old && age0 >= RL.loyal.from ? RL.loyal.mat : 0;  
+      const waste0 = st.vet || st.pre ? 0 : rev / st.price * RL.rookie.waste * CHRK * clamp(1 - age0 / RL.rookie.m, 0, 1), waste = waste0 * uW;  
       const mat = rev / st.price * F4.chMat(s, st) * (matR - loyal) * (C.costUp ? 1.1 - X.surge : 1) * (1 + C.cost) + (st.revEv ? rev * CH_F30.rev.cost : 0) + waste;
-      const hqM = indep ? 0 : Math.min(mat - waste, rev / st.price * RL.hq); // 재료비 안의 본사 물류 마진(표시용)
-      const rider = rev * T.dshare * (RL.rider.old + (RL.rider.fresh - RL.rider.old) * clamp(1 - age0 / RL.rider.m, 0, 1)) * CHRK * (st.app ? 0.8 : 1) * (1 - X.rider); // 배달비 점주 부담
+      const hqM = indep ? 0 : Math.min(mat - waste, rev / st.price * RL.hq);  
+      const rider = rev * T.dshare * (RL.rider.old + (RL.rider.fresh - RL.rider.old) * clamp(1 - age0 / RL.rider.m, 0, 1)) * CHRK * (st.app ? 0.8 : 1) * (1 - X.rider);  
       const fee = rev * T.dshare * (C.fee * (st.app ? 0.8 : 1) - X.fee) + rider;
-      const promo = age0 <= RL.open.m ? rev * RL.open.promo * CHRK : 0; // 오픈 행사비
+      const promo = age0 <= RL.open.m ? rev * RL.open.promo * CHRK : 0;  
       const labB = (T.lab + 0.1 * T.base * dem) * C.wage * P * (1 - 0.12 * short) * (1 - X.lab);
       let lab = labB * (1 + uH * CHRK) - own * RL.self.save * P - (st.fam ? 120 * P : 0) - (C.selfFill && !st.mgr ? 40 * P : 0);
-      lab = Math.max(T.lab * 0.4 * P, lab) + (st.mgr ? (310 * C.wage * (1 - X.mgr) - 140) * P : 0); // 점장 월급 − 점장이 대신하는 알바 시간
-      const other = rev * ((C.corp ? 0.015 : 0.03) - X.other) + (45 - CH_F30.flag.def * CH_F30.flag.cost + (st.flags ?? CH_F30.flag.def) * CH_F30.flag.cost * (1 - X.flagC) + F4.chCost(s)) * P + (st.inc ? rev * 0.015 : 0) + rev * adR + promo; // 본사 광고 분담금(독립하면 없음) + 오픈 행사비
+      lab = Math.max(T.lab * 0.4 * P, lab) + (st.mgr ? (310 * C.wage * (1 - X.mgr) - 140) * P : 0);  
+      const other = rev * ((C.corp ? 0.015 : 0.03) - X.other) + (45 - CH_F30.flag.def * CH_F30.flag.cost + (st.flags ?? CH_F30.flag.def) * CH_F30.flag.cost * (1 - X.flagC) + F4.chCost(s)) * P + (st.inc ? rev * 0.015 : 0) + rev * adR + promo;  
       const cost = Math.round(mat + fee + lab + st.rent + other);
       const profit = rev - cost;
       s.cash += rev - cost; addMoney(s, "inc", "치킨 매출", rev); addMoney(s, "exp", "치킨 비용", cost);
       st.last = { orders, rev, cost, profit, mat: Math.round(mat), fee: Math.round(fee), lab: Math.round(lab), rent: st.rent, other: Math.round(other), q, unc, hq: Math.round(hqM), rider: Math.round(rider), waste: Math.round(waste), promo: Math.round(promo), ad: Math.round(rev * adR), age: +ageK.toFixed(3), ...(uPro ? { und: Math.round(waste0 - waste + labB * (RL.hidLab - uH) * CHRK) } : {}) };
       st.hist.push(profit); if (st.hist.length > 24) st.hist.shift();
       st.cum += profit; total += profit; rev0 += rev;
-      if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev }; // 12-05 성적표 평생 기록
+      if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev };  
       st.revOk = rev >= LV_K.r2 * P ? st.revOk + 1 : 0;
       if (st.fam) { s.fam.happy = clamp(s.fam.happy - 2 * mod(s, "chFamTire", 1), 0, 100); C.fams++; }
-      // 알바 이탈
+       
       const quitP = clamp(0.05 + (60 - st.morale) / 260, 0.02, 0.35) * mod(s, "chQuit", 1) * (1 - X.quit) * F4.chQuit(s, st);
       if (!st.mgr && st.crew > 0 && r.chance(quitP)) { st.crew--; notes.push(`${st.name}: 알바 한 명이 그만뒀다(${st.crew}/${st.crewNeed}명). 빈자리는 내가 튀겨야 한다`); }
-      if (st.mgr && st.crew < st.crewNeed) st.crew = Math.min(st.crewNeed, st.crew + 1); // 점장이 뽑는다
+      if (st.mgr && st.crew < st.crewNeed) st.crew = Math.min(st.crewNeed, st.crew + 1);  
       if (st.mgr && st.shifts < 1 && !st.inc) st.mgrIdle++; else st.mgrIdle = 0;
       st.buzz = Math.max(0, st.buzz * (0.78 + X.buzz) - (st.months > 18 ? 1 : 0)); st.fry = st.fry * 0.85 + 0.45 * 0.15;
-      if (st.months > 0 && st.months % 24 === 0) { const up = Math.max(0, SP.rentUpOf(s, "chicken", st) - X.rent); st.rent = Math.round(st.rent * (1 + up)); notes.push(up ? `${st.name}: 건물주가 월세를 ${Math.round(up * 100)}% 올렸다${X.rent ? "(커피값을 했다)" : up < SP.SPACE_RENT ? "(건물주 인연 덕에 덜 올림)" : ""} (${won(st.rent)})` : `${st.name}: 재계약, 월세 그대로 (건물 장기 임대 · ${won(st.rent)})`); } // 11-25 2년마다 5%, 건물주가 반기면 3%(space.js)
-      if (!st.mgr && st.shifts >= RL.self.hpFrom) { const d = (st.shifts - RL.self.hpFrom + 1) * RL.self.hp; s.hp = Math.max(0, s.hp - d); notes.push(`${st.name}: 이번 달 ${st.shifts}번을 직접 튀겼다. 손목과 허리가 먼저 안다(스태미너 −${d})`); } // 11-27 직접 하면 몸이 상한다
+      if (st.months > 0 && st.months % 24 === 0) { const up = Math.max(0, SP.rentUpOf(s, "chicken", st) - X.rent); st.rent = Math.round(st.rent * (1 + up)); notes.push(up ? `${st.name}: 건물주가 월세를 ${Math.round(up * 100)}% 올렸다${X.rent ? "(커피값을 했다)" : up < SP.SPACE_RENT ? "(건물주 인연 덕에 덜 올림)" : ""} (${won(st.rent)})` : `${st.name}: 재계약, 월세 그대로 (건물 장기 임대 · ${won(st.rent)})`); }  
+      if (!st.mgr && st.shifts >= RL.self.hpFrom) { const d = (st.shifts - RL.self.hpFrom + 1) * RL.self.hp; s.hp = Math.max(0, s.hp - d); notes.push(`${st.name}: 이번 달 ${st.shifts}번을 직접 튀겼다. 손목과 허리가 먼저 안다(스태미너 −${d})`); }  
       st.months++; st.ap = 0; st.shifts = 0; st.mk = 0;
       if (st.months === RL.open.m + 1 && ageMul(st) < RL.open.mul) notes.push(`${st.name}: 오픈 효과가 빠졌다. 배달앱 '신규' 딱지가 떨어지고 주문이 ×${ageMul(st).toFixed(2)}로 줄었다. 단골이 쌓이는 ${RL.dip.end}달째까지 조금씩 돌아온다`);
       if (st.months === RL.reg.from) notes.push(`${st.name}: ${Math.floor(RL.reg.from / 12)}년을 넘게 버텼다. 이름 대신 "늘 먹던 걸로"라고 적는 단골이 생겼다(단골 주문이 ${Math.round(RL.reg.to / 12)}년 차까지 조금씩 늘어 +${Math.round(RL.reg.max * 100)}%)`);
       if (st.months === RL.loyal.from + 1 && !indep) notes.push(st.old ? `${st.name}: 가맹 ${Math.round(RL.loyal.from / 12)}년. 리뉴얼을 거부한 매장은 장기 가맹점 우대에서 빠졌다` : `${st.name}: 가맹 ${Math.round(RL.loyal.from / 12)}년. 본사가 장기 가맹점 물류 단가를 내렸다(재료비 −${(RL.loyal.mat * 100).toFixed(1)}%p)`);
-      // 11-22 깃발 경쟁·리뉴얼·리뷰 이벤트
+       
       { const F3 = CH_F30.flag, R3 = CH_F30.renew; st.flags ??= F3.def; st.rv ??= F3.def;
         if (st.months >= 2) { if (st.rv < F3.max && ((st.flags > st.rv && r.chance(F3.rvUp)) || r.chance(F3.rvRand))) { st.rv++; if (s.t - (C.flagT ?? -99) >= F3.gap) { C.flagT = s.t; fsc = fsc || flagScene(s, st); } else notes.push(`${st.name}: 옆 치킨집 깃발이 ${st.rv}개로 늘었다`); } else if (st.rv > F3.def && st.flags <= st.rv && r.chance(F3.rvDown)) st.rv--; }
         if (st.freshM > 0) { st.freshM--; if (!st.freshM) delete st.frB; } if (st.c1T && s.t >= st.c1T) { delete st.c1T; st.rating = clamp(st.rating - 0.04, 3.4, 5); notes.push(`${st.name}: 지난번 쿠폰 얘기를 들었다는 손님이 별 하나를 달았다. "저도 눅눅했어요"(별점 −0.04)`); } if (st.bon && !(--st.bon.m > 0)) delete st.bon;
         if (st.revEv) st.revM = (st.revM || 0) + 1; else if (st.revOff > 0) st.revOff--;
-        if (indep) { /* 독립한 가게엔 본사 리뉴얼 요구가 없다 */ }
+        if (indep) {   }
         else if (st.months % R3.every === 0 && st.renewAt !== st.months) { st.renewAt = st.months; if (BZ2.chSkipAsk(st)) notes.push(`${st.name}: 본사 리뉴얼 공문이 왔다. 얼마 전에 손본 매장이라 이번엔 넘어갔다`); else fsc = renewScene(s, st, "ask"); }
         else if (st.old && st.refuseT !== undefined && st.months - st.refuseT === R3.wait) { if (r.chance(R3.refuseP)) fsc = renewScene(s, st, "deny"); else { st.refuseT = undefined; notes.push(`${st.name}: 본사가 이번 재계약은 넘어갔다. 낡은 매장은 그대로`); } } }
-      // 창업대출 원금: 5년 분할(이자는 대출 이자로 따로 나간다)
+       
       if (st.loan > 0) { const p = Math.min(st.loan, Math.round((st.loan0 || st.loan) / 60)); st.loan -= p; C.loan = Math.max(0, C.loan - p); s.cash -= p; addMoney(s, "exp", "창업대출 원금", p); if (st.last) st.last.prin = p; const l = s.loans.find((x) => x.n === "창업대출"); if (l) { l.amt -= p; if (l.amt <= 1) s.loans = s.loans.filter((x) => x !== l); } }
       if (st.months === 1) scenes.push(scene(s, "e04", st));
       if (st.mgr && st.mgrIdle >= 3 && !C.seen.e16) scenes.push(scene(s, "e16", st));
     }
     C.profitCum += total; C.hist.push(Math.round(total)); if (C.hist.length > 24) C.hist.shift();
-    if ((C.famDebt || 0) > 0 && total > 0) { const l = famPay(s, Math.max(FAM.min, Math.round(total * FAM.rate))); if (l) notes.push(`치킨: ${l}`); } // 12-05 흑자인 달: 순이익의 20%(최소 50만)를 가족에게 갚는다
+    if ((C.famDebt || 0) > 0 && total > 0) { const l = famPay(s, Math.max(FAM.min, Math.round(total * FAM.rate))); if (l) notes.push(`치킨: ${l}`); }  
     C.lossRun = total < 0 ? C.lossRun + 1 : 0;
     const sal = salary(s);
     C.hiRun = sal && total >= sal * 1.5 ? C.hiRun + 1 : 0;
-    // 단계
+     
     const st1 = C.stores[0], bepNeed = bepNeedOf(s, st1);
     const up = (n, line) => { if (C.lv < n) { C.lv = n; notes.push(`치킨 단계 업! Lv${n} ${LV[n].n}: ${LV[n].open}`); log(s, `치킨 Lv${n} ${LV[n].n}`, "work"); if (line) notes.push(line); } };
     if (C.lv === 1 && C.stores.some((x) => x.revOk >= 3 && x.rating >= LV2_STAR)) up(2);
     if (C.lv === 2 && rev0 >= LV_K.r3 * P && total >= LV_K.p3 * P) up(3);
     if (C.lv === 3 && st1 && st1.cum >= bepNeed * LV_K.bep) up(4, bepFull(s) ? "본사 다점포 상담이 열렸어요(창업·출점 준비)" : "2호점 상담은 1호점 투자금을 다 찾으면 열려요");
     if (C.lv === 4 && C.stores.length >= 3 && C.hiRun >= 1) up(5);
-    // 매년 1월: 최저임금·인구 감소
+     
     if (s.cal === 12) { const upw = r.int(3, 7); C.wageNext = upw; if (!C.seen.e09) scenes.push(scene(s, "e09", st1, { up: upw })); else notes.push(`내년 최저임금 +${upw}%. 인건비 계산을 다시 했다`); }
     if (s.cal === 1) { C.wage *= 1 + Math.max(0.5, (C.wageNext || 4) - CH_BAL.wageInfl) / 100; C.pop *= 0.995; notes.push("출생아 감소·1인 가구: 동네 치킨 주 고객이 조금 줄었다(수요 −0.5%)"); }
     if (!C.costUp && r.chance(0.02)) { C.costUp = 5; notes.push(`닭값·식용유 급등! 5개월 동안 재료비 +${Math.round((0.1 - X.surge) * 100)}%. 본사 필수구매가도 같이 올랐다`); }
     if (r.chance(0.04)) notes.push(r.pick(["근처에 다른 치킨 브랜드가 생겼다. 전단지가 우리 문에도 꽂혔다", "배달 라이더가 모자라 주문이 20분씩 밀렸다", "본사에서 새 시즌 메뉴 교육 공문이 왔다(필수 구매 소스 추가)"]));
-    // 11-22 리뷰 이벤트 장면(처음 권유 / 오래 하면 함정)
+     
     if (!fsc && !C.seen.rv1 && C.stores.some((x) => x.months >= 2) && !C.stores.some((x) => x.revEv) && r.chance(0.25)) fsc = revScene(s, "ask");
     else if (!fsc && C.stores.some((x) => x.revEv && x.revM >= 8) && s.t - (C.seen.rv2 ?? -99) >= 18 && r.chance(0.06)) fsc = revScene(s, "trap");
     if (fsc) scenes.push(fsc);
-    // 본업 1.5배
+     
     if (C.hiRun >= 6 && !C.seen.e12 && !(s.co.quit || s.co.fired)) scenes.push(scene(s, "e12", st1));
-    // 위험 신호
-    const dg = danger(s), ez = easeScene(s, dg); // 12-21 가게를 넘기고 회사로: 개인회생 앞에서 먼저 한 번
+     
+    const dg = danger(s), ez = easeScene(s, dg);  
     if (ez) scenes.push(ez);
     else if (dg.lv >= 2 && s.t - C.riskT >= ((C.rkN || 0) >= CH_RISK.from ? CH_RISK.gap2 : CH_RISK.gap) && C.stores.length) { C.riskT = s.t; C.rkN = (C.rkN || 0) + 1; const quit = C.rkN >= CH_RISK.from ? { net: C.stores.reduce((a, st) => a + sellPrice(s, st, CH_EASE.f) - Math.min(st.loan || 0, C.loan || 0), 0) } : null; const w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0]; scenes.push(scene(s, "risk", w, { why: C.lossRun ? `치킨집 적자 ${C.lossRun}개월째.` : `통장이 매달 ${won(dg.burn)}씩 줄고 있다. 버틸 수 있는 건 약 ${Math.round(dg.runway)}개월.`, fire: sellPrice(s, w, 0.6), quit })); }
-    else if (r.chance(CH_LATE.on && C.stores.length && Math.max(...C.stores.map((x) => x.months)) >= CH_LATE.from ? CH_LATE.p : 0.13)) { const e = pickEvent(s, r); if (e) scenes.push(e); } // 12-21 자리 잡은 가게는 사건이 조금 더 자주
-    { C._dm = 1; C._dv = 0; DAYCH.month(s, r, notes, scenes, chDayGood); const dv = C._dv; delete C._dm; delete C._dv; if (dv) { total += dv; C.profitCum += dv; C.hist[C.hist.length - 1] += dv; } } // 12-13 낮의 일(치킨 장면이 이미 뜬 달엔 장면을 미룬다) · 그달 낮의 일 수입은 이익에
-    F4.month(s, "chicken", notes, scenes); treeTick(s, total, notes, scenes); // 12-23 스킬 트리: 점수 · 갈래 고르기 · 직함
+    else if (r.chance(CH_LATE.on && C.stores.length && Math.max(...C.stores.map((x) => x.months)) >= CH_LATE.from ? CH_LATE.p : 0.13)) { const e = pickEvent(s, r); if (e) scenes.push(e); }  
+    { C._dm = 1; C._dv = 0; DAYCH.month(s, r, notes, scenes, chDayGood); const dv = C._dv; delete C._dm; delete C._dv; if (dv) { total += dv; C.profitCum += dv; C.hist[C.hist.length - 1] += dv; } }  
+    F4.month(s, "chicken", notes, scenes); treeTick(s, total, notes, scenes);  
     return total;
   },
-  value(s) { const C = s.chicken; if (!C?.stores) return 0; return -(C.famDebt || 0) /* 12-05 가족에게 빌린 돈은 빚: 순자산에서 뺀다(매장을 다 넘긴 뒤에도 남는다) */ + C.stores.reduce((a, st) => a + Math.max(Math.round(st.dep + (sellPrice(s, st) - st.dep) * CH_NWK), st.dep + Math.round(st.equip * Math.max(0, 1 - st.months / 60))), 0); }, // 11-27 대표 결정: 순자산에 '지금 넘기면 받는 돈'(영업양수도 값)을 넣는다. 예전 값(보증금 + 설비 감가)보다 낮으면 예전 값
+  value(s) { const C = s.chicken; if (!C?.stores) return 0; return -(C.famDebt || 0)   + C.stores.reduce((a, st) => a + Math.max(Math.round(st.dep + (sellPrice(s, st) - st.dep) * CH_NWK), st.dep + Math.round(st.equip * Math.max(0, 1 - st.months / 60))), 0); },  
   passive(s) { const C = s.chicken; if (!C?.stores) return 0; return Math.round(C.stores.filter((st) => st.mgr).reduce((a, st) => a + Math.max(0, avgP(st)), 0)); },
   slot: (s) => !!s.chicken?.stores?.some((st) => st.mgr),
   todos(s) {
@@ -997,21 +997,21 @@ export default {
     return t;
   },
   stopWhy: (s) => (s.chicken.stores.length ? "매장을 모두 양도하거나 폐점해야 접을 수 있어요" : null),
-  idle(s, r, notes) { if (s.chicken) famIdle(s, notes); }, // 12-05 접은 뒤에도 남은 가족 빚은 여유가 있는 달마다 갚는다
+  idle(s, r, notes) { if (s.chicken) famIdle(s, notes); },  
   onStop: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 남아요(여유 있는 달마다 50만씩 갚음)` : ""),
   stopNote: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 접어도 남아요. 통장에 여유가 있는 달마다 50만씩 갚아요.` : ""),
   choose: { ...DAYCH.choose, ch_ev: evChoose, ch_ease: easeChoose, ch_shut: shutChoose, ch_cls: (s, r, i, ok, sc) => clsPick(s, i, sc), ch_flag: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_flag"), ch_renew: (s, r, i, ok, sc) => f30Choose(s, r, i, ok, "ch_renew", sc), ch_revev: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_revev") },
-  migrate(s, T) { if (!T.v) T.v = 1; T.famN ??= Math.min(FAM.max, Math.ceil((T.famDebt || 0) / FAM.amt)); /* 12-05 옛 저장: 빌린 횟수를 남은 빚으로 어림한다(두 번이 끝) */ T.seen = T.seen || {}; delete T.seen.undefined; /* 11-28 장면이 겹치던 버그가 남긴 찌꺼기 */ T.stores = T.stores || []; if (T.v < 2) { T.v = 2; for (const st of T.stores) { st.flags ??= CH_F30.flag.def; st.rv ??= CH_F30.flag.def; st.revEv = !!st.revEv; st.revM = st.revM || 0; st.revOff = st.revOff || 0; st.renewAt ??= Math.floor(st.months / CH_F30.renew.every) * CH_F30.renew.every; } } if (T.v < 3) { T.v = 3; for (const st of T.stores) if (st.luck == null) { st.pre = true; st.luck = 1; } } }, // 11-28 QA: 표시 이름을 pre 로(old 는 '리뉴얼 거부' 표시라 겹치면 주문 −3%·우대 제외·꼬리표가 붙었다) // v3(11-27): 현실화 전에 문 연 매장은 예전 규칙(꺼짐·초보 로스 없음, 자리 운 1)
+  migrate(s, T) { if (!T.v) T.v = 1; T.famN ??= Math.min(FAM.max, Math.ceil((T.famDebt || 0) / FAM.amt));   T.seen = T.seen || {}; delete T.seen.undefined;   T.stores = T.stores || []; if (T.v < 2) { T.v = 2; for (const st of T.stores) { st.flags ??= CH_F30.flag.def; st.rv ??= CH_F30.flag.def; st.revEv = !!st.revEv; st.revM = st.revM || 0; st.revOff = st.revOff || 0; st.renewAt ??= Math.floor(st.months / CH_F30.renew.every) * CH_F30.renew.every; } } if (T.v < 3) { T.v = 3; for (const st of T.stores) if (st.luck == null) { st.pre = true; st.luck = 1; } } },  
   milestones: [
     { key: "ch_sign", title: "가맹 계약서에 서명", test: (s) => (s.chicken?.lv || 0) >= 1, lines: ["두꺼운 계약서 마지막 장에 이름을 썼다. 손에 땀이 났다.", "\"축하드립니다, 점주님.\" 점주님. 처음 듣는 호칭이다."] },
     { key: "ch_lv2", title: "별점 관리 사장님", test: (s) => (s.chicken?.lv || 0) >= 2, lines: [`배달퉁 별점 ${LV2_STAR}. 리뷰 알림이 울릴 때마다 심장이 먼저 뛴다.`, "\"사장님 답글 보고 시켰어요.\" 답글도 장사다."] },
     { key: "ch_lv3", title: "가족 경영", test: (s) => (s.chicken?.lv || 0) >= 3, lines: (s) => ["월매출 4,200만을 넘겼다. 토요일 저녁, 가족이 포장대에 섰다.", offCo(s) ? "엄마가 치킨무를 담으며 말했다. \"너 밥은 먹고 하는 거니?\"" : "엄마가 치킨무를 담으며 말했다. \"너 회사 다니는 거 맞니?\""] },
     { key: "ch_lv4", title: "투자금 70% 회수", test: (s) => (s.chicken?.lv || 0) >= 4, lines: ["1호점 투자금의 70%를 찾았다. 남은 30%만 찾으면 튀기는 닭이 진짜 내 몫이다.", "엑셀의 빨간 숫자가 눈에 띄게 줄었다."] },
-    { key: "ch_lv5", title: "치킨 3형제", test: (s) => (s.chicken?.lv || 0) >= 5, lines: (s) => [`지도 앱에 ${BR.name(s)} 세 곳. 금요일 밤 세 매장 주문 알림이 동시에 울렸다.`, "회사 월급의 1.5배. 사원증이 갑자기 가볍다."] }, // 12-05 고른 브랜드 이름으로
+    { key: "ch_lv5", title: "치킨 3형제", test: (s) => (s.chicken?.lv || 0) >= 5, lines: (s) => [`지도 앱에 ${BR.name(s)} 세 곳. 금요일 밤 세 매장 주문 알림이 동시에 울렸다.`, "회사 월급의 1.5배. 사원증이 갑자기 가볍다."] },  
     { key: "ch_end_ceo", end: true, kind: "good", epi: "치킨 세 매장을 법인으로 묶었다. 금요일 밤 주문 알림 세 개가 동시에 울린다.", title: "엔딩: 튀김 장인 법인 대표", test: (s) => !!s.chicken?.corp && (s.chicken?.stores?.length || 0) >= 3 && (s.fullJob === "chicken" || !!s.co?.quit), lines: ["회사에서는 보고서를 튀겼고, 이제는 닭을 튀긴다. 둘 다 바삭해야 산다."] },
     { key: "ch_end_hq", end: true, kind: "bad", epi: "간판은 유명했지만 남은 건 본사 몫이었다. 다음 계약서는 마지막 장부터 읽는다.", title: "엔딩: 본사만 배불렀다", test: (s) => (s.chicken?.hqWin || 0) >= 1, lines: ["간판은 유명했다. 그런데 그 간판 아래에 내가 없었다."] },
     { key: "ch_end_exit", end: true, kind: "good", epi: "치킨집은 웃으며 넘겼다. 튀김기 앞 화상 자국만 기념으로 남았다.", title: "엔딩: 깔끔한 양수도", test: (s) => (s.chicken?.exitGood || 0) >= 1 && (s.chicken?.lv || 0) >= 4,
-      // 12-24 매장이 남은 판에서는 장면 제목·글만 바꾼다(판정은 그대로). who 는 제목을 읽기 바로 전에 불린다(core checkPerks)
+       
       who(s) { this.title = s.chicken?.stores?.length ? "깔끔한 양수도" : "엔딩: 깔끔한 양수도"; return null; },
       lines: (s) => [s.chicken?.stores?.length ? "한 곳을 웃으며 넘겼다." : "들어갈 때보다 나올 때가 더 어려운 업종에서, 웃으며 문을 닫았다."] },
   ],
@@ -1029,17 +1029,17 @@ export default {
   traits: [
     { trait: "goldhand", t: "튀김 손이 빠르다: 치킨 별점 +0.04", m: { chStar: 0.04 } },
     { trait: "familyfirst", t: "가족이 매장을 돕는 걸 덜 힘들어한다", m: { chFamTire: 0.5 } },
-    { trait: "crm", t: "단골 리뷰에 이름 불러 답한다: 치킨 별점 +0.04", m: { chStar: 0.04 } }, // 12-09 성향 카드 더함
+    { trait: "crm", t: "단골 리뷰에 이름 불러 답한다: 치킨 별점 +0.04", m: { chStar: 0.04 } },  
   ],
-  // 12-22 2부 목표(s2goal.js) 장면 전용 효과 키: ch_star 별점 · ch_buzz 동네 입소문 · ch_morale 알바 사기(모든 매장)
+   
   eff(s, e, out) {
     const L = s.chicken?.stores || []; if (!L.length) return;
     if (e.ch_star) { for (const st of L) st.rating = clamp(st.rating + e.ch_star, 3.4, 5); out.push(`치킨 별점 ${e.ch_star > 0 ? "+" : ""}${e.ch_star.toFixed(2)}`); }
     if (e.ch_buzz) { for (const st of L) st.buzz = clamp(st.buzz + e.ch_buzz, 0, 100); out.push(`치킨 입소문 ${e.ch_buzz > 0 ? "+" : ""}${e.ch_buzz}`); }
     if (e.ch_morale) { for (const st of L) st.morale = clamp(st.morale + e.ch_morale, 0, 100); out.push(`알바 사기 ${e.ch_morale > 0 ? "+" : ""}${e.ch_morale}`); }
   },
-  monthStart(s, r) { // 튀김기 × 회사: 직접 운영 중이면 매달 눈치 조금
+  monthStart(s, r) {  
     if (SYN.on(s, "ch_night")) { const n = s.chicken.stores.filter((x) => !x.mgr).length; s.co.eye = clamp(s.co.eye + 1.5 * n, 0, 100); }
   },
 };
-BZ2.use("ch", { sellPrice, sellStore, renewCost, CH_F30 }); // 12-17 사업형 공통 틀(engine/jobs/biz2.js)
+BZ2.use("ch", { sellPrice, sellStore, renewCost, CH_F30 });  

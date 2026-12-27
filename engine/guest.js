@@ -1,24 +1,24 @@
-// 손님 이벤트(v4.25): 파티룸·에어씨앤씨·타로 등 투잡 손님과의 드문 이벤트.
-// core.js peopleMonth 에서 매달 guestMonth(s, r, scenes) 를 부른다. onChoose 는 "gs_" 로 시작.
-// 규칙: 월 4%, 손님 이벤트끼리 최소 6달 간격, 같은 이벤트는 한 판에 한 번(s.flags["gs_<id>"]), 이번 달 다른 event 장면이 있으면 쉰다.
-// 효과: eff 는 기존 키만(cash·mental·hp·stat·aff·tr_*·tu_*·wn_*·vb_*·ps_*). 투잡별 별점·팔로워는 선택지 x 로 적고 gs_ev 에서 조금만 바꾼다.
-//   x.star: 이 장면의 대상(파티룸 방·숙소·치킨 매장·무인카페 매장) 별점 ±, x.fol: 인별그램 팔로워 ±%
+ 
+ 
+ 
+ 
+ 
 import { CHAR, jo, ensureRel, clientOk } from "./core.js";
 import * as SYN from "./syn.js";
-import { undWarn as abUndWarn } from "./abnb.js"; // 11-28 업의 이해도(에어씨앤씨 숙련부터): 진상 손님 장면에 미리 손써 둔 선택지
+import { undWarn as abUndWarn } from "./abnb.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const GAP = 6, P = 0.04;
-const M = (s, x) => { const v = x * SYN.pi(s); return Math.abs(v) < 50 ? Math.max(1, Math.round(Math.abs(v))) * Math.sign(v) : Math.round(v / 10) * 10; }; // 만원, 물가 반영
+const M = (s, x) => { const v = x * SYN.pi(s); return Math.abs(v) < 50 ? Math.max(1, Math.round(Math.abs(v))) * Math.sign(v) : Math.round(v / 10) * 10; };  
 const I = (w) => jo(w, "이", "가");
 
-// 선택지 만들기(famev.js 와 같은 모양)
+ 
 const C = (t, eff, text, x) => ({ t, eff, text, ...(x ? { x } : {}) });
 const K = (t, stat, dc, ok, ng) => ({ t, check: { stat, dc }, ok, ng });
 const O = (text, eff, x) => ({ text, eff, ...(x ? { x } : {}) });
-const A = (w, n) => (w ? { aff: n } : {}); // 손님 인물이 있을 때만 호감
+const A = (w, n) => (w ? { aff: n } : {});  
 
-// 투잡별 대상 고르기·별점 범위
+ 
 const JOB = {
   pr: { list: (s) => (s.pr?.rooms || []).filter((x) => x.status === "open"), lo: 2.5, hi: 4.98 },
   airbnb: { list: (s) => s.ab?.units || [], lo: 3.4, hi: 4.99 },
@@ -27,19 +27,19 @@ const JOB = {
   tarot: { ready: (s) => !!s.tarot && ((s.tarot.lv || 0) >= 3 || (s.tarot.served || 0) >= 3) },
   tutoring: { ready: (s) => (s.tutoring?.studs?.length || 0) > 0 },
   petsit: { ready: (s) => (s.petsit?.homes?.length || 0) > 0 },
-  carwash: { ready: (s) => (s.carwash?.bases?.length || 0) > 0 }, // 11-28 출장 세차
+  carwash: { ready: (s) => (s.carwash?.bases?.length || 0) > 0 },  
   insta: { ready: (s) => (s.ins?.f || 0) >= 300 },
   webnovel: { ready: (s) => !!s.webnovel?.work && (s.webnovel.work.ep || 0) >= 5 },
   vibe: { ready: (s) => !!s.vibe && (appOn(s) || (s.vibe.delivered || 0) >= 1) },
 };
-// 12-01 앱 공방: 앱이 여러 개(s.vibe.apps). 장터에 올라 사용자가 있는 앱이 하나라도 있으면
+ 
 function appOn(s) { return (s.vibe?.apps || []).some((A) => (A.st === "live" || A.st === "flop") && !(A.hold > 0) && (A.users || 0) > 0); }
 const clientOn = (s) => (s.vibe?.delivered || 0) >= 1;
 
-// ── 이벤트 목록 ──
-// j: 투잡, g: 좋은 일(true)/나쁜 일(false), ok(s): 추가 조건, who: 파티룸 손님 인물을 쓸 수 있음, mk(s, T, w): 장면(T 대상, w 인물 id 또는 null)
+ 
+ 
 const EVS = [
-  // ───── 파티룸 ─────
+   
   { id: "pr_propose", j: "pr", g: true, who: true, mk: (s, T, w) => ({ title: "프러포즈 작전", text: `${w ? `${I(CHAR[w].name)} 예약 메모를 남겼다` : "예약 메모가 길다"}. "${T.name}에서 프러포즈해요. 7시 반에 조명 끄고 풍선 내려 주실 수 있나요? 들키면 끝이에요." 사장님은 오늘 무대 감독이다.`, choices: [
     K((s.co?.quit || s.co?.fired) ? "일찍 가서 직접 세팅한다" : "퇴근하자마자 달려가 직접 세팅한다", "sense", 40, O("불이 꺼지고 풍선이 내려왔다. \"응!\" 소리에 나도 박수를 쳤다. 다음 날 리뷰 사진의 배경이 우리 방이었다.", { hp: -6, mental: 6, cash: M(s, 20), ...A(w, 8), item: "m_review" }, { star: 0.08 }), O("타이밍이 3초 빨랐다. 반지보다 풍선이 먼저 나왔다. 다행히 대답은 '응'이었다.", { hp: -6, mental: 2, ...A(w, 4) }, { star: 0.02 })),
     C("장소만 빌려 주고 응원만 보낸다", { cash: M(s, 8), ...A(w, 2) }, "다음 날 문 앞에 떡 한 상자. '덕분에 결혼해요.'"),
@@ -64,7 +64,7 @@ const EVS = [
     C("정중히 거절한다", { mental: 1 }, "그 주말엔 동네 초등학생 생일파티 세 건. 평화로웠다."),
   ] }) },
 
-  // ───── 에어씨앤씨 ─────
+   
   { id: "ab_letter", j: "airbnb", g: true, mk: (s, T) => ({ title: "식탁 위의 손편지", text: `체크아웃한 ${T.name}. 식탁에 손편지와 처음 보는 나라 과자가 놓여 있다. "Best host in Korea. 김치 냉장고 사용법 감사했어요." 맞춤법이 틀린 한국어가 더 반갑다.`, choices: [
     C("사진 찍어 숙소 소개에 올린다", { mental: 4 }, "다음 예약 문의 첫 줄: \"I saw the letter!\"", { star: 0.05 }),
     K("그 나라 말로 답장 엽서를 보낸다", "lang", 40, O("번역기 반, 진심 반. 답장의 답장이 왔다. 내년에 친구들이랑 다시 온단다.", { cash: -M(s, 3), mental: 6, stat: { lang: 1 } }, { star: 0.03 }), O("인사말을 '안녕히 주무세요'로 썼다. 그래도 고맙다는 이모티콘이 왔다.", { cash: -M(s, 3), mental: 3 })),
@@ -88,7 +88,7 @@ const EVS = [
     C("추가 인원 요금과 청소비를 청구한다", { cash: M(s, 25), mental: -3 }, "돈은 받았다. 옆집 눈빛은 못 받았다.", { star: -0.04 }),
   ] }) },
 
-  // ───── 타로 ─────
+   
   { id: "tr_love", j: "tarot", g: true, mk: (s) => ({ title: "단골의 연애 상담", text: `매주 목요일 같은 시간, 같은 이름. 오늘은 카드보다 질문이 먼저 왔다. "선생님, 그 사람한테 고백할까요?" 뒤집힌 카드는 연인.`, choices: [
     C("\"카드가 응원하네요\" 용기를 준다", { mental: 3, tr_reg: 1, tr_rev: 1 }, "다음 주 메시지: \"사귀기로 했어요!!\" 단골이 커플 리딩 단골이 됐다."),
     K("\"카드는 거울이에요\" 진짜 마음을 묻는다", "talk", 40, O("한참 말하더니 스스로 답을 찾았다. \"선생님은 카드 말고 사람을 읽으시네요.\"", { mental: 4, tr_rep: 3, tr_reg: 1 }), O("\"그래서 하라는 거예요, 말라는 거예요?\" 철학은 다음에.", { mental: -2 })),
@@ -108,7 +108,7 @@ const EVS = [
     C("\"오늘은 리딩이 어렵겠어요\" 정중히 사양", { mental: -4, tr_rep: -1 }, "선을 긋는 것도 일이다. 그런데 오늘은 그 선이 유난히 차갑다."),
   ] }) },
 
-  // ───── 방문 펫시팅(11-26) ─────
+   
   { id: "ps_gift", j: "petsit", g: true, mk: (s) => ({ title: "제주에서 온 귤 한 상자", text: `열흘 출장을 다녀온 보호자가 귤 한 상자를 문 앞에 두고 갔다. 쪽지가 붙어 있다. "보고서 매일 읽었어요. 밥 남긴 날 적어 주신 거, 그게 제일 고마웠어요."`, choices: [
     C("감사 문자를 보내고 다음 예약을 잡는다", { mental: 5, ps_tr: 4, item: "m_letter" }, "\"다음 달 명절도 부탁드려요.\" 달력에 동그라미가 하나 늘었다."),
     C("후기를 부탁드린다", { mental: 3, ps_rev: 2, ps_inq: 1 }, "후기 첫 줄: '모르는 건 모른다고 적어 주는 분이에요.' 문의가 바로 붙었다."),
@@ -126,7 +126,7 @@ const EVS = [
     K("돌봄 범위를 정중히 다시 안내한다", "talk", 40, O("\"아, 그렇죠. 제가 욕심을 냈네요.\" 화분은 이웃에게 부탁한다고 했다.", { mental: 3 }), O("\"그 정도는 해 주실 줄 알았는데…\" 답장이 짧아졌다.", { mental: -3, ps_tr: -6 })),
     C("추가 요금을 안내한다", { cash: M(s, 3), mental: 1 }, "\"아 그럼 화분만요.\" 선이 생기니 마음이 편하다."),
   ] }) },
-  // 11-28 출장 세차(효과 키: cw_cust 정기 고객 · cw_sat 거점 평판 · cw_gear 장비 상태. jobs/carwash.js eff)
+   
   { id: "cw_coffee", j: "carwash", g: true, mk: (s) => ({ title: "보닛 위의 캔커피", text: `작업을 끝내고 돌아서는데 보닛 위에 캔커피와 쪽지가 있다. "작업 전 사진을 매번 보내 주셔서 믿고 맡겨요. 지난번에 못 지운다고 미리 말해 주신 것도요."`, choices: [
     C("감사 문자를 보내고 다음 달 회차를 잡는다", { mental: 5, cw_sat: 3 }, "\"다음 달도 같은 주에 부탁드려요.\" 달력에 동그라미가 하나 늘었다."),
     C("같은 동 이웃 소개를 부탁드린다", { mental: 3, cw_cust: 1 }, "\"옆자리 차주가 안 그래도 물어봤어요.\" 같은 줄에 한 대가 더 생겼다."),
@@ -145,7 +145,7 @@ const EVS = [
     C("그 차 유리를 서비스로 닦아 드린다", { hp: -2, cw_cust: 1 }, "유리가 깨끗해지자 표정이 풀렸다. \"한 달에 얼마예요?\""),
     C("말없이 자리를 옮긴다", { hp: -2, mental: -1 }, "장비를 다 접었다가 다시 폈다. 이십 분이 그냥 갔다."),
   ] }) },
-  // ───── 화상과외 ─────
+   
   { id: "tu_grade", j: "tutoring", g: true, mk: (s) => ({ title: "52점 → 81점", text: `학부모 메시지에 성적표 사진. "선생님!!! 수학 81점이요!!!" 느낌표가 아홉 개. 택배로 떡이 오고 있다고 한다.`, choices: [
     C("감사 전화를 드리고 다음 목표를 잡는다", { mental: 5, tu_par: 6, tu_rev: 1, item: "m_letter" }, "\"선생님 덕분에 애가 수학을 덜 미워해요.\" 최고의 칭찬."),
     C("후기를 부탁드린다", { mental: 3, tu_rev: 2, tu_ref: 1 }, "후기 첫 줄: '52점이 81점 됐어요.' 문의가 바로 붙었다."),
@@ -167,7 +167,7 @@ const EVS = [
     K("규정대로 정중히 거절한다", "talk", 45, O("수업 기록과 숙제 체크표를 보여 드렸다. \"…저희 애가 문제였네요.\"", { mental: 2, tu_par: 1 }), O("과외 앱에 별 하나. '돈만 밝히는 선생님'.", { mental: -5, tu_stars: -0.15 })),
   ] }) },
 
-  // ───── 치킨 ─────
+   
   { id: "ch_regular", j: "chicken", g: true, mk: (s, T) => ({ title: "금요일 아저씨의 큰 주문", text: `매주 금요일 반반 두 마리 시키던 '금요일 아저씨'. 오늘은 전화가 다르다. "${T.name}이죠? 우리 회사 체육대회인데 40마리 되나요?"`, choices: [
     C("받는다. 튀김기를 쉬지 않는다", { hp: -8, cash: M(s, 60), mental: 3 }, "40마리 완판. 다음 주 아저씨가 쿠폰 대신 회사 사람 다섯을 데려왔다.", { star: 0.03 }),
     C("20마리만 받고 맛을 지킨다", { cash: M(s, 30), mental: 1 }, "\"사장님 고집이 맛이지.\" 나머지는 옆 동네 가게로 갔다."),
@@ -189,7 +189,7 @@ const EVS = [
     K("조리 과정 영상과 위생모 사진으로 답한다", "talk", 45, O("\"…제 머리카락인가 봐요.\" 리뷰가 조용히 지워졌다.", { mental: 3 }, { star: 0.02 }), O("\"사장이 손님을 의심함\" 별 하나가 박제됐다.", { mental: -5 }, { star: -0.05 })),
   ] }) },
 
-  // ───── 무인카페 ─────
+   
   { id: "uc_study", j: "ucafe", g: true, mk: (s, T) => ({ title: "새벽 6시 손님의 쪽지", text: `${T.name} 방명록에 쪽지. "1년 동안 매일 새벽 6시에 여기서 공부했어요. 합격했습니다! 아메리카노 400잔 고마웠어요." CCTV 속 그 모자 손님이다.`, choices: [
     C("쪽지를 벽에 붙이고 '합격 기원석'을 만든다", { mental: 5, item: "m_mug" }, "그 자리에 앉으려고 줄을 선다. 커피보다 기운을 팔게 됐다.", { star: 0.04 }),
     C("축하 쿠폰을 방명록에 붙여 둔다", { cash: -M(s, 1), mental: 4 }, "쿠폰 옆에 '저도 합격하면 쪽지 남길게요' 쪽지가 세 장 더 붙었다.", { star: 0.02 }),
@@ -207,7 +207,7 @@ const EVS = [
     C("\"죄송해요, 테이크아웃만요\"", { mental: -1 }, "강아지가 유리문 너머로 서운한 눈빛을 보냈다. 이길 수 없는 눈빛이었다."),
   ] }) },
 
-  // ───── 인별그램 ─────
+   
   { id: "in_fan", j: "insta", g: true, mk: (s) => ({ title: "팬이 그린 내 얼굴", text: `DM 알림. 팔로워가 내 프로필 사진을 손그림으로 그려 보냈다. "${(s.co?.quit || s.co?.fired) ? "올리시는 얘기" : "퇴근 후 사는 얘기"} 보고 힘내요." 실물보다 그림 속 내가 더 근사하다.`, choices: [
     C("스토리에 소개하고 고맙다고 전한다", { mental: 5, item: "m_fanart" }, "\"저도 그려 주세요\" 댓글 폭주. 그 팬은 덕분에 그림 의뢰를 받기 시작했다.", { fol: 3 }),
     C("DM으로만 조용히 감사 인사", { mental: 4 }, "\"답장 받았다!!\" 그 팬의 스토리에 내가 나왔다.", { fol: 1 }),
@@ -225,7 +225,7 @@ const EVS = [
     K("유머로 정면 대응한다", "write", 45, O("\"23번째 출석 감사합니다. 개근상 드릴게요.\" 댓글이 빵 터졌다.", { mental: 3 }, { fol: 2 }), O("말싸움이 됐다. 구경꾼만 늘고 내 멘탈은 줄었다.", { mental: -6 }, { fol: -2 })),
   ] }) },
 
-  // ───── 웹소설 ─────
+   
   { id: "wn_fanart", j: "webnovel", g: true, mk: (s) => ({ title: "첫 팬아트", text: `댓글에 그림 링크. 주인공이 칼을 들고 서 있다. 내가 상상한 것보다 멋있다. "작가님 이 장면 너무 좋아서 그렸어요."`, choices: [
     C("작가 공지에 소개한다", { mental: 6, wn_fans: 4, item: "m_fanart" }, "팬아트 공지 이후 '그림 보고 1화부터 왔어요' 댓글이 달렸다."),
     C("작가 후기에 감사만 남긴다", { mental: 4, wn_ret: 1 }, "그 독자는 그 뒤로 매화 첫 댓글을 단다."),
@@ -243,7 +243,7 @@ const EVS = [
     C("무시하고 연재에 집중한다", { mental: -3, wn_ret: -1 }, "글은 일주일 만에 묻혔다. 신경은 한 달 갔다."),
   ] }) },
 
-  // ───── 바이브코딩 ─────
+   
   { id: "vb_thanks", j: "vibe", g: true, ok: appOn, mk: (s) => ({ title: "앱 사용자의 감사 메일", text: `메일 제목: "덕분에 살았습니다." 작은 미용실 사장님이다. "예약 꼬이는 일이 한 달째 0건이에요. 손님한테 사과할 일이 없어졌어요."`, choices: [
     C("앱 소개 페이지에 후기로 올린다", { mental: 4, vb_rep: 4 }, "같은 업종 사장님 셋이 체험판을 눌렀다."),
     C("원하는 기능이 있는지 물어본다", { mental: 3, hp: -3, vb_rep: 6 }, "\"노쇼 문자 자동 발송이요!\" 다음 업데이트 목록 1번이 정해졌다."),
@@ -273,16 +273,16 @@ export function guestMonth(s, r, scenes) {
   const e = r.pick(cands), J = JOB[e.j];
   s.flags.gsT = s.t; s.flags["gs_" + e.id] = s.t;
   const T = J.list ? r.pick(J.list(s)) : null;
-  // 파티룸 손님 인물(customer.board === "partyroom")이 있으면 가끔 그 사람으로
+   
   let w = null;
-  if (e.who) { const pool = (s.cast || []).filter((id) => clientOk(s, id, { board: "partyroom" })); /* 12-05 내 연인이 남에게 프러포즈하는 손님으로 서지 않게 · 12-06 고객 거르개: 연인·배우자·전 연인·떠난 사람은 어떤 손님 사건에도 안 선다 */ if (pool.length && r.chance(0.5)) { w = r.pick(pool); ensureRel(s, w); } }
+  if (e.who) { const pool = (s.cast || []).filter((id) => clientOk(s, id, { board: "partyroom" }));   if (pool.length && r.chance(0.5)) { w = r.pick(pool); ensureRel(s, w); } }
   const sc = { kind: "event", tag: "손님", onChoose: "gs_ev", gs: e.id, gj: e.j, ...(T ? { gsT: T.id } : {}), ...e.mk(s, T || {}, w) };
   if (w) { sc.who = w; sc.expr = e.g ? "smile" : "neutral"; }
   if (e.j === "airbnb" && !e.g) abUndWarn(s, sc, e.id);
   scenes.push(sc);
 }
 
-// 선택지 x 처리: 대상 별점·팔로워를 조금만
+ 
 function applyX(s, sc, x) {
   const out = [];
   if (!x) return out;

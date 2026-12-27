@@ -1,17 +1,17 @@
-// 미니게임(insta6) "이건 공구 물량 각": 인별그램 공동구매를 여는 때에 나오는 어림 판(12-19 미니게임 페이즈).
-// 공구 예고 글에 달린 반응 셋(값 묻는 쪽지 · "사고 싶어요" 댓글 · 저장)이 올라가다 멈춘다. 반응마다 주문으로 이어지는 비율이 다르다(쪽지 2건에 1개 · 댓글 5개에 1개 · 저장 20개에 1개).
-// − ＋ 와 막대로 준비할 물량을 10개 단위로 정하고 '공구 열기'. 주문이 차오른다. 모자라면 품절 항의 댓글, 남으면 재고 상자.
-// 상품을 바꿔 세 판. 둘째 판에는 소식 하나, 셋째 판에는 소식 둘이 붙는다(가격 얘기 댓글 = 댓글 주문 절반 · 지난 후기 = 저장 주문 두 배 · 배송비 = 저장 주문 없음 · 단골 쪽지 = 쪽지 주문 두 배).
-// 점수: 판마다 주문과 준비 물량의 차이가 5% 안이면 만점, 그 밖은 벌어진 만큼 깎는다(모자란 쪽을 더 깎는다). 세 판 평균.
-// opts.ctx: { item }  item = 첫 판 상품 이름(없으면 아무거나)
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const N = 3, STEP = 10, MAXQ = 200, SEC = [9, 10, 11];
 const ROWS = ["d", "c", "s"];
 const RATE = { d: 2, c: 5, s: 20 };
 const ROW = { d: ["✉️ 값 묻는 쪽지", "2건에 1개", "쪽지"], c: ["💬 \"사고 싶어요\"", "5개에 1개", "댓글"], s: ["🔖 저장", "20개에 1개", "저장"] };
-// 뒤 판에 붙는 소식. on = 어느 반응에 걸리나 · m = 그 반응의 주문에 곱하는 값 · w = 풀이에 붙는 낱말
+ 
 const MODS = {
   price: { on: "c", m: 0.5, ic: "💸", fx: "댓글 주문 절반", w: "절반", t: ["\"가격이 좀…\" 댓글이 많아요", "\"좀 비싸네요\" 댓글이 줄줄이", "댓글 절반이 가격 얘기예요"] },
   review: { on: "s", m: 2, ic: "⭐", fx: "저장 주문 두 배", w: "두 배", t: ["지난 공구 후기가 좋았어요", "지난번 후기 사진이 돌아요", "\"저번 거 잘 써요\" 후기가 떴어요"] },
@@ -30,12 +30,12 @@ const DONE = ["마지막 한 개까지 주인을 찾았어요", "못 산 사람�
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 const num = (v) => Math.round(v).toLocaleString("ko-KR");
 
-// 한 판 점수: 차이가 주문의 5% 안이면 1. 그 밖은 벌어진 만큼 깎는다(모자라면 더 많이)
+ 
 function scoreOf(q, act) {
   const rel = Math.abs(q - act) / Math.max(1, act);
   return rel <= 0.05 ? 1 : clamp(1 - (rel - 0.05) * (q < act ? 3.6 : 2.8), 0, 1);
 }
-// 한 판 숫자: 반응 수(끝자리가 살짝 어긋난 어림용 숫자) · 반응별 주문 · 실제 주문 act · 10개 단위 정답 T
+ 
 function mkRound(mods) {
   const mul = { d: 1, c: 1, s: 1 }; mods.forEach((k) => (mul[MODS[k].on] = MODS[k].m));
   let base = { d: 60, c: mul.c < 1 ? 200 : 150, s: 400 };
@@ -152,7 +152,7 @@ export const GAME = {
       md.innerHTML = R.mods.map((k) => `<div>${MODS[k].ic}<span>${pick(MODS[k].t)}</span><b>${MODS[k].fx}</b></div>`).join("");
       resBox.className = "a6ig6-res"; tip.innerHTML = "반응이 올라가는 중이에요…"; fb.innerHTML = ""; fb.style.maxHeight = ""; sl.value = 0; show(); paint(0, 0);
       F.sc.textContent = `${ri + 1}/${N}판`; F.bar.style.transform = "scaleX(1)"; SFX.whoosh();
-      // 반응 숫자가 올라가다 멈춘다(쪽지 → 댓글 → 저장 순으로)
+       
       const t0 = performance.now(), D = RM() ? 350 : 1300, dur = { d: D * 0.6, c: D * 0.8, s: D }; let k = 0;
       every(() => {
         const t = performance.now() - t0; let done = true;
@@ -170,11 +170,11 @@ export const GAME = {
     const submit = (timeUp) => {
       if (phase !== "play") return; phase = "lock"; lock(true); go.disabled = true;
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
-      if (!host.isConnected) return; /* 그만하기로 창이 닫힌 뒤 */
+      if (!host.isConnected) return;  
       const q = +sl.value, act = R.act, d = q - act, rel = Math.abs(d) / act, v = scoreOf(q, act), spd = clamp(left / sec, 0, 1);
-      const plain = ROWS.reduce((a, r) => a + R.cnt[r] / RATE[r], 0); /* 소식을 빼고 셈한 주문 */
+      const plain = ROWS.reduce((a, r) => a + R.cnt[r] / RATE[r], 0);  
       res.push({ v, val: v * (0.94 + 0.06 * spd), d, rel, spd, q, act, item: R.item, ord: R.ord, mods: R.mods, skip: R.mods.length > 0 && Math.abs(q - plain) < Math.abs(q - act) });
-      // 주문이 차오른다
+       
       const t0 = performance.now(), D = RM() ? 300 : 850; let last = -1; SFX.whoosh();
       every(() => {
         const p = clamp((performance.now() - t0) / D, 0, 1), cur = Math.round(act * p);
@@ -188,7 +188,7 @@ export const GAME = {
       ROWS.forEach((r) => { const m = R.mods.find((k) => MODS[k].on === r); cell[r].e.className = m ? "dn md" : "dn"; cell[r].em.textContent = `${m ? MODS[m].w + " " : ""}→ ${R.ord[r]}개`; });
       const tu = timeUp ? "(시간 초과) " : "", so = v >= 0.6 ? "so" : "ng";
       const say = (cls, h) => { resBox.className = "a6ig6-res " + cls; tip.innerHTML = `${h} 주문 <u>${act}개</u> · 준비 ${q}개`; fb.innerHTML = ""; fb.style.maxHeight = ""; };
-      const rows = () => { const n = clamp(Math.floor((resBox.getBoundingClientRect().bottom - fb.getBoundingClientRect().top - 3) / 26), 1, 3); fb.style.maxHeight = `${n * 26 - 4}px`; return n; }; /* 남는 높이에 들어가는 줄 수 */
+      const rows = () => { const n = clamp(Math.floor((resBox.getBoundingClientRect().bottom - fb.getBoundingClientRect().top - 3) / 26), 1, 3); fb.style.maxHeight = `${n * 26 - 4}px`; return n; };  
       if (rel <= 0.05) {
         say("ok", `<b>${tu}완판! 딱 맞았어요</b><br>`); rows();
         fb.innerHTML = `<span class="ok">🎉 ${d > 0 ? `남은 ${d}개는 내가 써요` : d < 0 ? `${-d}명만 다음 공구로 모셔요` : pick(DONE)}</span>`;

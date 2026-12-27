@@ -1,14 +1,14 @@
-// 12-23 치킨집 스킬 트리 자료(공통 틀 engine/tree.js). 대표 "40대 때 진입되서 스킬 찍는 재미가 나게, 진입될 때 이미 찍을 수 있는 걸 몇 개 들고".
-// 매장이 있는 판이 40세가 되면 갈래를 고른다. 기본기 3 → 갈래(동네 맛집·배달 장사·여러 매장) → 앞장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 사람·단골도 둘 중 하나씩 셋.
-// 점수는 매출이 아니라 버틴 것·지킨 것에 준다(chicken.js treeTick): 흑자로 채운 열두 달 · 별점 4.7을 내리 열두 달 지킴 · 가맹 재계약 · 리뉴얼을 하고 자리를 지킴 · 갈래 장면(tree_ev.js) · 직함 오름.
-// 칸 그림은 web/img/ckt(칸 id 의 번호가 그림 번호, 목록은 docs/design/ck_tree_icons.md). 스위치: 봇 CK_TREE=0 · 주소 -cktreeoff
-import { F4NODE_ON } from "./defs.js"; // 12-27 갈래마다 칸 넷
+ 
+ 
+ 
+ 
+import { F4NODE_ON } from "./defs.js";  
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 export const ON = !(ENV.CK_TREE === "0" || (typeof location !== "undefined" && /-cktreeoff/i.test(location.hash || "")));
-// start: 갈래를 고를 때 들고 들어가는 점수. 4점 = 스킬 셋(기본기는 1점, 갈래·사람 칸은 2점). 100판씩 재서 47~49세에 끝나는 판이 가장 많은 값(3점 53 · 4점 60 · 5점 50판, 86판 가운데). 봇 손잡이 CK_START
+ 
 export const CK = { age: 40, start: ENV.CK_START !== undefined && ENV.CK_START !== "" ? +ENV.CK_START : 4, star: 4.7, starM: 12, crewM: 20 };
 
-// 효과 키 → 엔진에서 읽는 곳(모두 chicken.js). 끈 판·트리 없는 판은 tx() 가 0 이라 식이 그대로다
+ 
 export const KEYS = {
   star: "month 별점 목표", dem: "month 주문 배율", reg: "month 단골 주문(문 연 지 3년 반부터 5년에 걸쳐 다 찬다)", seas: "month 비수기 주문 감소 줄이기", peak: "month 성수기 주문 증가분",
   buzz: "month 입소문이 식는 속도", mat: "month 재료비(매출 대비)", surge: "month 닭값 뛸 때 재료비 오름폭", lab: "month 알바 인건비", quit: "month 알바 이탈 확률",
@@ -86,12 +86,12 @@ export const CK_TREE = {
   },
 };
 export const DIRS = Object.keys(CK_TREE.dirs);
-// 갈래 추천: 매장이 둘 이상이거나 점장이 있으면 여러 매장 · 별점 4.78 넘거나 홀이 있으면 동네 맛집 · 나머지는 배달 장사
+ 
 export function recDir(C) {
-  const L = C?.stores || []; if (CK_TREE.dirs[ENV.TREE_DIR]) return ENV.TREE_DIR; // 봇 측정용: 갈래를 고정
+  const L = C?.stores || []; if (CK_TREE.dirs[ENV.TREE_DIR]) return ENV.TREE_DIR;  
   if (L.length >= 2 || L.some((x) => x.mgr)) return "chain"; return L.some((x) => x.rating >= 4.78 || x.type === "hall") ? "taste" : "quick";
 }
-// 장면 글
+ 
 export const CLS_TXT = {
   title: "수첩 첫 장",
   c1: "마감하고 셔터를 반쯤 내렸다. 유리에 앞치마를 두른 마흔 줄 사장이 비친다. 지금까지는 주문이 오면 튀겼다. 앞으로 십 년을 어떻게 버틸지는 정한 적이 없다.",
@@ -105,5 +105,5 @@ export const CLS_TXT = {
   },
   up: [["명함을 새로 찍는다", "명함 백 장이 왔다. 첫 장은 튀김기 옆에 붙였다."], ["알바들에게 치킨을 돌린다", "\"치킨집에서 치킨을요?\" 말은 그렇게 해도 상자가 다 비었다."]],
 };
-// 점수 하나(가맹 재계약 · 리뉴얼처럼 자리를 지킨 일). 결과 줄을 돌려준다. 갈래를 고르기 전이면 빈 목록. 매장이 여럿이라 한꺼번에 와도 한 해에 하나
+ 
 export function gain(C, t) { const T = C?.tr; if (!ON || !T?.c1 || (T.gt !== undefined && t - T.gt < 12)) return []; T.gt = t; T.pt = (T.pt || 0) + 1; return F4NODE_ON ? [] : ["스킬 포인트 +1"]; }

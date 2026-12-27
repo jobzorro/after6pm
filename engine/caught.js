@@ -1,14 +1,14 @@
-// 겸업 발각 장면(11-23): 들키는 방식이 투잡마다 다르다. 투잡마다 경위 3개, 경위마다 대응 선택지 2~3개.
-// 발각 확률과 벌(경고 → 감봉 6개월 → 해고, 눈치 값)은 core.js 가 그대로 정한다. 여기는 글과 선택지만 만든다.
-// 선택지 효과는 작은 맞교환뿐이다(멘탈 ±4, 눈치 ±5, 다음 달 행동력 −1, 돈 −10만 안쪽). 전용 상태는 s.co.cgSeen 하나(없으면 빈 칸).
-// 쓰는 법(core.js 겸업 발각): scenes.push(caughtScene(s, r, co.warns) || story(...)). 난수는 r 만.
+ 
+ 
+ 
+ 
 
-import * as P5 from "./jobs/pioneer5.js"; // 12-25 취미 개척 길별 글(함수 안에서만 쓴다)
-import * as D from "./defs.js"; // 12-18 취미 개척 4묶음 스위치
+import * as P5 from "./jobs/pioneer5.js";  
+import * as D from "./defs.js";  
 
 const talk = (dc, okT, okE, ngT, ngE) => ({ check: { stat: "talk", dc }, ok: { text: okT, eff: okE }, ng: { text: ngT, eff: ngE } });
 
-// 경위: id · t(제목) · x(어떻게 들켰나) · c(그 자리에서 어떻게 하나)
+ 
 const HOW = {
   pr: { tag: "파티룸", L: [
     { id: "pr_cert", t: "세 번째 재직증명서", x: "새 지점 임대인이 재직증명서를 달라고 했다. 인사팀 발급 신청서 용도 칸에 '상가 임대차 계약'이라고 적었다. 올해만 세 번째다. 인사팀 담당자가 전화를 했다. \"상가를… 세 군데나 빌리세요?\"",
@@ -117,7 +117,7 @@ const HOW = {
         { t: "단골이라 그렇게 부른다고 둘러댄다", ...talk(54, "점장이 눈치껏 맞장구를 쳤다.", { eye: -4 }, "벽에 걸린 가맹점 인증서에 내 이름이 있었다.", { mental: -4, eye: 2 }) }] },
     { id: "ch_flyer", t: "본사 전단의 우수 점주", x: "본사가 창업 설명회 전단을 찍었다. '직장 다니며 월 매출 4천, 우수 점주 인터뷰.' 내 얼굴이 반 장을 차지한다. 그 전단이 회사 앞 지하철역에서 뿌려졌다.",
       c: [{ t: "본사에 초상권을 따지고 전단을 거두게 한다", ...talk(52, "남은 전단은 폐기됐다. 이미 뿌려진 건 어쩔 수 없다.", { eye: -4 }, "\"계약서 12조에 홍보 활용 동의가 있습니다, 점주님.\"", { mental: -4 }) },
-        { t: "배우자 명의 가게라고 설명한다", eff: { eye: -3, family: -3 }, text: "집에 가서 그 말을 전했다. 반응은 좋지 않았다.", single: { t: "가족 명의 가게라고 설명한다", text: "가족에게 그 말을 전했다. 반응은 좋지 않았다." } }, // single: 미혼일 때 바꿔 쓰는 글
+        { t: "배우자 명의 가게라고 설명한다", eff: { eye: -3, family: -3 }, text: "집에 가서 그 말을 전했다. 반응은 좋지 않았다.", single: { t: "가족 명의 가게라고 설명한다", text: "가족에게 그 말을 전했다. 반응은 좋지 않았다." } },  
         { t: "숨기지 않는다", eff: { mental: 3, eye: 5 }, text: "인사팀 면담이 잡혔다. 전단은 냉장고에 붙였다." }] },
   ] },
   vibe: { tag: "바이브코딩", L: [
@@ -134,7 +134,7 @@ const HOW = {
         { t: "동명이인이라고 한다", ...talk(54, "\"흔한 이름이긴 하죠.\"", { eye: -3 }, "앱 문의 메일 주소가 내 개인 메일이었다.", { mental: -4 }) }] },
   ] },
 };
-// 12-18 취미 개척(4묶음 스위치가 켜졌을 때만)
+ 
 if (D.PIONEER_ON && D.PN4_ON) HOW.pioneer = { tag: "취미 개척", L: [
     { id: "pn_ws", t: "워크숍 강사 사진", x: "인사팀이 하반기 팀 워크숍 업체 목록을 돌렸다. 세 번째 업체 강사 소개 칸에 내 얼굴이 웃고 있다. 옆자리 동료가 화면을 확대했다. \"이거… 본인이에요?\"",
       c: [{ t: "\"퇴근 뒤와 주말에만 해요\" 인정한다", eff: { mental: 2, eye: 3 }, text: "숨길 게 없어지니 속은 편하다. 인사팀 메모에 한 줄이 늘었다." },
@@ -152,7 +152,7 @@ if (D.PIONEER_ON && D.PN4_ON) HOW.pioneer = { tag: "취미 개척", L: [
 export const CAUGHT_JOBS = Object.keys(HOW);
 export const CAUGHT_LIST = Object.fromEntries(Object.entries(HOW).map(([k, v]) => [k, v.L.map((e) => e.id)]));
 
-// 지금 하는 투잡(회사에 들킬 만한 것)
+ 
 export function caughtJobs(s) {
   const a = new Set((s.sj?.active || []).filter((k) => HOW[k]));
   if (s.pr?.rooms?.length) a.add("pr");
@@ -160,22 +160,22 @@ export function caughtJobs(s) {
   return [...a];
 }
 const TITLE = ["겸업이 들켰다", "겸업 징계", "겸업으로 해고"];
-// 경고·징계 한 줄은 선택 결과 뒤에 붙는다(어떻게 수습하든 벌은 같다). 해고는 본문에 붙는다
+ 
 const TAIL = ["인사 기록에는 구두 경고 한 줄이 남았다.", "한 번 경고를 받은 뒤라 인사위원회가 열렸다. 감봉 6개월.", "세 번째다. 출입증이 더는 찍히지 않는다."];
-const tail = (x, st, ok) => `${x || ""} ${ok ? "그래도 " : ""}${TAIL[st - 1]}`.trim(); // ok: 둘러대기에 성공한 글 뒤에는 이음말을 넣는다(성공 글 바로 뒤에 징계가 붙어 어긋났다)
+const tail = (x, st, ok) => `${x || ""} ${ok ? "그래도 " : ""}${TAIL[st - 1]}`.trim();  
 
-// stage: 1 경고 · 2 징계 · 3 해고(core.js 의 co.warns). job 을 주면 그 투잡 경위만(시험용)
+ 
 export function caughtScene(s, r, stage, job, id) {
   const jobs = job ? [job] : caughtJobs(s); if (!jobs.length) return null;
-  const co = s.co; if (!co.cgSeen) co.cgSeen = {}; // 옛 저장에는 없는 칸
+  const co = s.co; if (!co.cgSeen) co.cgSeen = {};  
   const k = jobs.length > 1 ? r.pick(jobs) : jobs[0]; if (!HOW[k]) return null;
-  const H = k === "pioneer" && P5.solo(s) ? { ...HOW[k], L: HOW[k].L.filter((e) => e.id === "pn_clip") } : HOW[k]; // 12-25 워크숍 사진·예약 문자는 가르치는 길에만
-  let L = H.L.filter((e) => co.cgSeen[e.id] === undefined); if (!L.length) L = H.L; // 다 봤으면 처음부터
+  const H = k === "pioneer" && P5.solo(s) ? { ...HOW[k], L: HOW[k].L.filter((e) => e.id === "pn_clip") } : HOW[k];  
+  let L = H.L.filter((e) => co.cgSeen[e.id] === undefined); if (!L.length) L = H.L;  
   const e = (id && H.L.find((x) => x.id === id)) || r.pick(L);
   co.cgSeen[e.id] = s.t;
   const st = Math.max(1, Math.min(3, stage || 1));
   const choices = st === 3 ? [{ t: "짐을 싼다", eff: {}, text: "오늘부로 투잡이 본업이 됐다. 원하든 원하지 않든." }]
-    : e.c.map((c0) => { const c = c0.single && !s.fam?.spouse ? { ...c0, ...c0.single } : c0; // 12-05 미혼이면 '배우자' 대신 가족 글
+    : e.c.map((c0) => { const c = c0.single && !s.fam?.spouse ? { ...c0, ...c0.single } : c0;  
       return c.check ? { t: c.t, check: c.check, ok: { ...c.ok, text: tail(c.ok.text, st, true) }, ng: { ...c.ng, text: tail(c.ng.text, st) } } : { t: c.t, eff: c.eff, text: tail(c.text, st) }; });
   return { kind: "event", id: "cg_" + e.id, once: "big", tag: "겸업 · " + H.tag, title: `${TITLE[st - 1]} · ${e.t}`, text: st === 3 ? `${e.x} ${TAIL[2]}` : e.x, choices };
 }

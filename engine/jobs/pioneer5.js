@@ -1,18 +1,18 @@
-// 취미 개척 5묶음 '취미로 돈 버는 길 넷'(12-25 대표 "꼭 취미개척은 사람을 모아서 하는게 아니어도 좋아 … 취미가 돈이 될 수있는 그런 새로운 길을 개척한다는 느낌" → 시안 docs/design/(26-12-25) 취미모임_취미개척_개편안_v1.html → "파이어율은 35%~40% 사이로 해줘, 나머진 추천대로")
-//   가르친다(teach) = 1~4묶음 그대로 + 실험·개척 지도 · 만든다(make) · 기록한다(log) · 봐 준다(care) = 이 파일이 달 마감·행동·값을 모두 맡는다(모임·클래스·운영진·유행·첫 세 명은 안 돈다)
-//   모든 길: 달마다 실험 하나(셋 중 고름) → 먹히면 개척 지도에 칸으로 남아 달마다 돈, 망하면 막힌 칸. 산 사람들의 말 한 줄이 다음 달 단서(손님 취향 다섯 가지 가운데 둘을 좋아하고 하나를 싫어한다. 등급이 오르면 찾아오는 사람이 달라져 취향도 바뀐다)
-//   한 번 고른 길은 못 바꾼다. 10년 차 '이걸 다른 거랑 섞어볼까?'에서 둘째 길(k2)의 실험을 더할 수 있다(pioneer4.js mixScene)
-// 스위치 D.PNW_ON(defs.js. 끄기: 봇 PNW=0 · 주소 -pnwoff → 4묶음과 같다). 돈 단위 만원. 글은 pw/<길>.js. 순환 import: 맨 위에서 pioneer.js 값을 쓰지 않는다
-// 저장(s.pioneer.wy): k 길 · t 고른 달 · c 지도 칸 { 실험 id: { v 1~3 먹힌 크기 · 0 망함, t } } · o 이번 달 보기 { t, L [{ id, m new|fix|grow }], d 한 것 } · kn 지금 손님 취향 중 말로 들은 것 { tag: 1|-1 } · ep 취향 묶음 · rx 마지막 반응 글
-//   n 만든 것·쓴 것·봐 준 것 누적 · st 만들어 둔 것 · ord 밀린 주문 · lib 쌓인 기록 · sub 구독자 · ng 잘못된 일 · hn 서하늬가 온 달 · k2 둘째 길
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
 import { log, won, jo, gainStat, CHAR, ensureRel, meetScene, isGone, mod } from "../core.js";
 import * as SYN from "../syn.js";
 import * as HL from "../heroine.js";
 import * as PN from "./pioneer.js";
 import * as P4 from "./pioneer4.js";
-import { TX, WK, KS, TAGS, MN5, DEV5 } from "./pioneer5_ev.js"; // 자료(pioneer.js 가 맨 위에서 읽는 것은 모두 거기에 있다)
-import SOLO from "./pw/solo.js"; // 다른 파일 글을 바꿔 끼우는 표
+import { TX, WK, KS, TAGS, MN5, DEV5 } from "./pioneer5_ev.js";  
+import SOLO from "./pw/solo.js";  
 export { TX, WK, KS, TAGS, MN5, DEV5 };
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -23,7 +23,7 @@ const u01 = (x) => (hashN(x) % 100003) / 100003;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 
-// 손잡이(봇 시험: PWB='{"make":{"p":[…]}}'). 숫자는 봇으로 맞춘다
+ 
 export const PW_BAL = {
   ex: { base: 0.5, up: 0.34, dn: 0.36, sk: 400, fix: 0.15, grow: 0.1, cost: [0, 1, 2, 4, 6, 9], fame: 0.8, fans: 1, sk1: 1, again: 10, cool: 54, gk: [0, 0.4, 0.7, 1.2, 1.9, 2.6], k2: 0.8 },
   cell: { teach: 0.15, make: 1.3, log: 0.8, care: 1.2 },
@@ -37,7 +37,7 @@ export const PW_BAL = {
 };
 { const o = env("PWB"); if (o) for (const [k, v] of Object.entries(o)) if (v && typeof v === "object" && !Array.isArray(v) && PW_BAL[k]) { for (const [a, b] of Object.entries(v)) if (b && typeof b === "object" && !Array.isArray(b) && PW_BAL[k][a]) Object.assign(PW_BAL[k][a], b); else PW_BAL[k][a] = b; } else PW_BAL[k] = v; }
 
-// ───────── 상태 ─────────
+ 
 export const on = () => !!D.PNW_ON;
 export const wk = (s) => (D.PNW_ON && s?.pioneer?.wy?.k) || "teach";
 export const solo = (s) => wk(s) !== "teach";
@@ -45,7 +45,7 @@ export const W5 = (s) => WK[wk(s)];
 const Y = (s) => s.pioneer?.wy || null;
 export const W0 = (k, t) => ({ k, t, c: {}, o: null, kn: {}, ep: null, rx: "", n: 0, st: 0, ord: 0, lib: 0, sub: 0, ng: 0 });
 export const needWay = (s) => { const T = s.pioneer, g = T?.groups?.[0]; return !!D.PNW_ON && !!g?.hb && !g.old && !T.wy; };
-// 예전 저장: 이미 모임을 만든 판은 가르친다 길(다니던 취미 길도). 취미만 고르고 이름을 안 지은 판은 길부터 고른다
+ 
 export function ensure(s) { const T = s.pioneer, g = T?.groups?.[0]; if (!D.PNW_ON || !T || T.wy) return; if (g?.made || g?.old) T.wy = W0("teach", g.t0 ?? s.t); }
 export const GR5 = (s, n) => (n === 3 ? W5(s).job : PN.GR[n]);
 export const devOf = (s) => (solo(s) ? DEV5[wk(s)] : PN.DEV);
@@ -53,7 +53,7 @@ export const has = (s, k) => !!s.pioneer?.dev?.[k];
 export const jobName = (s) => { const T = s.pioneer, g = T?.groups?.[0]; return (g && TX[wk(s)]?.hob?.[g.hb]?.n) || PN.hobOf(g)?.n || ""; };
 const co5 = (s) => (!PN.atCo(s) || (s.pioneer?.g || 0) >= 5 ? 1 : PN.CO.side);
 
-// ───────── 글 채우기: {nm} 「이름」 · {hob} 취미 이름 · {nm:을} 조사 ─────────
+ 
 const J = { 을: ["을", "를"], 이: ["이", "가"], 은: ["은", "는"], 과: ["과", "와"], 으로: ["으로", "로"], 이랑: ["이랑", "랑"] };
 export function fmt(s, x) {
   const g = s.pioneer?.groups?.[0], W = { nm: `「${g?.nm || "내 취미"}」`, hob: PN.hobOf(g)?.n || "이 취미" };
@@ -61,7 +61,7 @@ export function fmt(s, x) {
 }
 const fc = (s, c) => (c.check ? { ...c, t: fmt(s, c.t), ok: { ...c.ok, text: fmt(s, c.ok.text) }, ng: { ...c.ng, text: fmt(s, c.ng.text) } } : { ...c, t: fmt(s, c.t), text: fmt(s, c.text) });
 
-// ───────── 길 고르기 장면(취미를 고른 바로 뒤) ─────────
+ 
 export function wayScene(s) {
   const g = s.pioneer?.groups?.[0], H = PN.hobOf(g); if (!g?.hb) return null;
   return { kind: "event", tag: "취미 개척", title: "이걸로 어떻게 돈을 벌까", bg: "home", onChoose: "pn_way", pnW: KS, pace: "keep",
@@ -72,7 +72,7 @@ export function setWay(s, k) {
   const T = s.pioneer, g = T?.groups?.[0]; if (!D.PNW_ON || !WK[k] || !g?.hb || g.made || T.wy) return false;
   T.wy = W0(k, s.t); log(s, `${jo(PN.hobOf(g).n, "으로", "로")} 돈 버는 길을 정했다. ${WK[k].n}.`, "work"); return true;
 }
-// 10년 차 둘째 길
+ 
 export function way2Scene(s) {
   const T = s.pioneer, g = T?.groups?.[0]; if (!D.PNW_ON || !T?.wy || T.wy.k2 || g?.old) return null; const L = KS.filter((k) => k !== T.wy.k);
   return { kind: "event", tag: "취미 개척", title: "둘째 길", bg: "studio", onChoose: "pn_way2", pnW: [...L, null], pace: "keep",
@@ -88,12 +88,12 @@ export const choose = {
   },
 };
 
-// ───────── 실험 · 개척 지도 ─────────
+ 
 const EXB = () => PW_BAL.ex;
 export const expList = (s) => { const y = Y(s); return !y ? [] : [...TX[y.k].exp, ...(y.k2 ? TX[y.k2].exp : [])]; };
 export const expOf = (s, id) => expList(s).find((e) => e.id === id) || null;
 const epOf = (s) => { const g = s.pioneer?.g || 1; return g <= 2 ? 0 : g === 3 ? 1 : 2; };
-// 지금 손님 취향: 다섯 가운데 둘을 좋아하고 하나를 싫어한다(쉬움과 깊이를 같이 좋아하지는 않는다)
+ 
 export function taste(s) {
   const T = s.pioneer, b = `${s.seed}:${s.ng?.n || 1}:pw:${T.t0 ?? 0}:${epOf(s)}`, L = [...TAGS].sort((x, y) => hashN(b + x) - hashN(b + y));
   let love = [L[0], L[1]]; if (love.includes("easy") && love.includes("deep")) love = [L[0], L[2]]; const rest = L.filter((x) => !love.includes(x)); return { love, hate: rest[hashN(b) % rest.length] };
@@ -104,7 +104,7 @@ export function chance(s, id, m) {
   const e = expOf(s, id), X = EXB(); if (!e) return 0; const t = taste(s);
   return clamp(X.base + (t.love.includes(e.tag) ? X.up : t.hate === e.tag ? -X.dn : 0) + (s.pioneer.skill || 0) / X.sk + (m === "fix" ? X.fix : m === "grow" ? X.grow : 0), 0.06, 0.95);
 }
-// 이번 달 보기 셋: 안 해 본 것 먼저, 다 해 봤으면 망한 것 고치기 · 먹힌 것 키우기. 들은 말이 있으면 그 취향의 보기가 꼭 하나 들어간다(난수를 쓰지 않는다)
+ 
 export function opts(s) {
   const y = Y(s), g = s.pioneer?.groups?.[0]; if (!D.PNW_ON || !y || !g?.made) return []; if (y.o?.t === s.t) return y.o.L;
   const X = EXB(), key = (e) => hashN(`${s.seed}:${s.t}:${e.id}`), all = expList(s), L = [];
@@ -125,23 +125,23 @@ function tryExp(s, r, id, boost) {
   if (ok) { y.c[id] = { v: Math.min(3, old + 1), t: s.t }; PN.addFame(s, X.fame); PN.addSkill(s, X.sk1 * 0.5); addReg(s, X.fans * (1 + old * 0.5)); if (!solo(s)) g.fresh += 1; L.push(old ? `먹혔다 · '${e.n}' 칸이 커졌다` : `먹혔다 · 지도에 '${e.n}' 칸이 생겼다`, `달마다 +${won(cellV(s, id))}`);
     tx = o.m === "new" ? fmt(s, e.ok) : o.m === "fix" ? `지난번엔 망했던 일이다. 무엇이 틀렸는지 적어 둔 덕에 순서를 바꿔 봤다. 이번엔 됐다.` : `먹혔던 걸 두 배로 벌였다. 손은 두 배로 바빴고, 찾는 사람도 그만큼 늘었다.`; }
   else { if (!old) y.c[id] = { v: 0, t: s.t }; else y.c[id].t = s.t; PN.addSkill(s, X.sk1); L.push(old ? `안 커졌다 · '${e.n}' 칸은 그대로다` : `망했다 · 지도의 '${e.n}' 칸을 막아 뒀다`, "실력 +"); tx = o.m === "new" ? fmt(s, e.ng) : o.m === "fix" ? "다시 해 봐도 안 됐다. 이건 방법 탓이 아니었다." : NG_GROW; }
-  // 반응 한 줄: 아직 못 들은 취향 하나를 말로 들려준다(다 들었으면 좋아하는 것 하나를 다시)
+   
   const t = taste(s), un = [...t.love, t.hate].filter((k) => !y.kn[k]), k = un.length ? un[hashN(`${s.seed}:rx:${s.t}`) % un.length] : t.love[s.t % 2], up = t.love.includes(k), CL = TX[y.k].clue[k], P = up ? CL.up : CL.dn;
   y.kn[k] = up ? 1 : -1; y.rx = P[hashN(`${s.seed}:cl:${s.t}`) % P.length];
   return { lines: [...L, ...(c ? [`실험비 −${won(c)}`] : [])], msg: `${tx}\n\n${y.rx}`, pw: ok ? 1 : 0 };
 }
-// 등급이 올라 찾아오는 사람이 달라지면 들은 말을 새로 모은다
+ 
 function epTick(s, notes) { const y = Y(s), e = epOf(s);
-  { let c = null; for (const [id, x] of Object.entries(y.c)) if (x.v > 1 && s.t - x.t >= EXB().cool && (!c || x.t < c[1].t)) c = [id, x]; if (c) { c[1].v--; c[1].t = s.t - EXB().again; const E = expOf(s, c[0]); if (E) notes.push(`취미 개척: '${E.n}' 칸이 조금 식었다. 다들 익숙해진 모양이다.`); } } /* 오래된 칸은 한 달에 하나씩만 식는다(1 밑으로는 안 내려간다). 다시 키울 수 있다 */
+  { let c = null; for (const [id, x] of Object.entries(y.c)) if (x.v > 1 && s.t - x.t >= EXB().cool && (!c || x.t < c[1].t)) c = [id, x]; if (c) { c[1].v--; c[1].t = s.t - EXB().again; const E = expOf(s, c[0]); if (E) notes.push(`취미 개척: '${E.n}' 칸이 조금 식었다. 다들 익숙해진 모양이다.`); } }  
   if (y.ep == null) { y.ep = e; return; } if (y.ep !== e) { y.ep = e; y.kn = {}; y.rx = ""; notes.push("취미 개척: 요즘은 다른 사람들이 찾아온다. 좋아하는 것도 전과 다르다."); } }
 
-// ───────── 혼자 하는 세 길: 값 ─────────
+ 
 const B5 = (s) => PW_BAL[wk(s)];
 const HK = (s) => PN.hobOf(s.pioneer?.groups?.[0]) || {};
 const pK = (s) => PN.wayOf(s.pioneer?.groups?.[0]).p;
 const syn5 = (s, id) => (D.PN4_ON && SYN.on(s, id) ? 1 : 0);
 export const worksOf = (s) => PW_BAL.works + (s.fullJob === "pioneer" ? PW_BAL.full : 0);
-export const pxOf = (s) => { // 하나 값: 작품 · 구독료 · 진단비
+export const pxOf = (s) => {  
   const T = s.pioneer, g = T.groups[0], G = T.g || 1, B = B5(s), H = HK(s), k = wk(s), st = B.step[g.fi || 0], P = pi(s) * co5(s);
   if (k === "make") return r1(B.p[G] * st * (H.kit || 1) ** 0.4 * (1 + T.skill / 300) * (pK(s).fee || 1) ** 0.5 * (has(s, "room") ? 1.1 : 1) * P);
   if (k === "log") return Math.round(B.p[G] * st * (H.vid || 1) ** 0.4 * (has(s, "page") ? 1.18 : 1) * P * 100) / 100;
@@ -149,19 +149,19 @@ export const pxOf = (s) => { // 하나 값: 작품 · 구독료 · 진단비
 };
 export const mat5 = (s) => { const B = PW_BAL.make, G = s.pioneer.g || 1; return r1(B.p[G] * B.mat * (0.8 + (HK(s).mat || 0) * 0.25) * (has(s, "room") ? 0.8 : 1) * (syn5(s, "pn_by5") ? 0.85 : 1) * pi(s)); };
 export const makeN = (s) => { const T = s.pioneer, B = PW_BAL.make; return Math.max(1, Math.round(B.q[T.g || 1] * (1 + T.skill / B.qSk) * (has(s, "bench") ? 1.35 : 1))); };
-const itK = (s) => (D.PN4_ON ? P4.rcK(s) * P4.qK(s) : 1); // 12-26 혼자 하는 길: 전용 물건·숨은 특성(모집·문의 +4~8%)은 새로 찾는 사람에 붙는다
+const itK = (s) => (D.PN4_ON ? P4.rcK(s) * P4.qK(s) : 1);  
 export const demand = (s) => { const T = s.pioneer, g = T.groups[0], B = PW_BAL.make; return (B.d0[T.g || 1] + g.fans * B.dF + T.fame * B.dFm) * itK(s) * (HK(s).kit || 1) ** 0.5 * (pK(s).kit || 1) ** 0.5 * (1 - B.stepD * (g.fi || 0)); };
 export const badP = (s) => { const B = PW_BAL.care; return clamp((B.bad - s.pioneer.skill / B.badSk) * (HK(s).risk ? 1.15 : 1) * (has(s, "bag") ? 0.55 : 1), B.badMin, 0.4); };
 export const wsFee5 = (s) => { const H = HK(s), W = pK(s); return Math.round((PN.PN_BAL.ws.fee * 0.8 + s.pioneer.skill * PN.PN_BAL.ws.sk) * (H.biz || 1) * (W.biz || 1) * co5(s) * pi(s)); };
 function addReg(s, v) { const T = s.pioneer, g = T.groups[0], y = Y(s); if (wk(s) === "log") { y.sub = Math.max(0, (y.sub || 0) + v * 4); g.fans = Math.round(y.sub / 8); } else if (solo(s)) g.fans = Math.max(0, r1(g.fans + v)); if (solo(s)) T.peakFans = Math.max(T.peakFans || 0, Math.round(g.fans)); }
-export const LINES = { // 시키는 일마다 나오는 말(연습·연구는 pioneer.js 것을 그대로 쓴다)
+export const LINES = {  
   log: ["작업한 순서를 사진 일곱 장으로 남겼다. 나중에 보니 이게 자랑거리다.", "어제 망한 걸 솔직하게 적어 올렸다. 저장 수가 하나 늘었다.", "처음 적었던 메모를 다시 올렸다. '원조'라는 댓글이 달렸다."],
   biz: { make: ["회사 창고 문이 열리고 상자 열 개가 들어갔다. 담당자가 자기 것도 하나 샀다.", "명절 선물로 나간다고 했다. 받는 사람 이름 중에 우리 팀장님이 있었다."], log: ["강당에서 망한 이야기만 한 시간 했다. 질문이 제일 많이 나온 날이라고 했다.", "사보에 두 쪽이 실렸다. 사진 속 내 손이 제일 크게 나왔다."], care: ["회사 창고를 통째로 봐 줬다. 담당자가 받아 적다가 팔이 아프다고 했다.", "회의실에 물건을 죽 늘어놓고 하나씩 봐 줬다. 대표가 마지막에 자기 집 것도 물었다."] },
 };
 const BIZ_N = { make: "단체 납품", log: "강연·기고", care: "회사 출장" };
 export const bizN = (s) => BIZ_N[wk(s)] || "기업 워크숍";
 
-// ───────── 행동 ─────────
+ 
 export function can(s, id, arg) {
   if (!D.PNW_ON) return undefined; const T = s.pioneer, g = T?.groups?.[0], y = Y(s);
   if (id === "pn_way") return !g?.hb ? "먼저 취미를 골라요" : y ? "길은 하나만 골라요" : !WK[arg] ? "길을 고르세요" : null;
@@ -198,8 +198,8 @@ export function act(s, r, id, arg, boost = 1) {
   return null;
 }
 
-// ───────── 등급 조건 · 해금 ─────────
-export function needOf(s, g) { // pioneer.js needOf 가 부른다(가르친다면 null)
+ 
+export function needOf(s, g) {  
   if (!solo(s)) return null; const T = s.pioneer, B = PN.PN_BAL, N = PW_BAL.need[wk(s)], K = W5(s), m = T.groups[0]?.meets || 0, it = (n, ok, now) => ({ n, ok, now }), sk = (v) => it(`실력 '${PN.cellOf(PN.SKILL_CELLS, v)}'`, T.skill >= v), fm = (v) => it(`이름값 '${PN.cellOf(PN.FAME_CELLS, v)}'`, T.fame >= v), pp = (v) => it(`${K.ppl} ${v}명`, T.studs >= v, `${Math.floor(T.studs)}/${v}`);
   return g === 2 ? [sk(B.g2.sk), it(`${K.cnt} ${N.g2}번`, m >= N.g2, `${m}/${N.g2}`)] : g === 3 ? [sk(B.g3.sk), fm(B.g3.fm)] : g === 4 ? [sk(B.g4.sk), fm(B.g4.fm), pp(N.g4)] : g === 5 ? [sk(B.g5.sk), fm(B.g5.fm), pp(N.g5)] : [];
 }
@@ -209,16 +209,16 @@ const UL5 = {
   care: { 2: [["값 단계", "한 건 값을 올리거나 내려요. 올리면 부탁이 줄어요", "fee"]], 3: [["어려운 일", "남들이 포기한 것이 들어와요. 값이 크게 뛰어요", "hard"], ["사업 장치", "왕진 가방 · 예약 수첩 · 작은 차", "dev"]], 4: [["단골 계약", "달마다 들여다봐 주기로 한 집이 생겨요", "ret"], ["회사 출장", "회사에서 하루 불러요", "biz"]], 5: [["자문", "이름값이 높을수록 자문료가 붙어요", "adv"]] },
 };
 export const stgU = (s, n) => { if (!solo(s)) return null; const L = UL5[wk(s)][n]; return L ? { t: (z) => fmt(z, TX[wk(z)].stage[n]?.t || ""), L } : null; };
-export const cineOf = (s, n) => (n >= 5 ? (["make", "log"].includes(wk(s)) ? `pn_${wk(s)}4` : "pn_g5") /* 12-26 QA: 5단계 글(박물관 전화 · 도서관)과 무대 그림이 안 맞던 것 */ : `pn_${wk(s)}${n}`);
+export const cineOf = (s, n) => (n >= 5 ? (["make", "log"].includes(wk(s)) ? `pn_${wk(s)}4` : "pn_g5")   : `pn_${wk(s)}${n}`);
 
-// ───────── 사건 ─────────
+ 
 const evL = (s) => TX[wk(s)].ev || [];
-export const evTeach = (s) => (D.PNW_ON && !PN.isOld(s) && Y(s) && (s.pioneer.months || 0) >= 3 ? (TX.teach.ev || []).filter((e) => s.pioneer.evS?.[e.id] == null && (!["tc_cert", "tc_sleep", "tc_twin"].includes(e.id) || s.pioneer.groups[0].fans >= 6)).map((e) => ({ ...e, t: fmt(s, e.t), x: fmt(s, e.x), c: e.c.map((c) => fc(s, c)) })) : []); // 가르친다: 원래 사건 통에 같이 넣는다
+export const evTeach = (s) => (D.PNW_ON && !PN.isOld(s) && Y(s) && (s.pioneer.months || 0) >= 3 ? (TX.teach.ev || []).filter((e) => s.pioneer.evS?.[e.id] == null && (!["tc_cert", "tc_sleep", "tc_twin"].includes(e.id) || s.pioneer.groups[0].fans >= 6)).map((e) => ({ ...e, t: fmt(s, e.t), x: fmt(s, e.x), c: e.c.map((c) => fc(s, c)) })) : []);  
 export function evScene(s, id) { const e = Object.values(TX).flatMap((t) => t.ev || []).find((x) => x.id === id); return e ? { kind: "event", tag: "취미 개척", title: fmt(s, e.t), text: fmt(s, e.x), bg: "studio", choices: e.c.map((c) => fc(s, c)) } : null; }
-// 글에 편 번호·개수가 나오는 사건은 그만큼 쌓인 뒤에만 · 한 번뿐인 사건
+ 
 const EV_OK = { lg_reply: (y) => y.n >= 4, lg_oldhit: (y) => y.n >= 12, lg_wrong: (y) => y.n >= 10, lg_copy: (y) => y.n >= 16, lg_book: (y) => y.n >= 24, lg_star1: (y) => y.sub >= 60, lg_quit: (y) => y.n >= 20, cr_prev: (y) => y.n >= 8, cr_gone: (y, g) => !["vibe", "impro"].includes(g.hb), mk_shop: (y) => y.st >= 6, mk_market: (y) => y.st >= 6, mk_late: (y) => y.ord >= 3, mk_broken: (y, g) => y.n >= 6 && !["vibe", "zine", "plant"].includes(g.hb) };
 const EV_ONE = ["lg_quit", "lg_aunt", "lg_star1", "lg_book", "mk_post", "cr_aunt", "cr_kid"];
-function evPick(s) { // 안 본 것부터. 다 봤으면 여섯 해가 지난 것만(없으면 그달은 조용하다)
+function evPick(s) {  
   const S = (s.pioneer.evS = s.pioneer.evS || {}), key = (e) => hashN(`${s.seed}:ev:${s.t}:${e.id}`), y = Y(s), g = s.pioneer.groups[0], L = evL(s).filter((e) => (!EV_OK[e.id] || EV_OK[e.id](y, g)) && !(S[e.id] != null && EV_ONE.includes(e.id))), f = L.filter((e) => S[e.id] == null), o = f.length ? f : L.filter((e) => s.t - S[e.id] >= PW_BAL.ev.again).sort((a, b) => S[a.id] - S[b.id]).slice(0, 3);
   return o.sort((a, b) => key(a) - key(b))[0] || null;
 }
@@ -229,19 +229,19 @@ export function eff(s, e, out) {
 }
 export const effFans = (s, v, out) => { if (!solo(s)) return false; addReg(s, v); out.push(wk(s) === "log" ? `읽는 사람 ${v > 0 ? "+" : "−"}${Math.abs(v) * 4}` : `단골 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); return true; };
 export const effQ = (s, v, out) => { if (wk(s) !== "care") return effFans(s, v, out); s.pioneer.Q += v; out.push(`들어온 부탁 +${v}`); return true; };
-// 서하늬(c162): 스스로 찾아온 첫 사람
+ 
 function hanui(s) {
   const id = "c162", y = Y(s), R = s.rel?.[id]; y.hn = s.t; if (!CHAR[id] || isGone(s, id) || HL.isAway(s, id) || R?.spouse || R?.lover || R?.affair || R?.exT != null) return null;
   const X = TX[wk(s)].hanui; if (!R) { ensureRel(s, id); if (!s.cast.includes(id)) s.cast.push(id); const sc = meetScene(s, id, fmt(s, X.meet) + " "); sc.title = `첫 번째로 찾아온 사람 · ${CHAR[id].name}`; sc.tag = "취미 개척"; return sc; }
   return { kind: "event", tag: "취미 개척", who: id, title: `어? 여기서 보네 · ${CHAR[id].name}`, text: fmt(s, X.known), choices: [{ t: "수첩에 이름을 크게 써 준다", eff: { aff: 7, mental: 1 }, text: "서하늬가 잉크가 마를 때까지 수첩을 펴 들고 서 있었다. \"번지면 안 돼요. 첫 번째잖아요.\"" }, { t: "\"그 수첩에 몇 명이나 있어요?\" 하고 묻는다", eff: { aff: 5 }, text: "\"안 세어 봤어요. 세면 끝이 보일까 봐.\" 그러고는 맨 앞장을 넘겨 보여 줬다." }, { t: "다음에 올 때 써 주겠다고 한다", eff: { aff: 3, mental: 1 }, text: "\"그럼 다음에 또 와야 되네요.\" 서하늬가 수첩을 덮으며 웃었다. 진짜로 또 왔다." }] };
 }
 
-// ───────── 달 마감 ─────────
-export function teachMonth(s, notes) { // 가르친다: 지도에서 들어오는 돈(나머지는 pioneer.js month 그대로)
+ 
+export function teachMonth(s, notes) {  
   if (!D.PNW_ON) return; ensure(s); if (!Y(s)) return; const v = mapV(s); if (v) PN.book(s, "inc", MN5.map, v);
 }
 export const teachEnd = (s, notes) => { if (D.PNW_ON && Y(s)) epTick(s, notes); };
-export function month(s, r, notes, scenes) { // 만든다 · 기록한다 · 봐 준다: pioneer.js month 대신
+export function month(s, r, notes, scenes) {  
   const T = s.pioneer, g = T.groups[0], y = Y(s), k = wk(s), B = B5(s), G = PN.stageOf(s), P = pi(s), H = HK(s), W = pK(s), C = co5(s), did = T.meetM, w0 = worksOf(s), f0 = g.fans; let inN = 0, outN = 0, ex = {};
   T.mo = T.mo || { inc: 0, exp: 0 };
   { const v = mapV(s); if (v) PN.book(s, "inc", MN5.map, v); }
@@ -253,7 +253,7 @@ export function month(s, r, notes, scenes) { // 만든다 · 기록한다 · 봐
     if (G >= 4) PN.book(s, "inc", PN.MN.kit, T.fame * B.kit * (H.kit || 1) ** 0.6 * (W.kit || 1) ** 0.5 * C * P); if (G >= 5) PN.book(s, "inc", PN.MN.media, Math.max(0, (T.fame - 55) / 10) * B.adv * P);
     if (want > sold && G >= 2 && s.t % 2 === 0) notes.push(`취미 개척: ${want - sold}명이 못 사고 돌아갔어요. ${G >= 3 ? "주문서에 이름을 적어 뒀어요." : "손이 모자라요."}`); else if (y.st > want * 2 && want > 0 && s.t % 3 === 0) notes.push(`취미 개척: 만들어 둔 것이 ${Math.floor(y.st)}개 남았어요. 알리는 일이 먼저예요.`);
   } else if (k === "log") {
-    const gain = (did * B.sub0 + y.lib * B.subL) * itK(s) * (1 + T.fame / B.subF) * (W.grow || 1) * (H.vid || 1) ** 0.6 * (syn5(s, "pn_wn5") ? 1.15 : 1) * r.range(0.8, 1.2) * (did ? 1 : 0.6) * Math.max(0.05, 1 - y.sub / (B.cap[G] * (H.vid || 1) ** 0.4)) /* 이 취미를 읽을 사람의 천장(등급이 오르면 넓어진다) */, out = y.sub * (B.out + (did ? 0 : B.idle) + B.stepO * (g.fi || 0)) * (has(s, "vault") ? 0.7 : 1) / (W.keep || 1) * r.range(0.8, 1.2);
+    const gain = (did * B.sub0 + y.lib * B.subL) * itK(s) * (1 + T.fame / B.subF) * (W.grow || 1) * (H.vid || 1) ** 0.6 * (syn5(s, "pn_wn5") ? 1.15 : 1) * r.range(0.8, 1.2) * (did ? 1 : 0.6) * Math.max(0.05, 1 - y.sub / (B.cap[G] * (H.vid || 1) ** 0.4))  , out = y.sub * (B.out + (did ? 0 : B.idle) + B.stepO * (g.fi || 0)) * (has(s, "vault") ? 0.7 : 1) / (W.keep || 1) * r.range(0.8, 1.2);
     inN = Math.round(gain); outN = Math.round(out); y.sub = Math.max(0, y.sub + inN - outN); T.studs += inN; g.fans = Math.round(y.sub / 8); T.peakFans = Math.max(T.peakFans || 0, g.fans);
     const px = pxOf(s); if (G >= 2) PN.book(s, "inc", MN5.sub, y.sub * px); if (G >= 4) { if (T.bookOut) PN.book(s, "inc", PN.MN.media, T.fame * B.roy * C * P); } if (G >= 5) PN.book(s, "inc", PN.MN.media, Math.min(y.lib, 400) * B.media * T.fame / 100 * P);
     ex = { sub: Math.round(y.sub) };
@@ -278,7 +278,7 @@ export function month(s, r, notes, scenes) { // 만든다 · 기록한다 · 봐
   T.meetM = 0; T.mo = { inc: 0, exp: 0 }; T.hist.push(profit); if (T.hist.length > 24) T.hist.shift();
   return profit;
 }
-export function todos(s, t) { // 할 일(가르친다는 실험 한 줄만 더한다)
+export function todos(s, t) {  
   const T = s.pioneer, g = T?.groups?.[0]; if (!D.PNW_ON || !g?.hb) return;
   if (needWay(s)) { t.push({ lv: 1, text: "취미 개척: 돈 버는 길 고르기", at: `[data-act="pn_way"]` }); return; } if (!g.made) return;
   if (solo(s)) { const w = worksOf(s), n = WK[wk(s)]; if (T.meetM < w && !(wk(s) === "care" && T.Q < 1)) t.push({ lv: T.meetM === 0 ? 2 : 1, text: `취미 개척: ${n.act} ${T.meetM}/${w}`, at: `[data-act="pn_work"]` }); if ((T.g || 0) >= 4 && T.wsQ >= 1) t.push({ lv: 1, text: `취미 개척: ${bizN(s)} 문의 ${Math.floor(T.wsQ)}건`, at: `[data-act="pn_biz"]` }); }
@@ -286,26 +286,26 @@ export function todos(s, t) { // 할 일(가르친다는 실험 한 줄만 더�
 }
 
 export const g5Lines = (s) => (solo(s) ? (TX[wk(s)].stage?.[5]?.m || []).map((x) => fmt(s, x)) : null);
-// 다른 파일이 쓰는 길별 글: 특별 주문(order.js) · 위기(wave.js) · 전업 준비(fullprep.js)
+ 
 export const altTx = (s, k) => (solo(s) ? TX[wk(s)]?.[k] || null : null);
 
-// 다른 파일의 '가르친다' 글을 혼자 하는 길 말로 바꾼다(pw/solo.js: 원래 글 전체 → 바꾼 글)
+ 
 export function sx(s, x) {
   if (!x || !s || !solo(s)) return x; const v = SOLO[x], k = wk(s), t = v && typeof v === "object" ? v[k] : v; if (!t) return x; const W = { ppl: WK[k].ppl, reg: WK[k].reg };
   return t.replace(/\{(ppl|reg)(?::([가-힣]+))?\}/g, (m, a, p) => (p && J[p] ? jo(W[a], J[p][0], J[p][1]) : W[a]));
 }
 export const sxAll = (s, o) => (!solo(s) ? o : Array.isArray(o) ? o.map((x) => sxAll(s, x)) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sxAll(s, v)])) : typeof o === "string" ? sx(s, o) : o);
-// 협회(히든 길) 조건: 만들고 봐 주는 길은 책 대신 개척 지도, 사람 수는 길마다
+ 
 const HIDN = { make: 1500, log: 2000, care: 500 };
 export function hidC(s) {
   if (!solo(s)) return null; const k = wk(s);
   return [["새로 만든 취미로 1호 전문가", (z) => z.pioneer?.g || 0, 5], [`${WK[k].ppl} ${HIDN[k].toLocaleString()}명`, (z) => Math.floor(z.pioneer?.studs || 0), HIDN[k]], k === "log" ? ["내 이름이 박힌 책", (z) => (z.pioneer?.bookOut ? 1 : 0), 1] : ["개척 지도에 먹힌 칸 12개", (z) => Object.values(z.pioneer?.wy?.c || {}).filter((c) => c.v > 0).length, 12], ["말빨 120(창립총회 연설)", (z) => z.st.talk, 120, "talk"]];
 }
 
-// ───────── 봇(sim/balance_bot.mjs) ─────────
+ 
 export function botWay(s, seed) { const e = typeof process !== "undefined" ? process.env?.PNWAY : null; return WK[e] ? e : KS[Math.abs(+seed || hashN(s.seed)) % 4]; }
 export function botTry(s, tryA) { const y = Y(s), L = opts(s); if (!y || y.o?.d || !L.length || s.hp < 32) return false; const v = (o) => { const e = expOf(s, o.id); return (y.kn[e.tag] || 0) * 2 + (o.m === "grow" ? 0.5 : 0); }; return tryA(s, "pn_try", [...L].sort((a, b) => v(b) - v(a))[0].id); }
-export function botTurn(s, c, tryA) { // true 면 이번 행동 끝 · false 면 할 일 없음(혼자 하는 세 길)
+export function botTurn(s, c, tryA) {  
   const T = s.pioneer, g = T.groups[0], k = wk(s), y = Y(s), G = T.g || 1;
   const stop = k === "make" && y.st > demand(s) * 1.6 + y.ord;
   if (!stop && s.hp > 30 && tryA(s, "pn_work")) return true;
@@ -317,7 +317,7 @@ export function botTurn(s, c, tryA) { // true 면 이번 행동 끝 · false 면
   if ((c.pg || 0) < 2 && s.hp > 35) { c.pg = (c.pg || 0) + 1; const id = T.fame < T.skill - 12 && k !== "log" ? "pn_log" : s.mental > 35 ? "pn_study" : "pn_practice"; if (tryA(s, id)) return true; }
   return false;
 }
-// 시험 화면(-pnway_<길> 과 -pnst0~5): 길을 정하고 그 등급에 맞는 숫자를 넣는다
+ 
 export function demo(s, k, G) {
   const T = s.pioneer, g = T.groups[0]; if (!D.PNW_ON || !WK[k]) return; T.wy = W0(k, s.t - G * 14); if (k === "teach" && G <= 0) return; const y = T.wy, L = TX[k].exp;
   L.slice(0, Math.min(L.length, G * 3)).forEach((e, i) => { y.c[e.id] = { v: i % 4 === 2 ? 0 : 1 + (i % 5 === 0 && G >= 3 ? 1 : 0), t: s.t - 3 - i }; }); y.n = [0, 24, 80, 240, 620, 1400][G]; if (k === "make") { y.st = 9; y.ord = G >= 3 ? 7 : 0; } if (k === "log") { y.lib = G * 40; y.sub = [0, 12, 60, 180, 420, 760][G]; g.fans = Math.round(y.sub / 8); } if (k === "care") T.Q = 3;

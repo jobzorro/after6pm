@@ -1,15 +1,15 @@
-// 미니게임(vibe5) "이게 급해요?": 바이브코딩 유지보수 고객이 늘어난 단계의 사건 판(12-20 미니게임 페이즈 · 재미 재검토 5번 ②. 규칙은 engine/jobs/vibe.js 의 reg("vibe5")).
-// 퇴근 뒤 메시지함에 유지보수 고객 메시지가 한 통씩 온다. 말투는 믿지 말고 내용을 본다.
-//   🔥 오늘 밤: 돈 · 개인정보 · 로그인 · 주문 · 예약이 막힌 일(오늘 밤 칸은 다섯) · 📅 이번 주: 글자 · 색 · 사진 같은 작은 일 · ✋ 계약 밖: 새 기능(추가 견적)
-//   "급해요!!!"로 시작해도 버튼 색이면 이번 주, "혹시… ㅎㅎ"로 시작해도 남의 주문이 보이면 오늘 밤. 오늘 밤 칸이 다 차면 🔥 를 못 누른다.
-// 조작: 누르기만(버튼 셋). 메시지 열두 통, 한 통에 3.8초(ez 면 더 길게). 한 판 30~45초.
-// 점수: 맞힌 무게(급한 일 1.5 · 나머지 1, 합 14.5) − 3.6 을 9.8 로 나눈다. 다 맞히면 1 · 작은 일 하나 틀리면 1 · 급한 일 하나 놓치면 0.96 · 급한 일 하나와 작은 일 하나면 0.86(대성공 끝) · 셋 틀리면 0.75~0.81 · 반쯤 0.37 · 아무렇게나 0.1 안팎.
-// opts.ctx: { job, ind("academy"|"fit"|"shop"|"salon"), n(유지보수 고객 수) } 없어도 돈다. 자동 조작 window.__mgdbg.vibe5 = "good" | "bad"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
 const N_NOW = 5, N_WK = 5, N_EX = 2, N = N_NOW + N_WK + N_EX, CARD = 3.8, W = { now: 1.5, wk: 1, ex: 1 }, MAXP = N_NOW * 1.5 + N_WK + N_EX;
-// 진짜 급한 일: [메시지, 까닭]. 말투는 느긋하다
+ 
 const NOW = [
   ["혹시… 제 주문 내역에 다른 손님 이름이 보이는데 원래 그런가요? ㅎㅎ", "남의 개인정보가 보여요"],
   ["결제 버튼 누르면 하얀 화면만 나와요. 손님이 그냥 가셨어요.", "결제가 막히면 돈이 새요"],
@@ -24,7 +24,7 @@ const NOW = [
   ["손님 전화번호가 검색창에 그대로 뜨던데요. 찾기는 편하네요.", "남의 개인정보가 보여요"],
   ["주문서가 다른 가게로 가는 것 같아요. 옆 가게 사장님이 연락 주셨어요.", "주문이 엉뚱한 데로 가요"],
 ];
-// 작은 일: [메시지, 까닭]. 말투만 급하다
+ 
 const WEEK = [
   ["급해요!!! 메인 버튼 색이 너무 연해요 ㅠㅠ", "색은 이번 주에 해도 돼요"],
   ["큰일 났어요!! 로고가 왼쪽으로 살짝 가 있어요", "모양은 이번 주에 해도 돼요"],
@@ -37,7 +37,7 @@ const WEEK = [
   ["난리 났어요!! 공지 글에 오타가 하나 있어요", "오타는 이번 주에 해도 돼요"],
   ["제발요!!! 버튼 모서리를 조금 더 둥글게요", "모양은 이번 주에 해도 돼요"],
 ];
-// 계약 밖: [메시지, 까닭]
+ 
 const EXTRA = [
   ["하는 김에 앱도 하나 만들어 주실 수 있죠? 간단하게요", "새로 만드는 건 추가 견적이에요"],
   ["포인트 적립 기능도 그냥 넣어 주세요. 유지보수잖아요", "새 기능은 추가 견적이에요"],
@@ -94,9 +94,9 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.vibe5;
     const X = (opts && opts.ctx) || {}, names = WHO[X.ind] || shuffle([...WHO.academy, ...WHO.fit, ...WHO.shop, ...WHO.salon]).slice(0, 4);
-    const per = CARD * (1 + (Math.max(1, ez || 1) - 1) * 0.5); /* 머리의 시간 막대 = 이 메시지에 남은 시간 */
+    const per = CARD * (1 + (Math.max(1, ez || 1) - 1) * 0.5);  
     const deck = shuffle([...shuffle(NOW).slice(0, N_NOW).map(([t, y]) => ({ a: "now", t, y })), ...shuffle(WEEK).slice(0, N_WK).map(([t, y]) => ({ a: "wk", t, y })), ...shuffle(EXTRA).slice(0, N_EX).map(([t, y]) => ({ a: "ex", t, y }))]);
-    if (deck[0].a === "ex") deck.push(deck.shift()); /* 첫 통은 계약 밖이 아니게 */
+    if (deck[0].a === "ex") deck.push(deck.shift());  
     deck.forEach((c) => { c.who = pick(names); c.face = pick(FACE); });
     const F = frame(host, "vibe5", X.name || "이게 급해요?", "", "", ["now", "wk", "ex"].map((a) => `<button class="mg-btn" data-a="${a}" disabled>${BT[a]}</button>`).join(""));
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6v5"><div class="a6v5-top"><span class="a6v5-sl">오늘 밤 칸 ${"<i></i>".repeat(N_NOW)}</span><span class="a6v5-left"></span></div>

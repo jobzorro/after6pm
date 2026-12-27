@@ -1,7 +1,7 @@
-// 미니게임(cs6) "연봉 협상술": 경력 이직 포지션 전용(11-24). 포지션에 '경력 이직'이 있으면 나온다(mg_pick.js).
-// 이직 의뢰인의 패(좋은 패 +5%, 나쁜 패 −5%, 상관없는 패 0)를 읽고, 회사가 받아 줄 가장 높은 연봉을 맞춰 부른다.
-// 조작: −5 −1 ＋1 ＋5 버튼이나 막대를 눌러 맞추기(막대는 끌어도 된다) → 제안. 낮게 부르면 손해, 높게 부르면 협상이 깨진다.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const BASE = 10, STEP = 5, MAXP = 30;
@@ -14,7 +14,7 @@ const CARDS = {
 const CLIENT = ["c037", "c045", "c077", "c039", "c033"], HR = ["c088", "c096", "c004", "c036"];
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
-const man = (v) => { v = Math.round(v / 10) * 10; const e = Math.floor(v / 10000), m = v % 10000; return (e ? e + "억" + (m ? " " : "") : "") + (m || !e ? m.toLocaleString("ko-KR") + "만" : "") + " 원"; }; // 만원 → "9,200만 원", "1억 400만 원"
+const man = (v) => { v = Math.round(v / 10) * 10; const e = Math.floor(v / 10000), m = v % 10000; return (e ? e + "억" + (m ? " " : "") : "") + (m || !e ? m.toLocaleString("ko-KR") + "만" : "") + " 원"; };  
 
 const CSS = `
 .a6c1{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;padding:8px;background:radial-gradient(ellipse at 50% 0%,#2a2540,#12152a 70%);overflow:auto}
@@ -52,7 +52,7 @@ const CSS = `
 @media (max-height:680px){.a6c1-cd div{font-size:12px;min-height:44px;padding:5px 8px}.a6c1-num b{font-size:21px}}
 `;
 
-// 한 판의 패: n장. 좋은 패 g, 나쁜 패 b, 나머지는 상관없는 패. 상한은 +5% ~ +25%
+ 
 function deal(n) {
   let g = 1, b = 0;
   for (let k = 0; k < 40; k++) { g = 1 + rint(n); b = rint(n - g + 1); if (g + b <= n && g - b >= -1 && g - b <= 3 && (n < 4 || n - g - b >= 1)) break; g = 1; b = 0; }
@@ -80,7 +80,7 @@ export const GAME = {
     const lock = (v) => { sl.disabled = v; go.disabled = v; steps.forEach((b) => (b.disabled = v)); };
     const show = () => { const p = +sl.value; numB.textContent = man(R.cur * (1 + p / 100)); numI.textContent = `+${p}%`; };
     sl.addEventListener("input", () => { if (phase === "play") { show(); SFX.tick(); } });
-    // 막대 아무 데나 누르면 그 자리로(손잡이를 잡아야만 움직이는 기기도 같게)
+     
     sl.addEventListener("click", (e) => { if (phase !== "play" || !e.isTrusted || !e.clientX) return; const r = sl.getBoundingClientRect(), v = clamp(Math.round((e.clientX - r.left - 8) / (r.width - 16) * MAXP), 0, MAXP); if (Math.abs(v - +sl.value) > 1) { sl.value = v; show(); SFX.tick(); } });
     steps.forEach((b) => (b.onclick = () => { if (phase !== "play") return; sl.value = clamp(+sl.value + +b.dataset.d, 0, MAXP); show(); SFX.tok(); }));
     const next = () => {
@@ -100,7 +100,7 @@ export const GAME = {
     const submit = (timeUp) => {
       if (phase !== "play") return; phase = "lock"; lock(true);
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
-      if (!host.isConnected) return; // 그만하기로 창이 닫힌 뒤
+      if (!host.isConnected) return;  
       const p = +sl.value, d = p - R.cap, spd = clamp(left / sec, 0, 1);
       let v, cls, ex, say, note;
       if (d === 0) { v = 1; cls = "ok"; ex = "surprised"; say = "…좋습니다. 그 조건으로 하시죠."; note = "회사 상한에 딱! 한 푼도 안 남겼어요"; }

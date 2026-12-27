@@ -1,14 +1,14 @@
-// 미니게임 2탄(tutoring2) "쌤 이제 알겠어요": 퇴근 후 화상과외. 학생은 캐릭터 그림(표정 시트), 방·책상·시험지는 도트.
-// 학생이 모르는 문제를 보내면, 섞인 풀이 카드를 눌러(또는 끌어 올려) 칠판(화면 공유)에 순서대로 붙인다. 함정은 휴지통을 누르고 카드를 누른다(또는 끌어 버린다).
-// 붙이면 분필로 써지고 학생 이해도가 오른다. 순서가 틀리면 학생 물음표가 커지고, 함정 카드(틀린 공식)를 붙이면 썼다가 지우개로 지운다. 함정은 휴지통으로 버리면 보너스.
-// 문제 4개(단계 3→4→4→5). 다 붙이면 학생이 "아~!" 하고 전구가 켜진다. 끝나면 학생이 시험지를 들어 보이고 빨간 동그라미가 그려지며 점수가 오른다.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const NAMES = ["지우", "서준", "하윤", "도윤", "예린", "민재", "수아", "태오", "유나", "시우", "채원", "준호", "다인", "건우"];
 const ya = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c <= 11171 && c % 28 ? "아" : "야"); };
 const SUBJ = { m: ["수학", "#5fb8ff"], e: ["영어", "#ff7eb6"], s: ["과학", "#7fe0c0"] };
-// 문제: sub 과목, lv 난이도, q 칠판 제목, qs 보조, ask 학생 질문, steps [칠판 글, 카드 이름표, 내 설명], traps [칠판 글, 카드 이름표], ans 답
+ 
 const PROBS = [
   { sub: "m", lv: 1, q: "3x − 6 = 9", qs: "x는?", ask: "쌤, 이항이 헷갈려요ㅠ", steps: [["3x = 9 + 6", "이항", "−6을 넘기면 +6!"], ["3x = 15", "정리", "정리하면 15!"], ["x = 5", "양변 ÷ 3", "3으로 나누면 끝!"]], traps: [["3x = 9 − 6", "이항"]], ans: "x = 5" },
   { sub: "m", lv: 1, q: "5x + 5 = 20", qs: "x는?", ask: "쌤, 이거 어떻게 풀어요?", steps: [["5x = 20 − 5", "이항", "+5를 넘기면 −5!"], ["5x = 15", "정리", "정리하면 15!"], ["x = 3", "양변 ÷ 5", "5로 나누면 끝!"]], traps: [["5x = 20 + 5", "이항"]], ans: "x = 3" },
@@ -32,7 +32,7 @@ const TOPS = ["#5b7bd9", "#e0607a", "#3e9e6a", "#e0b040", "#8a5fc0", "#2f3d5c", 
 const WALLS = ["#e9dcc6", "#cfdde6", "#ecd3dc", "#d6e6cf", "#ddd3ee", "#f0e0c0"];
 const DESKS = ["#c48a5c", "#b8b0a4", "#e0c8a0", "#8a6a50", "#e8e4dc"];
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
-// 물음표 5x7, 전구 7x9 (X 테두리, Y 유리, W 반짝, G 꼭지)
+ 
 const QM = [".XXX.", "X...X", "....X", "...X.", "..X..", ".....", "..X.."];
 const BULB = ["..XXX..", ".XYYYX.", "XYYWYYX", "XYYYWYX", "XYYYYYX", ".XYYYX.", "..XGX..", "..GGG..", "..XGX.."];
 
@@ -47,21 +47,21 @@ function outline(c) {
 const mkCv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const PF = (g) => (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
-// 도트 손가락(안내)
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function paintFinger(P, x0, y0) { FINGER.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(x0 + x, y0 + y, 1, 1, ch === "X" ? "#2a1e2e" : x <= 4 && y < 6 ? "#fff" : "#ffe6d6"); })); }
 function fingerURL() { const c = mkCv(13, 13), P = PF(c.getContext("2d")); paintFinger(P, 0, 0); return c.toDataURL(); }
-// 글리프(테두리 포함) 그리기
+ 
 function glyph(P, rows, x0, y0, s, col) {
   const map = { X: "#2a1e2e", Y: col.Y, W: "#ffffff", G: "#9aa0b0", o: col.Y };
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== ".") P(x0 + x * s, y0 + y * s, s, s, map[ch] || col.Y); }));
 }
 function qmark(P, x0, y0, s, c) {
-  // 테두리 먼저(사방 1칸), 그다음 노란 글자
+   
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) QM.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "X") P(x0 + x * s + dx, y0 + y * s + dy, s, s, "#2a1e2e"); }));
   QM.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "X") P(x0 + x * s, y0 + y * s, s, s, c); }));
 }
-// ── 벡터 그리기(고해상도 캔버스, 논리 좌표) ──
+ 
 const rrV = (g, x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); };
 const lgV = (g, x0, y0, x1, y1, cs) => { const q = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => q.addColorStop(i / (cs.length - 1), c)); return q; };
 const svgU = (t) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/\s*\n\s*/g, "")).replace(/\(/g, "%28").replace(/\)/g, "%29");
@@ -74,9 +74,9 @@ function deskV(g, x, w, deskY, bot, dc) {
   g.save(); g.translate(cx + 9, deskY + 3); g.rotate(-0.5); rrV(g, -4, -0.5, 8, 1.1, 0.5); g.fillStyle = "#ffc23f"; g.fill(); g.fillStyle = "#2a2a30"; g.fillRect(3.4, -0.5, 0.9, 1.1); g.restore();
   g.restore();
 }
-// 물음표(벡터): 왼쪽 위 기준, 크기 s(도트판 5x7 칸의 배수)
+ 
 function qmarkV(g, x, y, s, c) { g.save(); g.font = `900 ${9 * s}px sans-serif`; g.textBaseline = "top"; g.lineJoin = "round"; g.lineWidth = 1.6 + s * 0.4; g.strokeStyle = "#2a1e2e"; g.strokeText("?", x, y - s); g.fillStyle = c; g.fillText("?", x, y - s); g.restore(); }
-// 전구(벡터)
+ 
 function bulbV(g, x, y, s, on, pulse) {
   const cx = x + 7 * s / 2, cy = y + 3.4 * s;
   g.save(); g.globalAlpha = 0.55; g.strokeStyle = "#fff3a0"; g.lineWidth = 1; g.lineCap = "round"; g.beginPath(); for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r1 = 5.4 * s + pulse, r2 = 7 * s + pulse; g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); } g.stroke(); g.globalAlpha = 1;
@@ -85,13 +85,13 @@ function bulbV(g, x, y, s, on, pulse) {
   g.strokeStyle = "#f08a20"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(cx - 1, cy + 2.4 * s); g.lineTo(cx - 0.6, cy); g.lineTo(cx + 0.6, cy + 0.8); g.lineTo(cx + 1, cy + 2.4 * s); g.stroke();
   g.restore();
 }
-// 휴지통(벡터 SVG)
+ 
 function binSVG(open) {
   return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 51"><defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#c8d4e4"/><stop offset=".5" stop-color="#8fa0b8"/><stop offset="1" stop-color="#5d6c84"/></linearGradient></defs>
     <path d="M10 18h28l-3 30H13z" fill="url(#b)" stroke="#3a4458" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 23v20M24 23v20M31 23v20" stroke="#5d6c84" stroke-width="2" stroke-linecap="round"/>
     ${open ? `<g transform="rotate(-28 8 15)"><rect x="5" y="10" width="36" height="6" rx="2.4" fill="#8fa0b8" stroke="#3a4458" stroke-width="1.6"/><rect x="18" y="6" width="10" height="5" rx="2" fill="none" stroke="#3a4458" stroke-width="1.6"/></g><ellipse cx="24" cy="18.6" rx="13.6" ry="2.2" fill="#2a3040"/>` : `<rect x="7" y="12" width="34" height="6" rx="2.4" fill="#a8b6cc" stroke="#3a4458" stroke-width="1.6"/><rect x="19" y="8" width="10" height="5" rx="2" fill="none" stroke="#3a4458" stroke-width="1.6"/>`}</svg>`);
 }
-// 방법 그림(벡터 80x68)
+ 
 function stepPicsV() {
   const hand = (x, y) => `<g transform="translate(${x} ${y})"><path d="M5 0c1.6 0 2.4 1 2.4 2.4v7l1-.2c1.4-.2 2.4.6 2.6 1.6l.2.2c1.4-.4 2.6.4 2.8 1.6 1.4-.2 2.4.8 2.4 2v4.6c0 3.6-2.6 6.4-6.2 6.4H8.8c-2.2 0-3.6-1-4.8-2.8L.6 17.6c-.8-1.2-.4-2.6.8-3.2 1-.4 2-.2 2.8.6V2.4C2.6 1 3.4 0 5 0z" fill="#fff" stroke="#2a1e2e" stroke-width="1.3" stroke-linejoin="round"/></g>`;
   const face = (x, y, mouth, eyes) => `<g transform="translate(${x} ${y})"><path d="M-12 26c0-9 5-13 12-13s12 4 12 13z" fill="#5bb8c8"/><circle r="9" cy="3" fill="#f7d5b8"/><path d="M-9.4 2a9.4 9.4 0 0 1 18.8 0c-3-4-15-4-18.8 0z" fill="#3b2a1e"/>${eyes}${mouth}</g>`;
@@ -103,7 +103,7 @@ function stepPicsV() {
     <circle cx="58" cy="17" r="9" fill="url(#l)"/><rect x="54" y="25" width="8" height="6" rx="1.4" fill="#9aa0b0"/><path d="M58 3v-1M70 8l1.4-1.4M46 8l-1.4-1.4M73 18h2M41 18h2" stroke="#fff3a0" stroke-width="2" stroke-linecap="round"/></svg>`);
   return [[`<img src="${a}" alt="">`], [`<img src="${b}" alt="">`], [`<img src="${c}" alt="">`]];
 }
-// 휴지통 12x13 → 3배
+ 
 function binURL(open) {
   const c = mkCv(16, 17), P = PF(c.getContext("2d")), B = "#8fa0b8", BD = "#5d6c84", BL = "#c8d4e4";
   for (let y = 6; y < 16; y++) { const ins = y > 13 ? 1 : 0; P(3 + ins, y, 10 - ins * 2, 1, B); }
@@ -116,7 +116,7 @@ function binURL(open) {
 function stuSpec(style) {
   return { skin: pick(SKIN), hair: pick(HAIR), style, top: pick(["hoodie", "uniform", "tee", "hoodie", "uniform"]), tc: pick(TOPS), glasses: rnd() < 0.3, headset: rnd() < 0.45, hs: pick(["#2a2a34", "#e8e8f0", "#ff7eb6", "#5fb8ff"]), desk: pick(DESKS) };
 }
-// 학생 상반신 + 책상(1탄과 같은 그림체). o: { dy, eye n|close|down|happy|wide|sad, mouth n|open|o|smile|sad, arm desk|write|up|wave, f, sweat, mark, paper }
+ 
 function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
   const P = PF(g);
   if (o.noBody) { const dc = s.desk; P(tx, deskY, tw, bot - deskY, dc); P(tx, deskY, tw, 1, tint(dc, 1.15)); P(tx, deskY + 1, tw, 1, tint(dc, 0.85)); P(cx - 11, deskY + 2, 15, 5, "#f8f4e8"); P(cx - 11, deskY + 2, 15, 1, "#fff"); P(cx - 9, deskY + 3, 9, 1, "#c8c0d8"); P(cx - 9, deskY + 5, 7, 1, "#c8c0d8"); P(cx - 4, deskY + 2, 1, 5, "#e0d0c0"); return; }
@@ -178,7 +178,7 @@ function paintStu(g, s, cx, deskY, o, tx, tw, bot) {
     P(px + 1, deskY - 7, 1, 5, "#ffd166"); P(px + 1, deskY - 8, 1, 1, "#ff9fb0"); P(px + 1, deskY - 2, 1, 1, "#2a1e2e");
   }
 }
-// 방 배경(1탄과 같은 그림체)
+ 
 function paintRoom(c, lay, wall) {
   const w = c.width, h = c.height, g = c.getContext("2d"), P = PF(g);
   for (let y = 0; y < h; y++) P(0, y, w, 1, tint(wall, 0.6 + 0.32 * (y / h)));
@@ -217,7 +217,7 @@ function paintRoom(c, lay, wall) {
   const vg = g.createRadialGradient(w / 2, h * 0.55, w * 0.2, w / 2, h * 0.5, w * 0.8); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(10,6,24,.35)"); g.fillStyle = vg; g.fillRect(0, 0, w, h);
 }
 
-// 방법 화면 그림 3장
+ 
 function stepPics() {
   try { const V = stepPicsV(), T = stepPicsDot(); return T.map((t, i) => [V[i][0], t[1]]); } catch (e) { return stepPicsDot(); }
 }
@@ -396,7 +396,7 @@ export const GAME = {
     const unEl = $(".tg-un"), unBar = $(".tg-un em"), unTx = $(".tg-un b"), snm = $(".tg-snm"), mnm = $(".tg-mnm"), bubEl = $(".tg-bub"), sayEl = $(".tg-say");
     const bdEl = $(".tg-bd"), qEm = $(".tg-q em"), qB = $(".tg-q b"), qS = $(".tg-q small"), slsEl = $(".tg-sls"), ansEl = $(".tg-ans"), thEl = $(".tg-th"), binEl = $(".tg-bin");
     const ban = $(".tg-ban"), tutEl = $(".tg-tut"), tutP = $(".tg-tc p"), tutB = $(".tg-tb"), hand = $(".tg-hand"), ghost = $(".tg-gh"), meBox = $(".tg-me"), avEl = $(".tg-av");
-    // 크기: 논리 폭 112칸 안팎을 정수배로
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 600;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const ecv2 = endEl.querySelector(".tg-e2"), gE2 = ecv2.getContext("2d");
@@ -420,19 +420,19 @@ export const GAME = {
     const BIN = { w: 48, h: 51 }; BIN.x = sw - BIN.w - 8; BIN.y = trayTop - BIN.h + 4;
     Object.assign(binEl.style, { left: BIN.x + "px", top: BIN.y + "px" });
     const binImg = (() => { try { return [binSVG(false), binSVG(true)]; } catch (e) { return [binURL(false), binURL(true)]; } })(); binEl.style.backgroundImage = `url(${binImg[0]})`;
-    // 카드 칸
-    // 세로가 짧은 화면은 이름표 자리까지 카드가 써서 누르는 칸을 키운다
+     
+     
     const gapC = 6, cw = Math.floor((sw - 12 - gapC) / 2), tight = sh - 5 - (trayTop + 24) - gapC * 2 < 44 * 3, gapR = tight ? 4 : gapC, areaTop = trayTop + (tight ? 9 : 24), ch = clamp(Math.floor((sh - 5 - areaTop - gapR * 2) / 3), 30, 46);
     if (tight) thEl.style.display = "none";
     const homeOf = (i) => ({ x: 6 + (i % 2) * (cw + gapC), y: areaTop + Math.floor(i / 2) * (ch + gapR) });
     Object.assign(ghost.style, { width: cw + "px", height: ch + "px" });
 
-    // ── 학생 한 명 ──
+     
     const name = pick(NAMES), sp = stuSpec(pick(["short", "long", "bob", "spiky", "buzz", "bun", "pony"])), lay = rint(6), wall = pick(WALLS);
     snm.innerHTML = `${name}<small>중2</small>`;
     const stuBg = mkCv(STU_R.w, STU_R.h); paintRoom(stuBg, lay, wall);
-    // 학생 그림(몸 그림 시트 3x2): 위 236px만 화상 화면에
-    const STU_POOL = ["c002", "c009", "c010", "c016", "c021", "c022", "c024", "c025", "c028", "c030", "c034", "c039", "c047", "c051", "c052", "c053", "c054", "c055", "c057", "c063", "c064", "c069", "c079", "c083", "c084", "c085", "pM5", "pM8", "pF3", "pF6"]; // 학생 역할: 캐주얼 차림만
+     
+    const STU_POOL = ["c002", "c009", "c010", "c016", "c021", "c022", "c024", "c025", "c028", "c030", "c034", "c039", "c047", "c051", "c052", "c053", "c054", "c055", "c057", "c063", "c064", "c069", "c079", "c083", "c084", "c085", "pM5", "pM8", "pF3", "pF6"];  
     const stuKey = pick(STU_POOL.filter((k) => k !== opts.avatar && k !== "c018")), stuPr = { ok: false, im: new Image() };
     const pwEl = st.querySelector(".tg-pw"), ptEl = st.querySelector(".tg-pt"), eptEl = st.querySelector(".tg-ept");
     css(pwEl, STU_R);
@@ -445,7 +445,7 @@ export const GAME = {
     const posOf = (ex, vh) => { const i = EXI[ex]; return `${(i % 3) * 50}% ${i >= 3 ? (540 / (1080 - vh) * 100).toFixed(3) : 0}%`; };
     const S = { q: 0, qPop: 0, nod: 0, aha: 0, bulb: 0, talk: 0, blink: 2, wf: 0, wT: 0, write: 0, shake: 0, blush: 0 };
 
-    // 내 캐릭터(몸 그림 시트 3x2)
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
@@ -459,12 +459,12 @@ export const GAME = {
     let meX = "", meT = "";
     const ME = { smile: 0, shock: 0, talk: 0 };
 
-    // ── 고정 배경 ──
+     
     const BG = mkCv(LW, LH);
     {
       const b = BG.getContext("2d"), P = PF(b);
       P(0, 0, LW, LH, "#121319"); P(0, 0, LW, hudH, "#1c1d27"); P(0, hudH, LW, 1, "#2a2c38");
-      // 내 방
+       
       const { x, y, w, h } = ME_R;
       for (let j = 0; j < h; j++) P(x, y + j, w, 1, tint("#6a5a7a", 0.75 + 0.35 * (j / h)));
       for (let k = x + 2; k < x + w; k += 5) P(k, y, 1, h, "#ffffff08");
@@ -472,20 +472,20 @@ export const GAME = {
       for (const sy of [y + 13, y + 20, y + 26]) { P(x + 3, sy, 10, 1, "#a8744c"); let bx = x + 3; while (bx < x + 13) { const bw2 = 1 + rint(2), bh = 4 + rint(3), c = pick(["#e0607a", "#5b7bd9", "#e0b040", "#3e9e6a", "#c77dff", "#f2f2f2"]); P(bx, sy - bh, Math.min(bw2, x + 13 - bx), bh, c); bx += bw2; } }
       for (let k = 0; k < w; k++) { const yy = y + 2 + Math.round(Math.abs(Math.sin((k / w) * Math.PI * 2)) * 2); P(x + k, yy, 1, 1, "#3a2a3a"); if (k % 5 === 2) P(x + k, yy + 1, 1, 2, ["#ffd166", "#ff7eb6", "#7fe0c0"][(k / 5 | 0) % 3]); }
       const rg = b.createRadialGradient(x + w - 6, y + 20, 2, x + w - 6, y + 20, 30); rg.addColorStop(0, "rgba(255,220,150,.35)"); rg.addColorStop(1, "rgba(255,220,150,0)"); b.fillStyle = rg; b.fillRect(x, y, w, h);
-      // 칠판(화면 공유)
+       
       const B = BD_R; P(B.x, B.y, B.w, B.h, "#8a5a3a"); P(B.x, B.y, B.w, 1, "#b07a4a"); P(B.x + 2, B.y + 2, B.w - 4, B.h - 6, "#2f5a44");
       for (let k = 0; k < 70; k++) P(B.x + 3 + rint(B.w - 6), B.y + 3 + rint(B.h - 9), 1 + rint(3), 1, "#ffffff0d");
       for (let k = 0; k < 6; k++) { const yy = B.y + 6 + rint(B.h - 14); P(B.x + 4 + rint(B.w - 30), yy, 8 + rint(16), 1, "#ffffff08"); }
       P(B.x + 2, B.y + B.h - 4, B.w - 4, 2, "#6a4428"); P(B.x + 2, B.y + B.h - 2, B.w - 4, 1, "#4a2e1a");
       P(B.x + 8, B.y + B.h - 5, 5, 1, "#fff"); P(B.x + 15, B.y + B.h - 5, 4, 1, "#ffd166"); P(B.x + 21, B.y + B.h - 5, 4, 1, "#7fd0ff");
-      // 책상(카드 놓는 곳): 나무 + 종이 매트
+       
       for (let j = TR_Y; j < LH; j++) P(0, j, LW, 1, tint("#c89a68", 1.04 - 0.16 * ((j - TR_Y) / trayH)));
       for (let k = 0; k < 18; k++) { const yy = TR_Y + 2 + rint(trayH - 3); P(rint(LW - 20), yy, 10 + rint(30), 1, "#a87a4c55"); }
       P(0, TR_Y, LW, 1, "#e8c090"); P(0, TR_Y + 1, LW, 1, "#8a6040");
       P(2, TR_Y + 7, LW - 4, trayH - 8, "#00000014");
     }
 
-    // ── 실제 방 그림 + 벡터 칠판·책상: 불러오면 고해상도로 한 번 그려 둔다 ──
+     
     const RIMG = {}; const rimg = (k) => { if (!RIMG[k]) { const q = { ok: false, bad: false, im: new Image() }; q.im.onload = () => (q.ok = true); q.im.onerror = () => (q.bad = true); q.im.src = "img/bg/" + k + ".webp"; RIMG[k] = q; } return RIMG[k]; };
     const ROOMF = { home: [0.25, 0.4], online: [0.75, 0.35], studyst: [0.5, 0.4], library: [0.5, 0.35], airbnb: [0.6, 0.4], parents: [0.55, 0.4] };
     const stuRoom = pick(["home", "online", "studyst", "airbnb", "parents"]); rimg(stuRoom); rimg("home");
@@ -504,7 +504,7 @@ export const GAME = {
       b.save(); rrV(b, B.x + 2, B.y + 2, B.w - 4, B.h - 6, 1.4); b.clip(); b.strokeStyle = "#ffffff0e"; b.lineWidth = 0.6; for (let k = 0; k < 40; k++) { const xx = B.x + 4 + ((k * 37) % (B.w - 8)), yy = B.y + 6 + ((k * 23) % (B.h - 12)); b.beginPath(); b.moveTo(xx, yy); b.quadraticCurveTo(xx + 4, yy - 1, xx + 9, yy + 0.4); b.stroke(); } b.restore();
       rrV(b, B.x + 2, B.y + B.h - 4.4, B.w - 4, 2.4, 1); b.fillStyle = "#5a3a22"; b.fill();
       [["#ffffff", 8, 5], ["#ffd166", 15, 4], ["#7fd0ff", 21, 4]].forEach(([c2, dx, l]) => { rrV(b, B.x + dx, B.y + B.h - 5.4, l, 1.2, 0.6); b.fillStyle = c2; b.fill(); });
-      // 책상(카드 놓는 곳): 나무결 + 종이 매트
+       
       b.fillStyle = lgV(b, 0, TR_Y, 0, LH, ["#d8aa78", "#c89a68", "#a87a4c"]); b.fillRect(0, TR_Y, LW, LH - TR_Y);
       b.strokeStyle = "#8a5a3022"; b.lineWidth = 0.5; for (let k = 0; k < 14; k++) { const yy = TR_Y + 3 + ((k * 11) % (trayH - 4)); b.beginPath(); b.moveTo(0, yy); b.bezierCurveTo(LW * 0.3, yy - 1.4, LW * 0.6, yy + 1.4, LW, yy); b.stroke(); }
       b.fillStyle = "#f0c898"; b.fillRect(0, TR_Y, LW, 0.8); b.fillStyle = "#7a5030"; b.fillRect(0, TR_Y + 0.8, LW, 0.6);
@@ -512,7 +512,7 @@ export const GAME = {
       return c;
     };
 
-    // ── 상태 ──  tut: 0 리허설 전 / 1 첫 카드 / 2 함정 버리기 / 3 마지막 카드 / 4 안내 / -1 본게임
+     
     let tut = 0, tutT = 0;
     let over = false, done = false, raf = 0, last = 0, clk = 0, el = 0, tm = null, lastAct = 0;
     let probs = [], pi = 0, cur = null, placed = 0, cards = [], slots = [], trans = false, wiping = false, drag = null, binM = false;
@@ -521,7 +521,7 @@ export const GAME = {
     let endOn = false, endT = 0, endInfo = null;
     const LOG = dbg ? [] : { push() {}, join: () => "" };
 
-    // ── 소리 ──
+     
     const chalk = () => { for (let k = 0; k < 5; k++) noise(0.035, 4200 + rnd() * 1800, 0.045, k * 0.075, 4); };
     const eraseS = () => noise(0.42, 900, 0.07, 0, 0.6);
     const pling = () => { tone(1318, 0.1, "sine", 0.1); tone(1760, 0.16, "sine", 0.1, 0, 0.12); };
@@ -530,7 +530,7 @@ export const GAME = {
     const crumple = () => { noise(0.12, 2500, 0.09, 0, 1); noise(0.08, 1800, 0.07, 0.1, 1); tone(180, 0.08, "sine", 0.08, -60, 0.22); };
     const redpen = () => tone(820, 0.14, "sine", 0.06, 520);
 
-    // ── 말풍선·배너 ──
+     
     let sayT = 0, bubT = 0;
     const say = (text, cls = "", sec = 1.3) => { sayEl.textContent = text; sayEl.className = "tg-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; ME.talk = Math.min(sec, 1.1); };
     const bub = (text, cls = "", sec = 1.4) => { bubEl.textContent = text; bubEl.className = "tg-bub " + cls; void bubEl.offsetWidth; bubEl.classList.add("on"); bubT = sec; S.talk = Math.min(sec, 1); };
@@ -539,8 +539,8 @@ export const GAME = {
     const relRect = (e) => { const r = e.getBoundingClientRect(), s = stageRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
     const stuHead = () => [(STU_R.x + STU_R.w * 0.42) * K, (STU_R.y + STU_R.h * 0.45) * K];
 
-    // ── 칠판·카드 만들기 ──
-    // 분필로 쓰기: 왼쪽부터 10칸씩 드러낸다(매 프레임 직접 갱신)
+     
+     
     const clipAt = (e, p) => { e.style.clipPath = p >= 1 ? "inset(-6px -6px -6px -4px)" : `inset(-6px ${Math.round((1 - Math.ceil(p * 10) / 10) * 100)}% -6px -4px)`; };
     const writeIn = (span, text, cls = "", dur = 0.42) => { span.textContent = text; span.className = cls; clipAt(span, 0); writes.push({ el: span, t: 0, dur }); chalk(); S.write = Math.max(S.write, 0.9); };
     const markNext = () => slots.forEach((s, i) => s.el.classList.toggle("nx", i === placed && !trans));
@@ -557,7 +557,7 @@ export const GAME = {
       const slh = clamp(Math.floor((avail - (n - 1) * 3) / Math.max(n, tut >= 0 ? 4 : n)), 17, 32);
       slots = p.steps.map((_, i) => { const d = document.createElement("div"); d.className = "tg-sl"; d.style.height = slh + "px"; d.innerHTML = `<i>${i + 1}</i><span></span>`; slsEl.appendChild(d); return { el: d, sp: d.querySelector("span") }; });
       markNext();
-      // 카드: 단계 + 함정, 섞어서 나눠 주기
+       
       cards.forEach((c) => c.el.remove()); cards = [];
       const list = shuffle([...p.steps.map((s, i) => ({ t: s[0], l: s[1], line: s[2], idx: i, trap: false })), ...p.traps.map((s) => ({ t: s[0], l: s[1], idx: -1, trap: true }))]);
       list.forEach((d, i) => {
@@ -583,7 +583,7 @@ export const GAME = {
       return null;
     };
     const hot = (z) => { bdEl.classList.toggle("hot", z === "board"); const o = z === "bin" || binM; if (binEl.classList.contains("open") !== o) { binEl.classList.toggle("open", o); binEl.style.backgroundImage = `url(${binImg[o ? 1 : 0]})`; } };
-    // 휴지통 누르기: 버릴 카드를 고르는 상태(한 장 버리거나 다시 누르면 끝)
+     
     const thSm = thEl.querySelector("small"), thTx = thSm.textContent, binLb = binEl.querySelector("small"), binTx = binLb.textContent;
     const setBin = (on) => {
       if (binM === on) return; binM = on; st.classList.toggle("bining", on); hot(null);
@@ -609,14 +609,14 @@ export const GAME = {
       });
       const up = (e) => {
         if (!drag || drag.c !== c || (e && e.pointerId !== drag.id)) return; const d = drag; drag = null; hot(null);
-        // 누르기: 바로 칠판에(휴지통을 눌러 둔 상태면 휴지통에)
+         
         if (!d.mv) { if (!e || e.type !== "pointerup") { goHome(c); return; } const z = binM ? "bin" : "board"; setBin(false); drop(c, z); return; }
         setBin(false); drop(c, zoneOf(c));
       };
       ["pointerup", "pointercancel", "lostpointercapture"].forEach((k) => e0.addEventListener(k, up));
     }
 
-    // ── 놓기 판정 ──
+     
     const expect = () => {
       if (!cur) return [null, null];
       if (tut === 2) return [cards.find((c) => c.trap && !c.gone), "bin"];
@@ -627,7 +627,7 @@ export const GAME = {
       if (over || c.gone) return;
       if (!zone) { goHome(c); return; }
       if (trans || wiping) { goHome(c); F.msg("잠깐! 칠판 정리 중이에요"); return; }
-      // 리허설 1단계: 첫 카드를 붙인 뒤 2단계로 넘어가기 전(0.9초)엔 더 못 붙인다(함정 카드가 저절로 버려져 2단계에서 막히던 문제)
+       
       if (tut === 1 && placed >= 1) { goHome(c); return; }
       if (tut >= 1 && tut <= 3) { const [ec, ez2] = expect(); if (c !== ec || zone !== ez2) { goHome(c, true); F.msg(TUTMSG[tut]); SFX.tok(); return; } }
       lastAct = el;
@@ -683,7 +683,7 @@ export const GAME = {
       const perfect = probMiss === 0;
       if (tut < 0) banner(perfect ? "완벽한 설명!<small>한 번도 안 헷갈렸어요</small>" : "이해 완료!<small>전구가 켜졌어요</small>", perfect ? "rb" : "gd");
       F.burst(stuHead(), "#ffd166", 14);
-      // 남은 함정 카드는 휴지통으로 날아간다(보너스 없음)
+       
       cards.filter((c) => !c.gone).forEach((c, i) => setTimeout(() => { if (c.gone) return; c.gone = true; c.el.classList.add("tobin"); setPos(c, BIN.x + BIN.w / 2 - cw / 2, BIN.y + 8 - ch / 2); setTimeout(() => { c.el.remove(); gulp(); }, 380); }, 380 + i * 120));
       if (tut === 3) { setTimeout(() => { if (tut === 3) tutNext(4); }, 1500); return; }
       if (tut >= 0) return;
@@ -699,14 +699,14 @@ export const GAME = {
       erasers.push({ full: true, t: 0, dur: 0.5 });
     };
 
-    // ── 그리기 ──
+     
     let g = g0; const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const drawStu = (tmm) => {
       const { x, y, w, h } = STU_R, cx = x + Math.round(w * 0.42), deskY = y + h - 8;
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
       if (!stuBgH && rimg(stuRoom).ok) stuBgH = coverH(stuRoom, w, h, "rgba(30,20,50,.2)");
       if (stuBgH) { g.imageSmoothingEnabled = true; g.drawImage(stuBgH, x, y, w, h); g.imageSmoothingEnabled = false; } else g.drawImage(stuBg, x, y);
-      // 전구 켜지면 방이 환해짐
+       
       if (S.bulb > 0) { const rg = g.createRadialGradient(cx + 18, y + 10, 2, cx + 18, y + 10, 40); rg.addColorStop(0, "rgba(255,240,150,.45)"); rg.addColorStop(1, "rgba(255,240,150,0)"); g.fillStyle = rg; g.fillRect(x, y, w, h); }
       const o = { f: S.wf };
       if (S.aha > 0) { const big = S.aha > 1.1; o.eye = big ? "wide" : "happy"; o.mouth = big ? "open" : "smile"; o.dy = big ? -1 : 0; if (big) o.arm = "wave"; o.blush = !big; }
@@ -731,18 +731,18 @@ export const GAME = {
       P(x - 1, y - 1, w + 2, 1, bc); P(x - 1, y + h, w + 2, 1, bc); P(x - 1, y, 1, h, bc); P(x + w, y, 1, h, bc);
       if (bc !== "#2c2f3c") { P(x, y, w, 1, bc); P(x, y + h - 1, w, 1, bc); P(x, y, 1, h, bc); P(x + w - 1, y, 1, h, bc); }
     };
-    // 물음표·전구(그림 학생이면 위 캔버스에)
+     
     const stuTop = (tmm) => {
       const { x, y, w, h } = STU_R, cx = x + Math.round(w * 0.42), deskY = y + h - 8;
       const hy = deskY - 29;
-      // 물음표: 헷갈릴수록 커진다
+       
       if (S.q > 0 && S.aha <= 0) {
         const sc = S.q + (S.qPop > 0 ? 1 : 0), qw = 5 * sc, qh = 7 * sc, bob = Math.round(Math.sin(tmm * 5) * 1);
         const qx = Math.min(x + w - qw - 2, cx + 11), qy = Math.max(y + 1, hy - 2 - qh + 6) + bob;
         qmarkV(g, qx, qy, sc, S.q >= 3 ? "#ff9f7a" : "#ffd166");
         if (S.q >= 2) { qmarkV(g, cx - 15 - 5 * (sc - 1), qy + 4, Math.max(1, sc - 1), "#c8d0ff"); }
       }
-      // 전구
+       
       if (S.bulb > 0) {
         const bx = cx + 12, by = Math.max(y + 1, hy - 8), s2 = 2, pulse = Math.floor(tmm * 6) % 2;
         bulbV(g, bx, by, s2, pulse, pulse);
@@ -755,7 +755,7 @@ export const GAME = {
       drawStu(tmm);
       const r = ME_R, bc = ME.talk > 0 ? "#7CFC9A" : "#2c2f3c";
       P(r.x - 1, r.y - 1, r.w + 2, 1, bc); P(r.x - 1, r.y + r.h, r.w + 2, 1, bc); P(r.x - 1, r.y, 1, r.h, bc); P(r.x + r.w, r.y, 1, r.h, bc);
-      // 효과층: 분필, 지우개, 가루, 색종이
+       
       g = gF; g.setTransform(KS, 0, 0, KS, 0, 0); g.clearRect(0, 0, LW, LH);
       if (stuPr.ok) { g.save(); g.beginPath(); g.rect(STU_R.x, STU_R.y, STU_R.w, STU_R.h); g.clip(); stuTop(tmm); g.restore(); }
       const s0 = stageRect();
@@ -776,7 +776,7 @@ export const GAME = {
       }
       for (const d of dust) { g.globalAlpha = clamp(d.l * 1.6, 0, 0.8); P(Math.round(d.x), Math.round(d.y), 1, 1, d.c); } g.globalAlpha = 1;
       conf.forEach((c) => P(Math.round(c.x), Math.round(c.y), 1, c.k % 2 ? 2 : 1, c.c));
-      // 내 캐릭터 표정
+       
       if (art) {
         const ex = ME.shock > 0 ? "surprised" : ME.smile > 0 ? "smile" : S.q >= 2 ? "sad" : ME.talk > 0 ? "smile" : "neutral";
         if (ex !== meX) { meX = ex; const i = EXI[ex]; avEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 65.85 : 0}%`; }
@@ -788,7 +788,7 @@ export const GAME = {
       }
     };
 
-    // ── 손가락 안내: 누를 카드(버릴 때는 휴지통 → 카드) ──
+     
     hand.style.backgroundImage = `url(${fingerURL()})`;
     let handKey = "";
     const handOff = () => { if (handKey) { handKey = ""; hand.className = "tg-hand"; ghost.className = "tg-gh"; } };
@@ -800,7 +800,7 @@ export const GAME = {
       hand.style.setProperty("--x0", fx + "px"); hand.style.setProperty("--y0", fy + "px"); hand.className = "tg-hand tap";
     };
 
-    // ── 리허설 ──
+     
     const SKIP = `<button class="tg-skip" data-skip>건너뛰기</button>`;
     const placeTut = (tall) => { const h = tall ? 124 : 92; Object.assign(tutEl.style, { left: bdBox.x + 4 + "px", width: bdBox.w - (tall ? 8 : 60) + "px", top: bdBox.y + bdBox.h - h + "px", height: h + "px" }); };
     const tutNext = (n) => {
@@ -831,7 +831,7 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
 
-    // ── 매 프레임 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
@@ -842,12 +842,12 @@ export const GAME = {
         if (tut >= 1 && tut <= 3 && tutT > 0.9 && !drag && !trans && !wiping) handShow(); else if (drag || tut === 4) handOff();
       } else if (!over) {
         el += dt;
-        // 손가락: 첫 문제 처음 5초, 그 뒤엔 4.5초 넘게 가만히 있을 때만
+         
         const idle = el - lastAct;
         if (!drag && !trans && !wiping && ((pi === 0 && el < 5) || idle > 4.5)) handShow(); else handOff();
         updUnd();
       }
-      // 상태 갱신
+       
       for (const k of ["qPop", "nod", "talk", "write", "shake"]) if (S[k] > 0) S[k] -= dt;
       if (S.aha > 0) S.aha -= dt;
       S.blink -= dt; if (S.blink < 0) S.blink = 1.8 + rnd() * 2.5;
@@ -864,7 +864,7 @@ export const GAME = {
       raf = requestAnimationFrame(loop);
     };
 
-    // ── 끝: 수업 끝 → 학생이 시험지를 들어 보이고, 빨간 동그라미 → 점수 오름 ──
+     
     const end = () => {
       if (over) return; over = true; handOff(); setBin(false); if (tm && !allDone) tm.stop();
       if (drag) { const c = drag.c; drag = null; hot(null); goHome(c); }
@@ -883,7 +883,7 @@ export const GAME = {
       [784, 988, 1175].forEach((f, i) => tone(f, 0.14, "triangle", 0.08, 0, i * 0.1));
       setTimeout(() => {
         if (done) return;
-        // 끝 장면 준비: 학생 방 크게
+         
         endBg = mkCv(Math.ceil(LW / 2), Math.ceil(LH / 2)); paintRoom(endBg, lay, wall);
         endOn = true; endT = 0; endEl.classList.add("on"); pling(); vib([15, 40, 15]);
         escEl.innerHTML = `<small>과외온 · ${name} 학생이 사진을 보냈어요</small><b><s>${before}</s> → <em>${before}</em>점<i class="${up >= 4 ? "" : "dn"}">${up >= 4 ? "UP!" : "그대로"}</i></b><p></p>`;
@@ -902,7 +902,7 @@ export const GAME = {
       g2.imageSmoothingEnabled = false;
       if (rimg(stuRoom).ok) { if (!endBgH) endBgH = coverH(stuRoom, LW, LH, "rgba(30,20,50,.15)"); g2.imageSmoothingEnabled = true; g2.drawImage(endBgH, 0, 0, LW, LH); g2.imageSmoothingEnabled = false; } else g2.drawImage(endBg, 0, 0, LW, LH);
       g2.fillStyle = "rgba(10,8,24,.35)"; g2.fillRect(0, 0, LW, 50);
-      // 학생(2배)
+       
       const good2 = I.score >= 0.5, cnt = t > 2.5;
       const eArt = stuPr.ok, P3 = eArt ? PF(gE2) : P2;
       if (eArt) gE2.clearRect(0, 0, LW, LH);
@@ -917,9 +917,9 @@ export const GAME = {
         if (ex !== eptX) { eptX = ex; const eh = Math.round(118 * K), ew = Math.round(eh * 240 / 312); Object.assign(eptEl.style, { width: ew + "px", height: eh + "px", left: Math.round(LW * K / 2 - ew / 2) + "px", top: (sy + 124) * K - eh + "px", backgroundSize: "300% 346.15%", backgroundPosition: posOf(ex, 312) }); eptEl.classList.add("on"); }
         eptEl.style.transform = `translateY(${cnt && good2 ? (Math.floor(t * 5) % 2 ? -K : 0) : cnt ? K : 0}px)`;
       }
-      // 책상(벡터)
+       
       const dkY = sy + 124; g2.fillStyle = lgV(g2, 0, dkY, 0, LH, [tint(sp.desk, 1.15), sp.desk, tint(sp.desk, 0.8)]); g2.fillRect(0, dkY, LW, LH - dkY); g2.fillStyle = tint(sp.desk, 1.3); g2.fillRect(0, dkY, LW, 0.8);
-      // 시험지 들어 올리기(벡터)
+       
       const pr = clamp(t / 0.5, 0, 1), eb = 1 + 2.7 * Math.pow(pr - 1, 3) + 1.7 * Math.pow(pr - 1, 2);
       const pw = 58, ph = 66, px = Math.round(LW / 2 - pw / 2), py0 = sy + 100, py = LH + 4 + (py0 - LH - 4) * eb;
       const G3 = eArt ? gE2 : g2;
@@ -944,9 +944,9 @@ export const GAME = {
         }
       }
       G3.restore();
-      // 손(시험지 양옆을 잡음)
+       
       for (const hx of [px - 4, px + pw - 3]) { G3.beginPath(); G3.ellipse(hx + 3.5, py + 14.4, 3.8, 4.8, 0, 0, 6.3); G3.fillStyle = lgV(G3, hx, py + 10, hx + 7, py + 19, [sk, skD]); G3.fill(); G3.strokeStyle = skD; G3.lineWidth = 0.4; G3.beginPath(); const fx = hx + (hx < px ? 5.4 : 1.6); for (let k = 0; k < 3; k++) { G3.moveTo(fx - 1, py + 12 + k * 1.6); G3.lineTo(fx + 1, py + 12 + k * 1.6); } G3.stroke(); }
-      // 점수 올라가기
+       
       if (t > 2.45 && !I.counted) {
         const p = clamp((t - 2.45) / 0.7, 0, 1), v = Math.round(I.before + (I.after - I.before) * p), em = escEl.querySelector("em");
         if (em && em.textContent !== String(v)) { em.textContent = v; SFX.tick?.(); }

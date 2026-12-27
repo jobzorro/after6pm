@@ -1,8 +1,8 @@
-// 미니게임(cs8) "환승 이직술": 이직 상담 멘티가 들어온 달에 붙는 사건 판(12-20 재미 재검토 5번 ②, 규칙 engine/cs.js MG_CS.cs8).
-// 멘티의 열두 달 달력이 한 칸씩 지나간다. 버튼 하나로 두 번 누른다: 지원 시작(공고 많은 달, 마감이 아닌 달) → 사표 제출(처우가 정해진 뒤, 성과급이 코앞이면 받고 나서).
-// 지원하면 두 달 뒤 합격, 석 달 뒤 처우가 달력에 붙는다. 합격 전에 사표를 내면 선퇴사. 멘티는 셋.
-// opts.ctx: { n 첫 멘티 이름, role 첫 멘티 연차·직무 글 }
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const NAMES = ["민재", "수아", "현우", "다은", "지훈", "서영", "태민", "가은"];
@@ -53,7 +53,7 @@ export const GAME = {
     const X = (opts && opts.ctx) || {}, ezf = 1 + (ez - 1) * 0.5, STEP = 1.1 * ezf, sec = 50 * ezf, title = X.name || "환승 이직술";
     const names = shuffle(NAMES.filter((n) => n !== X.n)), roles = shuffle(ROLES), faces = shuffle(CLIENT);
     const who = Array.from({ length: ROUNDS }, (_, k) => ({ n: k === 0 && X.n ? String(X.n) : names[k], role: k === 0 && X.role ? String(X.role) : roles[k], face: faces[k % faces.length] }));
-    // 달력 한 장: 시작 달 m0 · 마감 두 달 c · 성과급 b. 첫 칸은 공고 많은 달이 아니고, 1~7칸 안에 '공고 많고 마감 아닌 달'이 꼭 있다
+     
     const mk = () => {
       for (let tries = 0; tries < 200; tries++) {
         const m0 = 1 + rint(12), mon = Array.from({ length: LEN }, (_, i) => ((m0 + i - 1) % 12) + 1), c = 1 + rint(8), b = 5 + rint(6);
@@ -114,7 +114,7 @@ export const GAME = {
       if (phase !== "play") return;
       pos++;
       if (pos >= LEN) return roundEnd();
-      if (ap >= 0 && baitAt < 0 && pos === ap + 1 && rnd() < 0.6) baitAt = pos; /* 합격 전 한 달에 '그냥 그만둘까' 문자 */
+      if (ap >= 0 && baitAt < 0 && pos === ap + 1 && rnd() < 0.6) baitAt = pos;  
       sayE.textContent = `"${say(pos)}"`; av.style.backgroundPosition = exPos(pos === baitAt ? "angry" : C.cr(pos) ? "sad" : pos === ap + 2 || pos === C.b ? "smile" : "neutral");
       go.disabled = false; draw(); SFX.tick();
       if (auto) {
@@ -146,7 +146,7 @@ export const GAME = {
     const end = (timeUp) => {
       if (over || phase === "end") return; if (tm) tm.stop(); clearTimeout(st); phase = "end"; go.disabled = true;
       if (!host.isConnected) return;
-      if (C && res.length === ri && ri < ROUNDS) res.push({ a: ap >= 0 ? C.av || 0 : 0, q: qt >= 0 ? C.qv || 0 : 0, miss: "time" }); /* 시간이 다 간 판: 그 멘티는 한 데까지 */
+      if (C && res.length === ri && ri < ROUNDS) res.push({ a: ap >= 0 ? C.av || 0 : 0, q: qt >= 0 ? C.qv || 0 : 0, miss: "time" });  
       while (res.length < ROUNDS) res.push({ a: 0, q: 0, miss: "time" });
       const rs = res.map((x) => 0.5 * x.a + 0.5 * x.q), avg = rs.reduce((p, v) => p + v, 0) / ROUNDS, apN = res.filter((x) => x.a >= 1).length, qN = res.filter((x) => x.q >= 1).length, early = res.filter((x) => x.miss === "" && x.q === 0).length;
       const score = clamp(0.02 + 0.96 * avg, 0, 1);

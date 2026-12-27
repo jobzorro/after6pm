@@ -1,24 +1,24 @@
-// 파티룸 컨셉 위기(11-23). 다른 투잡의 1차 "판이 바뀐다" 대신, 파티룸은 컨셉마다 침몰 사건이 차례차례 온다.
-// 내 지점이 그 컨셉이 아니면 비켜 간다. 1년 전에 예고가 뜨니 미리 컨셉을 바꿔 피할 수 있다. 2차(15~18년 차)는 wave.js WAVES2.pr 이 파티룸 전체를 친다.
-// - 컨셉 잠금: 처음엔 엠티·파티, 홈파티만. 나머지는 능력치가 오르면 열린다(PW_REQ). 이미 하고 있는 지점은 그대로.
-// - 관리 이득: 같은 컨셉 지점이 여럿이면 관리 행동력이 덜 든다. 컨셉이 세 가지 이상으로 흩어지면 사라진다(apMult).
-// 상태: s.pr.cw = { nextT, n, pre: { k, t } | null, sunk: { [컨셉]: { t, half } } }
-// wave.js waveMonth 가 prWaveMonth 를 부른다. onChoose 는 "pw_ev"(PW_CHOOSE). pr.js settle 이 occMult, needAp 이 apMult, conceptOk 가 lockWhy 를 읽는다.
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import { addMoney, log } from "./core.js";
-import * as RD from "./round.js"; // 컨셉 위기는 2회차부터
-import { bestDecor, decorFit } from "./pr.js"; // 서로 부르지만 실행 때만 쓰므로 괜찮다
+import * as RD from "./round.js";  
+import { bestDecor, decorFit } from "./pr.js";  
 
-// first: [가장 이른 달, 가장 늦은 달] · gap: 사건 사이(달) · pre: 예고가 몇 달 전에 뜨나 · max: 한 판에 최대 몇 번 · mine: 내가 가진 컨셉 쪽으로 올 확률
-// cut: 침몰한 컨셉 지점의 예약 감소(첫해·해마다·최대) · half: 반만 대응 · sameAp: 같은 컨셉 지점 수별 관리 행동력 배수 · kinds: 이보다 많은 컨셉이면 관리 이득 없음
+ 
+ 
 export const PW_BAL = { first: [66, 84], minTen: 12, gap: [24, 36], pre: 12, max: 4, mine: 0.25, cutFirst: 0.08, cutYear: 0.05, cutCap: 0.35, half: 0.5, halfCost: 250, sameAp: { 2: 0.8, 3: 0.65 }, sameCost: { 2: 0.78, 3: 0.62 }, kinds: 2, warnGap: 3 };
-if (typeof process !== "undefined" && process.env?.PWB) Object.assign(PW_BAL, JSON.parse(process.env.PWB)); // 봇 시험용
-// 컨셉을 여는 조건: [능력치, 필요 값]. 없는 컨셉은 처음부터 열려 있다
+if (typeof process !== "undefined" && process.env?.PWB) Object.assign(PW_BAL, JSON.parse(process.env.PWB));  
+ 
 export const PW_REQ = { game: ["hands", 50], bridal: ["sense", 40], study: ["write", 40], lecture: ["talk", 50], work: ["career", 50], edu: ["career", 80], mega: ["num", 80], kids: ["charm", 70] };
 if (typeof process !== "undefined" && process.env?.PWREQ) Object.assign(PW_REQ, JSON.parse(process.env.PWREQ));
 
-// head: 경고 제목 · pre: 예고 한 줄 · text: 장면 글 · half: [반만 대응 글, 결과]
+ 
 export const CRISES = {
   party: { head: "심야 소음 조례가 생겼다", pre: "구청이 '밤 10시 이후 소음 단속' 조례를 준비한다는 소문이 돌아요",
     text: "밤 10시가 넘으면 단속반이 돈다. 엠티 손님은 밤새 놀려고 오는데, 열 시에 음악을 끄라고 하면 예약을 취소한다. 엠티·파티 컨셉은 해마다 손님이 줄 판이다.",
@@ -58,10 +58,10 @@ const pct = (x) => Math.round(x * 100);
 const M = (s, x) => Math.max(5, Math.round(x * SYN.pi(s) / 5) * 5);
 const openRooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open");
 
-// ── 지역 상권 부흥·붕괴(11-23): 지역마다 따로 온다. 부흥이 더 자주. 몇 해 가다 끝난다 ──
-// first: 첫 사건 시기(달) · gap: 사이(달) · boomP: 부흥일 확률 · boom/bust: 예약 변화 · boomMo/bustMo: 이어지는 달 · mine: 내 지점이 있는 지역으로 올 확률 · adCost: 붕괴 때 광고로 버티는 값
+ 
+ 
 export const DZ_BAL = { first: [30, 48], gap: [18, 30], boomP: 0.72, boom: 0.2, bust: 0.15, boomMo: 60, bustMo: 48, mine: 0.6, half: 0.5, adCost: 150 };
-if (typeof process !== "undefined" && process.env?.DZB) Object.assign(DZ_BAL, JSON.parse(process.env.DZB)); // 봇 시험용
+if (typeof process !== "undefined" && process.env?.DZB) Object.assign(DZ_BAL, JSON.parse(process.env.DZB));  
 const DZ_BOOM = [["지하철 새 노선이 뚫렸다", "역 출구가 가게 앞에 생겼다. 유동 인구가 눈에 띄게 늘었다."], ["대형 쇼핑몰이 들어왔다", "주말마다 사람이 몰린다. 쇼핑을 마친 손님이 놀 곳을 찾는다."], ["걷고 싶은 거리가 조성됐다", "구청이 차를 막고 거리를 꾸몄다. 사진 찍으러 오는 사람이 생겼다."], ["방송에 골목이 나왔다", "예능에 골목이 나온 뒤로 줄 서는 가게가 생겼다. 동네 이름이 검색어에 올랐다."], ["새 아파트 단지가 입주했다", "수천 세대가 한꺼번에 들어왔다. 모임 할 곳을 찾는 사람이 늘었다."]];
 const DZ_BUST = [["재개발로 상가가 헐린다", "옆 블록부터 철거가 시작됐다. 가림막이 서고 손님 발길이 끊겼다."], ["큰 회사가 사옥을 옮겼다", "직원 수천 명이 한꺼번에 빠져나갔다. 평일 저녁이 조용해졌다."], ["3년짜리 도로 공사가 시작됐다", "가게 앞 도로가 파헤쳐졌다. 소음과 먼지에 손님이 돌아선다."], ["옆 동네에 새 상권이 떴다", "사람들이 새 상권으로 옮겨 갔다. 이 동네는 '예전에 뜨던 곳'이 됐다."], ["학교가 캠퍼스를 옮겼다", "학생들이 떠났다. 방학 같은 학기가 이어진다."]];
 const dzS = (s) => (s.pr.dz = s.pr.dz || { nextT: null, on: {} });
@@ -76,7 +76,7 @@ function dzMonth(s, r, notes, scenes) {
   const free = Object.keys(D.DISTRICTS).filter((k) => !dzOf(s, k)); if (!free.length) { Z.nextT = s.t + 6; return; }
   const mine = [...new Set(rs.map((x) => x.dk))].filter((k) => free.includes(k));
   const dk = mine.length && r.chance(B.mine) ? r.pick(mine) : r.pick(free), boom = r.chance(B.boomP), me = rs.some((x) => x.dk === dk);
-  if (!boom && me && (scenes.some((q) => q.kind === "event" || q.warn) || s.t - (s.warnT ?? -99) < PW_BAL.warnGap)) return; // 내 지역 붕괴는 경고 화면이 뜨니 겹치면 다음 달로
+  if (!boom && me && (scenes.some((q) => q.kind === "event" || q.warn) || s.t - (s.warnT ?? -99) < PW_BAL.warnGap)) return;  
   const T = r.pick(boom ? DZ_BOOM : DZ_BUST), mo = boom ? B.boomMo : B.bustMo, v = boom ? B.boom : -B.bust;
   Z.on[dk] = { v, t: s.t, until: s.t + mo, n: T[0] }; Z.nextT = s.t + r.int(B.gap[0], B.gap[1]);
   log(s, `[상권 ${boom ? "부흥" : "붕괴"}] ${dn(dk)}: ${T[0]}`, "work");
@@ -90,23 +90,23 @@ function dzMonth(s, r, notes, scenes) {
 }
 
 
-// 컨셉 잠금: 못 여는 이유(없으면 null)
+ 
 export function lockWhy(s, k) { const q = PW_REQ[k]; if (!q || !s?.st || (typeof process !== "undefined" && process.env?.PWNOLOCK)) return null; const cur = Math.floor(s.st[q[0]] || 0), need = Math.max(1, q[1] - RD.reqCut(s)); return cur >= need ? null : `${D.STATS[q[0]]} ${need} 필요(지금 ${cur})`; }
-// 침몰한 컨셉의 지금 감소율
+ 
 export function sunkCut(s, k) { const x = s.pr?.cw?.sunk?.[k]; if (!x) return 0; const B = PW_BAL, c = Math.min(B.cutCap, B.cutFirst + Math.max(0, (s.t - x.t) / 12) * B.cutYear); return +(c * (x.half ? B.half : 1)).toFixed(3); }
 export const sunk = (s, k) => !!s.pr?.cw?.sunk?.[k];
 export function occMult(s, rm) { return (1 - sunkCut(s, rm.concept)) * dzMult(s, rm); }
-// 관리 이득: 같은 컨셉 지점이 여럿이면 관리 행동력이 덜 든다
+ 
 export function apMult(s, rm) {
   const rs = openRooms(s), kinds = new Set(rs.map((x) => x.concept)).size; if (kinds > PW_BAL.kinds) return 1;
   const same = rs.filter((x) => x.concept === rm.concept).length; return same >= 3 ? PW_BAL.sameAp[3] : same === 2 ? PW_BAL.sameAp[2] : 1;
 }
-// 같은 컨셉 지점끼리는 비품·청소를 묶어 관리비도 덜 든다
+ 
 export function costMult(s, rm) {
   const rs = openRooms(s), kinds = new Set(rs.map((x) => x.concept)).size; if (kinds > PW_BAL.kinds) return 1;
   const same = rs.filter((x) => x.concept === rm.concept).length; return same >= 3 ? PW_BAL.sameCost[3] : same === 2 ? PW_BAL.sameCost[2] : 1;
 }
-// 보드용
+ 
 export function info(s) {
   if (!s.pr) return null; const C = s.pr.cw || {}, rs = openRooms(s), kinds = [...new Set(rs.map((x) => x.concept))];
   const best = rs.length ? Math.min(...rs.map((x) => apMult(s, x))) : 1;
@@ -115,13 +115,13 @@ export function info(s) {
     dz: Object.entries(s.pr.dz?.on || {}).filter(([dk]) => dzOf(s, dk)).map(([dk, x]) => ({ dk, n: dn(dk), v: x.v * (x.half ? DZ_BAL.half : 1), why: x.n, left: x.until - s.t, mine: rs.some((q) => q.dk === dk) })),
     kinds: kinds.length, syn: best < 1 ? Math.round((1 - best) * 100) : 0, synCost: rs.length ? Math.round((1 - Math.min(...rs.map((x) => costMult(s, x)))) * 100) : 0, synOff: rs.length >= 2 && kinds.length > PW_BAL.kinds };
 }
-// 그 지점이 지금 바꿀 수 있는 가장 나은 컨셉(침몰·예고·잠금·매물 조건 제외)
+ 
 function bestFor(s, rm) {
   const d = D.DISTRICTS[rm.dk], C = cw(s);
   const ok = Object.keys(D.CONCEPTS).filter((k) => k !== rm.concept && !C.sunk[k] && C.pre?.k !== k && !lockWhy(s, k) && !(D.CONCEPTS[k].req && D.CONCEPTS[k].req(rm)));
   return ok.sort((a, b) => (d.fit[b] ?? 0.8) - (d.fit[a] ?? 0.8))[0] || null;
 }
-const swapCost = (s, rm, k) => Math.round((300 * rm.size / 22 + (D.CONCEPTS[k].kit || 0)) * SYN.pi(s)); // pr.js setConcept 와 같은 값
+const swapCost = (s, rm, k) => Math.round((300 * rm.size / 22 + (D.CONCEPTS[k].kit || 0)) * SYN.pi(s));  
 
 export function prWaveMonth(s, r, notes, scenes) {
   if (typeof process !== "undefined" && process.env?.WVOFF) return;
@@ -129,13 +129,13 @@ export function prWaveMonth(s, r, notes, scenes) {
   const B = PW_BAL, C = cw(s), rs = openRooms(s), t0 = s.sj?.rp?.pr?.t0;
   if (typeof t0 !== "number") return;
   dzMonth(s, r, notes, scenes);
-  if (!rs.length || RD.isR1(s)) return; // 1회차는 상권 부흥·붕괴만
+  if (!rs.length || RD.isR1(s)) return;  
   if (C.nextT == null) C.nextT = Math.max(r.int(B.first[0], B.first[1]), t0 + B.minTen + B.pre);
-  // 해마다 알림
+   
   if (s.cal === 1) for (const k of new Set(rs.map((x) => x.concept))) { const c = sunkCut(s, k); if (c > 0) notes.push(`파티룸: '${cn(k)}' 컨셉이 침몰해 그 지점 예약이 ${pct(c)}% 줄고 있어요. 컨셉을 바꾸면 벗어나요.`); }
-  if (C.n >= B.max || s.wv?.pr2) return; // 2차(파티룸 전체)가 오면 컨셉 위기는 끝
+  if (C.n >= B.max || s.wv?.pr2) return;  
   const left = Object.keys(CRISES).filter((k) => !C.sunk[k]); if (!left.length) return;
-  // 예고
+   
   if (!C.pre && s.t >= C.nextT - B.pre - RD.preMore(s)) {
     const mine = [...new Set(rs.map((x) => x.concept))].filter((k) => left.includes(k));
     const k = mine.length && r.chance(B.mine) ? r.pick(mine) : r.pick(left);
@@ -144,9 +144,9 @@ export function prWaveMonth(s, r, notes, scenes) {
     notes.push(`[파티룸 업계 소식] ${CRISES[k].pre}. '${cn(k)}' 컨셉이 흔들릴 수 있어요.${me ? " 내 지점이 이 컨셉이에요." : ""}`); log(s, `[업계 소식] ${CRISES[k].pre} ('${cn(k)}' 컨셉)`, "work");
     return;
   }
-  // 터진다
+   
   if (C.pre && s.t >= C.pre.t) {
-    if (scenes.some((q) => q.kind === "event" || q.warn) || s.t - (s.warnT ?? -99) < B.warnGap) return; // 다른 큰 장면과 겹치면 다음 달로
+    if (scenes.some((q) => q.kind === "event" || q.warn) || s.t - (s.warnT ?? -99) < B.warnGap) return;  
     const k = C.pre.k, W = CRISES[k]; C.sunk[k] = { t: s.t }; C.n++; C.pre = null; C.nextT = s.t + r.int(B.gap[0], B.gap[1]);
     log(s, `[컨셉 침몰] ${W.head} ('${cn(k)}')`, "work");
     const hit = rs.filter((x) => x.concept === k);
@@ -176,7 +176,7 @@ export const PW_CHOOSE = {
     if (sc?.dzK) { const x = dzOf(s, sc.dzK); if (!x) return []; if (c.pw === "dzhalf") x.half = true; return [`${dn(sc.dzK)} 지점 예약 −${pct(Math.abs(x.v) * (x.half ? DZ_BAL.half : 1))}% · ${Math.round((x.until - s.t) / 12)}년쯤 가요`]; }
     if (!k || !C.sunk[k]) return [];
     if (c.pw === "swap") {
-      const out = []; for (const rm of openRooms(s).filter((x) => x.concept === k)) { const to = bestFor(s, rm); if (!to) continue; const f0 = decorFit(rm.concept, rm.decor); rm.concept = to; if (decorFit(to, rm.decor) < f0) rm.decor = bestDecor(to); /* 집기를 갈았다: 꾸밈이 새 컨셉에 맞게 */ out.push(`${rm.name} → ${cn(to)}`); }
+      const out = []; for (const rm of openRooms(s).filter((x) => x.concept === k)) { const to = bestFor(s, rm); if (!to) continue; const f0 = decorFit(rm.concept, rm.decor); rm.concept = to; if (decorFit(to, rm.decor) < f0) rm.decor = bestDecor(to);   out.push(`${rm.name} → ${cn(to)}`); }
       return out.length ? out : ["바꿀 수 있는 컨셉이 없어요"];
     }
     if (c.pw === "half") { C.sunk[k].half = true; return [`'${cn(k)}' 지점 예약 −${pct(sunkCut(s, k))}% · 해마다 조금씩 더 줄어요`]; }
@@ -184,5 +184,5 @@ export const PW_CHOOSE = {
   },
 };
 
-// 시험용: 조건 없이 컨셉 위기 장면을 만든다(내 첫 지점의 컨셉)
+ 
 export function crisisScene(s) { const rm = openRooms(s)[0]; if (!rm) return null; const C = cw(s); C.sunk[rm.concept] = C.sunk[rm.concept] || { t: s.t }; return scene(s, rm.concept); }

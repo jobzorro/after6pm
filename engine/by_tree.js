@@ -1,9 +1,9 @@
-// 12-23 구매대행 스킬 트리 자료와 규칙(공통 틀 engine/tree.js 의 손님, 바이브 vb_tree.js 를 본떴다). 갈래 둘: hand 내 손으로 · team 남의 손으로.
-//   기본기 3 → 갈래 → 앞 장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 가게 살림도 둘 중 하나씩 셋. 칸 그림은 web/img/byt(칸 id 의 번호가 그림 번호, 목록 docs/design/by_tree_icons.md. 그림이 들어갔으니 칸 차례를 바꾸지 않는다).
-//   여는 때: 35세부터 40세까지(tree.js LATE). 수입 유통사가 된 지 BT.gap 달이 지나면 열린다 — 34.6세쯤 유통사가 되고 2부 목표가 24달 뒤라, 그 앞의 빈 해에 놓는다. 유통사를 못 했으면 40세(주문 대행형 이상)
-//   점수: 고를 때 3 · 직함 1 · 일한 열두 달마다 1(latePts) + 발로 뛰어 알게 된 것: 늦지 않게 돌려준 반품 BT.ret 건마다 1 · 새로 튼 거래처 BT.deal 곳마다 1
-//   저장 B.tr = { c1, c2, got, sp, x(공통) · am 일한 달 · pt 받은 점수 · rt 돌려준 반품 · nd 새 거래처 · endT 처음 유통사가 된 달 · q1 q2 장면을 낸 달 · (ev en sq xp 는 tree_ev.js) }. 난수를 쓰지 않는다.
-//   스위치: 봇 BY_TREE=0 · 주소 -bytreeoff 이면 아무것도 만들지 않고 효과도 모두 0(예전과 같다)
+ 
+ 
+ 
+ 
+ 
+ 
 import * as TR from "./tree.js";
 import { log, jo } from "./core.js";
 import { hashStr } from "./rng.js";
@@ -12,7 +12,7 @@ const ENV = typeof process !== "undefined" ? process.env || {} : {};
 export const ON = !(ENV.BY_TREE === "0" || (typeof location !== "undefined" && /-bytreeoff/i.test(location.hash || "")));
 export const BT = { gap: 12, minMo: 24, ret: 40, deal: 8 };
 
-// 효과 키 → 엔진에서 읽는 곳
+ 
 export const KEYS = {
   ret: "retRate 반품률", loss: "month 반품 한 건에 나가는 돈(주문 · 재고)", pack: "month 결제·포장 비용", dem: "demandOf 문의", life: "by_pick 새 아이템 유행이 1달 길어지는 몫(lifeUp: 0.1 = 열 중 하나)", fee: "by_order 주문 수수료", buy: "lotOf 들이는 값",
   stk: "month 재고 마진", selfX: "month 내가 직접 도는 거래처 이익", teamX: "month 직원이 맡은 거래처 이익", dl: "month 거래처 납품", care: "careNeed 챙기기 한 번이 맡는 직원 수", rent: "rentOf 창고 월세", wage: "wageOf 월급",
@@ -83,27 +83,27 @@ export const CLS_TXT = {
     team: ["새 명함에 대표 번호 대신 회사 번호를 넣는다", "내 휴대폰 번호를 뺐다. 그날 저녁이 조용했다.", "같이 일하는 쪽에 먼저 한 장씩 돌린다", "\"드디어 바꾸셨네요.\" 다들 옛날 명함이 별로였다고 했다."] },
 };
 
-// ── 읽기 ──
+ 
 export const stOf = (B) => (ON ? B?.tr || null : null);
 export const fxB = (B, k) => { const T = stOf(B); return T?.c1 ? TR.fx(BY_TREE, T, k) : 0; };
 export const tx = (s, k) => fxB(s?.buying, k);
-export const mul = (s, k) => 1 + tx(s, k); // 배율로 읽는 키
-export const lifeUp = (s) => { const v = tx(s, "life"), n = s.buying?.pickN || 0; return v ? Math.floor((n + 1) * v + 1e-9) - Math.floor(n * v + 1e-9) : 0; }; // 유행 달은 정수라야 해서(꺾인 달 판정) 고른 차례로 1달씩 얹는다
+export const mul = (s, k) => 1 + tx(s, k);  
+export const lifeUp = (s) => { const v = tx(s, "life"), n = s.buying?.pickN || 0; return v ? Math.floor((n + 1) * v + 1e-9) - Math.floor(n * v + 1e-9) : 0; };  
 export const treeOn = (s) => !!stOf(s?.buying)?.c1;
 export const treePts = (s) => TR.latePts(stOf(s?.buying), stOf(s?.buying)?.pt);
 export const treeFull = (s) => TR.lateFull(BY_TREE, stOf(s?.buying));
 export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.buying.tr.sp || 0)) : 0);
-const treeDone = (s) => treeFull(s) && (s.buying.tr.x || 0) >= BY_TREE.extra.max; // 남는 점수 쓸 곳까지 다 썼나
+const treeDone = (s) => treeFull(s) && (s.buying.tr.x || 0) >= BY_TREE.extra.max;  
 export function treeTake(s, id) {
   if (!treeOn(s)) return { ok: false, msg: "지금은 찍을 수 없어요" };
   const T = s.buying.tr, h = TR.find(BY_TREE, id), res = TR.take(BY_TREE, T, id, treeFree(s));
   if (!res.ok) return { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
   return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
 }
-export function treeView(s) { if (!treeOn(s)) return null; const T = s.buying.tr, f = treeFree(s); return { def: BY_TREE, st: T, pts: treePts(s), free: f, open: TR.open(BY_TREE, T, f) }; } // 고르기 전에는 화면에 없다
-export const recDir = (B) => (BY_TREE.dirs[ENV.TREE_DIR] ? ENV.TREE_DIR : (B?.staff || 0) >= 2 || (B?.dl || 0) >= 4 ? "team" : "hand"); // 봇 TREE_DIR=hand|team 이면 그 갈래로 고정
+export function treeView(s) { if (!treeOn(s)) return null; const T = s.buying.tr, f = treeFree(s); return { def: BY_TREE, st: T, pts: treePts(s), free: f, open: TR.open(BY_TREE, T, f) }; }  
+export const recDir = (B) => (BY_TREE.dirs[ENV.TREE_DIR] ? ENV.TREE_DIR : (B?.staff || 0) >= 2 || (B?.dl || 0) >= 4 ? "team" : "hand");  
 
-// ── 달마다(buying.js month 끝) ──
+ 
 const trOf = (B) => (B.tr = B.tr || TR.newState());
 export function month(s, notes, scenes, o = {}) {
   const B = s.buying; if (!ON || !B) return;
@@ -113,12 +113,12 @@ export function month(s, notes, scenes, o = {}) {
     if (o.work) { T.am = (T.am || 0) + 1; if (T.am % TR.LATE.ptMon === 0 && !treeDone(s)) notes.push("구매대행: 상자를 싸고 부치며 또 한 해를 채웠어요 · 스킬 포인트 +1"); }
     if (o.ret > 0 && !o.late) { const a = Math.floor((T.rt || 0) / BT.ret); T.rt = (T.rt || 0) + o.ret; if (Math.floor(T.rt / BT.ret) > a) { T.pt = (T.pt || 0) + 1; if (!treeDone(s)) notes.push(`구매대행: 늦지 않게 돌려준 반품이 ${Math.floor(T.rt / BT.ret) * BT.ret}건이 됐어요 · 스킬 포인트 +1`); } }
   }
-  const busy = scenes.some((x) => x?.kind === "event" || x?.onChoose === "by_cls") || (s.sceneQ || []).some((x) => x?.onChoose === "by_cls"), again = (q) => q === undefined || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  const busy = scenes.some((x) => x?.kind === "event" || x?.onChoose === "by_cls") || (s.sceneQ || []).some((x) => x?.onChoose === "by_cls"), again = (q) => q === undefined || s.t - q >= 3;  
   if (busy || (B.mode || 1) < 2) return;
   if (!T?.c1) { const late = s.age >= TR.LATE.max && (B.months || 0) >= BT.minMo, due = T?.endT !== undefined && TR.lateDue(s, T.endT - (TR.LATE.gap - BT.gap)); if ((late || due) && again(T?.q1)) { trOf(B).q1 = s.t; scenes.push(clsScene(s, 1)); } return; }
   if (TR.lateUp(BY_TREE, T) && s.t > T.c1.t && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
-export function deal(s, out) { const B = s.buying, T = stOf(B); if (!T?.c1) return; T.nd = (T.nd || 0) + 1; if (T.nd % BT.deal === 0) { T.pt = (T.pt || 0) + 1; if (!treeDone(s)) out.push(`새로 튼 거래처가 ${T.nd}곳째예요 · 스킬 포인트 +1`); } } // 거래처를 하나 텄다(by_sales 성공)
+export function deal(s, out) { const B = s.buying, T = stOf(B); if (!T?.c1) return; T.nd = (T.nd || 0) + 1; if (T.nd % BT.deal === 0) { T.pt = (T.pt || 0) + 1; if (!treeDone(s)) out.push(`새로 튼 거래처가 ${T.nd}곳째예요 · 스킬 포인트 +1`); } }  
 
 export function clsScene(s, n) {
   const B = s.buying, D = BY_TREE.dirs;
@@ -137,13 +137,13 @@ export function clsPick(s, i, sc) {
   if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(BY_TREE, T, s.t), d = D[T.c1.d]; log(s, `구매대행 새 명함: ${d.c2}`, "work"); return [`새 명함: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
   return [];
 }
-// 봇: 기본기 → 앞 장 → 뒷장 → 가게 살림 → 남는 점수. 두 칸 가운데 하나는 판 씨앗 해시로 고른다(칸이 골고루 재어지게)
+ 
 export function treeBot(s) {
   const T = stOf(s?.buying); if (!T?.c1) return; const D = BY_TREE.dirs[T.c1.d], seq = [...BY_TREE.base, ...D.s1, ...D.s2, ...BY_TREE.groups.shop.nodes].map((x) => x.id);
   for (let g = 0; g < 40; g++) { const f = treeFree(s), L = seq.filter((id) => TR.can(BY_TREE, T, id, f).ok); if (!L.length) { if (!TR.can(BY_TREE, T, "@x", f).ok) return; TR.take(BY_TREE, T, "@x", f); continue; }
     const h = TR.find(BY_TREE, L[0]), two = h.tier !== "base" && L[1] === h.line[h.i ^ 1]?.id; TR.take(BY_TREE, T, two && (hashStr(`${s.seed}|bytb|${L[0]}`) >>> 0) % 2 ? L[1] : L[0], f); }
 }
-// 시험 화면용: what = pick(갈래 장면) · tree(찍다 만 트리) · up(새 명함 장면) — d 갈래, two 면 직함까지
+ 
 export function treeTest(s, what, d = "hand", two) {
   const B = s.buying; if (!ON || !B) return null; const T = (B.tr = TR.newState()); T.endT = s.t - 30; T.q1 = s.t; T.q2 = s.t; if (what === "pick") return clsScene(s, 1);
   TR.classUp1(BY_TREE, T, d, s.t - 14); T.am = 14; T.pt = two || what === "up" ? 14 : 2; const k = d[0]; for (const id of ["b1", "b2", k + "1", ...(two || what === "up" ? ["b3", k + "4", k + "5"] : [])]) TR.take(BY_TREE, T, id, 99);

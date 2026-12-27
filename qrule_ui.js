@@ -1,8 +1,8 @@
-// 12-26 분기 규칙 화면(규칙 engine/qrule.js)
-// strip(c): 홈 · 투잡 화면 맨 위 띠. c = { S, QR, esc }. 누르는 일은 본담당이 [data-qrw] 에 open 을 건다
-// open(c): 자세히 창. c = { S, QR, esc, openWin, closeWin } → Promise(닫으면 resolve). S.qr.sw · S.qr.sn 을 적는다(저장은 부른 쪽)
-// due(S): 처음 보는 규칙의 달이라 저절로 띄울 때면 true
-// chip(c, id): 행동 칸의 배수 표시. c = { S, QR, side(id) }
+ 
+ 
+ 
+ 
+ 
 const CSS = `
 .a6qr-s{display:block;width:100%;min-height:52px;margin:0 0 10px;padding:7px 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-size:12px;line-height:1.4;text-align:left;word-break:keep-all;letter-spacing:-.01em}
 .a6qr-s span{display:block}

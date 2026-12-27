@@ -1,11 +1,11 @@
-// 미니게임(chicken4) "치킨은 전화 세 통": 치킨집 매장이 2곳 이상일 때 '큰 일'에 섞이는 판(12-19 미니게임 페이즈. 규칙 engine/mg_phase.js).
-// 세 매장에서 전화가 한꺼번에 울린다. 받을 전화를 하나 누르고 → 내가 간다 · 점장에게 맡긴다 · 본사에 넘긴다 중 하나를 고른다.
-// 기다리는 전화는 화 막대가 찬다(급함 11초 · 보통 16초 · 느긋 22초). 다 차면 끊긴다. 그래서 급한 전화부터 받아야 한다.
-// 세 통을 끝내면 세 통이 한 번 더 온다(두 묶음, 모두 6통). 한 판 35초.
-// 점수 = 맞는 처리 0.5 + 받을 때 남은 화 여유 0.2 + 급한 전화부터 받았나 0.3 − 끊긴 전화 0.08씩. 6통을 다 맞히고 순서도 맞아야 대성공.
-// opts.ctx: { job: "chicken" } (쓰지 않는다. 없어도 돈다)
-// 자동 조작 window.__mgdbg.chicken4: good(다 맞힘) · bad(순서 거꾸로 + 틀린 처리) · rev(처리는 맞고 순서만 거꾸로) · half(순서는 맞고 처리 절반만 맞음)
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
 const STORES = ["달빛동점", "솔마루점", "은하역점", "버들골점", "새미골점", "구름재점", "노을길점", "바람골점"];
@@ -13,7 +13,7 @@ const KEYS = ["me", "mgr", "hq"];
 const ACT = { me: ["🏃", "내가 간다"], mgr: ["📋", "점장에게 맡긴다"], hq: ["🏢", "본사에 넘긴다"] };
 const WAS = { me: "내가 갈 일이었어요", mgr: "점장에게 맡길 일이었어요", hq: "본사에 넘길 일이었어요" };
 const FILL = [11, 16, 22], RING = [0.3, 0.55, 0.95], NB = 2, TOT = NB * 3, DEC = NB * 2;
-// u: 0 급함 · 1 보통 · 2 느긋 / a: 맞는 처리 / t: 사정 / ok: 맞게 넘겼을 때 / why: 틀렸을 때 이유
+ 
 const INC = [
   { u: 0, a: "hq", t: "튀김기 불이 안 들어와요! 본사에서 빌려 준 기계인데 주문이 밀렸어요.", ok: "본사 수리 기사가 바로 출발했어요", why: "본사 장비는 본사 수리 접수가 제일 빨라요" },
   { u: 0, a: "hq", t: "배달 앱에 우리 매장이 '영업 종료'로 떠요! 본사 전산 오류래요.", ok: "본사 전산팀이 바로 풀어 줬어요", why: "앱 연결은 본사 전산팀만 풀 수 있어요" },
@@ -85,7 +85,7 @@ export const GAME = {
     const now = () => performance.now(), left = (q) => q.dur - (now() - q.t0);
     const setDo = (on) => dos.forEach((b) => { b.disabled = !on; b.classList.toggle("lit", on); });
     const show = () => { F.sc.textContent = `${done + missed}/${TOT}통`; hint.textContent = phase !== "play" ? "" : cur ? "누가 풀지 골라요" : "받을 전화를 눌러요"; };
-    // 한 묶음: 급함 · 보통 · 느긋 한 통씩. 맡길 곳이 셋 다 같지는 않게
+     
     const deal = () => {
       let set = [];
       for (let k = 0; k < 30; k++) { set = [0, 1, 2].map((u) => pick(INC.filter((c) => c.u === u && !used.has(c)))); if (new Set(set.map((c) => c.a)).size >= 2) break; }
@@ -101,10 +101,10 @@ export const GAME = {
       if (!tm) { tm = timer(sec, F.bar, () => end(true)); tEnd = now() + sec * 1000; }
       if (auto) later(autoStep, 450);
     };
-    // 화 막대. 다 차면 끊긴다(받고 있는 전화는 멈춘다)
+     
     const tick = () => {
       if (!host.isConnected) { clearInterval(iv); if (tm) tm.stop(); return; }
-      if (tEnd && now() >= tEnd + 200) return end(true); /* 화면이 가려져 시간 막대가 멈춰도 판은 끝난다 */
+      if (tEnd && now() >= tEnd + 200) return end(true);  
       if (phase !== "play") return;
       let cut = false;
       calls.forEach((q) => {
@@ -125,7 +125,7 @@ export const GAME = {
     const take = (q) => {
       if (phase !== "play" || cur || q.st !== "ring") return;
       const wait = calls.filter((x) => x !== q && x.st === "ring"), lq = left(q);
-      if (wait.length) q.ord = wait.every((x) => lq <= left(x) + 1000); /* 기다리는 전화 가운데 가장 급한 것을 받았나 */
+      if (wait.length) q.ord = wait.every((x) => lq <= left(x) + 1000);  
       q.v = clamp(lq / q.dur / 0.35, 0, 1); q.st = "talk"; cur = q;
       q.el.classList.remove("ring", "hot"); q.el.classList.add("on"); q.el.querySelector(".ic").textContent = "🗣️";
       setDo(true); show(); SFX.tok(); vib(10);
@@ -152,7 +152,7 @@ export const GAME = {
       const ans = log.filter((q) => q.st === "done"), sum = (a, f) => a.reduce((s, q) => s + f(q), 0), ordN = log.filter((q) => q.ord === true).length;
       const H = hits / TOT, Mg = sum(ans.filter((q) => q.ok), (q) => q.v) / TOT, Mraw = sum(ans, (q) => q.v) / TOT, Og = log.filter((q) => q.ord === true && q.ok).length / DEC, Oraw = clamp(ordN / DEC, 0, 1);
       let score = clamp(0.5 * H + 0.2 * Mg + 0.3 * Og - 0.08 * missed, 0, 1);
-      if (hits < TOT || Oraw < 0.75) score = Math.min(score, 0.84); /* 여섯 통을 다 맞히고 순서도 맞아야 대성공 */
+      if (hits < TOT || Oraw < 0.75) score = Math.min(score, 0.84);  
       const rest = TOT - done - missed;
       const line = `전화 <b>${TOT}통</b> 중 <b>${hits}통</b>을 맞게 넘겼어요${missed ? ` · 끊긴 전화 ${missed}통` : ""}${timeUp && rest > 0 ? ` · 못 받은 전화 ${rest}통` : ""}`;
       const bad = log.filter((q) => q.st === "done" && !q.ok).slice(0, 3).map((q) => `<div>${q.store}<br><s>${ACT[q.pick][1]}</s> <em>${ACT[q.c.a][1]}</em><small>${q.c.why}</small></div>`).join("");

@@ -1,23 +1,23 @@
-// 미니게임 1탄(pioneer1) "첫 모임 모으기": 취미 개척(12-18 4묶음). 원데이 클래스(pn_class)를 할 때 1년에 두 번 나온다(ui.js MGJ ← 엔진 플러그인 mg).
-// 모집 글에 답한 사람들이 문 앞에 한 명씩 온다. 이번 모임 조건(⏰ 시간 · 분위기)에 맞고 딴 목적이 없는 사람만 자리 여덟 개에 모신다.
-// 조작: 카드 아래 [모시기] · [다음에]. 기다리다 지친 사람은 돌아간다. 자리가 다 차면 바로 끝(남은 시간만큼 조금 더).
-// 그림 파일은 사람 얼굴(img/body)만. 모임 이름·취미·분위기는 opts.ctx(mg_pick.js mgCtx)로 받고, 없으면(시험 화면) 아무거나.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 export const HB = { vibe: ["💻", "바이브코딩 모임"], scent: ["🌿", "나만의 향 만들기"], boulder: ["🧗", "도심 볼더링 산책"], bgmake: ["🎲", "보드게임 직접 만들기"], zine: ["📮", "한 장짜리 동네 신문"], brew: ["🍶", "집에서 술 빚기"], impro: ["🎭", "직장인 즉흥연기"], plant: ["🪴", "희귀 식물 들이고 나누기"] };
 const FACES = ["c010", "c013", "c020", "c028", "c031", "c037", "c039", "c044", "c052", "c054", "c055", "c057", "c061", "c063"];
 const TIME = { eve: ["🌙", "평일 저녁"], wkd: ["☀️", "주말 낮"] };
 const MOOD = { lab: ["🔬", "진지하게"], play: ["🎈", "가볍게"], duel: ["⚔️", "겨루기"], any: ["🙆", "뭐든 좋음"] };
-// 답장 말: 시간 · 분위기 · 딴 목적(🚩 표시 없이 말로만 드러난다)
+ 
 const SAY_T = { eve: ["퇴근하고 저녁엔 돼요", "평일 저녁이면 딱 좋아요", "저녁 7시 넘으면 언제든요"], wkd: ["평일은 야근이라 주말 낮만요", "주말 낮이면 갈게요", "토요일 오후면 좋아요"] };
 const SAY_M = { lab: ["제대로 깊게 파 보고 싶어요", "기초부터 꼼꼼히 배우고 싶어요"], play: ["부담 없이 놀듯이 하고 싶어요", "웃으면서 하면 좋겠어요"], duel: ["누가 더 잘하나 겨뤄 보면 재밌겠어요", "순위 붙이면 불타는 편이에요"], any: ["뭐든 좋아요!", "분위기는 다 괜찮아요"] };
 const FLAG = ["끝나고 제 보험 얘기 5분만 해도 되죠?", "단톡방에 제 쇼핑몰 링크 올려도 되죠?", "사실 제가 더 잘해요. 모임장 바꾸죠 ㅎㅎ", "취미는 잘 모르고 사람 구경하러요", "참가비 없으면 갈게요. 재료도 주시죠?", "제 강의 홍보지 좀 돌려도 될까요?"];
 const WHY = { time: "시간이 안 맞아 두 번째부터 안 옴", mood: "분위기가 달라 내내 겉돎", flag: "딴 목적이라 분위기가 식음" };
-const SEATS = 8, SEC = 42, PAT = 8, GAP = 1.5; // 자리 · 판 시간(초) · 기다리는 시간(초) · 새 사람 오는 간격(초)
+const SEATS = 8, SEC = 42, PAT = 8, GAP = 1.5;  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 }, exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 
-// 한 사람: fit 맞음 여부, bad 안 맞는 까닭(time·mood·flag)
+ 
 export function person(meet, want) {
   const ok = want == null ? rnd() < 0.5 : want === "fit", P = { time: meet.time, mood: rnd() < 0.3 ? "any" : meet.mood, flag: null, bad: null };
   if (!ok) { const b = typeof want === "string" && want !== "miss" ? want : pick(["time", "time", "mood", "mood", "flag"]); P.bad = b;
@@ -84,7 +84,7 @@ export const GAME = {
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6pn1"><div class="a6pn1-m"><i>${hb[0]}</i><div><b>「${nm}」 첫 모임</b><p><em>${TIME[meet.time].join(" ")}</em><em>${MOOD[meet.mood].join(" ")}</em></p><small>${online ? "화상 칸" : "자리"} ${SEATS}개 · 맞는 사람만 모셔요</small></div></div>
       <div class="a6pn1-st">${Array.from({ length: SEATS }, (_, i) => `<div class="a6pn1-s" data-s="${i}">＋</div>`).join("")}</div><div class="a6pn1-tip"></div><div class="a6pn1-q">${[0, 1, 2].map((k) => `<div class="a6pn1-c gone" data-c="${k}"></div>`).join("")}</div></div>`);
     const IN = F.stage.querySelector(".a6pn1"), tip = IN.querySelector(".a6pn1-tip"), S = [...IN.querySelectorAll(".a6pn1-s")], C = [...IN.querySelectorAll(".a6pn1-c")];
-    const face = shuffle(FACES), Q = [null, null, null], seat = []; // Q: 문 앞 세 칸 { P, t0, el } · seat: 앉은 사람 { P }
+    const face = shuffle(FACES), Q = [null, null, null], seat = [];  
     const st = { good: 0, bad: 0, rejOk: 0, rejBad: 0, leftFit: 0, leftMis: 0 };
     let phase = "wait", over = false, tm = null, raf = 0, lastSpawn = -9, nFace = 0, tutI = 0, tutP = null;
     const later = (fn, ms) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms);
@@ -115,7 +115,7 @@ export const GAME = {
       F.sc.textContent = `${seat.length}/${SEATS}자리`;
       if (seat.length >= SEATS) later(() => end(false), 350);
     };
-    // ── 리허설: 세 사람(맞는 사람 · 시간 다른 사람 · 딴 목적). 시계는 안 간다 ──
+     
     const TUT = ["fit", "time", "flag"];
     const tutNext = () => {
       if (tutI >= TUT.length) { phase = "wait"; seat.length = 0; drawSeats(); say(`<span class="a6pn1-tut">리허설</span>좋아요! 이제 진짜 답장이 쏟아져요. <b>자리 ${SEATS}개</b>를 맞는 사람으로 채워요.`); return later(startPlay, auto ? 300 : 1700); }

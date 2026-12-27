@@ -1,12 +1,12 @@
-// 미니게임(cs11) "후배 첨삭 검수술": 컨설팅 끝 단계 뒤, 후배 컨설턴트를 키우는 동안 나온다(12-19).
-// 자소서 한 항목에 후배가 단 첨삭 코멘트 여섯 개를 하나씩 보고 '잘 짚음'·'헛짚음' 도장을 찍는다.
-// 도장을 다 찍으면 후배가 놓친 문장 하나(코멘트가 안 붙은 문장 가운데 진짜 고칠 문장)를 종이에서 톡. 자소서는 두 장.
-// 판정 기준: 두괄식과 소제목 · 사실과 숫자 · 한 항목 한 이야기 · 지원동기는 내 고민으로 · AI 티 상투어 걷어내기 · 꾸미지 않은 그대로.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 자소서 8장. s: 문장 8개 / c: 후배 코멘트 6개 [문장 번호, 코멘트, 1 잘 짚음·0 헛짚음, 이유] (문장 순서대로) / m: 후배가 놓친 문장 [문장 번호, 이유]
-// 약속: 고칠 문장은 '잘 짚은 코멘트가 붙은 문장'과 '놓친 문장 하나'뿐이다. 코멘트가 안 붙은 나머지 문장은 멀쩡하다.
+ 
+ 
 const SHEETS = [
   {
     ttl: "지원동기 · 식품 회사 마케팅",
@@ -249,11 +249,11 @@ export const GAME = {
     let si = -1, S = null, R = null, ci = -1, tries = 0, phase = "wait", over = false, tm = null, sec = 1, sen = [], bdg = [], dots = []; const res = [];
     const later = (fn, ms) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms);
     const lock = (v) => btns.forEach((b) => (b.disabled = v));
-    // 종이를 그 문장이 보이는 곳까지 올린다(e 가 없으면 맨 위로)
+     
     const see = (e) => { const top = e ? Math.max(0, (e.offsetTop || 0) - 34) : 0; try { if (pp.scrollTo && !RM()) pp.scrollTo({ top, behavior: "smooth" }); else pp.scrollTop = top; } catch (er) { pp.scrollTop = top; } };
     const uncur = () => { sen.forEach((e) => e.classList.remove("cur")); bdg.forEach((e) => e.classList.remove("cur")); };
 
-    // ── 자소서 한 장 펼치기 ──
+     
     const nextSheet = () => {
       si++; if (si >= N) return end();
       S = sheets[si]; ci = -1; tries = 0; R = { ok: 0, spd: 0, wrong: [] };
@@ -266,7 +266,7 @@ export const GAME = {
       nextCm();
     };
 
-    // ── 코멘트 하나씩: 도장 찍기 ──
+     
     const nextCm = () => {
       ci++; if (ci >= S.c.length) return startFind();
       const c = S.c[ci]; uncur();
@@ -278,7 +278,7 @@ export const GAME = {
       phase = "stamp"; lock(false); sec = (ci === 0 ? 8 : 6) * ezf; tm = timer(sec, F.bar, () => stamp(-1));
       if (auto) later(() => stamp(auto === "good" ? c[2] : 1 - c[2]), 220);
     };
-    // v: 1 잘 짚음 도장, 0 헛짚음 도장, -1 시간 초과
+     
     const stamp = (v) => {
       if (phase !== "stamp") return; phase = "lock"; lock(true);
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
@@ -294,7 +294,7 @@ export const GAME = {
     };
     btns.forEach((b) => (b.onclick = () => stamp(+b.dataset.v)));
 
-    // ── 후배가 놓친 문장 찾기: 두 번까지 짚을 수 있다 ──
+     
     const startFind = () => {
       phase = "find"; tries = 0; lock(true); uncur(); bd.classList.add("pk"); see(null);
       cm.className = "a6c11-cm fd"; st.className = "a6c11-st"; st.textContent = "";
@@ -334,7 +334,7 @@ export const GAME = {
     const end = () => {
       phase = "end"; lock(true); F.bar.style.transform = "scaleX(0)";
       const avg = (f) => res.reduce((a, r) => a + f(r), 0) / Math.max(1, res.length);
-      // 도장은 반반 찍기로도 절반은 맞으니, 1.5개까지는 점수를 주지 않는다. 도장 66% + 놓친 문장 34%, 속도는 12%까지만 깎는다
+       
       const val = (r) => (0.66 * clamp((r.ok - 1.5) / (r.n - 1.5), 0, 1) + 0.34 * r.mv) * (0.88 + 0.12 * r.spd);
       const score = clamp(avg(val), 0, 1), okN = res.reduce((a, r) => a + r.ok, 0), tot = res.reduce((a, r) => a + r.n, 0), fN = res.filter((r) => r.found).length;
       const wr = []; res.forEach((r) => r.wrong.forEach((w) => wr.push({ r, w })));

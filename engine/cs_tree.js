@@ -1,17 +1,17 @@
-// 12-22 컨설팅 스킬 트리 자료(공통 틀 engine/tree.js 의 손님). 스위치 CS_RPG_ON 을 켤 때만 읽힌다.
-// 차례: 40세에 ① 많이 쌓은 직군 셋 가운데 주력 직군 하나를 정하고(fam) ② 다음 달 갈래(서류·면접·이직·강의)를 고른다.
-// 그 뒤는 타로와 같다: 앞 장 세 갈림(둘 중 하나씩) → 직함 오름 → 뒷장 세 갈림. 점수는 tree.js latePts(벽 점수는 갈래를 고른 뒤 넘은 것만).
-// 칸 그림은 web/img/cst(칸 id 의 번호가 그림 번호). 효과 키는 cs.js 에서 읽는 곳이 하나씩이다(csx).
+ 
+ 
+ 
+ 
 export const KEYS = {
   light: "lightX 가벼운 첨삭 합격 확률", doc: "rpgLvC 전략 고객 서류 통과", int: "c2Eval 면접 통과", eff: "rpgLvC 전략 효율", famX: "rpgLvC 주력 직군 전략 효율",
   lead: "rpgLeadX 문의", ref: "c2Resolve 불합격 환불 확률", refer: "referGain 합격 뒤 소개(책상·전략 모두)", und: "c2Resolve·c2Month 합격 뒤 업의 이해도",
   lect: "lectFeeBase·lectAgMonth 강의료", lectP: "lectAgMonth 강의 섭외", fee: "c2Fee 전략 상품 값", per: "c2PerP 설득 확률", slots: "deskSlots 첨삭 책상 칸", vod: "cs_vod.js pay VOD·전자책 수입", xp: "rpgXp 주력 직군 경험치",
 };
 const N = (id, n, d, fx, end) => ({ id, n, d, fx, ...(end ? { end: 1 } : {}) });
-export const CS_MAIN = { eff: 0.03, c2w: 1.5, other: 0.3 }; // 주력 직군: 전략 효율 +3% · 그 직군 전략 고객이 1.5배 자주 · 다른 직군 경험치는 30%만
+export const CS_MAIN = { eff: 0.03, c2w: 1.5, other: 0.3 };  
 
 export const CS_TREE = {
-  extra: { n: "밤늦은 상담실 불빛", d: "문의 +1%", fx: { lead: 0.01 }, max: 5 }, // 12-23 다 찍은 뒤 남는 점수
+  extra: { n: "밤늦은 상담실 불빛", d: "문의 +1%", fx: { lead: 0.01 }, max: 5 },  
   id: "cs", cost: { base: 1, grp: 2, s1: 2, s2: 3, half: 2 }, sub: 0, pairs: 1,
   base: [
     N("b1", "공고 열 장 해부", "주력 직군 경험치 +15%", { xp: 0.15 }),
@@ -92,10 +92,10 @@ export const CS_TREE = {
   },
 };
 export const DIRS = Object.keys(CS_TREE.dirs);
-const ENV = typeof process !== "undefined" ? process.env : null, DIR_ENV = ENV?.CSTREE_DIR; // 측정용: 봇이 고를 갈래를 고정
-if (ENV?.CSTREE_X) { const x = +ENV.CSTREE_X; for (const L of [CS_TREE.base, CS_TREE.groups.desk.nodes, ...Object.values(CS_TREE.dirs).flatMap((d) => [d.s1, d.s2])]) for (const n of L) for (const k of Object.keys(n.fx)) if (k !== "slots") n.fx[k] *= x; } // 측정용: 효과 크기 배율
-export const CS_PT = 6; // 12-23 일한 달 여섯 달마다 1점(공통 틀은 열두 달). 컨설팅은 40세에야 갈래를 골라 남은 해가 짧다
-// 12-23 추천 갈래: 갈래마다 '능력 반 + 해 온 일 반'을 마흔 살의 보통 값(REC)으로 나눠 견준다. 횟수를 그대로 견주면 해마다 열댓 번 하는 강의가 늘 이겼다(60판 중 52판)
+const ENV = typeof process !== "undefined" ? process.env : null, DIR_ENV = ENV?.CSTREE_DIR;  
+if (ENV?.CSTREE_X) { const x = +ENV.CSTREE_X; for (const L of [CS_TREE.base, CS_TREE.groups.desk.nodes, ...Object.values(CS_TREE.dirs).flatMap((d) => [d.s1, d.s2])]) for (const n of L) for (const k of Object.keys(n.fx)) if (k !== "slots") n.fx[k] *= x; }  
+export const CS_PT = 6;  
+ 
 export const REC = { write: 160, talk: 113, career: 130, charm: 109, sp: 50, mini: 6, mv: 2, spMove: 10, lect: 195 };
 export function recOf(s) {
   const cs = s.cs, st = s.st || {}, sp = cs.c2?.sp || {}, nc = cs.niches || [], mini = Object.entries(cs.c2?.notes || {}).reduce((a, [k, n]) => a + (k.startsWith("mini:") ? n.win || 0 : 0), 0), mv = Math.max(0, (s.cos?.hist?.length || 1) - 1), R = REC;

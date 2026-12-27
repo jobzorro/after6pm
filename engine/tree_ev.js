@@ -1,10 +1,10 @@
-// 12-23 고른 갈래에만 나오는 장면 + 점수를 찍은 달 손님 한마디(대표 "개선사항도 개선대로", 스킬 트리가 있는 투잡 공통).
-//   글은 data/tree_ev/<투잡>.json → tools/build.py → gen/data.js TREE_EV. 투잡 엔진은 트리 상태(st)만 갖고 있으면 된다.
-//   꼴: { "tag": 장면 꼬리표, "bg": 배경, "lab": 가계부 이름(번 돈), "labOut": 쓴 돈 이름(없으면 lab), "dirs": { "<갈래>": { "ev": [장면…], "say": ["손님 한마디"…] } }, "any": { "ev": [], "say": [] } }
-//   장면: { id, title, text, up?(1 = 직함이 오른 뒤에만), bg?, choices: [{ t, text, eff?, cash?(만원, 물가를 곱함), pt?(스킬 점수 +N), check?, ok?, ng? }] }
-//   때: 갈래를 고른 뒤 first 달부터 gap 달 사이로 하나씩. 한 장면은 한 판에 한 번. 한 달에 한 장면. 12월과 큰 장면이 있는 달은 비킨다.
-//   난수: 판 씨앗 해시만 쓴다. 저장: 트리 상태 안 ev { id: 달 } · en 다음 달 · sq 지난달 쓴 점수 · xp 장면에서 받은 점수(tree.js latePts 가 더한다)
-//   스위치: 봇 TREEV=0 · 주소 -treevoff
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as GEN from "../gen/data.js";
 import * as IG from "./insta.js";
 import * as CS from "./cs.js";
@@ -17,13 +17,13 @@ import { won } from "./core.js";
 import { hashStr } from "./rng.js"; import { F4NODE_ON } from "./defs.js";
 export const TE = { first: [5, 9], gap: [17, 26], to: 49.4 };
 export const ON = !((typeof process !== "undefined" && process.env?.TREEV === "0") || (typeof location !== "undefined" && /-treevoff/i.test(location.hash || "")));
-// 투잡마다 트리 상태를 읽는 자리(꺼진 트리는 null)
+ 
 const ST = {
   insta: (s) => (IG.treeOn(s) ? s.ins.rpg.tr : null), cs: (s) => (CS.rpgLive(s) ? s.cs?.rpg?.tr : null), vibe: (s) => (VB.treeOn(s) ? s.vibe.rpg.tr : null),
   webnovel: (s) => (WN.treeOn(s) ? s.webnovel.rpg.tr : null), tarot: (s) => (TR.treeOn(s) ? s.tarot.rpg.tr : null),
   chicken: (s) => (CKT.ON ? s.chicken?.tr : null), buying: (s) => (BT.ON ? s.buying?.tr : null),
 };
-// 12-23 QA: 가게 문을 다 닫았거나 직원이 없는 달에는 그 일의 장면을 안 낸다(다시 열면 이어서 온다)
+ 
 const LIVE = { chicken: (s) => (s.chicken?.stores || []).length > 0, webnovel: (s) => !!s.webnovel?.work, buying: (s, st) => st.c1.d !== "team" || (s.buying?.mode || 0) >= 3 || (s.buying?.staff || 0) >= 1 };
 export const stOf = (s, k) => { try { return ST[k]?.(s) || null; } catch (e) { return null; } };
 const hn = (x) => hashStr(String(x)) >>> 0;
@@ -55,7 +55,7 @@ export function choose(s, i, okv, sc) {
   const o = sc?.tev, c = o && find(o.k, o.id)?.choices?.[i], st = o && stOf(s, o.k); if (!c || !st) return [];
   const p = c.check ? (okv ? c.ok : c.ng) || {} : c; if (!p.pt) return []; st.xp = (st.xp || 0) + p.pt; return o.k === "chicken" && F4NODE_ON ? [] : [`스킬 포인트 +${p.pt}`];
 }
-// 봇: 판 씨앗 해시. 돈이 드는 선택은 그 두 배가 있을 때만
+ 
 export function botPick(s, sc) { const L = sc.choices, A = L.map((_, i) => i).filter((i) => !(L[i].cost > 0) || s.cash >= L[i].cost * 2); return A.length ? A[hn(`${s.seed}|tevb|${sc.id}`) % A.length] : 0; }
-// 시험 주소용: 그 투잡·갈래의 n번째 장면
+ 
 export function demo(s, k, n = 1) { const X = GEN.TREE_EV?.[k], st = stOf(s, k); if (!X || !st?.c1) return null; const L = [...(X.dirs?.[st.c1.d]?.ev || []), ...(X.any?.ev || [])], e = L[Math.max(0, Math.min(L.length - 1, n - 1))]; return e ? mk(s, k, X, e) : null; }

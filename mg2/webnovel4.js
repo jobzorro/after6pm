@@ -1,16 +1,16 @@
-// 미니게임(webnovel4) "작가님 떡밥이요": 웹소설 긴 작품의 완결을 앞둔 달에 붙는 사건 판(12-19 미니게임 페이즈 7번. 규칙 engine/mg_phase.js).
-// 기억 + 끼우기. 떡밥 카드 여섯 장이 5초 보였다가 뒤집힌다(번호와 무늬만 남는다) → 완결 원고가 한 문단씩 올라오고, 문단의 빈칸에 들어갈 카드를 눌러 끼운다.
-// 문단은 다섯 개(여섯 장 중 한 장은 안 쓴다). 문단마다 제한 시간. 맞으면 독자 댓글 "N화의 그 장면이 여기서!", 틀리면 "설정 붕괴 아닌가요?".
-// '노트 다시 보기'는 한 판에 한 번(1.5초 다시 보임, 그동안 문단 시간은 멈춘다, 점수 −0.05).
-// opts.ctx: { g: 웹소설 엔진 장르 키(hyun·rofan·murim·fan·regress … 없으면 아무 벌), title: 작품 제목(없으면 벌마다 지어 둔 제목) }
-// opts.ctx.n = 이번이 몇 번째 판(12-20 고수 판). 카드 뒷면 번호는 자리 번호다(자리가 바뀌면 번호도 그 자리 것으로 바뀐다)
-//   다섯 번째 판부터: [대사] 여는 댓글이 고수 판 말로 · [패] 안 쓰는 한 장이 쓰는 카드와 무늬가 같은 '닮은 떡밥' · [규칙] 뒤집은 뒤 두 장이 자리를 바꾼다(보이게 움직인다)
-//   열 번째 판부터: 위에 더해 [규칙] 자리 바꿈이 두 번 · 보는 시간 5 → 4초 · 문단 시간 6.5 → 5.5초 · [대사] 여는 댓글이 한 번 더 바뀐다
-// 시험 자동 조작 window.__mgdbg.webnovel4: "good" 다 맞힘 · "bad" 다 틀림 · "half" 번갈아 · "peek" 노트 한 번 보고 다 맞힘 · "idle" 안 누름(시간 초과)
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 떡밥 벌: it = [이모지, 떡밥 이름, [문단 두 벌]]. 문단의 □ 가 빈칸(뒤에 조사가 붙지 않게 쓴다). 한 벌 안에서는 문단 하나에 맞는 떡밥이 하나뿐이어야 한다.
+ 
 const SETS = {
   fan: { tt: ["퇴사한 용사는 조용히 살고 싶다", "마탑 막내의 칼퇴 일지"], it: [
     ["🗝️", "낡은 열쇠", ["봉인된 문 앞에서 그가 품을 뒤졌다. 꺼낸 것은 □. 녹슨 자물쇠가 딸깍, 풀렸다.", "아무도 열지 못한 탑의 문이었다. 그에게는 □ 하나가 있었다. 구멍에 딱 맞았다."]],
@@ -73,10 +73,10 @@ const SETS = {
     ["👟", "왼쪽 신발", ["강가에서 한 짝이 올라왔다. □. 끈이 바깥으로 묶여 있었다. 왼손잡이였다.", "신발장에는 오른쪽만 있었다. 사라진 □. 범인의 차 트렁크에서 나왔다."]],
   ] },
 };
-// 웹소설 엔진 장르 키(engine/jobs/webnovel.js GENRES) + 1탄 게임 키(reg·rof·mur) → 떡밥 벌
+ 
 const GMAP = { fan: "fan", game: "fan", hyun: "hyun", regress: "hyun", hunter: "hyun", apoc: "hyun", sports: "hyun", reg: "hyun", rofan: "rofan", sageuk: "rofan", rof: "rofan", murim: "murim", althis: "murim", mur: "murim", romance: "rom", bl: "rom", gl: "rom", heal: "rom", thriller: "thr", horror: "thr", sf: "thr" };
 const EPS = [1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 17];
-// 독자 댓글(닉네임은 지어낸 말 조합). {ep} = 그 떡밥을 뿌린 화
+ 
 const NICK_A = ["새벽", "정주행", "출근길", "밤샘", "떡밥수집", "첫화부터", "졸린", "주말", "성실한", "완결기원"];
 const NICK_B = ["독자", "감자", "고양이", "만두", "라떼", "두부", "호떡", "판다"];
 const C_OPEN = ["완결이라니… 떡밥은 다 거두시는 거죠?", "작가님, 저 초반 떡밥 다 기억해요", "완결 화 기다리며 1화부터 다시 읽는 중"];
@@ -85,9 +85,9 @@ const C_NG = ["설정 붕괴 아닌가요?", "어… 이게 왜 여기서 나와
 const C_NO = ["여기 빈칸 아닌가요?", "문장이 중간에 끊겼어요 작가님", "뭔가 빠진 것 같은데… 오타죠?"];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const N = 5, SHOW = 5, LIM = 6.5, PEEK = 1500, PEEK_COST = 0.05;
-const PRO = { at: [5, 10], show2: 4, lim2: 5.5, swap: [1, 2] }; // 12-20 고수 판
+const PRO = { at: [5, 10], show2: 4, lim2: 5.5, swap: [1, 2] };  
 const C_PRO = [["작가님 이번엔 떡밥이 닮은 게 있던데요?", "카드 자리 바뀌는 거 저만 봤나요", "정주행 세 번째인데 이번 화는 진짜 긴장돼요"], ["이 작가님 떡밥은 두 번 꼬아요. 집중!", "완결 화는 원래 자리부터 헷갈리게 하죠", "1화부터 메모하면서 읽었어요. 덤벼요"]];
-// 닮은 떡밥: 같은 무늬, 다른 이름(떡밥 이름 → 닮은 이름. 없으면 이름 앞에 '가짜')
+ 
 const TWIN = { "낡은 열쇠": "녹슨 열쇠고리", "스승의 반쪽 편지": "빈 편지 봉투", "이름 없는 무덤": "새로 판 무덤", "왼손의 흉터": "오른손의 굳은살", "말하는 까마귀": "떨어진 깃털", "멈춘 나침반": "새 나침반", "붉은 달의 예언": "흰 달의 노래", "금 간 반지": "새로 산 반지",
   "옛날 폴더폰": "새 폴더폰", "구겨진 복권": "찢어진 영수증", "부장의 사원증": "신입 사원증", "거꾸로 도는 시계": "멈춘 손목시계", "창가의 화분": "말라 버린 화분", "빨간 주식 수첩": "파란 가계부", "13층 비상구": "12층 비상구", "식은 믹스커피": "식은 아메리카노",
   "시들지 않는 장미": "시든 장미", "계약서 뒷장": "계약서 앞장", "금 간 손거울": "새 손거울", "한 짝뿐인 장갑": "새 장갑 한 켤레", "독이 든 찻잔": "빈 찻잔", "은빛 고양이": "검은 고양이", "어머니의 단검": "아버지의 단검", "끊긴 자장가": "새 자장가",
@@ -148,12 +148,12 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.webnovel4;
     const X = (opts && opts.ctx) || {}, set = SETS[GMAP[X.g]] || SETS[pick(Object.keys(SETS))];
-    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0; /* 12-20 고수 판 */
+    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0;  
     const ezf = 1 + ((+ez || 1) - 1) * 0.5, lim = (pro >= 2 ? PRO.lim2 : LIM) * ezf, title = X.title ? String(X.title) : pick(set.tt);
     const eps = shuffle(EPS).slice(0, 6);
     const cards = shuffle(set.it).slice(0, 6).map(([e, t, ps], i) => ({ i, e, t, p: pick(ps), ep: eps[i] }));
     const qs = shuffle(cards).slice(0, N);
-    if (pro) { const un = cards.find((c) => !qs.includes(c)), tw = pick(qs); if (un && tw) { un.e = tw.e; un.t = TWIN[tw.t] || `가짜 ${tw.t}`; } } /* 안 쓰는 한 장 = 닮은 떡밥 */
+    if (pro) { const un = cards.find((c) => !qs.includes(c)), tw = pick(qs); if (un && tw) { un.e = tw.e; un.t = TWIN[tw.t] || `가짜 ${tw.t}`; } }  
     const F = frame(host, "webnovel4", pro ? "작가님 떡밥이요 · 고수 판" : "작가님 떡밥이요", "", "", `<button class="mg-btn a6wn4-pk" data-peek disabled>📓 노트 다시 보기 <small>(한 번)</small></button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6wn4"><div class="a6wn4-ms"><div class="a6wn4-hd"><b>『${esc(title)}』</b><span>완결 원고</span></div><div class="a6wn4-pg"><p class="tip">앞에 뿌려 둔 떡밥 여섯 장이에요.<br>뭐가 몇 번 자리인지 외워요.</p></div></div>
       <div class="a6wn4-cm"><i>💬</i><div><small></small><b></b></div></div>
@@ -162,7 +162,7 @@ export const GAME = {
     const btns = [...IN.querySelectorAll(".a6wn4-cd button")], pk = F.foot.querySelector("[data-peek]");
     let qi = -1, hits = 0, spdSum = 0, peeked = false, phase = "show", over = false, T = null, bl = null; const res = [];
     const later = (fn, ms) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms);
-    // 시간 막대(멈췄다 이어 갈 수 있다. '노트 다시 보기' 동안 멈춘다). 창이 닫히면 스스로 선다
+     
     const clock = (sec, onEnd, warn) => {
       let left = sec, last = performance.now(), run = true, dead = false, lastS = -1; const box = F.bar.parentElement;
       const stop = () => { dead = true; clearInterval(iv); box.classList.remove("warn"); };
@@ -181,7 +181,7 @@ export const GAME = {
       cm.className = "a6wn4-cm " + cls; void cm.offsetWidth; cm.classList.add("pop");
     };
     const score = () => { F.sc.textContent = `${hits}/${N}`; };
-    // 12-20 고수 판: 뒤집은 뒤 두 장이 자리를 바꾼다. 자리 번호는 자리에 붙어 있다(옮겨 간 카드는 새 자리 번호를 단다)
+     
     const grid = IN.querySelector(".a6wn4-cd"), posOf = (b) => [...grid.children].indexOf(b);
     const relabel = () => { [...grid.children].forEach((b, k) => { b.querySelector(".k b").textContent = k + 1; b.querySelector(".f em").textContent = k + 1; b.setAttribute("aria-label", `${k + 1}번 카드`); }); };
     const swap = (left, then) => {

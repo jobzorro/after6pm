@@ -1,4 +1,4 @@
-// 12-23 치킨집 스킬 트리: 공통 화면(tree_ui.js)에 치킨 자료를 끼운다. 그림은 web/img/ckt(목록 docs/design/ck_tree_icons.md)
+ 
 import * as CH from "../engine/jobs/chicken.js";
 import * as CKT from "../engine/ck_tree.js";
 import { make } from "./tree_ui.js";

@@ -1,10 +1,10 @@
-// 미니게임(cs9) "1:1:1 배치": 종합컨설팅 멘티의 자소서 문항 배치(12-19). 역량 하나에 경험 하나, 문항 하나.
-// 문항·역량 짝 셋이 놓여 있고, 아래 경험 카드 6장(정답 3 + 스펙 함정 2 + 안 맞는 경험 1) 중 맞는 카드를 칸마다 한 장씩 놓는다.
-// 조작: 카드 톡 → 칸 톡(칸 먼저 톡 → 카드 톡도 된다). 카드를 끌어 칸에 놓아도 된다. 찬 칸을 톡 하면 카드가 돌아온다. 다 놓으면 [확정].
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 멘티 10명분. r 세 줄 = [문항, 역량, 맞는 경험 카드, 왜 맞는지 한 줄], sp = 스펙 함정 두 장(점수·자격), off = [안 맞는 경험 카드, 그 경험이 보여 주는 것]
+ 
 const MENTEES = [
   { tag: "마케팅 신입 · 유통 대기업", r: [["지원동기", "고객 읽기", "손님 150명 설문해 메뉴 교체", "설문으로 손님이 바라는 걸 알아낸 일"], ["협업 경험", "설득", "축제 부스 12곳 섭외", "망설이던 가게를 찾아가 돌려세운 일"], ["도전 경험", "끈기", "공모전 4번 낙방, 5번째 입상", "떨어져도 다시 낸 일"]], sp: ["토익 900점", "컴활 1급"], off: ["회비 장부 오류 9건 발견", "꼼꼼함"] },
   { tag: "영업 신입 · 중견 제조사", r: [["성격의 장점", "관계 쌓기", "단골 40명 이름 외워 재방문 늘림", "사람을 기억해 다시 오게 만든 일"], ["도전 경험", "설득", "거절한 사장님 3번 찾아가 납품", "안 된다던 사람을 돌려세운 일"], ["직무 역량", "숫자 감각", "원가표 만들어 마진 5%p 올림", "숫자로 따져 이익을 키운 일"]], sp: ["운전면허 1종 보통", "토익스피킹 레벨 7"], off: ["보고서 40쪽 오타 0건 검수", "꼼꼼함"] },
@@ -17,7 +17,7 @@ const MENTEES = [
   { tag: "마케팅 중고신입 · 화장품 중견사", r: [["직무 역량", "콘텐츠 만들기", "영상 40편 올려 구독자 5천 명", "직접 만들어 사람을 모은 일"], ["성격의 장점", "성과 측정", "광고 문구 2개 시험해 클릭 비교", "결과를 숫자로 견줘 본 일"], ["지원동기", "고객 읽기", "후기 300개 읽고 불만 유형 분류", "손님 말에서 불편을 읽어 낸 일"]], sp: ["검색광고마케터 1급", "토익 950점"], off: ["농촌 봉사 2주, 12명 조장", "이끄는 힘"] },
   { tag: "영업관리 신입 · 식품 대기업", r: [["지원동기", "현장 감각", "마트 15곳 돌며 진열 위치 조사", "발로 뛰어 매장을 본 일"], ["직무 역량", "숫자 감각", "분식집 3개월 매출 요일별 정리", "매출을 숫자로 쪼개 본 일"], ["협업 경험", "갈등 풀기", "알바 6명 근무표 다툼 해결", "부딪친 사람들 사이를 푼 일"]], sp: ["한자 2급", "오픽 AL"], off: ["독서 모임 3년, 책 90권 완독", "꾸준함"] },
 ];
-const PER = 32; // 멘티 한 명에 주는 시간(초)
+const PER = 32;  
 
 const CSS = `
 .a6c9-in{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:8px;background:radial-gradient(ellipse at 50% 0%,#2a2540,#12152a 70%);overflow:auto;-webkit-touch-callout:none}
@@ -76,7 +76,7 @@ export const GAME = {
     const IN = F.stage.querySelector(".a6c9-in"), hdB = IN.querySelector(".a6c9-hd b"), hdE = IN.querySelector(".a6c9-hd em"), rs = IN.querySelector(".a6c9-rs"), hn = IN.querySelector(".a6c9-hn"), go = F.foot.querySelector("[data-go]");
     let mi = -1, M = null, phase = "wait", over = false, tm = null, sec = 1, selC = -1, selS = -1, drag = null, clickBlock = 0, revAt = 0; const res = [];
     const later = (fn, ms2) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms2);
-    // 칸·카드 모양을 지금 상태에 맞춘다(요소는 다시 만들지 않는다. 끌기 도중에도 안전)
+     
     const sync = () => {
       M.slot.forEach((k, s) => { const row = rs.children[s], sl = row.lastElementChild; row.classList.toggle("f", k >= 0); row.classList.toggle("arm", selS === s); sl.textContent = k >= 0 ? M.cards[k].t : "경험 카드 한 장"; });
       rs.classList.toggle("pk", selC >= 0);
@@ -97,7 +97,7 @@ export const GAME = {
     };
     hn.onclick = (e) => { if (performance.now() - clickBlock < 400) return; const b = e.target.closest("[data-c]"); if (b) tapCard(+b.dataset.c); };
     rs.onclick = (e) => { if (performance.now() - clickBlock < 400) return; const r = e.target.closest("[data-s]"); if (r) tapSlot(+r.dataset.s); };
-    // 끌어 놓기: 12px 넘게 움직이면 카드가 손가락을 따라오고, 칸 위에서 떼면 놓인다. 안 움직였으면 톡으로 친다
+     
     const slotAt = (x, y) => { const e = document.elementFromPoint(x, y), r = e && e.closest ? e.closest("[data-s]") : null; return r && rs.contains(r) ? +r.dataset.s : -1; };
     const dragOff = () => { const d = drag; drag = null; if (!d || !d.g) return false; d.g.remove(); d.b.classList.remove("drg"); [...rs.children].forEach((r) => r.classList.remove("ov")); clickBlock = performance.now(); return true; };
     const dragEnd = (e, drop) => {
@@ -140,12 +140,12 @@ export const GAME = {
       if (mi === 0) F.msg("카드를 톡, 칸을 톡");
       later(() => { phase = "play"; sec = PER * ezf; tm = timer(sec, F.bar, () => judge(true)); if (auto) autoRun(); }, 650);
     };
-    // 확정(또는 시간 초과): 칸마다 맞음·틀림과 왜 맞는지 한 줄
+     
     const judge = (timeUp) => {
       if (phase !== "play") return; phase = "rev"; revAt = performance.now();
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
       dragOff();
-      if (!host.isConnected) return; // 그만하기로 창이 닫힌 뒤
+      if (!host.isConnected) return;  
       const S = M.S, spd = timeUp ? 0 : clamp(left / sec, 0, 1);
       const sl = M.slot.map((k, s) => { const c = k >= 0 ? M.cards[k] : null, v = !c ? 0 : c.role === s ? 1 : c.role === "sp" ? 0 : c.role === "off" ? 0.15 : 0.3; return { s, c, v, q: S.r[s][0], cap: S.r[s][1], ans: S.r[s][2], why: S.r[s][3] }; });
       const v = sl.reduce((a, x) => a + x.v, 0) / 3, nOk = sl.filter((x) => x.v === 1).length;
@@ -167,7 +167,7 @@ export const GAME = {
     };
     const advance = () => { if (phase !== "rev") return; phase = "wait"; go.disabled = true; next(); };
     go.onclick = () => { if (phase === "play") { if (!M.slot.includes(-1)) judge(false); } else if (phase === "rev" && performance.now() - revAt > 600) advance(); };
-    // 시험용 자동 진행: good 은 맞는 카드를, 그 밖은 스펙·안 맞는 카드를 놓고 확정한다
+     
     const autoRun = () => {
       const want = auto === "good" ? [0, 1, 2].map((s) => M.cards.findIndex((c) => c.role === s)) : M.cards.map((c, k) => (typeof c.role === "number" ? -1 : k)).filter((k) => k >= 0);
       let s = 0; const step = () => { if (phase !== "play") return; if (s < 3) { tapCard(want[s]); tapSlot(s); s++; return later(step, 150); } judge(false); };

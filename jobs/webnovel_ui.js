@@ -1,21 +1,21 @@
-// 웹소설 투잡 화면 플러그인. 규약은 engine/jobs/README.md
-// 보드: 소문 줄 + 새 작품 기획(장르·소재·주인공·독자층 칩) → 기획 완성도 연출 → 내 작품 카드(조합·단계별 반응·고쳐 쓰기) + 공모전 + 서재(책등) + 작가 노트 + 엔딩 길
+ 
+ 
 import * as WN from "../engine/jobs/webnovel.js";
-import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
-import * as WNTU from "./webnovel_tree_ui.js"; // 12-22 스킬 트리 전체 화면
-import * as FX from "../fx.js"; // 읽기만: 소리 설정(get().sound)
-import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 보드 두 가지: 커진 보드에서 공통 '업의 이해도' 카드를 맨 위가 아니라 작품 카드 아래에
-const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+import { bigAsk } from "../ask_ui.js";  
+import * as WNTU from "./webnovel_tree_ui.js";  
+import * as FX from "../fx.js";  
+import { boardCard as undBoardCard } from "../und_ui.js";  
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>';  
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const n0 = (x) => Math.round(x || 0).toLocaleString();
 const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v);
-// data-act 버튼(이유가 있으면 흐리게 + data-why)
+ 
 function actBtn(c, id, arg, label, cls = "") {
   const why = c.E.canAct(c.S, id, arg), a = c.D.ACTIONS[id];
   return `<button class="btn sm ${cls}" data-act="${id}"${arg !== undefined ? ` data-arg="${c.esc(arg)}"` : ""}${why ? ` data-why="${c.esc(why)}" style="opacity:.5"` : ""}>${c.esc(label)} ⚡${a.ap}</button>`;
 }
-// 새 CSS 는 모두 wn- 접두사. 한 번만 넣는다
+ 
 const WN_CSS = `
 .wn-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .wn-chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px;color:var(--fg);min-height:32px;max-width:100%;line-height:1.2}
@@ -77,7 +77,7 @@ const SPINE = ["#f5c04e", "#6aa8ff", "#5fe0a0", "#ff7eb6", "#b48cff", "#ff9f5a",
 const hue = (str) => { let h = 0; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return SPINE[h % SPINE.length]; };
 const scoreCls = (sc) => (sc > 100 ? "pink" : sc >= 80 ? "gold" : sc >= 55 ? "good" : sc > 35 ? "" : "bad");
 
-// ───────── 소리: WebAudio 로 직접. 게임의 소리 설정이 꺼져 있으면 안 낸다 ─────────
+ 
 let AC = null;
 function soundOn() { try { return !!FX.get().sound; } catch (e) { return false; } }
 function tone(f, d = 0.12, type = "triangle", vol = 0.12, at = 0) {
@@ -87,9 +87,9 @@ function tone(f, d = 0.12, type = "triangle", vol = 0.12, at = 0) {
     const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
-  } catch (e) { /* 소리가 안 나도 연출은 간다 */ }
+  } catch (e) {   }
 }
-const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319, 1397, 1568]; // 한 단계씩 올라가는 음
+const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319, 1397, 1568];  
 const ding = (i, down) => { const f = SCALE[Math.min(SCALE.length - 1, i)]; tone(down ? f * 0.5 : f, 0.16, down ? "sine" : "triangle", 0.13); if (!down) tone(f * 2, 0.1, "sine", 0.05, 0.03); };
 const tick = () => tone(1800, 0.025, "square", 0.04);
 function fanfare(sc) {
@@ -99,7 +99,7 @@ function fanfare(sc) {
   else tone(659, 0.2, "triangle", 0.1);
 }
 
-// ───────── 기획 완성도 연출(화면 전체). 누르면 건너뛴다 ─────────
+ 
 function planResultHtml(c, p, big) {
   const { esc } = c, P = p.parts || [];
   return `<div class="${big ? "wn-num" : "wn-score"}" ${big ? `style="font-size:${p.score > 100 ? 76 : 64}px;${p.score > 100 ? "color:var(--pink)" : p.score <= 35 ? "color:var(--red)" : ""}"` : ""}>${p.score}<small style="font-size:.4em;color:var(--muted)">점</small></div>
@@ -131,7 +131,7 @@ function playReveal(c) {
   };
   document.body.appendChild(ov);
   if (reduce) return result(true);
-  // 1) 머리를 쥐어뜯는 1초
+   
   ov.innerHTML = `<div class="wn-box"><div class="wn-cap">기획 중…</div><div class="wn-ttl">'${c.esc(p.title)}'</div>
     <div class="wn-think"><div class="wn-desk"></div><div class="wn-head"></div>
       <span class="wn-q" style="left:62px;font-size:20px;animation-delay:.05s">?</span><span class="wn-q" style="left:96px;font-size:28px;animation-delay:.3s">?</span><span class="wn-q" style="left:132px;font-size:18px;animation-delay:.55s">?</span>
@@ -139,8 +139,8 @@ function playReveal(c) {
       <i class="wn-ball" style="left:28px;animation-delay:.2s"></i><i class="wn-ball" style="left:44px;bottom:22px;animation-delay:.5s"></i><i class="wn-ball" style="left:150px;animation-delay:.75s"></i><i class="wn-ball" style="left:36px;bottom:34px;animation-delay:.95s"></i></div>
     <div class="tiny muted">${c.esc(WN.comboTag(p))}</div></div><div class="wn-skip">화면을 누르면 건너뛰어요</div>`;
   ov.onclick = (e) => { if (!done && !e.target.closest("button")) result(); };
-  [0, 260, 520, 780].forEach((ms) => later(ms, () => tone(180 + Math.random() * 60, 0.05, "square", 0.03))); // 원고지 구기는 소리
-  // 2) 요소가 하나씩 더해진다
+  [0, 260, 520, 780].forEach((ms) => later(ms, () => tone(180 + Math.random() * 60, 0.05, "square", 0.03)));  
+   
   later(1150, () => {
     const parts = p.parts.filter((x) => x.id !== "luck"), luck = p.parts.find((x) => x.id === "luck") || { n: "운", v: 0 };
     ov.querySelector(".wn-box").innerHTML = `<div class="wn-cap">기획 완성도</div><div class="wn-ttl">'${c.esc(p.title)}'</div><div class="wn-num" style="font-size:40px">0<small>점</small></div><div class="wn-bar"><i></i></div><div class="wn-list"></div>`;
@@ -149,7 +149,7 @@ function playReveal(c) {
     const show = (v) => { const sv = Math.max(0, v); num.firstChild.nodeValue = String(sv); num.style.fontSize = `${Math.round(40 + Math.min(110, sv) * 0.36)}px`; num.style.color = sv > 100 ? "var(--pink)" : sv <= 20 ? "var(--muted)" : ""; fillEl.style.width = `${Math.min(100, sv)}%`; bar.classList.toggle("over", sv > 100); };
     const STEP = 430;
     parts.forEach((x, i) => later(i * STEP, () => { cur += x.v; show(cur); list.insertAdjacentHTML("beforeend", `<div class="wn-row"><span>${c.esc(x.n)}</span><b class="${x.v > 0 ? "good" : x.v < 0 ? "bad" : "muted"}">${sgn(x.v)}</b></div>`); ding(i, x.v < 0); }));
-    // 3) 운 룰렛: 빠르게 돌다 느려지고, 멈춘 뒤 한 박자 쉬었다가 결과
+     
     const t0 = parts.length * STEP + 250;
     later(t0, () => {
       list.insertAdjacentHTML("beforeend", `<div class="wn-row luck roll"><span>${c.esc(luck.n.replace("(신들림)", ""))}</span><b>+?</b></div>`);
@@ -162,28 +162,28 @@ function playReveal(c) {
 }
 
 export default {
-  scene: (c, sc, done) => sc.onChoose === "wn_cls" && sc.cls === 1 && WN.rpgOn(c.S) && WNTU.dirScene(c, sc, done), // 12-22 갈래 고르기는 트리 위에서
+  scene: (c, sc, done) => sc.onChoose === "wn_cls" && sc.cls === 1 && WN.rpgOn(c.S) && WNTU.dirScene(c, sc, done),  
   sceneEnd: (c, sc, done) => sc.onChoose === "wn_cls" && sc.cls === 2 && WN.rpgOn(c.S) && WNTU.open(c, { lit: "cls2", done }),
   key: "webnovel", ic: "pen", bg: "library", sjBg: "library", fullBg: "home",
   icons: { wn_new: "spark", wn_scout: "book", wn_write: "pen", wn_plot: "book", wn_reader: "msg", wn_contest: "chart", wn_lunch: "brief", wn_lecture: "mega", ...(WN.WN_RPG_ON ? { wn_try: "pen", wn_read: "book", wn_meet: "msg" } : {}) },
   tile: (S) => { const W = S.webnovel, w = W?.work; return w ? `${w.ep}화 · 독자 ${n0(w.fans)}` : W?.plan ? `기획 완성도 ${W.plan.score}` : W?.done ? `완결 ${W.done}질` : "새 작품 기획"; },
   side: (S) => `웹소설 Lv${S.webnovel?.lv || 1}`,
-  quick: (S) => (S.webnovel?.work ? "wn_write" : null), // 새 작품 기획은 고를 것이 많아 작업실(보드)에서 한다
+  quick: (S) => (S.webnovel?.work ? "wn_write" : null),  
   defaultArg: (S, id) => (id === "wn_new" ? "plan" : undefined),
   cine: {
     wn_first: ["home", "웹소설"], wn_wall: ["library", "웹소설"], wn_paid: ["desk", "웹소설"], wn_done: ["library", "웹소설"], wn_plag: ["desk", "웹소설"],
     wn_ip: ["gallery", "원작자"], wn_steady: ["desk", "성실한 완결 작가"], wn_ghost: ["home", "20화의 유령"],
   },
   auto(c) { const S = c.S, noNew = /wnplan|wnrpg/.test(location.hash); if (WN.rpgOn(S) && /wnrpg/.test(location.hash)) wnRpgTest(c); if (!noNew) { WN.newWork(S, c.E.R(S), "hyun"); S.webnovel.bank = 30; }
-    if (WN.LEN_ON && /-wn(ask|drag|sfin|long)/.test(location.hash)) wnLenTest(c); // 12-16 작품 길이 · 이어 쓰기 시험
-    else if (WN.S2_ON && /-wns2/.test(location.hash)) wnS2Test(c); // 12-01 시리즈 2부 시험(#auto3-webnovel-wns2 · -wns2run · -wns2fin)
-    else if (WN.STG_ON) wnStageTest(c); // 11-30 보드 두 가지 시험(-wnstg 와 함께): -wnplan 시작 보드 · -wns1 커진 보드(해금은 본 것으로) · -wnul 해금 장면 · -wnmerge 1화 업로드 화보와 합친 해금 · -wndone 완결 뒤 다음 작품 기획
+    if (WN.LEN_ON && /-wn(ask|drag|sfin|long)/.test(location.hash)) wnLenTest(c);  
+    else if (WN.S2_ON && /-wns2/.test(location.hash)) wnS2Test(c);  
+    else if (WN.STG_ON) wnStageTest(c);  
     if (location.hash.includes("-wnstg")) { S.st.write = Math.max(S.st.write, 70); S.hb.joined.includes("write") || S.hb.joined.length >= 2 || c.SJ.hbJoin(S, "write"); }
-    const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = m[1] === "out" ? WN.outSceneTest(c.S, c.E.R(c.S)) : WN.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); }, // 장면 시험(#auto3-webnovel-f30deal|f30plag|f30edit|f30out) · 기획 화면 시험(#auto3-webnovel-wnplan)
+    const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = m[1] === "out" ? WN.outSceneTest(c.S, c.E.R(c.S)) : WN.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); },  
   page(c) {
     css();
     if (WN.STG_ON) return page2(c);
-    if (rpgOn(c.S) && !c.S.webnovel.work && !c.S.webnovel.plan) return `${c.boardHead("webnovel", undefined, WN.prepNow(c.S) ? WN.prepTip(c.S) : undefined)}${c.S.webnovel.rpg.made >= WN.RP.need ? rpgPlanCard(c) : ""}${rpgCard(c)}`; // 12-14 RPG(예전 보드일 때도 습작기·컨셉 노트) · 11-30 보드 두 가지(스위치 WN_STAGE_ON). 꺼져 있으면 아래 예전 보드 그대로
+    if (rpgOn(c.S) && !c.S.webnovel.work && !c.S.webnovel.plan) return `${c.boardHead("webnovel", undefined, WN.prepNow(c.S) ? WN.prepTip(c.S) : undefined)}${c.S.webnovel.rpg.made >= WN.RP.need ? rpgPlanCard(c) : ""}${rpgCard(c)}`;  
     const { S, esc, won, boardHead, actRow, meter } = c, W = S.webnovel, w = W.work, L = W.last || {};
     const nx = WN.lvNeed(S), lvN = WN.LEVELS[W.lv].n, last = W.hist.at(-1) || 0, working = !(S.co.quit || S.co.fired);
     const head = `${boardHead("webnovel")}<div class="card"><h3>웹소설 <small>Lv${W.lv} ${esc(lvN)}</small></h3>
@@ -194,7 +194,7 @@ export default {
       ${meter(W.tired, 100, W.tired >= 70 ? "var(--red)" : "var(--blue)")}
       ${nx ? `<div class="small" style="margin-top:8px">다음 <b class="gold">Lv${nx.lv} ${esc(nx.n)}</b> · ${esc(nx.need)}</div>${meter(nx.prog, 1, "var(--gold)")}` : `<div class="small good" style="margin-top:8px">최고 단계 IP 작가. 작법 강의가 열렸어요.</div>`}
       <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">연재·유료 전환 규칙 자세히 ▾</summary><div class="tiny muted">필명으로 쓰는 직장인 작가. 매달 연재 주기만큼 비축분이 빠져나가요. 모자라면 펑크, 독자가 빠져요. 50화 + 매니지먼트 계약이면 유료(한 화 100원, 플랫폼·회사 떼고 작가 몫 약 42원). ${WN.LEN_ON ? "기획할 때 고른 길이만큼 쓰면 완결(단편은 유료 계약 없이 이력만)" : "100화면 완결"}, 완결작은 인세가 조금씩 계속 들어와요.</div></details></div>`;
-    // 독자 게시판 소문(유행 힌트. 열에 일곱만 맞는다)
+     
     const rum = WN.rumors(S);
     const rumor = rum.length ? `<div class="card"><h3>독자 게시판 소문 <small>다 맞지는 않아요</small></h3>${rum.map((x) => `<div class="wn-rum">${esc(x)}</div>`).join("")}</div>` : "";
     const hand = WN.hand(S), lifeK = new Set(hand.life.map((x) => x.k));
@@ -204,7 +204,7 @@ export default {
       const G = WN.GENRES[w.g] || WN.GENRES.hyun, need = WN.needNow(S), lack = Math.max(0, need - W.bank);
       const sched = Object.entries(WN.SCHED).sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([k, v]) => `<button class="btn sm ${+k === W.sched ? "gold" : ""}" data-wnsched="${k}">${v.n}${+k ? ` ${k}화` : ""}</button>`).join("");
       const tr = WN.trendOf(S, w), isNew = w.sc !== undefined;
-      // 조합과 단계별 반응
+       
       const stage = isNew ? `<div class="sec" style="margin-top:8px">기획과 반응</div>
         <div class="row small"><span>기획 완성도 <b class="${scoreCls(w.sc)}">${w.sc}점</b> · ${esc(WN.scoreWord(w.sc))}</span><span class="grow"></span>${w.shape ? `<span class="tag ${/대박/.test(w.shape) ? "gold" : /쪽박/.test(w.shape) ? "red" : ""}">${esc(w.shape)}${w.s50 ? "" : "?"}</span>` : `<span class="tag">${w.ep < 5 ? "5화에 첫 반응" : "20화에 윤곽"}</span>`}</div>
         ${tr.hot ? `<div class="tiny good">#${esc(WN.SUBS[w.sub].n)} 유행을 타는 중 · 독자 유입 ×${WN.WN_CH.trend.hot}</div>` : ""}${tr.cold ? `<div class="tiny bad">${esc(G.n)} 장르가 식는 중 · 독자 유입 ×${WN.WN_CH.trend.cold}</div>` : ""}
@@ -212,7 +212,7 @@ export default {
         ${w.grow > 0 ? `<div class="tiny good">필력으로 만회 중 +${Math.round(w.grow * 100)}%</div>` : ""}${w.lazy ? `<div class="tiny bad">'연중 작가' 딱지: 첫 독자가 줄었어요</div>` : ""}
         ${(w.react || []).length ? `<details ${w.ep < 20 ? "open" : ""}><summary class="tiny muted" style="cursor:pointer">5화 첫 댓글 ▾</summary>${w.react.map((x) => `<div class="wn-cmt">${esc(x)}</div>`).join("")}</details>` : ""}
         <details><summary class="tiny muted" style="cursor:pointer">완성도 내역 ▾</summary><div class="wn-parts">${(w.parts || []).map((x) => `<span class="muted">${esc(x.n)}</span><span class="v ${x.v > 0 ? "good" : x.v < 0 ? "bad" : "muted"}">${sgn(x.v)}</span>`).join("")}</div></details>` : `<div class="tiny muted" style="margin-top:6px">예전 방식으로 시작한 작품이에요(평범 궁합). 다음 작품부터 조합 기획을 해요.</div>`;
-      const rwWhy = WN.canRework(S), UF = WN.undFx(S), keepPct = Math.round(WN.reworkKeep(S) * 100); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로 60%)
+      const rwWhy = WN.canRework(S), UF = WN.undFx(S), keepPct = Math.round(WN.reworkKeep(S) * 100);  
       const rwCards = [...hand.rand, ...hand.life.map((x) => x.k)].filter((k) => k !== w.sub), rwHint = (v, t, cls) => { const L = rwCards.filter((k) => WN.reworkHint(S, k) === v); return L.length ? `<span class="${cls}">${t} ${L.map((k) => `#${esc(WN.SUBS[k].n)}`).join(" ")}</span>` : ""; };
       const rw = isNew && !w.rw ? `<details class="more" ${W.rwAsk && !rwWhy ? "open" : ""}><summary>고쳐 쓰기 · 소재 한 장 교체 ▾</summary><div class="more-b"><div class="tiny muted">소재를 바꿔 궁합을 다시 봐요(운과 독자층 결과는 그대로). 독자 ${keepPct}% 유지, 비축분 절반, 한 달 휴재. 작품에 한 번만.${rwWhy ? ` <b class="bad">${esc(rwWhy)}</b>` : ""}</div>
         <div class="wn-chips">${rwCards.map((k) => subChip(k, false, "data-wnrw")).join("")}</div>
@@ -234,7 +234,7 @@ export default {
         <div class="small" style="margin-top:6px">${need ? `이번 달 <b>${need}화</b> 올려요 · 비축 <b class="${lack ? "bad" : "good"}">${W.bank}화</b>${lack ? ` → <b class="bad">${lack}화 모자람(펑크 위험)</b>` : " · 넉넉해요"}` : `휴재 중: 독자가 매달 7%쯤 빠지고, 피로가 크게 풀려요${W.resume ? (W.rwBack ? " · 고쳐 쓰는 중, 다음 달 다시 연재" : ` · 비축 10화가 모이면 다시 연재(지금 ${W.bank}화)`) : ""}`}</div>
         <details><summary class="tiny muted" style="cursor:pointer">주기별 차이 자세히 ▾</summary><div class="tiny muted">주 5회는 노출 +22%지만 피로·멘탈이 크게 깎여요. 회사 다니면서 주 5회면 매달 스태미너 −3.</div></details>
         <div class="row wrap" style="margin-top:8px;gap:4px">${actBtn(c, "wn_write", undefined, `원고 쓰기 +${WN.writeEps(S)}화`, "gold")}${actBtn(c, "wn_plot", undefined, "플롯 다듬기")}${actBtn(c, "wn_reader", undefined, "독자 소통")}</div>
-        <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>` /* 12-05 엔진과 같은 식(물가) */}${w.ep >= WN.finFrom(w) && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
+        <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>`  }${w.ep >= WN.finFrom(w) && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
         ${rw}
         <details class="more"><summary>접고 새로 쓰기 · 더 보기 ▾</summary><div class="more-b"><div class="row"><span class="grow tiny muted">지금 작품을 접어요. 독자의 20~35%가 다음 작품으로 따라와요${W.drops >= WN.WN_CH.drop.lazyFrom - 1 ? " · 또 접으면 '연중 작가' 딱지" : ""}. 누르면 한 번 더 물어봐요.</span><button class="btn sm danger" data-wndrop="1">연재 중단</button></div></div></details>
       </div></div>`;
@@ -249,7 +249,7 @@ export default {
       body = `<div class="card"><h3>새 작품 기획 <small>${WN.LEN_ON ? "다섯 가지를 골라요" : "네 가지를 골라요"}</small></h3>
         <div class="tiny muted">${W.carry ? `접은 작품 독자 ${n0(W.carry)}명이 따라와요.` : W.pen ? `필명 팬 ${n0(W.pen)}명 중 절반이 새 작품으로 따라와요.` : "필명 팬 0명. 1화부터 맨땅이에요."} 어떤 조합이 터질지는 이번 인생에서 써 봐야 알아요.</div>
         <div class="wn-lab"><b>큰 장르</b><span>${esc(G.tip)}</span></div>
-        <div class="wn-chips">${Object.entries(WN.GENRES).map(([k, v]) => { const open = WN.genreOpen(S, k); if (!open) return ""; /* 12-19 아직 못 쓰는 장르는 보여 주지 않는다(조건 예고 금지) */ return `<button class="wn-chip ${k === d.g ? "on" : ""} ${open ? "" : "lock"}" ${open ? `data-wng="${k}"` : `data-wnlock="Lv${v.lv} ${esc(WN.LEVELS[v.lv].n)}부터 열려요"`}>${esc(v.n)}${open ? "" : `<small>Lv${v.lv}</small>`}</button>`; }).join("")}</div>
+        <div class="wn-chips">${Object.entries(WN.GENRES).map(([k, v]) => { const open = WN.genreOpen(S, k); if (!open) return "";   return `<button class="wn-chip ${k === d.g ? "on" : ""} ${open ? "" : "lock"}" ${open ? `data-wng="${k}"` : `data-wnlock="Lv${v.lv} ${esc(WN.LEVELS[v.lv].n)}부터 열려요"`}>${esc(v.n)}${open ? "" : `<small>Lv${v.lv}</small>`}</button>`; }).join("")}</div>
         <div class="tiny muted" style="margin-top:3px">속도 ${"●".repeat(Math.max(1, Math.round(G.rate * 14)))} · 크기 ${"●".repeat(Math.max(1, Math.round(G.cap * 4)))} · 기본 독자층 ${ga === "m" ? "남성향" : ga === "f" ? "여성향" : "가리지 않음"}</div>
         <div class="wn-lab"><b>세부 장르·소재</b><span>이번에 떠오른 ${hand.rand.length + hand.life.length}장</span></div>
         <div class="wn-chips">${hand.rand.map((k) => subChip(k, k === d.sub, "data-wns")).join("")}${hand.life.map((x) => subChip(x.k, x.k === d.sub, "data-wns")).join("")}</div>
@@ -266,7 +266,7 @@ export default {
         <div class="row" style="margin-top:10px"><button class="btn gold grow" data-act="wn_new" data-arg="plan"${lockWhy ? ` data-why="${esc(lockWhy)}" style="opacity:.5"` : ""}>기획 확정 ⚡1</button></div>
         <div class="tiny muted" style="margin-top:4px">확정하면 기획 완성도가 나와요. 조합 궁합이 절반, 그다음이 운, 그리고 필력·경험·유행·컨디션.</div></div>`;
     }
-    // 공모전·투고·점심·강의
+     
     const mx = Math.max(...WN.SEASON);
     const onC = WN.CONTEST_M.includes(S.cal), nextC = WN.CONTEST_M.find((m) => m > S.cal) || WN.CONTEST_M[0];
     const contest = `<div class="card"><h3>노블리 공모전 <small>지금 ${S.cal}월 · ${onC ? '<b class="gold">시즌 중</b>' : `다음 ${nextC}월`}</small></h3>
@@ -275,19 +275,19 @@ export default {
       <div class="season-l" style="font-size:12px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:4px">막대 = 독자가 읽는 양(방학·연휴에 많이 읽어요). 진한 달 = 공모전 시즌(5·6·10·11월). 참가하면 두 달 노출 ×1.5, 수상하면 상금 100~500만 + 매니지먼트 계약. 시즌이 아니면 매니지먼트에 투고(30화부터).</div></details></div>
       <div class="acts" style="padding:0">${actRow("wn_contest")}${working ? actRow("wn_lunch") : ""}${W.lv >= 5 ? actRow("wn_lecture") : ""}</div>`;
-    // 내 서재: 책등으로 쌓인다
+     
     const tails = W.works.reduce((a, x) => a + (x.tail || 0), 0), from = Math.max(0, W.works.length - 28);
     const shelf = W.works.length || W.ip ? `<div class="card"><h3>내 서재 <small>완결 ${W.done}질${W.shN ? ` · 단편 ${W.shN}편` : ""} · 유료 ${W.paidDone}질${(W.awards || []).length ? ` · 수상 ${W.awards.length}` : ""}</small></h3>
       <div class="wn-shelf">${W.works.slice(from).map((x, i) => `<button class="wn-book ${x.done ? "" : "drop"} ${x.rev ? "rev" : ""}" data-wnbook="${from + i}" style="background:${hue(x.n)};height:${Math.round(60 + Math.min(60, Math.sqrt(x.peak || 0) * 1.6))}px" title="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>
       <div class="tiny muted" style="margin-top:6px">책등을 누르면 성적이 나와요. 기울어진 책 = 접은 작품, 금테 = 역주행. 완결작 인세 합계 월 ${won(Math.round(tails))}(매달 4%씩 줄어요)${W.ip ? ` · 2차 판권 ${W.ip}건${W.ipPay.left ? `, 원작료 월 ${won(W.ipPay.amt)} × ${W.ipPay.left}개월 남음` : ""}` : ""}</div>
       ${(W.awards || []).length ? `<div class="tiny gold" style="margin-top:4px">${W.awards.slice(-4).map((a) => `${a.y} ${esc(a.n)}`).join(" · ")}</div>` : ""}</div>` : "";
-    // 작가 노트: 이번 인생에서 써 본 조합과 완성도
+     
     const notes = (W.note || []).slice(-12).reverse();
     const note = notes.length ? `<div class="card"><details><summary style="cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center"><h3 style="display:inline;margin:0">작가 노트 <small>써 본 조합 ${W.note.length}개 · 자세히 ▾</small></h3></summary>
       <div class="tiny muted" style="margin:4px 0">이번 인생의 궁합표는 이번 인생에만 통해요. 궁합 점수가 높았던 짝을 기억해 두세요.</div>
       ${notes.map((x) => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><b class="${scoreCls(x.sc)}">${x.sc}점</b> ${esc(WN.GENRES[x.g]?.n || "")} × #${esc(WN.SUBS[x.sub]?.n || "")} × ${esc(WN.PROS[x.pro]?.n || "")}${x.rw ? ' <span class="tag">고쳐 씀</span>' : ""}
         <div class="tiny muted">장르 궁합 <b class="${x.gf >= 20 ? "good" : x.gf <= 2 ? "bad" : ""}">${sgn(x.gf)}</b> · 주인공 궁합 <b class="${x.pf >= 12 ? "good" : x.pf <= 1 ? "bad" : ""}">${sgn(x.pf)}</b> · ${esc(WN.AUDS[x.aud]?.n || "")} <b class="${x.av >= 10 ? "good" : x.av < 0 ? "bad" : ""}">${sgn(x.av)}</b> · '${esc(x.n)}'</div></div>`).join("")}</details></div>` : "";
-    // 엔딩 길 3개
+     
     const ghostLeft = W.t0 === null || W.t0 === undefined ? 36 : Math.max(0, 36 - (S.t - W.t0));
     const ends = `<div class="card"><details><summary style="cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center"><h3 style="display:inline;margin:0">작가의 길 <small>엔딩 3개 · 자세히 ▾</small></h3></summary><div style="margin-top:6px">
       <div class="small"><b class="${W.ip ? "good" : "gold"}">원작자</b> · 2차 판권(웹툰화) 계약 1건 <span class="tiny muted">${W.ip ? "달성" : W.lv >= 4 ? "완결작이 커지면 제안이 와요" : "Lv4 완결 작가부터 제안"}</span></div>
@@ -297,30 +297,30 @@ export default {
     return head + rumor + body + contest + shelf + note + ends;
   },
   bind(c) {
-    rpgBind(c); // 12-14 장르 RPG(켜져 있을 때만)
+    rpgBind(c);  
     const done = (msg) => { c.save(); c.render(); if (msg) c.toast([], msg); };
     const W = c.S.webnovel;
     c.q("[data-wnsched]", (el) => { WN.setSched(c.S, +el.dataset.wnsched); done(`연재 주기: ${WN.SCHED[+el.dataset.wnsched].n}`); });
     c.q("[data-wnai]", () => { const on = WN.toggleAi(c.S); done(on ? "AI 집필 도구 구독(월 5만): 원고 +25%" : "AI 도구 해지"); });
     c.q("[data-wncover]", () => { const r = WN.buyCover(c.S); done(r.msg); });
-    // 12-05 2차 확인 창 규칙: 조기 완결은 한 번 정하면 못 되돌린다(목표 화수가 지금 화수로 굳고 연독률이 내려간다) → 먼저 묻는다
+     
     c.q("[data-wnfin]", () => { const w = c.S.webnovel.work, go2 = () => { const r = WN.finishNow(c.S); done(r.msg); }; if (!w || w.ep < WN.finFrom(w)) return go2();
       bigAsk(c, { title: "조기 완결할까요?", desc: `'${w.n || ""}' ${w.ep}화에서 끝내요. 다음 달 정산 때 완결돼요.`, lose: `남은 ${Math.max(0, (w.goal || 0) - w.ep)}화 분량(목표 ${w.goal}화)${w.ext ? "" : " · 연독률 −6%p"}`, note: w.ext ? "기획했던 이야기는 이미 다 썼어요." : "급하게 끝내면 '용두사미' 소리를 들을 수 있어요.", irreversible: true, danger: true, yes: "완결한다", onYes: go2 }); });
     c.q("[data-wndrop]", () => c.openWin(`<h2>연재를 중단할까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(c.S.webnovel.work?.n || "")}' ${c.S.webnovel.work?.ep || 0}화에서 멈춰요. 비축분은 버리고, 독자의 20~35%만 다음 작품으로 따라와요. 서재에는 기울어진 책으로 남아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>계속 쓴다</button><button class="btn danger grow" data-wnyes>중단한다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropWork(c.S); c.closeWin(); done(r.msg); }; }));
-    // 기획 칩
+     
     c.q("[data-wng]", (el) => { WN.setDraft(c.S, { g: el.dataset.wng, aud: "" }); done(); });
     c.q("[data-wns]", (el) => { WN.setDraft(c.S, { sub: el.dataset.wns }); done(); });
     c.q("[data-wnp]", (el) => { WN.setDraft(c.S, { pro: el.dataset.wnp }); done(); });
-    c.q("[data-wnlen]", (el) => { WN.setDraft(c.S, { len: el.dataset.wnlen }); done(); }); // 12-16 작품 길이
+    c.q("[data-wnlen]", (el) => { WN.setDraft(c.S, { len: el.dataset.wnlen }); done(); });  
     c.q("[data-wna]", (el) => { WN.setDraft(c.S, { aud: el.dataset.wna }); done(); });
-    c.q("[data-wnsame]", () => { const p = W.works[W.works.length - 1]; if (p) WN.setDraft(c.S, Object.fromEntries(["g", "pro", "aud"].filter((k) => p[k]).map((k) => [k, p[k]]))); done(); }); // 11-30 지난 작품과 같은 장르로 이어 쓰기
+    c.q("[data-wnsame]", () => { const p = W.works[W.works.length - 1]; if (p) WN.setDraft(c.S, Object.fromEntries(["g", "pro", "aud"].filter((k) => p[k]).map((k) => [k, p[k]]))); done(); });  
     c.q("[data-wnti]", (el) => { WN.setDraft(c.S, { ti: +el.dataset.wnti }); done(); });
     c.q("[data-wnlock]", (el) => c.toast([], el.dataset.wnlock));
     if (typeof document !== "undefined") document.querySelectorAll("[data-wntitle]").forEach((el) => { el.onclick = (e) => e.stopPropagation(); el.onchange = () => { WN.setDraft(c.S, { title: el.value.trim().slice(0, 40) }); c.save(); }; });
-    // 고쳐 쓰기
+     
     c.q("[data-wnrw]", (el) => { const why = WN.canRework(c.S); if (why) return c.toast([], why); const k = el.dataset.wnrw;
       c.openWin(`<h2>고쳐 쓸까요? <button class="x" data-close>✕</button></h2><div class="small">소재를 <b class="gold">#${c.esc(WN.SUBS[k].n)}</b>(으)로 바꿔요. 제목도 바뀌어요. 독자 ${Math.round(WN.reworkKeep(c.S) * 100)}% 유지, 비축분 절반, 한 달 휴재. 이 작품에서는 한 번만 할 수 있어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만둔다</button><button class="btn gold grow" data-wnyes>고쳐 쓴다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.rework(c.S, k); c.closeWin(); if (r.ok) { c.S.webnovel.rwAsk = 0; fanfare(r.to >= r.from ? Math.max(60, r.to) : 30); } done(r.msg); }; }); });
-    // 서재 책등
+     
     c.q("[data-wnbook]", (el) => { const x = c.S.webnovel.works[+el.dataset.wnbook]; if (!x) return;
       c.openWin(`<h2>'${c.esc(x.n)}' <button class="x" data-close>✕</button></h2>
         <div class="tiny"><span class="tag ${x.done ? "green" : "red"}">${x.done ? "완결" : "연중"}</span>${x.len && (x.len !== "m" || x.ext) && WN.WN_LEN[x.len] ? `<span class="tag">${WN.WN_LEN[x.len].n}${x.ext ? " · 이어 씀" : ""}</span>` : ""}${x.paid ? '<span class="tag gold">유료</span>' : ""}${x.rev ? '<span class="tag gold">역주행</span>' : ""}${x.ser ? `<span class="tag gold">시리즈 ${x.ser}부${x.serOk ? "" : " · 판정 못 넘음"}</span>` : ""}</div>
@@ -328,21 +328,21 @@ export default {
         <div class="kv" style="margin-top:8px"><div><div class="k">화수</div><div class="v">${x.ep}화</div></div><div><div class="k">최고 독자</div><div class="v gold">${n0(x.peak)}명</div></div><div><div class="k">번 돈</div><div class="v">${c.won(x.earn || 0)}</div></div></div>
         <div class="kv" style="margin-top:6px"><div><div class="k">평점</div><div class="v">${x.star ? `★${x.star}` : "–"}</div></div><div><div class="k">기획 완성도</div><div class="v">${x.sc !== undefined && x.sc !== null ? `${x.sc}점` : "–"}</div></div><div><div class="k">지금 인세</div><div class="v">${x.tail ? `월 ${c.won(Math.round(x.tail))}` : "–"}</div></div></div>
         ${x.line ? `<div class="wn-cmt" style="margin-top:8px"><span class="tiny muted">독자 한 줄 평</span><br>${c.esc(x.line)}</div>` : ""}`); });
-    // 기획 결과 카드(연출을 이미 본 뒤)와 완성도 연출
+     
     if (typeof document !== "undefined") { const card = document.querySelector("[data-wnstart]")?.closest(".card"); if (card) planActions(c, card); }
     if (W.plan && !W.plan.seen && !c.S.pending) playReveal(c);
-    if (WN.STG_ON && typeof document !== "undefined") document.querySelectorAll("#app [data-wnnew]").forEach((el) => el.addEventListener("pointerdown", () => { WN.stageSeen(c.S, el.dataset.wnnew); el.querySelectorAll(".wn2-new").forEach((x) => x.remove()); el.removeAttribute("data-wnnew"); c.save(); }, { once: true })); // 11-30 '새로' 표시: 누르면 사라진다
+    if (WN.STG_ON && typeof document !== "undefined") document.querySelectorAll("#app [data-wnnew]").forEach((el) => el.addEventListener("pointerdown", () => { WN.stageSeen(c.S, el.dataset.wnnew); el.querySelectorAll(".wn2-new").forEach((x) => x.remove()); el.removeAttribute("data-wnnew"); c.save(); }, { once: true }));  
   },
 };
 
-// ───────── 12-16 작품 길이(WN.LEN_ON): 기획 카드의 길이 칩(지금 고를 수 있는 것만) · 작품 카드 꼬리표 ─────────
+ 
 function lenRow(c, d) {
   if (!WN.LEN_ON) return ""; const { S, esc } = c, L = WN.WN_LEN, k0 = L[d.len] ? d.len : "m";
   return `<div class="wn-lab"><b style="white-space:nowrap">작품 길이</b><span>${esc(L[k0].tip)}</span></div>
       <div class="wn-chips">${WN.lenOpen(S).map((k) => `<button class="wn-chip ${k === k0 ? "on" : ""}" data-wnlen="${k}">${esc(L[k].n)}<small>${L[k].ep}화</small></button>`).join("")}</div>${S.webnovel.clap > 1 ? `<div class="tiny good" style="margin-top:3px">지난 작품을 반응이 좋을 때 끝내서 첫 독자가 ×${S.webnovel.clap}로 따라와요</div>` : ""}`;
 }
 const lenTagH = (c, w) => (WN.LEN_ON && !w.ser && (w.ext || WN.lenOf(w) !== "m") ? `<span class="tag${w.ext ? " blue" : ""}">${c.esc(WN.lenTag(w))}</span>` : "");
-// 시험 상태(#auto3-webnovel-wnask · -wnasks · -wnaskl 이어 쓰기 장면(중편·단편·장편) · -wndrag 늘어진다는 말 · -wnsfin 단편 완결 · -wnlong 장편까지 고를 수 있는 기획 카드)
+ 
 function wnLenTest(c) {
   const S = c.S, h = location.hash, m = h.match(/-wn(ask|drag|sfin|long)([sl]?)/); if (!m) return; if (S.sj.active.includes("pr")) c.SJ.stop(S, "pr"); S.sj.tipNew = [];
   if (WN.STG_ON) { WN.stg(S); S.webnovel.stg = { big: 1, sn: 1, lv: 5 }; }
@@ -350,20 +350,20 @@ function wnLenTest(c) {
   const sc = WN.lenTest(S, c.E.R(S), m[1], m[1] === "sfin" ? "s" : m[2] || "m"); S.ap = Math.max(S.ap, 4); if (sc) setTimeout(() => { c.E.openScene(S, sc); c.afterRes({}); }, 900);
 }
 
-// 11-30 보드 두 가지 시험 상태(auto 에서 부른다. 스위치가 켜져 있을 때만)
+ 
 function wnStageTest(c) {
-  const S = c.S, W = S.webnovel, h = location.hash; if (S.sj.active.includes("pr") && /-wn(s1|ul|merge|done)|-wnplan/.test(h)) { c.SJ.stop(S, "pr"); S.sj.tipNew = []; } // 파티룸 조사 노트가 보드 위에 뜨지 않게
+  const S = c.S, W = S.webnovel, h = location.hash; if (S.sj.active.includes("pr") && /-wn(s1|ul|merge|done)|-wnplan/.test(h)) { c.SJ.stop(S, "pr"); S.sj.tipNew = []; }  
   if (/-wndone/.test(h) && W.work) { const w = W.work; Object.assign(w, { ep: 96, goal: 100, fans: 620, peak: 640 }); W.bank = 20; W.maxEp = 96; W.bestFans = 640; }
   if (/-wns1|-wndone/.test(h) && W.work) { WN.stg(S); W.stg = { big: 1, sn: 1, lv: W.lv }; }
   if (/-wnul|-wnmerge/.test(h) && W.work) setTimeout(() => { WN.stg(S); W.stg.sn = 0; const sc = []; WN.stageTick(S, [], sc); if (!sc[0]) return;
     if (/-wnmerge/.test(h)) { const M = c.D.MOMENTS.find((m) => m.key === "wn_first"); if (M) { sc.push({ kind: "story", title: M.title, text: M.lines[0], cine: M.key, choices: [{ t: "계속", eff: {}, text: "" }] }); c.E.mergeUnlock(sc); } }
     c.E.openScene(S, sc[0]); c.afterRes({}); }, 900);
 }
-// ───────── 11-30 보드 두 가지(WN.STG_ON, 대표 "추천대로 2단계") ─────────
-// 시작 보드(연재 전): 맨 위 "오늘 할 일"(새 작품 기획) → 맨 아래 "다음 단계까지"(막대 + 채울 것 + 🔒 커진 보드에 열릴 칸 이름).
-// 커진 보드(첫 연재부터): 맨 위 요약 한 줄(지난달 수익 · 비축분 · 주의할 것 하나) → 연재 중 작품(핵심 숫자 한 줄 + 오늘 할 행동, 나머지는 펼치기)
-//   → 공모전·투고(Lv2부터 또는 이미 냈으면) → 소문 · 서재 · 작가 노트(조건이 될 때만) → 작가의 길(접힘) → 다음 단계까지.
-// 같은 숫자는 한 곳에만: 지난달 수익과 비축분은 요약 줄에만. 숫자(돈·독자)는 엔진 그대로다.
+ 
+ 
+ 
+ 
+ 
 const WN2_CSS = `
 .wn2-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle}
 .wn2-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
@@ -382,14 +382,14 @@ const WN2_CSS = `
 function css2() { if (typeof document === "undefined" || document.getElementById("wn2-css")) return; const el = document.createElement("style"); el.id = "wn2-css"; el.textContent = WN2_CSS; document.head.appendChild(el); }
 const fold = (sum, body, open) => (body ? `<details class="wn2-box"${open ? " open" : ""}><summary>${sum} ▾</summary>${body}</details>` : "");
 
-// ───────── 12-01 시리즈 2부(WN.S2_ON): 마지막 단계 뒤 다음 목표. 숫자는 엔진 WN_S2 그대로 ─────────
-// 연재 중 작품 카드의 '연독 판정' 한 칸(시리즈 작품만)
+ 
+ 
 function s2Line(w) {
   if (!w?.ser) return ""; const S2 = w.ser, keep = Math.round(WN.WN_S2.keep * 100), j = S2.ok !== undefined;
   const rt = j && S2.rt ? Math.round(S2.rt * 100) : S2.base > 0 ? Math.round(w.fans / S2.base * 100) : 100;
   return `<span>연독 판정 <b class="${j ? (S2.ok ? "good" : "bad") : rt >= keep ? "good" : "bad"}">${rt}%</b> <span class="tiny muted">${j ? (S2.ok ? "판정 통과" : "판정 못 넘음") : `첫 독자 대비 · 20화에 ${keep}%`}</span></span>`;
 }
-// 연재가 없을 때 새 작품 기획 위에: 이을 작품이 있으면 '시리즈 N부' 카드
+ 
 function s2Card(c) {
   const { S, esc } = c, W = S.webnovel, C2 = W.plan ? null : WN.s2Cand(S); if (!C2) return "";
   const X = WN.WN_S2, why = c.E.canAct(S, "wn_new", "s2"), base = WN.baseTitle(C2.x.n);
@@ -399,10 +399,10 @@ function s2Card(c) {
     <div class="tiny muted" style="margin-top:4px">20화에 연독 판정: 독자가 첫 독자의 ${Math.round(X.keep * 100)}% 밑이면 독자가 ${Math.round((1 - X.fail) * 100)}% 더 빠지고 시리즈는 그 부로 끝. 넘기고 완결하면 ${C2.p < X.maxP ? `${C2.p + 1}부나 ` : ""}외전·굿즈.</div>
     <div class="row" style="margin-top:6px"><button class="btn gold grow" data-act="wn_new" data-arg="s2"${why ? ` data-why="${esc(why)}" style="opacity:.5"` : ""}>${C2.p}부 기획 확정 ⚡1</button></div></div>`;
 }
-// 시험 상태(#auto3-webnovel-wns2 이을 작품이 생긴 보드 · -wns2run 2부 12화 · -wns2fin 2부 완결 장면)
+ 
 function wnS2Test(c) {
   const S = c.S, h = location.hash, mode = /-wns2fin/.test(h) ? "fin" : /-wns2run/.test(h) ? "run" : undefined;
-  if (S.sj.active.includes("pr")) c.SJ.stop(S, "pr"); S.sj.tipNew = []; // 조사 노트가 보드 위에 뜨지 않게
+  if (S.sj.active.includes("pr")) c.SJ.stop(S, "pr"); S.sj.tipNew = [];  
   if (WN.STG_ON) { WN.stg(S); S.webnovel.stg = { big: 1, sn: 1, lv: 5 }; }
   const sc = WN.s2Test(S, c.E.R(S), mode); S.ap = Math.max(S.ap, 4);
   if (sc) setTimeout(() => { c.E.openScene(S, sc); c.afterRes({}); }, 900);
@@ -415,11 +415,11 @@ function page2(c) {
   const subChip = (k, on, attr) => `<button class="wn-chip ${on ? "on" : ""} ${lifeK.has(k) ? "life" : ""}" ${attr}="${k}">#${esc(WN.SUBS[k].n)}${lifeK.has(k) ? "<small>내 경험</small>" : ""}</button>`;
   const ghostLeft = W.t0 === null || W.t0 === undefined ? 36 : Math.max(0, 36 - (S.t - W.t0));
 
-  // ── 11-30 QA: 완결(또는 접은) 뒤 다음 작품 기획은 짧게. 장르·주인공·독자는 지난 작품 그대로 미리 채우고(바꾸려면 펼치기),
-  //    늘 보이는 칸은 '이어 쓰기' 한 줄 · 소재 · 제목 + 확정 버튼. 편집자 한마디·독자 반응 예고·소문·완성도 설명은 확정 버튼 위 한 줄 접기. 돈·행동 규칙은 그대로 ──
+   
+   
   const prev = !w && W.works.length ? W.works[W.works.length - 1] : null;
-  const prevD = prev ? Object.fromEntries(["g", "pro", "aud"].filter((k) => prev[k]).map((k) => [k, prev[k]])) : null; // 예전 방식 작품은 장르만 있을 수 있다
-  if (big && prev && !W.plan && !W.draft) WN.setDraft(S, prevD); // 처음 열 때만 지난 선택으로(화면 상태라 난수·돈에 닿지 않는다)
+  const prevD = prev ? Object.fromEntries(["g", "pro", "aud"].filter((k) => prev[k]).map((k) => [k, prev[k]])) : null;  
+  if (big && prev && !W.plan && !W.draft) WN.setDraft(S, prevD);  
   const planNext = (d, lockWhy, G, ga, chips, h, rum) => {
     const same = Object.entries(prevD).every(([k, v]) => d[k] === v), gOpen = WN.genreOpen(S, prev.g);
     const audWhy = d.aud === "b" ? "터지면 크고, 어중간해지기 쉬워요" : ga !== "x" && d.aud !== ga ? "역발상: 대부분 손해, 드물게 크게 터져요" : "무난한 선택";
@@ -452,7 +452,7 @@ function page2(c) {
       ${lockWhy ? `<div class="small bad" style="margin-top:4px">${esc(lockWhy)}</div>` : ""}</div>`;
   };
 
-  // ── 새 작품 기획(시작 보드의 "오늘 할 일", 커진 보드에서 연재가 없을 때) ──
+   
   const planCard = () => {
     if (W.plan) { const p = W.plan, px = p.ser ? W.works[p.ser.i] : null; return `<div class="card"><h3>기획 완성도 <small>'${esc(p.title)}'</small></h3><div class="tiny muted">${esc(WN.comboTag(p))}</div>${px ? `<div class="tiny gold">시리즈 ${p.ser.p}부 · 1부 독자 ${n0(WN.s2Carry(px))}명이 따라와요 · 자기 복제 감점 없음</div>` : ""}<div style="text-align:center;margin-top:8px">${planResultHtml(c, p, false)}</div>${planBtns()}</div>`; }
     const d = WN.draftOf(S), lockWhy = c.E.canAct(S, "wn_new", "plan"), G = WN.GENRES[d.g], ga = G.aud;
@@ -482,7 +482,7 @@ function page2(c) {
       ${fold("완성도는 어떻게 나와요", `<div class="tiny muted">확정하면 기획 완성도가 나와요. 조합 궁합이 절반, 그다음이 운, 그리고 필력·경험·유행·컨디션. 어떤 조합이 터질지는 이번 인생에서 써 봐야 알아요.</div>`)}</div>`;
   };
 
-  // ── 다음 단계까지(늘 맨 아래) ──
+   
   const X = WN.stageNext(S);
   const rules = fold("연재·유료 전환 규칙", `<div class="tiny muted">필명으로 쓰는 직장인 작가. 매달 연재 주기만큼 비축분이 빠져나가요. 모자라면 펑크, 독자가 빠져요. 50화 + 매니지먼트 계약이면 유료(한 화 100원, 플랫폼·회사 떼고 작가 몫 약 42원). ${WN.LEN_ON ? "기획할 때 고른 길이만큼 쓰면 완결(단편은 유료 계약 없이 이력만)" : "100화면 완결"}, 완결작은 인세가 조금씩 계속 들어와요.</div>`);
   const nextC = `<div class="card"${at("next")}><div class="wn2-h"><b>${X.name ? `${X.goal ? "다음 목표" : "다음 단계"}: ${esc(X.name)}` : "끝 단계예요"}</b>${nw("next")}${big ? "" : `<span class="tiny muted">지금 Lv${W.lv} ${esc(WN.LEVELS[W.lv].n)}</span>`}</div>
@@ -490,13 +490,13 @@ function page2(c) {
       : `<div class="small good" style="margin-top:4px">최고 단계 IP 작가. 작법 강의가 열렸어요.</div>`}
     ${!big && W.maxEp < 20 && ghostLeft <= 12 ? `<div class="small bad" style="margin-top:6px">20화의 유령까지 ${ghostLeft}개월 · 3년 안에 20화를 넘겨야 해요</div>` : ""}${rules}</div>`;
 
-  const rpg = rpgOn(S), door = rpg && W.rpg.made >= WN.RP.need; // 12-14 장르 RPG(습작기 · 컨셉 노트)
-  if (!big && rpg) return `<div data-a6und-off>${boardHead("webnovel", false, WN.prepNow(S) ? WN.prepTip(S) : undefined, true)}</div>${W.plan ? planCard() : door ? rpgPlanCard(c) + rpgCard(c, { fold: 1 }) : rpgCard(c)}${rpgWall(c)}${rpgGenre(c)}${rpgLate(c)}${rpgBook(c)}${nextC}`; // rpgWall·rpgGenre: 12-14 묶음 2(벽 앞일 때 · 첫 시험 연재 뒤)
-  if (!big) return `<div data-a6und-off>${boardHead("webnovel", false, undefined, true)}</div>${planCard()}${nextC}`; // 시작 보드: 공통 '업의 이해도' 카드는 숨긴다(세차·바이브 1단계와 같게)
+  const rpg = rpgOn(S), door = rpg && W.rpg.made >= WN.RP.need;  
+  if (!big && rpg) return `<div data-a6und-off>${boardHead("webnovel", false, WN.prepNow(S) ? WN.prepTip(S) : undefined, true)}</div>${W.plan ? planCard() : door ? rpgPlanCard(c) + rpgCard(c, { fold: 1 }) : rpgCard(c)}${rpgWall(c)}${rpgGenre(c)}${rpgLate(c)}${rpgBook(c)}${nextC}`;  
+  if (!big) return `<div data-a6und-off>${boardHead("webnovel", false, undefined, true)}</div>${planCard()}${nextC}`;  
 
-  // ── 커진 보드 ──
-  // 1) 요약 한 줄: 지난달 수익 · 비축분 · 주의할 것 하나
-  const need = w ? WN.needNow(S) : W.sched, lack = w ? Math.max(0, need - W.bank) : 0; // 12-16 단편 마지막 달은 남은 화수만
+   
+   
+  const need = w ? WN.needNow(S) : W.sched, lack = w ? Math.max(0, need - W.bank) : 0;  
   const warn = w && need && lack ? { cls: "bad", t: `비축분이 ${lack}화 모자라요(이번 달 ${need}화 · 펑크 위험)` }
     : w && !need ? { cls: "bad", t: `휴재 중 · 독자가 매달 7%쯤 빠져요${W.resume ? (W.rwBack ? " · 고쳐 쓰는 중, 다음 달 다시 연재" : " · 비축 10화가 모이면 다시 연재") : " · 연재 주기에서 다시 시작"}` }
     : W.tired >= 70 ? { cls: "bad", t: `연재 피로 ${Math.round(W.tired)} · 원고 품질 −` }
@@ -509,7 +509,7 @@ function page2(c) {
     : !w ? { cls: "gold", t: "연재 중인 작품이 없어요 · 다음 작품을 기획해요" } : null;
   const sum = `<div class="card"${at("sum")}><div class="wn2-sum"><span>지난달 순이익 <b class="${last > 0 ? "good" : last < 0 ? "bad" : ""}">${won(last)}</b></span><span>비축 <b class="${lack ? "bad" : ""}">${W.bank}화</b></span>${rpg ? rpgFame(c) : ""}${nw("sum")}<span class="grow"></span><span class="tiny muted">Lv${W.lv} ${esc(WN.LEVELS[W.lv].n)}</span>${warn ? `<span class="wn2-warn ${warn.cls}">⚠ ${esc(warn.t)}</span>` : ""}</div></div>`;
 
-  // 2) 연재 중 작품(핵심 숫자 한 줄 + 오늘 할 행동 · 나머지는 펼치기) 또는 다음 작품 기획
+   
   let main;
   if (w) {
     const G = WN.GENRES[w.g] || WN.GENRES.hyun, L = W.last || {}, tr = WN.trendOf(S, w), isNew = w.sc !== undefined;
@@ -535,7 +535,7 @@ function page2(c) {
     const manage = fold(`작품 관리 · ${w.paid ? "유료 연재" : "무료 연재"}${w.mgmt && !w.indie ? " · 매니지먼트" : ""}${W.ai ? " · AI 도구" : ""}`, `<div class="tiny">${isNew ? `<span class="tag">#${esc(WN.SUBS[w.sub]?.n || "")}</span><span class="tag">${esc(WN.PROS[w.pro]?.n || "")}</span><span class="tag">${esc(WN.AUDS[w.aud]?.n || "")}</span>` : ""}${w.mgmt && !w.indie ? '<span class="tag green">매니지먼트</span>' : ""}${WN.DEAL_N[w.deal] ? `<span class="tag gold">${WN.DEAL_N[w.deal]}</span>` : ""}${w.indie ? '<span class="tag">혼자 연재</span>' : ""}${w.cover ? '<span class="tag">표지</span>' : ""}${W.ai ? '<span class="tag blue">AI 도구</span>' : ""}</div>
       <div class="tiny muted" style="margin-top:4px">${w.paid ? "51화부터 유료" : w.mgmt ? "50화에 유료 전환" : WN.isShort(w) ? "단편은 유료 계약 없이 무료로 끝까지 올려요" : "매니지먼트 계약 전"}${w.adv > 0 ? ` · 선인세 회수 중 ${won(Math.round(w.adv))} 남음` : ""}${w.exT > 0 ? ` · 메인 배너 노출 ${w.exT}달 남음` : ""}</div>
       ${WN.DEAL_N[w.deal] || w.indie ? `<div class="tiny muted" style="margin-top:4px">독점: 선인세와 메인 배너(6달 노출 ×1.25, 그 뒤 ×1.08). 선인세만큼은 연재 수익에서 먼저 깎여요. 기다리면 무료: 독자 유입 ×1.3, 한 명당 결제 ×0.72. 비독점: 결제 ×1.18, 노출 ×0.9, 업로드 관리 피로 +4/달. 혼자 연재: 작가 몫 55%, 노출 ×0.88, 피로 +3/달, 편집자 없음.</div>` : ""}
-      <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>` /* 12-05 엔진과 같은 식(물가) */}${w.ep >= WN.finFrom(w) && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
+      <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>`  }${w.ep >= WN.finFrom(w) && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
       <div class="row" style="margin-top:8px"><span class="grow tiny muted">접으면 독자의 20~35%가 다음 작품으로 따라와요${W.drops >= WN.WN_CH.drop.lazyFrom - 1 ? " · 또 접으면 '연중 작가' 딱지" : ""}.</span><button class="btn sm danger" data-wndrop="1">연재 중단</button></div>`);
     main = `<div class="card"${at("work")}><div class="row"><div class="grow" style="min-width:0"><div class="nm">'${esc(w.n)}'${nw("work")}</div>
         <div class="tiny"><span class="tag">${esc(G.n)}</span>${w.ser ? `<span class="tag gold">시리즈 ${w.ser.p}부</span>` : ""}${lenTagH(c, w)}${w.paid ? '<span class="tag gold">유료 연재</span>' : ""}${shapeTag}</div></div>
@@ -545,19 +545,19 @@ function page2(c) {
       <div class="row wrap" style="margin-top:8px;gap:4px">${actBtn(c, "wn_write", undefined, `원고 쓰기 +${WN.writeEps(S)}화`, "gold")}${actBtn(c, "wn_plot", undefined, "플롯 다듬기")}${actBtn(c, "wn_reader", undefined, "독자 소통")}${working ? actBtn(c, "wn_lunch", undefined, "점심에 몰래") : ""}</div>
       ${react}${sched}${manage}${rw}</div>`;
   } else main = s2Card(c) + (rpg && !W.plan ? rpgPlanCard(c) + rpgCard(c, { fold: 1, open: !W.rpg.note.length }) : planCard());
-  if (rpg) main += rpgWall(c) + (w ? rpgCard(c, { fold: 1 }) : "") + rpgGenre(c) + rpgLate(c) + rpgBook(c); // 연재 중에도 취재·컨셉 노트는 접힌 칸으로 · 12-14 묶음 2: 벽 카드(벽 앞일 때만, 펼친 채) · 장르 단계(접힌 칸) // 12-01 시리즈 다음 부(이을 작품이 있을 때만) 위에, 새 작품 기획은 그 아래
+  if (rpg) main += rpgWall(c) + (w ? rpgCard(c, { fold: 1 }) : "") + rpgGenre(c) + rpgLate(c) + rpgBook(c);  
 
-  // 3) 공모전·투고(Lv2부터, 또는 이미 냈거나 상을 받았으면) · 작법 강의(Lv5)
+   
   const mx = Math.max(...WN.SEASON), onC = WN.CONTEST_M.includes(S.cal), nextCm = WN.CONTEST_M.find((m) => m > S.cal) || WN.CONTEST_M[0];
   const contest = W.lv >= 2 || W.contestSeason || (W.awards || []).length ? `<div class="card"${at("contest")}><div class="wn2-h"><b>공모전·투고</b>${nw("contest")}<span class="tiny muted">지금 ${S.cal}월 · ${onC ? '<b class="gold">시즌 중</b>' : `다음 ${nextCm}월`}</span></div>
     <div class="acts" style="padding:0">${actRow("wn_contest")}${W.lv >= 5 ? actRow("wn_lecture") : ""}</div>
     ${fold("공모전 5·6·10·11월 · 읽는 양 차트", `<div class="season" style="height:36px">${WN.SEASON.map((v, i) => `<i class="${i + 1 === S.cal ? "now" : ""} ${WN.CONTEST_M.includes(i + 1) ? "pk" : ""}" style="height:${Math.round(v / mx * 100)}%"></i>`).join("")}</div>
       <div class="season-l" style="font-size:12px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:4px">막대 = 독자가 읽는 양(방학·연휴에 많이 읽어요). 진한 달 = 공모전 시즌. 참가하면 두 달 노출 ×1.5, 수상하면 상금 100~500만 + 매니지먼트 계약. 시즌이 아니면 매니지먼트에 투고(30화부터).</div>`)}</div>` : "";
-  // 4) 소문: 연재 중에는 게시판 분위기가 막 바뀐 달에만(기획할 때는 기획 카드 안에)
+   
   const rum = w && W.tr?.rum && W.tr.t0 >= S.t - 1 ? WN.rumors(S) : [];
   const rumor = rum.length ? `<div class="card"><div class="wn2-h"><b>독자 게시판 소문</b><span class="tiny muted">분위기가 바뀌었어요 · 다 맞지는 않아요</span></div>${rum.map((x) => `<div class="wn-rum">${esc(x)}</div>`).join("")}</div>` : "";
-  // 5) 내 서재(쌓인 책이 있을 때) · 작가 노트(기획할 때, 또는 두 작품부터)
+   
   const tails = W.works.reduce((a, x) => a + (x.tail || 0), 0), from = Math.max(0, W.works.length - 28);
   const shelf = W.works.length || W.ip ? `<div class="card"><h3>내 서재 <small>완결 ${W.done}질${W.shN ? ` · 단편 ${W.shN}편` : ""} · 유료 ${W.paidDone}질${(W.awards || []).length ? ` · 수상 ${W.awards.length}` : ""}</small></h3>
     <div class="wn-shelf">${W.works.slice(from).map((x, i) => `<button class="wn-book ${x.done ? "" : "drop"} ${x.rev ? "rev" : ""}" data-wnbook="${from + i}" style="background:${hue(x.n)};height:${Math.round(60 + Math.min(60, Math.sqrt(x.peak || 0) * 1.6))}px" title="${esc(x.n)}">${esc(x.n)}</button>`).join("")}</div>
@@ -568,21 +568,21 @@ function page2(c) {
     <div class="tiny muted" style="margin:4px 0">이번 인생의 궁합표는 이번 인생에만 통해요. 궁합 점수가 높았던 짝을 기억해 두세요.</div>
     ${notes.map((x) => `<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><b class="${scoreCls(x.sc)}">${x.sc}점</b> ${esc(WN.GENRES[x.g]?.n || "")} × #${esc(WN.SUBS[x.sub]?.n || "")} × ${esc(WN.PROS[x.pro]?.n || "")}${x.rw ? ' <span class="tag">고쳐 씀</span>' : ""}
       <div class="tiny muted">장르 궁합 <b class="${x.gf >= 20 ? "good" : x.gf <= 2 ? "bad" : ""}">${sgn(x.gf)}</b> · 주인공 궁합 <b class="${x.pf >= 12 ? "good" : x.pf <= 1 ? "bad" : ""}">${sgn(x.pf)}</b> · ${esc(WN.AUDS[x.aud]?.n || "")} <b class="${x.av >= 10 ? "good" : x.av < 0 ? "bad" : ""}">${sgn(x.av)}</b> · '${esc(x.n)}'</div></div>`).join("")}</details></div>` : "";
-  // 6) 작가의 길(접힘)
+   
   const ends = `<div class="card"${at("ends")}><details><summary style="cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center"><h3 style="display:inline;margin:0">작가의 길${nw("ends")} <small>엔딩 3개 · 자세히 ▾</small></h3></summary><div style="margin-top:6px">
     <div class="small"><b class="${W.ip ? "good" : "gold"}">원작자</b> · 2차 판권(웹툰화) 계약 1건 <span class="tiny muted">${W.ip ? "달성" : W.lv >= 4 ? "완결작이 커지면 제안이 와요" : "Lv4 완결 작가부터 제안"}</span></div>
     <div class="small" style="margin-top:4px"><b class="${W.done >= 3 && working ? "good" : "gold"}">성실한 완결 작가</b> · 완결 3질 + 회사 유지 <span class="tiny muted">${Math.min(3, W.done)}/3질${working ? "" : " · 회사를 나왔어요"}</span></div>
     <div class="small" style="margin-top:4px"><b class="${W.maxEp >= 20 ? "muted" : "bad"}">20화의 유령</b> · 3년 동안 20화를 못 넘김 <span class="tiny muted">${W.maxEp >= 20 ? "벗어났어요" : `${ghostLeft}개월 남음 · 지금 최대 ${W.maxEp}화`}</span></div>
     <div class="tiny muted" style="margin-top:6px">연재를 시작한 작가 열에 예닐곱은 10화도 못 채워요. 연 3천만 원 넘게 버는 작가는 5%가 안 돼요.</div></div></details></div>`;
   const undC = undBoardCard(S, "webnovel");
-  // 11-30 QA: 다음 작품을 기획할 때(연재 없음)는 서재·작가 노트를 아래쪽 접힌 칸 하나로 묶는다
+   
   const lib = !w && (shelf || note) ? `<div class="card"><details class="wn2-box"><summary><b>내 서재${note ? " · 작가 노트" : ""}</b> · 완결 ${W.done}질${note ? ` · 써 본 조합 ${W.note.length}개` : ""} ▾</summary>${shelf.replace('<div class="card">', "<div>")}${note.replace('<div class="card">', '<div style="margin-top:6px">')}</details></div>` : shelf + note;
-  const dex = rpg ? `<div class="card">${rpgDex(c)}</div>` : ""; // 12-14 조합 도감 n/40
+  const dex = rpg ? `<div class="card">${rpgDex(c)}</div>` : "";  
   return `${boardHead("webnovel", false, undefined, true)}${sum}${main}${contest}${undC}${rumor}${!w ? "" : lib + dex}${ends}${!w ? lib + dex : ""}${nextC}`;
 }
 
-// ───────── 12-14 장르 RPG 묶음 1(WN.WN_RPG_ON · 주소 -wnrpg): 습작기 보드 · 취재 장소 창 · 조각 주머니 · 컨셉 노트 · 시험 연재 · 첫 화 문 · 조합 도감 ─────────
-// 숫자는 엔진(WN.RP) 그대로. 새 CSS 는 wn3- 접두사. 예고 문구('열림'·'○년 뒤')는 쓰지 않는다.
+ 
+ 
 const WN3_CSS = `
 .wn3-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .wn3-cn{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:6px}
@@ -616,15 +616,15 @@ const WN3_CSS = `
 function css3() { if (typeof document === "undefined" || document.getElementById("wn3-css")) return; const el = document.createElement("style"); el.id = "wn3-css"; el.textContent = WN3_CSS; document.head.appendChild(el); }
 const rpgOn = (S) => WN.rpgOn(S);
 const TRN = ["시험 전", "미지근", "싹"];
-// 발견한 명조합만 이름이 보인다(모르는 조합은 아무 표시 없음)
-function knownCombo(S, g, sub, pro) { const m = WN.comboMatch(g, sub, pro), R = S.webnovel.rpg; return m && m.n === 3 && WN.comboKnown(R, S.ng, m.c.id) ? m.c : null; } // 12-16 지난 인생에서 찾은 조합도 이름이 보인다
-// 12-16 귀띔과 겹치는 컨셉이면 한 줄(귀띔으로 보인 칸까지만 말한다)
+ 
+function knownCombo(S, g, sub, pro) { const m = WN.comboMatch(g, sub, pro), R = S.webnovel.rpg; return m && m.n === 3 && WN.comboKnown(R, S.ng, m.c.id) ? m.c : null; }  
+ 
 function hintTag(S, x) { const f = WN.hintFit(S.webnovel.rpg, S.ng, x.g, x.sub, x.pro); return f >= 3 ? ` · <b class="gold">귀띔 받은 조합 그대로예요</b>` : f === 2 ? ` · <span class="gold">귀띔과 장르·소재가 같아요</span>` : ""; }
-function conLine(c, x) { const { esc, S } = c, R = S.webnovel?.rpg, lv = R && lvSeen(S) ? WN.gLv(R, x.g) : 0, fw = WN.fitWord(S, x.g, x.sub); return `${esc(WN.GENRES[x.g]?.n || "")}${lv ? `<small> Lv${lv}</small>` : ""} × #${esc(WN.SUBS[x.sub]?.n || "")} × ${esc(WN.PROS[x.pro]?.n || "")}${fw ? ` · <b class="${/찰떡|잘 맞음/.test(fw) ? "good" : /상극|어색/.test(fw) ? "bad" : "muted"}">${esc(fw)}</b>` : ""}`; } // 12-14 묶음 2: 장르 Lv(첫 시험 연재 뒤) · Lv4 찰떡·상극 / Lv8 장르×소재 궁합
-const lvSeen = (S) => { const W = S.webnovel, R = W?.rpg; return !!R && (R.tries > 0 || !!W.work || !!(W.works || []).length); }; // 12-14 묶음 2: 장르 Lv 은 첫 시험 연재(또는 첫 작품) 뒤부터 보인다
-// 12-16 묶음 3: 지금 뜬 장르 한 줄(뜬 뒤에만 보인다. 숫자·남은 달은 보여 주지 않는다)
+function conLine(c, x) { const { esc, S } = c, R = S.webnovel?.rpg, lv = R && lvSeen(S) ? WN.gLv(R, x.g) : 0, fw = WN.fitWord(S, x.g, x.sub); return `${esc(WN.GENRES[x.g]?.n || "")}${lv ? `<small> Lv${lv}</small>` : ""} × #${esc(WN.SUBS[x.sub]?.n || "")} × ${esc(WN.PROS[x.pro]?.n || "")}${fw ? ` · <b class="${/찰떡|잘 맞음/.test(fw) ? "good" : /상극|어색/.test(fw) ? "bad" : "muted"}">${esc(fw)}</b>` : ""}`; }  
+const lvSeen = (S) => { const W = S.webnovel, R = W?.rpg; return !!R && (R.tries > 0 || !!W.work || !!(W.works || []).length); };  
+ 
 function boomLine(c) { const R = c.S.webnovel.rpg, b = R?.bm; if (!b || !WN.GENRES[b.g]) return ""; return `<div class="tiny" style="margin-top:4px">요즘 뜨는 장르: <b class="gold">${c.esc(WN.GENRES[b.g].n)}</b> · ${c.esc(WN.boomWord(c.S.t - b.t0))}</div>`; }
-// 취재 · 조각 주머니 · 컨셉 노트(습작기에는 맨 위 '오늘 할 일', 그 뒤에는 접힌 칸)
+ 
 function rpgCard(c, o = {}) {
   css3();
   const { S, esc } = c, R = S.webnovel.rpg, P = WN.RP, door = R.made >= P.need, left = WN.scoutLeft(S), sel = R.sel || {};
@@ -656,7 +656,7 @@ function rpgCard(c, o = {}) {
   if (o.fold) return `<div class="card">${fold(`<b>${head}</b>${left > 0 ? ` · 취재 ${left}번 남음` : ""}`, body, o.open)}</div>`;
   return `<div class="card"><div class="wn2-h"><b>${head}</b><span class="tiny muted">만든 컨셉 ${Math.min(R.made, P.need)}/${P.need}</span></div>${c.meter(Math.min(R.made, P.need), P.need, "var(--gold)")}${body}</div>`;
 }
-// 컨셉 노트에서 고르는 기획(첫 화 문을 지난 뒤). 노리는 독자·제목은 지금처럼 고른다
+ 
 function rpgPlanCard(c) {
   css3();
   const { S, esc } = c, R = S.webnovel.rpg, d = WN.draftOf(S);
@@ -667,29 +667,29 @@ function rpgPlanCard(c) {
     <div class="tiny muted">${S.webnovel.carry ? `접은 작품 독자 ${n0(S.webnovel.carry)}명이 따라와요.` : S.webnovel.pen ? `필명 팬 ${n0(S.webnovel.pen)}명 중 절반이 새 작품으로 따라와요.` : "필명 팬 0명. 1화부터 맨땅이에요."}</div>${boomLine(c)}
     <div class="wn-lab"><b>컨셉</b><span>노트 ${R.note.length}칸</span></div>
     <div class="wn-chips">${R.note.map((x) => `<button class="wn-chip ${x.id === d.cid ? "on" : ""}" data-wncid="${x.id}">'${esc(WN.conTitle(x))}' <small>${WN.STAR(x.star)}${x.tr === 2 ? " 싹" : ""}</small></button>`).join("")}</div>
-    <div class="tiny" style="margin-top:4px">${conLine(c, d)} · ${WN.STAR(d.star)}${kc ? ` · <b class="gold">★ 명조합 '${esc(kc.n)}'</b>` : hintTag(S, d)}</div>${(() => { const im = WN.imageOf(S); return im ? `<div class="tiny" style="margin-top:3px">필명 이미지: <b>${esc(WN.GENRES[im.g].n)} 작가</b>${im.lv === 1 ? " · 굳는 중" : ""}</div>` : ""; })() /* 12-14 묶음 2: 숫자 없이 한 줄 */}
+    <div class="tiny" style="margin-top:4px">${conLine(c, d)} · ${WN.STAR(d.star)}${kc ? ` · <b class="gold">★ 명조합 '${esc(kc.n)}'</b>` : hintTag(S, d)}</div>${(() => { const im = WN.imageOf(S); return im ? `<div class="tiny" style="margin-top:3px">필명 이미지: <b>${esc(WN.GENRES[im.g].n)} 작가</b>${im.lv === 1 ? " · 굳는 중" : ""}</div>` : ""; })()  }
     <div class="wn-lab"><b>노리는 독자</b><span>${esc(audWhy)}</span></div>
     <div class="wn-chips">${Object.entries(WN.AUDS).map(([k, v]) => `<button class="wn-chip ${k === d.aud ? "on" : ""}" data-wna="${k}">${esc(v.n)}</button>`).join("")}</div>${mixChips(c, d)}
     ${lenRow(c, d)}<div class="wn-lab"><b>제목</b><span>고쳐 써도 돼요</span></div>
     <div class="row" style="gap:6px"><input class="wn-title grow" data-wntitle maxlength="40" value="${esc(d.title)}"><button class="btn sm" data-wnti="${d.ti + 1}">다른 제목</button></div>
-    <div class="wn-ed"><span class="tiny muted">편집자</span><br>"${esc(WN.editorHint(S, d))}"</div>${(() => { const h = WN.readerHint(S, d); return h ? `<div class="wn-ed" data-wnund="plan"><span class="tiny muted">독자 반응 예고</span> ${UTAG}<br><b class="${h.lv === "bad" ? "bad" : h.lv === "good" ? "good" : ""}">${esc(h.text)}</b></div>` : ""; })() /* 12-16 업의 이해도 숙련의 예고를 RPG 기획 카드에도(끈 카드와 같은 줄) */}
+    <div class="wn-ed"><span class="tiny muted">편집자</span><br>"${esc(WN.editorHint(S, d))}"</div>${(() => { const h = WN.readerHint(S, d); return h ? `<div class="wn-ed" data-wnund="plan"><span class="tiny muted">독자 반응 예고</span> ${UTAG}<br><b class="${h.lv === "bad" ? "bad" : h.lv === "good" ? "good" : ""}">${esc(h.text)}</b></div>` : ""; })()  }
     <div class="row" style="margin-top:10px"><button class="btn gold grow" data-act="wn_new" data-arg="plan"${lockWhy ? ` data-why="${esc(lockWhy)}" style="opacity:.5"` : ""}>기획 확정 ⚡1</button></div>
     ${lockWhy ? `<div class="small bad" style="margin-top:4px">${esc(lockWhy)}</div>` : ""}</div>`;
 }
-// 12-16 묶음 F: 기획 카드의 '장르 섞기' 칩(조건이 된 뒤에만 그린다). 내가 연 장르는 붙인 이름으로 보인다
+ 
 function mixChips(c, d) {
   const { S, esc } = c, R = S.webnovel.rpg, ML = WN.mixList(S, d.g); if (!ML.length) return "";
   return `<div class="wn-lab"><b>장르 섞기</b><span>운의 폭이 커져요. 빗나가면 필명 이미지가 흔들려요</span></div>
     <div class="wn-chips"><button class="wn-chip ${d.mx ? "" : "on"}" data-wnmx="">섞지 않음</button>${ML.map((k) => { const f = WN.nfOf(S, d.g, k); return `<button class="wn-chip ${d.mx === k ? "on" : ""}" data-wnmx="${k}">${f ? `${esc(f.n)}` : `+ ${esc(WN.GENRES[k].n)}`}<small>Lv${WN.gLv(R, k)}</small></button>`; }).join("")}</div>`;
 }
-// 스킬 트리 카드(12-22 누르면 전체 화면) · 칭호 칸
+ 
 function rpgBook(c) {
   css3();
   const { S, esc } = c, V = WN.treeView(S), TL = WN.titleList(S), on = WN.titleOn(S); if (V) WNTU.css();
   const ttl = TL.length ? `<div class="card">${fold(`<b>칭호</b>${on ? ` · ${esc(on.n)}` : ""}`, `<div class="wn-lab"><b>칭호</b><span>${TL.length}개 · 눌러서 내걸어요</span></div><div class="wn-chips">${TL.map((x) => `<button class="wn-chip ${on && on.id === x.id ? "on" : ""}" data-wnttl="${esc(x.id)}">${esc(x.n)}</button>`).join("")}</div>${on ? `<div class="tiny muted" style="margin-top:4px">'${esc(on.n)}' · ${esc(on.d)}</div>` : ""}`)}</div>` : "";
   return (V ? WNTU.card(c, { tree: V }) : "") + ttl;
 }
-// 섞기 카드(접힌 칸): 섞은 작품 수 · 연재 중인 섞은 작품 · 내가 연 장르(이름 고치기)
+ 
 function rpgLate(c) {
   const { S, esc } = c, W = S.webnovel, R = W.rpg, L = R.lt; if (!L || !L.seen) return "";
   const w = W.work && W.work.mx ? W.work : null, N = (g) => esc(WN.GENRES[g]?.n || "");
@@ -699,10 +699,10 @@ function rpgLate(c) {
       <div class="row" style="gap:6px;margin-top:3px"><input class="wn-title grow" data-wnnfin="${i}" maxlength="${WN.WN_LATE.born.nmax}" value="${esc(f.n)}"><button class="btn sm" data-wnnf="${i}">이름 고치기</button></div>`).join("")}` : ""}`;
   return `<div class="card">${fold(`<b>장르 섞기</b> · 섞은 작품 ${L.n}${L.nf.length ? ` · 내가 연 장르 ${L.nf.length}` : ""}`, body)}</div>`;
 }
-// 조합 도감 n/40(서재 아래). 빈 칸은 ???
+ 
 function rpgDex(c) {
   const { S, esc } = c, R = S.webnovel.rpg, L = WN.WN_COMBOS, now = (x) => R.combos[x.id] !== undefined, old = (x) => !now(x) && WN.comboKnown(R, S.ng, x.id), got = L.filter(now).length, past = L.filter(old);
-  const rc = (x, n) => `${esc(WN.GENRES[x.g].n)} × #${esc(WN.SUBS[x.sub].n)} × ${n >= 2 ? esc(WN.PROS[x.pro].n) : "?"}`; // 12-16 조합 한 줄(귀띔은 보인 칸까지만)
+  const rc = (x, n) => `${esc(WN.GENRES[x.g].n)} × #${esc(WN.SUBS[x.sub].n)} × ${n >= 2 ? esc(WN.PROS[x.pro].n) : "?"}`;  
   const hints = L.filter((x) => R.cbH?.[x.id] && !WN.comboKnown(R, S.ng, x.id));
   return fold(`조합 도감 ${got}/${L.length}${past.length ? ` · 지난 인생 ${past.length}` : ""}`, `<div class="tiny muted">명조합으로 20화를 넘기면 여기에 적혀요.</div>
     ${hints.length ? `<div class="tiny" style="line-height:1.7;margin-top:4px"><b>귀띔</b><br>${hints.map((x) => `· ${rc(x, R.cbH[x.id])}`).join("<br>")}</div>` : ""}
@@ -710,9 +710,9 @@ function rpgDex(c) {
     <div class="wn3-dex">${L.map((x) => now(x) ? `<span class="gold" title="${esc(conLine(c, x))}">★ ${esc(x.n)}</span>` : old(x) ? `<span title="${esc(conLine(c, x))}">☆ ${esc(x.n)}</span>` : `<span class="muted">???</span>`).join("")}</div>
     ${got ? `<div class="tiny muted" style="line-height:1.7;margin-top:4px">${L.filter(now).map((x) => `★ ${esc(x.n)} · ${rc(x, 2)}`).join("<br>")}</div>` : ""}`);
 }
-// 인지도 한 줄(무명 구간에만). 숫자 문턱은 보여 주지 않는다
+ 
 function rpgFame(c) { const R = c.S.webnovel.rpg, f = Math.round(R.fame); return f >= 100 ? "" : `<span>인지도 <b class="${f >= 40 ? "good" : "gold"}">${f}</b> <span class="tiny muted">${c.esc(WN.FAME_N(f))}</span></span>`; }
-// 취재 장소 고르기 창
+ 
 function scoutWin(c) {
   const { S, esc } = c, R = S.webnovel.rpg, why = c.E.canAct(S, "wn_scout");
   if (why) return c.toast([], why);
@@ -732,16 +732,16 @@ function rpgBind(c) {
   c.q("[data-wncdel]", (el) => { const x = c.S.webnovel.rpg.note.find((y) => y.id === +el.dataset.wncdel); if (!x) return;
     c.openWin(`<h2>컨셉을 지울까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(WN.conTitle(x))}'(${conLine(c, x)})를 노트에서 지워요. 조각은 돌아오지 않아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만둔다</button><button class="btn danger grow" data-wnyes>지운다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropConcept(c.S, x.id); c.closeWin(); done(r.msg); }; }); });
   c.q("[data-wncid]", (el) => { WN.setDraft(c.S, { cid: +el.dataset.wncid, aud: "", mx: null }); done(); });
-  c.q("[data-trtopen]", () => WNTU.open(c)); // 12-22 스킬 트리 전체 화면
+  c.q("[data-trtopen]", () => WNTU.open(c));  
   c.q("[data-wnttl]", (el) => { const r = WN.setTitle(c.S, el.dataset.wnttl); if (r.ok) done(r.msg); else c.toast([], r.msg); });
-  c.q("[data-wnmx]", (el) => { WN.setDraft(c.S, { mx: el.dataset.wnmx || null }); done(); }); // 12-16 묶음 F: 장르 섞기
+  c.q("[data-wnmx]", (el) => { WN.setDraft(c.S, { mx: el.dataset.wnmx || null }); done(); });  
   c.q("[data-wnnf]", (el) => { const i = +el.dataset.wnnf, inp = document.querySelector(`[data-wnnfin="${i}"]`), r = WN.lateRename(c.S, i, inp ? inp.value : ""); if (r.ok) done(r.msg); else c.toast([], r.msg); });
   c.q("[data-wnlocked]", () => c.toast([], c.E.canAct(c.S, "wn_new", "plan") || ""));
-  c.q("[data-wngg]", (el) => { WN.setPick(c.S, { gg: el.dataset.wngg }); done(); }); // 12-14 묶음 2: 장르 단계 카드에서 장르 고르기
-  c.q("[data-wnvid]", (el) => { const r = WN.watchVideo(c.S, el.dataset.wnvid); if (r.ok) done(r.msg); else c.toast([], r.msg); }); // 영상 보기(행동력 없음)
+  c.q("[data-wngg]", (el) => { WN.setPick(c.S, { gg: el.dataset.wngg }); done(); });  
+  c.q("[data-wnvid]", (el) => { const r = WN.watchVideo(c.S, el.dataset.wnvid); if (r.ok) done(r.msg); else c.toast([], r.msg); });  
 }
-// ───────── 12-14 묶음 2: 장르 단계 카드(접힘) · 벽 카드(벽 앞일 때만) ─────────
-// 숫자는 엔진(WN.WN_G) 그대로. 단계 효과는 이미 생긴 것만 보여 준다(앞으로 생길 것은 적지 않는다).
+ 
+ 
 function rpgGenre(c) {
   const { S, esc } = c, W = S.webnovel, R = W.rpg, G = WN.WN_G;
   const gs = Object.keys(R.gxp).filter((g) => WN.GENRES[g] && R.gxp[g] > 0).sort((a, b) => R.gxp[b] - R.gxp[a] || WN.gLv(R, b) - WN.gLv(R, a));
@@ -753,12 +753,12 @@ function rpgGenre(c) {
   if (lv > 1) P.push(`기획 완성도 +${(Math.min(G.upTo, lv) - 1) * G.plan} · 컨셉 별점이 잘 나와요`);
   if (F && !F.all) P.push(`찰떡: ${F.good ? `#${esc(WN.SUBS[F.good].n)}` : "-"} · 상극: ${F.bad ? `#${esc(WN.SUBS[F.bad].n)}` : "-"}`);
   if (lv >= G.rumorLv) P.push("독자 게시판 소문이 더 잘 맞아요");
-  if (lv >= 6) P.push(`${N(sel)} 연재는 화가 쌓여도 독자가 덜 빠져요(연독률 하락 −${Math.round(G.lv6.ret * 100)}%)`); // 12-16 Lv6 노련
+  if (lv >= 6) P.push(`${N(sel)} 연재는 화가 쌓여도 독자가 덜 빠져요(연독률 하락 −${Math.round(G.lv6.ret * 100)}%)`);  
   if (lv >= 7) P.push(`${N(sel)} 새 작품 첫 독자 +${Math.round(G.lv7.fans * 100)}% · 20화의 벽에 강해요`);
   if (F && F.all) P.push(`${N(sel)} × 소재 궁합이 다 보여요 · 고쳐 쓰기 독자 +${Math.round(G.lv8.keep * 100)}%p`);
-  if (lv >= 9) P.push(`${N(sel)} 완결작 인세 +${Math.round(G.lv9.tail * 100)}%`); // 12-16 Lv9 거장
+  if (lv >= 9) P.push(`${N(sel)} 완결작 인세 +${Math.round(G.lv9.tail * 100)}%`);  
   if (lv >= 10) P.push(`${N(sel)} 공모전 심사를 맡아요(해마다 11월 심사료)`);
-  if (WN.mnMul(S, sel) > 1) P.push(`내 작품 뒤로 ${N(sel)} 독자가 늘었어요(독자 상한 +${Math.round((WN.WN_MN.cap - 1) * 100)}%)`); // 12-16 마이너 장르 부흥
+  if (WN.mnMul(S, sel) > 1) P.push(`내 작품 뒤로 ${N(sel)} 독자가 늘었어요(독자 상한 +${Math.round((WN.WN_MN.cap - 1) * 100)}%)`);  
   const vWhy = WN.videoLeft(S) <= 0 ? `이번 달 작법 강의는 ${G.per.video}번 다 들었어요` : null, seenWall = gs.some((g) => (R.gxp[g] || 0) >= WN.gxpCap(0) || WN.wallN(R, g) > 0);
   const body = `<div class="tiny muted">연재 1화 +${G.xp.ep} · 완결 +${G.xp.fin} · 취재 +${WN.RP.scout.gxp} · 정독 +${G.xp.read} · 작법 강의 +${G.xp.video} · 합평회 +${G.xp.meet}${seenWall ? ". 단계마다 고비가 있어요. 재료를 모아 넘어요." : ""}</div>
     <div class="wn3-gls">${gs.slice(0, 8).map(row).join("")}</div>${gs.length > 8 ? `<div class="tiny muted" style="margin-top:3px">그 밖에 ${gs.slice(8).map(N).join(" · ")}</div>` : ""}
@@ -781,7 +781,7 @@ function rpgWall(c) {
     <div class="wn3-slots">${I.slots.map((x) => `<div class="wn3-slot ${x.ok ? "ok" : ""}"><b>${x.ok ? "✓" : "□"} ${esc(x.n)}</b><span>${esc(x.how)}</span></div>`).join("")}</div>
     ${btn.length && I.got < 3 ? `<div class="wn3-row" style="margin-top:8px">${btn.join("")}</div>` : ""}${L.length > 1 ? `<div class="tiny muted" style="margin-top:6px">고비 앞: ${L.slice(1).map((x) => esc(WN.GENRES[x].n)).join(" · ")}</div>` : ""}</div>`;
 }
-// 시험 상태(#auto3-webnovel-wnplan-wnrpg 습작기 시작 보드 · -wnrpg5 조각·컨셉 몇 개 · -wnrpg10 첫 화 문을 지난 보드 · 12-16 -wnpz0~5 · -wnrpgh · -wnwall2 · -wnwall3)
+ 
 function wnRpgTest(c) {
   const S = c.S, W = S.webnovel, h = location.hash, r = c.E.R(S); if (!W.rpg) return;
   if (S.sj.active.includes("pr")) { c.SJ.stop(S, "pr"); S.sj.tipNew = []; }
@@ -791,20 +791,20 @@ function wnRpgTest(c) {
   for (let i = 0; i < n; i++) { const gs = Object.keys(R.bag.g), ss = Object.keys(R.bag.s); WN.makeConcept(S, gs[i % gs.length], ss[i % ss.length], Object.keys(WN.PROS)[i % 7]); }
   if (R.note[0]) R.note[0].tr = 2; if (R.note[1]) R.note[1].tr = 1;
   if (n >= 10) { R.combos.c05 = S.t; } void r;
-  if (/-wnrpgw/.test(h)) { R.tries = Math.max(1, R.tries); R.gxp.murim = WN.gxpCap(0); R.gxp.romance = 95; R.gxp.hyun = 40; R.wl.murim = { n: 0, m: { r: 1 }, re: 0 }; R.im = [{ g: "murim", t: S.t }, { g: "murim", t: S.t }]; R.made = Math.max(R.made, WN.RP.need); } // 12-14 묶음 2: 무협 '초식의 고비' 앞(재료 1칸) · 필명 이미지 굳는 중 · 첫 화 문은 지난 것으로(기획 카드의 이미지 줄 보기)
-  // 12-16 시험: -wnpz0~5 습작기 장면 하나 · -wnrpgh 도감(귀띔 두 칸 · 지난 인생 하나 · 이번 판 하나) · -wnwall2 / -wnwall3 둘째·셋째 고비 장면(무협)
+  if (/-wnrpgw/.test(h)) { R.tries = Math.max(1, R.tries); R.gxp.murim = WN.gxpCap(0); R.gxp.romance = 95; R.gxp.hyun = 40; R.wl.murim = { n: 0, m: { r: 1 }, re: 0 }; R.im = [{ g: "murim", t: S.t }, { g: "murim", t: S.t }]; R.made = Math.max(R.made, WN.RP.need); }  
+   
   const show = (sc) => setTimeout(() => { c.E.openScene(c.S, sc); c.afterRes({}); }, 900);
   const pz = h.match(/-wnpz([0-5])/); if (pz) show(WN.prepScene(S, `p${pz[1]}`));
-  if (/-wnboom([0-9]+)?/.test(h)) { const bm = h.match(/-wnboom([0-9]+)?/); R.bm = { g: "hunter", t0: S.t - (+(bm[1] || 1)) }; R.bag.g.hunter = (R.bag.g.hunter || 0) + 1; } // 12-16 묶음 3 시험: -wnboom(1달째) · -wnboom4 · -wnboom7
+  if (/-wnboom([0-9]+)?/.test(h)) { const bm = h.match(/-wnboom([0-9]+)?/); R.bm = { g: "hunter", t0: S.t - (+(bm[1] || 1)) }; R.bag.g.hunter = (R.bag.g.hunter || 0) + 1; }  
   if (/-wnrpgh/.test(h)) { R.tries = Math.max(1, R.tries); R.cbH = { c01: 1, c05: 2 }; R.combos.c07 = S.t; S.ng = { ...(S.ng || {}), wnCb: ["c03"] }; R.gxp.murim = Math.max(R.gxp.murim || 0, 40); }
-  // 12-16 묶음 F 시험: -wnlate 섞기 칸이 생긴 보드(무협 Lv7 · 로판 Lv5 · 첫 1화 11년 전) · -wnlate1 칸이 생기는 장면 · -wnlate2 이름 붙이는 장면 · -wnlate3 내가 연 장르가 있는 보드
+   
   const lt = h.match(/-wnlate([0-9])?/); if (lt) { const k = +(lt[1] || 0); R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); W.t0 = S.t - 132; W.maxEp = Math.max(W.maxEp || 0, 100);
     R.gxp.murim = WN.gxpCap(2) - 1; R.wl.murim = { n: 2, m: {}, re: 0 }; R.gxp.rofan = WN.gxpCap(1) - 1; R.wl.rofan = { n: 1, m: {}, re: 0 }; R.gxp.hunter = WN.gxpCap(1) - 1; R.wl.hunter = { n: 1, m: {}, re: 0 }; R.bag.g.murim = (R.bag.g.murim || 0) + 1; R.bag.s.sect = (R.bag.s.sect || 0) + 1; if (!R.note.some((x) => x.g === "murim")) WN.makeConcept(S, "murim", "sect", "grow");
     const cm = R.note.find((x) => x.g === "murim"); if (cm) WN.setDraft(S, { cid: cm.id, mx: k === 3 ? "rofan" : null }); R.lt.seen = S.t; if (k === 1) { R.lt.seen = 0; show(WN.lateScene(S)); R.lt.seen = S.t; }
     if (k === 2) show(WN.bornScene(S, { n: "화산파 막내의 사교계 데뷔", g: "murim", mx: "rofan" }));
     if (k === 3) { R.lt.n = 2; R.lt.hit = 1; R.lt.nf = [{ k: WN.pairKey("murim", "rofan"), n: WN.mixNames("murim", "rofan")[0], a: "murim", b: "rofan", t: S.t - 20, w: "화산파 막내의 사교계 데뷔" }]; } }
-  if (/-wnmn/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); R.gxp.sf = Math.max(R.gxp.sf || 0, 200); R.wl.sf = { n: 1, m: {}, re: 0 }; R.mn.sf = S.t - 2; R.sel = { ...(R.sel || {}), gg: "sf" }; R.ttl["mn:sf"] = S.t - 2; } // 12-16 마이너 장르 부흥 시험: -wnmn(SF 장르 단계 카드의 줄 · 칭호)
-  // 12-16 묶음 G 시험: -wntree 스킬 트리(-wntree_<plan|write|read>(_c2) · 칭호 넷)
+  if (/-wnmn/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); R.gxp.sf = Math.max(R.gxp.sf || 0, 200); R.wl.sf = { n: 1, m: {}, re: 0 }; R.mn.sf = S.t - 2; R.sel = { ...(R.sel || {}), gg: "sf" }; R.ttl["mn:sf"] = S.t - 2; }  
+   
   if (/-wntree/.test(h)) { R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); W.lv = Math.max(W.lv || 1, 3); R.pt = Math.max(R.pt || 0, 6); W.done = Math.max(W.done || 0, 4); WN.treeTest(S, (h.match(/-wntree_(plan|write|read)/) || [])[1] || "write", /_c2/.test(h));
     R.gxp.murim = Math.max(R.gxp.murim || 0, 900); R.wl.murim = { n: 2, m: {}, re: 0 }; R.gxp.rofan = Math.max(R.gxp.rofan || 0, 320); R.wl.rofan = { n: 1, m: {}, re: 0 }; R.ttl = { "g5:murim": S.t - 30, "g5:rofan": S.t - 9, two5: S.t - 9, "g7:murim": S.t - 2 }; }
   const wl = h.match(/-wnwall([23])/); if (wl) { const k = +wl[1] - 1; R.tries = Math.max(1, R.tries); R.made = Math.max(R.made, WN.RP.need); R.gxp.murim = WN.gxpCap(k); R.wl.murim = { n: k, m: { r: 1, b: 1 }, re: 0 }; for (let i = 0; i < (k === 1 ? 1 : 3); i++) W.works.push({ n: `시험 완결 ${i + 1}`, g: "murim", sub: "sect", pro: "grow", aud: "m", done: true, ep: 100, peak: 300, paid: false, tail: 0, t: S.t, ret: 0.8, sc: 60, m: 1, earn: 0, star: 3.5, line: "", rev: 0, pk: 0 }); const I = WN.wallInfo(S, "murim"); if (I) show(WN.wallScene(S, "murim", I)); }

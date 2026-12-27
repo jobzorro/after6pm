@@ -1,17 +1,17 @@
-// 바이브코딩 1탄: 이게 되네? (일러스트판: 논리 160xH 좌표를 기기 해상도 캔버스에 벡터로 그린다)
-// 의뢰인은 캐릭터 그림(표정 시트: 반가움=웃음, 수정 요청=슬픔, 함정=놀람, 반만 줄게=팔짱), 가게는 실제 배경 그림.
-// 칩 아이콘·손가락·동전·기기·코디·노트북은 벡터. 그림을 못 불러올 때만 도트 사람으로 대체.
-// 퇴근 후 외주. 의뢰인(도트 사람)이 가게에서 두루뭉술하게 말한다. 아래 '프롬프트 칩'(기능·색·화면·조건)을
-// 끌어서(톡도 됨) 프롬프트 창에 조립하고 [실행] → 코딩 AI '코디'가 타자 치고, 오른쪽 미리보기에 도트 앱이 생긴다.
-// 조립한 칩대로 앱이 바뀌고(색·기능·기기·로그인 벽·글씨 크기), 의뢰인이 만족하거나 수정을 요청한다. 의뢰 3건.
-// 마지막: 내 폰에 입금 알림이 줄줄이, 의뢰인 "와, 이게 하룻밤에?"
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
 const W = 160, SCN = 112, PBY = 113, TRY = 176, BASE_T = 46;
 let H = 280;
-// 칩 종류: f 기능, c 색, s 화면, x 조건, t 함정(모호한 말)
+ 
 const FEAT = { rsv: "예약 버튼", gal: "사진 갤러리", att: "출석 체크", tbl: "표 자동 정리", menu: "메뉴·주문" };
-// 색: [배경, 주색, 강조, 글자]
+ 
 const COL = {
   cream: { n: "크림·갈색", c: ["#fff4e0", "#a8683a", "#e8a25a", "#5a3a22"] },
   pink: { n: "분홍·연두", c: ["#fff0f6", "#ff7eb0", "#8fd46a", "#7a2a4a"] },
@@ -27,7 +27,7 @@ const TRAP = ["대충 알아서", "느낌 있게", "다 넣어 줘", "요즘 스
 const CATN = { f: "기능", c: "색", s: "화면", x: "조건" };
 const chipName = (id) => { const [k, v] = id.split(":"); return k === "f" ? FEAT[v] : k === "c" ? COL[v].n : k === "s" ? SCR[v] : k === "x" ? CND[v] : TRAP[+v]; };
 
-// 의뢰인: 말풍선(두루뭉술), 꼭 필요한 칩, 불만 대사
+ 
 const CLI = [
   { id: "bak", who: "동네 빵집 사장님", type: "elder", look: { shirt: "#f4f0e8", hat: "#ffffff" }, fee: 30,
     say: "케이크 <b>예약</b> 되는 거요. <b>따뜻~한</b> 빵집 느낌으로! 손님들 다 <b>폰</b>으로 봐요.",
@@ -62,7 +62,7 @@ const wonS = (man) => (man * 10000).toLocaleString("ko-KR");
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.replace(/\s*\n\s*/g, ""));
 const mix = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => clamp(Math.round(f > 1 ? v + (255 - v) * (f - 1) : v * f), 0, 255).toString(16).padStart(2, "0")).join(""); };
 const rrect = (g, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-// 칩 아이콘(SVG 24x24)
+ 
 const SV = (b) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${b}</svg>`;
 const ICN = {
   rsv: SV(`<rect x="2.5" y="4" width="19" height="17.5" rx="3" fill="#fff" stroke="#c9ccd8" stroke-width=".8"/><path d="M2.5 7a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v2.6h-19z" fill="#e8503e"/><rect x="7" y="2" width="1.8" height="4.4" rx=".9" fill="#3a3a46"/><rect x="15.2" y="2" width="1.8" height="4.4" rx=".9" fill="#3a3a46"/><g fill="#b4b9c8"><circle cx="6.5" cy="13" r="1"/><circle cx="10.2" cy="13" r="1"/><circle cx="13.9" cy="13" r="1"/><circle cx="17.6" cy="13" r="1"/><circle cx="6.5" cy="17" r="1"/><circle cx="10.2" cy="17" r="1"/></g><circle cx="15.6" cy="17" r="2.6" fill="#e8503e"/><path d="M14.4 17l.9.9 1.6-1.8" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round"/>`),
@@ -86,21 +86,21 @@ function iconURL(id) {
   const [k, v] = id.split(":");
   return (ICON_URL[id] = svgU(k === "c" ? swatchSVG(COL[v].c) : k === "t" ? ICN.trap : ICN[v]));
 }
-// 할 일 안내 손가락(벡터). down: 아래를 가리킴
+ 
 const HAND = `<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd25a"/></linearGradient></defs>
   <path d="M14.5 4.5c0-2 3.5-2 3.5 0v13l1-.4c.2-2.2 3.6-2.2 3.6.2l.2.6c.6-2 3.6-1.8 3.6.4l.2.8c.8-1.8 3.4-1.4 3.4.8v8.6c0 5-3.6 9-8.6 9h-1.8c-3 0-5-1.4-6.6-4l-5.4-8.6c-1.2-2 1.4-3.8 3-2.2l3.9 3.8z" fill="url(#k)" stroke="#5a3a0a" stroke-width="1.6" stroke-linejoin="round"/>
   <path d="M19 18v6M22.8 18.6v5.6M26.6 19.6v4.6" stroke="#c9952a" stroke-width="1.2" stroke-linecap="round"/><path d="M16 5.6v8" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`;
 function fingerURL(down) { return svgU(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${down ? `<g transform="rotate(180 20 20)">${HAND}</g>` : HAND}</svg>`); }
 const COIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><radialGradient id="o" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#c9961c"/></radialGradient></defs><circle cx="12" cy="12" r="10.4" fill="url(#o)" stroke="#a87a10" stroke-width="1"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#c9961c" stroke-width=".8"/><text x="12" y="16" font-size="10.5" font-weight="900" text-anchor="middle" fill="#8a5a08" font-family="sans-serif">₩</text></svg>`;
 
-// ── 의뢰인: 캐릭터 그림 + 가게 배경 그림(못 불러오면 도트) ──
+ 
 function cliSpec(c) { const s = uSpec(c.type); Object.assign(s, c.look || {}); s.pack = null; s.hood = null; s.kid = false; s.shirt2 = shade(s.shirt); return s; }
-// 가게마다: 사람 그림, 배경 그림, 배경 가로 초점(0~1)
+ 
 const SHOP = { bak: ["c095", "cafe", 0.7], flo: ["c029", "alley", 0.5], gym: ["c060", "gym", 0.45], ofc: ["c062", "desk", 0.5], snk: ["c018", "pub", 0.42], phm: ["c043", "pantry", 0.3], caf: ["c014", "ucafe", 0.5] };
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const IMGS = {};
 const img = (src) => { if (IMGS[src]) return IMGS[src]; const r = { ok: false, fail: false, im: new Image() }; r.im.onload = () => (r.ok = true); r.im.onerror = () => (r.fail = true); r.im.src = src; return (IMGS[src] = r); };
-// 가게 배경(왼쪽 0~92, 고해상도) + 내 쪽 밤 패널(오른쪽). s: 논리 1칸당 실제 픽셀
+ 
 function shopBg(id, s) {
   const c = document.createElement("canvas"); c.width = Math.round(W * s); c.height = Math.round(SCN * s); const g = c.getContext("2d"); g.setTransform(s, 0, 0, s, 0, 0);
   const bi = img("img/bg/" + SHOP[id][1] + ".webp");
@@ -113,27 +113,27 @@ function shopBg(id, s) {
     let gr = g.createLinearGradient(0, 0, 0, SCN); gr.addColorStop(0, "rgba(10,8,20,.35)"); gr.addColorStop(0.35, "rgba(10,8,20,0)"); gr.addColorStop(1, "rgba(10,8,20,.25)"); g.fillStyle = gr; g.fillRect(0, 0, 92, SCN);
     gr = g.createLinearGradient(70, 0, 92, 0); gr.addColorStop(0, "rgba(5,6,15,0)"); gr.addColorStop(1, "rgba(5,6,15,.55)"); g.fillStyle = gr; g.fillRect(70, 0, 22, SCN);
   }
-  // 오른쪽: 내 쪽(밤 작업 패널)
+   
   let gr = g.createLinearGradient(0, 0, 0, SCN); gr.addColorStop(0, "#10122a"); gr.addColorStop(1, "#1a1e3c"); g.fillStyle = gr; g.fillRect(92, 0, 68, SCN);
   gr = g.createRadialGradient(127, 52, 2, 127, 52, 50); gr.addColorStop(0, "rgba(124,156,255,.22)"); gr.addColorStop(1, "rgba(124,156,255,0)"); g.fillStyle = gr; g.fillRect(92, 0, 68, SCN);
   g.fillStyle = "rgba(255,255,255,.05)"; for (let y = 3; y < SCN; y += 6) for (let x = 95 + ((y / 6) % 2) * 3; x < W; x += 6) { g.beginPath(); g.arc(x, y, 0.35, 0, 6.3); g.fill(); }
   g.fillStyle = "#06081a"; g.fillRect(91.6, 0, 0.8, SCN); g.fillStyle = "rgba(124,156,255,.35)"; g.fillRect(92.4, 0, 0.4, SCN);
   return c;
 }
-// 가게 앞 계산대(의뢰인 앞, 벡터)
+ 
 function shopFront(id, s) {
   const c = document.createElement("canvas"); c.width = Math.round(92 * s); c.height = Math.round(SCN * s); const g = c.getContext("2d"); g.setTransform(s, 0, 0, s, 0, 0);
   const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const R = (x, y, w, h, r, col) => { rrect(g, x, y, w, h, r); g.fillStyle = col; g.fill(); };
   const [top, face] = { bak: ["#c88a52", "#a8683a"], flo: ["#d8b88a", "#b8946a"], gym: ["#3a3a46", "#1b1b22"], ofc: ["#c4ccd8", "#9aa4b2"], snk: ["#dfe3ea", "#b8bec8"], phm: ["#f4f8f8", "#dfe6e8"], caf: ["#9a6a42", "#6a4428"] }[id];
-  // 그림자 + 상판 + 앞판
+   
   let gr = g.createLinearGradient(0, 82, 0, 87); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.3)"); g.fillStyle = gr; g.fillRect(0, 82, 92, 5);
   gr = g.createLinearGradient(0, 86, 0, 89.4); gr.addColorStop(0, mix(top, 1.25)); gr.addColorStop(1, top); g.fillStyle = gr; g.fillRect(0, 86, 92, 3.4);
   P(0, 86, 92, 0.4, mix(top, 1.5));
   gr = g.createLinearGradient(0, 89.4, 0, SCN); gr.addColorStop(0, mix(face, 0.62)); gr.addColorStop(0.12, face); gr.addColorStop(1, mix(face, 0.78)); g.fillStyle = gr; g.fillRect(0, 89.4, 92, SCN - 89.4);
   for (let x = 0; x < 92; x += 12) { P(x, 90, 0.35, SCN - 90, mix(face, 0.8)); P(x + 0.35, 90, 0.25, SCN - 90, mix(face, 1.15)); }
   const glow = (x, y, r, rgb, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  if (id === "bak") { // 케이크 진열장
+  if (id === "bak") {  
     gr = g.createLinearGradient(0, 92, 0, 108); gr.addColorStop(0, "rgba(220,240,250,.95)"); gr.addColorStop(1, "rgba(170,200,215,.95)"); R(6, 92, 80, 16, 1.2, "#8aa8b8"); R(6.4, 92.4, 79.2, 15.2, 1, gr);
     for (let k = 0; k < 5; k++) { const x = 10 + k * 15; R(x, 100.2, 9, 5.6, 1, k % 2 ? "#f7b8cc" : "#c07a3a"); R(x, 99.6, 9, 1.6, 0.8, "#fffaf2"); g.fillStyle = "#e0303a"; g.beginPath(); g.arc(x + 4.5, 99, 0.9, 0, 6.3); g.fill(); }
     P(6.4, 92.6, 79.2, 0.5, "rgba(255,255,255,.8)"); g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.moveTo(14, 92.4); g.lineTo(22, 92.4); g.lineTo(16, 107.6); g.lineTo(8, 107.6); g.fill();
@@ -280,13 +280,13 @@ export const GAME = {
   run(host, ez, finish, skill, opts = {}) { runGame(host, ez, finish, opts); },
 };
 
-// ── 코디가 만든 앱 그리기 ──
-// r: 화면 영역, a: { f 기능, col 색 4개, mix 섞인 색, big, noti, login, trap }, tm: 시간(움직임)
+ 
+ 
 function drawApp(g, r, a, tm) {
   const P = (x, y, w, h, c) => { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(r.x + x, r.y + y, w, h); };
   const w = r.w, h = r.h;
   if (a.trap) {
-    // 함정: 코디가 아무거나 섞어 만든 앱(지지직)
+     
     const pal = ["#ff5a5a", "#5fb8ff", "#ffd23f", "#c77dff", "#3fd08a", "#ff9ad0", "#222", "#fff"];
     let s = a.seed || 7; const rr = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
     P(0, 0, w, h, "#d8d0f0");
@@ -336,7 +336,7 @@ function drawApp(g, r, a, tm) {
     const cols = bw > 34 ? 5 : 3, cw = Math.floor(bw / cols), rh = a.big ? 6 : 4, rows = clamp(Math.floor((yEnd - btnH - 3 - by) / rh), 2, 9);
     P(bx, by, cw * cols, rh, main2);
     for (let rr = 1; rr < rows; rr++) for (let c = 0; c < cols; c++) { P(bx + c * cw, by + rr * rh, cw - 1, rh - 1, (rr + c) % 5 === 0 ? shade(acc, 1.3) : light); if (c > 0) P(bx + c * cw + 1, by + rr * rh + (rh >> 1) - 1, Math.max(1, cw - 3 - ((rr * c) % 3)), 1, lines); }
-    // 자동 정리 톱니
+     
     const gx = bx + bw - 6, gy = by + 1, sp = Math.floor(tm * 6) % 2;
     P(gx + 1, gy, 3, 5, acc); P(gx, gy + 1, 5, 3, acc); P(gx + 2, gy + 2, 1, 1, main2); if (sp) { P(gx, gy, 1, 1, acc); P(gx + 4, gy + 4, 1, 1, acc); } else { P(gx + 4, gy, 1, 1, acc); P(gx, gy + 4, 1, 1, acc); }
     button();
@@ -349,12 +349,12 @@ function drawApp(g, r, a, tm) {
     }
     button();
   } else {
-    // 기능 없음: 빈 화면에 인사말만
+     
     P(bx + 2, by + 4, bw - 4, Math.max(6, (yEnd - by) >> 1), light);
     T((w >> 1) - 6, by + 8, 12, shade(txt, 1.6)); T((w >> 1) - 4, by + 11 + th, 8, shade(txt, 1.8));
   }
   if (a.login) {
-    // 회원가입 벽
+     
     const oy = 2 + hh; P(0, oy, w, h - oy, "#000000aa"); const cw2 = w - 8, ch2 = Math.min(34, h - oy - 6), cx = 4, cy = oy + ((h - oy - ch2) >> 1);
     P(cx, cy, cw2, ch2, "#ffffff"); P(cx, cy, cw2, 1, "#e8e8f0");
     P(cx + (cw2 >> 1) - 2, cy + 3, 5, 4, "#f2c14e"); P(cx + (cw2 >> 1) - 1, cy + 1, 3, 2, "#c8c8d4");
@@ -362,7 +362,7 @@ function drawApp(g, r, a, tm) {
     P(cx + 3, cy + 25, cw2 - 6, 6, main); P(cx + (cw2 >> 1) - 5, cy + 27, 10, 1, "#ffffff");
   }
   if (a.noti) {
-    // 알림 폭탄
+     
     P(1, 2 + hh + 1, w - 2, 5, "#ffd23f"); P(3, 2 + hh + 3, w - 12, 1, "#5a4a10");
     const spots = [[w - 6, 1], [4, hh + 12], [w - 10, hh + 20], [8, h - 16], [w - 7, h - 24], [w >> 1, hh + 28]];
     spots.forEach(([x, y], k) => { if (y > h - 4) return; const bl = Math.floor(tm * 4 + k) % 3 ? "#ff3b3b" : "#ff8a8a"; P(x, y, 4, 4, bl); P(x + 1, y + 1, 2, 1, "#ffffff"); });
@@ -405,11 +405,11 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const BGS = {}, FRS = {};
   fit();
-  // 배경 그림이 늦게 오면 다시 만든다
+   
   const bgOf = (id) => { const b = BGS[id], ok = img("img/bg/" + SHOP[id][1] + ".webp").ok; if (b && (b.ok || !ok)) return b.c; return (BGS[id] = { c: shopBg(id, KS), ok }).c; };
   const frOf = (id) => FRS[id] || (FRS[id] = shopFront(id, KS));
   [...CLI, PRAC].forEach((c) => { img("img/bg/" + SHOP[c.id][1] + ".webp"); img("img/body/" + SHOP[c.id][0] + ".webp"); });
-  // 책상 띠(노트북 자리) + 칩 서랍(매트): 벡터
+   
   const drawDesk = () => {
     const oy = SCN, ty = TRY - SCN - 4;
     let gr = g.createLinearGradient(0, oy, 0, oy + ty); gr.addColorStop(0, "#4a3c5a"); gr.addColorStop(0.08, "#3a2f48"); gr.addColorStop(1, "#231c2e"); g.fillStyle = gr; g.fillRect(0, oy, W, ty);
@@ -418,25 +418,25 @@ function runGame(host, ez, finish, opts = {}) {
     gr = g.createLinearGradient(0, oy + ty, 0, H); gr.addColorStop(0, "#1e2440"); gr.addColorStop(1, "#141830"); g.fillStyle = gr; g.fillRect(0, oy + ty, W, H - oy - ty);
     g.fillStyle = "#3a4270"; g.fillRect(0, oy + ty, W, 0.5); g.fillStyle = "#0a0d1c"; g.fillRect(0, oy + ty + 0.5, W, 0.6);
     g.strokeStyle = "rgba(124,156,255,.07)"; g.lineWidth = 0.3; g.beginPath(); for (let y = oy + ty + 6; y < H; y += 8) { g.moveTo(0, y); g.lineTo(W, y); } for (let x = 4; x < W; x += 8) { g.moveTo(x, oy + ty + 2); g.lineTo(x, H); } g.stroke();
-    // 노트북 받침
+     
     gr = g.createLinearGradient(0, oy + 33, 0, oy + 37); gr.addColorStop(0, "#e6e9f2"); gr.addColorStop(1, "#8a8e9e"); rrect(g, 1, oy + 33, 41, 4, 1.2); g.fillStyle = gr; g.fill();
     rrect(g, 17, oy + 33.6, 9, 1, 0.5); g.fillStyle = "#a4a8b8"; g.fill();
   };
   const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const FDN = fingerURL(true), FUP = fingerURL(false);
 
-  // ── 상태 ──
+   
   let tut = opts.retry ? 0 : 0, tutT = 0, over = false, last = 0, phase = "idle", phT = 0, el = 0, started = false, tm0 = null;
   let cur = null, clientIdx = -1, queue = [], runs = 0, prompt = [], trayIds = [], marks = {}, missCats = [], app = null, appRev = 1, lastAct = 0, revGuide = false, revGuided = false;
-  let cl = null; // 의뢰인 { p, x, mode, t }
-  const results = []; // { c, sat, frac, runs, pay }
+  let cl = null;  
+  const results = [];  
   let codeLines = [], codiMood = "idle", sparks = [], firstHint = false;
   const T = BASE_T * ez;
   const stageXY = (x, y) => { const r = cv.getBoundingClientRect(), s = F.stage.getBoundingClientRect(); return [r.left - s.left + (x / W) * r.width, r.top - s.top + (y / H) * r.height]; };
   const elXY = (el, dy = 0) => { const r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect(); return [r.left - w.left + r.width / 2, r.top - w.top + dy]; };
   const updSc = () => (F.sc.textContent = tut >= 0 ? "리허설" : `의뢰 ${clamp(clientIdx + 1, 1, 3)}/3`);
 
-  // ── 소리 ──
+   
   const S = {
     key: () => tone(1700 + rnd() * 600, 0.018, "square", 0.025),
     snap: () => { SFX.snap(); },
@@ -449,7 +449,7 @@ function runGame(host, ez, finish, opts = {}) {
     build: () => tone(440, 0.4, "triangle", 0.05, 440),
   };
 
-  // ── 칩 ──
+   
   const chipHTML = (id) => `<button class="v1-chip k-${id[0]}" data-id="${id}"><img src="${iconURL(id)}" alt=""><span>${chipName(id)}</span></button>`;
   const dealTray = (ids) => {
     trayIds = ids; trayG.classList.remove("in"); trayG.innerHTML = ids.map(chipHTML).join("");
@@ -497,7 +497,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const stageXYfromEl = (el2) => { const r = el2.getBoundingClientRect(), s = F.stage.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2]; };
 
-  // 끌기: 서랍 칩을 잡고 위 창으로. 조금만 움직이면 톡으로 친다
+   
   let drag = null;
   const overPrompt = (x, y) => { const r = prEl.getBoundingClientRect(); return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 18 && y <= r.bottom + 14; };
   trayG.addEventListener("pointerdown", (e) => {
@@ -526,7 +526,7 @@ function runGame(host, ez, finish, opts = {}) {
   prC.parentElement.addEventListener("pointerdown", (e) => { const b = e.target.closest(".v1-chip"); if (!b) return; e.preventDefault(); removeChip(b.dataset.id); });
   runB.addEventListener("pointerdown", (e) => { e.preventDefault(); doRun(); });
 
-  // ── 판정 ──
+   
   const judge = (ids, c) => {
     const n = c.need, cats = needCats(c), mk = {}; let trap = false, extra = 0;
     for (const id of ids) { const k = id[0], v = id.slice(2); if (k === "t") { trap = true; mk[id] = "bad"; } else if (n[k] === v) mk[id] = "ok"; else { mk[id] = "bad"; if (k === "x") extra++; } }
@@ -550,7 +550,7 @@ function runGame(host, ez, finish, opts = {}) {
     return { f: fs[0] || null, col: cs.length ? COL[cs[0]].c : GRAY, mix: cs.length > 1 ? COL[cs[1]].c : null, scr: ss[0] || "pc", big: xs.includes("big"), noti: xs.includes("noti"), login: c.need.x === "nolog" && !xs.includes("nolog"), trap: ids.some((id) => id[0] === "t"), seed: 1 + rint(9999) };
   };
 
-  // ── 의뢰인 등장·퇴장 ──
+   
   const say = (who, html, cls = "") => { bubWho.textContent = who; bubP.innerHTML = html; bub.className = "v1-bub " + cls; void bub.offsetWidth; bub.classList.add("on"); };
   const hideSay = () => bub.classList.remove("on");
   const newClient = (c) => {
@@ -560,7 +560,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const arrive = () => { phase = "ask"; phT = 0; lastAct = el; cl.mode = "idle"; cl.x = 46; say(cur.who, cur.say); tone(660, 0.05, "triangle", 0.06); renderPrompt(); };
 
-  // ── 실행: 코디가 타자 → 미리보기 생성 → 의뢰인 반응 ──
+   
   const RUN_D = () => (RM() ? 0.6 : 1.55);
   const doRun = () => {
     if (over) return;
@@ -607,7 +607,7 @@ function runGame(host, ez, finish, opts = {}) {
     cl.mode = "exit"; cl.t = 0; phase = "leave"; phT = 0; hideSay(); cbEl.classList.remove("on");
   };
 
-  // ── 할 일 손가락 ──
+   
   let goKey = "";
   const guide = (o) => {
     const k = o ? `${o.x | 0},${o.y | 0},${o.t},${o.drag ? 1 : 0}` : "";
@@ -632,7 +632,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
 
-  // ── 리허설: 칩 넣기 → 실행 → 함정·수정 안내 → 시작 ──
+   
   const SKIP = `<button class="v1-skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutT = 0; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -657,10 +657,10 @@ function runGame(host, ez, finish, opts = {}) {
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-  // ── 그리기 ──
+   
   const heart = (x, y, sz, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + sz * 0.3); g.bezierCurveTo(x, y, x - sz * 0.5, y, x - sz * 0.5, y + sz * 0.32); g.bezierCurveTo(x - sz * 0.5, y + sz * 0.62, x, y + sz * 0.78, x, y + sz); g.bezierCurveTo(x, y + sz * 0.78, x + sz * 0.5, y + sz * 0.62, x + sz * 0.5, y + sz * 0.32); g.bezierCurveTo(x + sz * 0.5, y, x, y, x, y + sz * 0.3); g.fill(); };
   const drop = (x, y, sz) => { g.beginPath(); g.moveTo(x, y - sz); g.bezierCurveTo(x + sz * 0.75, y, x + sz * 0.75, y + sz * 0.75, x, y + sz * 0.75); g.bezierCurveTo(x - sz * 0.75, y + sz * 0.75, x - sz * 0.75, y, x, y - sz); const q = g.createRadialGradient(x - sz * 0.2, y, 0.1, x, y, sz); q.addColorStop(0, "#fff"); q.addColorStop(0.4, "#bfe8ff"); q.addColorStop(1, "#4fa8e8"); g.fillStyle = q; g.fill(); };
-  // 의뢰인: 캐릭터 그림(상반신) + 표정. 그림이 없으면 도트
+   
   const drawClient = (tm) => {
     if (!cl) return;
     const ci = img("img/body/" + SHOP[cur.id][0] + ".webp");
@@ -690,7 +690,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (cl.mode === "sad" || cl.mode === "meh") drop(x + 17, 40 + Math.sin(cl.t * 4), 2.4);
     if (cl.mode === "happy") for (let k = 0; k < 3; k++) { const a = cl.t * 3 + k * 2.1; heart(x + Math.cos(a) * 28, 36 + Math.sin(a) * 7, 4.2, k % 2 ? "#ff7eb0" : "#ff5a8a"); }
   };
-  // 미리보기 기기(오른쪽). 반환: 화면 영역
+   
   const drawDevice = (scr) => {
     const frame = (x, y, w, h, r) => { g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 6 * KS; g.shadowOffsetY = 2 * KS; rrect(g, x, y, w, h, r); const q = g.createLinearGradient(x, y, x + w, y + h); q.addColorStop(0, "#4a4c62"); q.addColorStop(0.5, "#24263a"); q.addColorStop(1, "#15161f"); g.fillStyle = q; g.fill(); g.restore(); rrect(g, x + 0.3, y + 0.3, w - 0.6, h - 0.6, r); g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 0.35; g.stroke(); };
     if (scr === "tab") { frame(96, 30, 62, 48, 4); g.fillStyle = "#555a70"; g.beginPath(); g.arc(156.6, 54, 0.6, 0, 6.3); g.fill(); return { x: 99, y: 33.5, w: 56, h: 41 }; }
@@ -706,7 +706,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (!app) {
       const r = drawDevice("phone");
       rrect(g, r.x, r.y, r.w, r.h, r.r); const q = g.createLinearGradient(0, r.y, 0, r.y + r.h); q.addColorStop(0, "#1a2040"); q.addColorStop(1, "#10142a"); g.fillStyle = q; g.fill();
-      // 코디 로고(물음표 말풍선)
+       
       const cx = r.x + r.w / 2, cy = r.y + r.h / 2 + Math.sin(tm * 3) * 0.8;
       g.fillStyle = "rgba(124,156,255,.16)"; g.beginPath(); g.arc(cx, cy, 10, 0, 6.3); g.fill();
       rrect(g, cx - 6.5, cy - 6, 13, 11, 3); g.fillStyle = "#2a3260"; g.fill(); g.beginPath(); g.moveTo(cx - 2, cy + 4.6); g.lineTo(cx - 4, cy + 8); g.lineTo(cx + 1.5, cy + 4.6); g.fill();
@@ -719,10 +719,10 @@ function runGame(host, ez, finish, opts = {}) {
     g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h * appRev); g.clip();
     drawApp(g, r, app, tm); g.restore();
     if (appRev < 1) { const yy = r.y + r.h * appRev; g.fillStyle = "#10142a"; g.fillRect(r.x, yy, r.w, r.h - r.h * appRev); const q = g.createLinearGradient(0, yy - 3, 0, yy + 1); q.addColorStop(0, "rgba(124,156,255,0)"); q.addColorStop(1, "rgba(160,190,255,.9)"); g.fillStyle = q; g.fillRect(r.x, yy - 3, r.w, 4); g.fillStyle = "#fff"; g.fillRect(r.x, yy, r.w, 0.4); }
-    // 화면 유리 반사
+     
     const gl = g.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h); gl.addColorStop(0, "rgba(255,255,255,.12)"); gl.addColorStop(0.35, "rgba(255,255,255,0)"); g.fillStyle = gl; g.fillRect(r.x, r.y, r.w, r.h);
     g.restore();
-    // 판정 표시(체크/엑스 도장)
+     
     if (phase === "react" && phT > 0.15) {
       const ok = cl && cl.mode === "happy", sx = r.x + r.w - 5, sy = r.y + 5.5, sc = Math.min(1, (phT - 0.15) * 6);
       g.save(); g.translate(sx, sy); g.scale(0.6 + 0.4 * sc, 0.6 + 0.4 * sc);
@@ -733,10 +733,10 @@ function runGame(host, ez, finish, opts = {}) {
       g.stroke(); g.restore();
     }
   };
-  // 노트북 + 코디(책상 띠)
+   
   const drawLaptop = (tm) => {
     const oy = SCN, run = phase === "run";
-    // 노트북 화면
+     
     g.save(); g.shadowColor = "rgba(0,0,0,.5)"; g.shadowBlur = 4 * KS; rrect(g, 3, oy + 6, 37, 27, 2); g.fillStyle = "#3a3e52"; g.fill(); g.restore();
     rrect(g, 4.2, oy + 7.2, 34.6, 24.6, 1.2); let q = g.createLinearGradient(0, oy + 7, 0, oy + 32); q.addColorStop(0, "#101528"); q.addColorStop(1, "#0a0d1a"); g.fillStyle = q; g.fill();
     const n = run ? Math.min(codeLines.length, Math.floor(phT * 14)) : 0;
@@ -744,7 +744,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (run) { const vis = codeLines.slice(Math.max(0, n - 7), n); vis.forEach((l, i) => line(6 + l.ind, oy + 9 + i * 3, Math.min(l.len, 30 - l.ind), l.c)); if (Math.floor(tm * 6) % 2) line(6, oy + 9 + vis.length * 3, 2, "#ffffff"); }
     else { [[0, 10, "#7c9cff"], [2, 16, "#5a6290"], [2, 12, "#5a6290"], [0, 6, "#7c9cff"]].forEach(([ind, len, c], i) => line(6 + ind, oy + 9 + i * 3, len, c)); if (Math.floor(tm * 2) % 2) line(6, oy + 21, 2, "#ffffff"); }
     q = g.createLinearGradient(4, oy + 7, 30, oy + 30); q.addColorStop(0, "rgba(255,255,255,.08)"); q.addColorStop(0.4, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(4.2, oy + 7.2, 34.6, 24.6);
-    // 코디: 노트북 위로 빼꼼(둥근 로봇)
+     
     const cx = 22, cy = oy - 1 + (codiMood === "happy" ? -Math.abs(Math.sin(tm * 10)) * 2 : run ? Math.sin(tm * 30) * 0.4 : Math.sin(tm * 2) * 0.3);
     g.strokeStyle = "#9aa6d8"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(cx, cy - 6); g.lineTo(cx, cy - 9); g.stroke();
     const ac = Math.floor(tm * 3) % 2 ? "#ffd23f" : "#ff7ab0"; g.fillStyle = ac; g.beginPath(); g.arc(cx, cy - 9.6, 1.2, 0, 6.3); g.fill();
@@ -759,7 +759,7 @@ function runGame(host, ez, finish, opts = {}) {
     else if (Math.floor(tm * 1.3) % 5 === 0) { g.beginPath(); g.moveTo(cx - 3.6, cy); g.lineTo(cx - 1.6, cy); g.moveTo(cx + 1.6, cy); g.lineTo(cx + 3.6, cy); g.stroke(); }
     else { g.beginPath(); g.ellipse(cx - 2.6, cy - 0.3, 1, 1.3, 0, 0, 6.3); g.ellipse(cx + 2.6, cy - 0.3, 1, 1.3, 0, 0, 6.3); g.fill(); }
     g.shadowBlur = 0;
-    // 손(노트북 모서리 잡기)
+     
     g.fillStyle = "#7c9cff"; for (const hx of [cx - 9, cx + 9]) { g.beginPath(); g.ellipse(hx, oy + 6.2, 1.8, 1.2, 0, 0, 6.3); g.fill(); }
     if (run) for (let k = 0; k < 3; k++) if (Math.floor(tm * 12 + k) % 3 === 0) { g.fillStyle = "rgba(255,255,255,.55)"; rrect(g, 8 + k * 10 + rint(4), oy + 33.5, 3, 0.8, 0.4); g.fill(); }
   };
@@ -778,7 +778,7 @@ function runGame(host, ez, finish, opts = {}) {
     for (const s of sparks) { g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 1, 0, 6.3); g.fill(); }
   };
 
-  // ── 끝: 입금 알림 ──
+   
   const endGame = (timeUp) => {
     if (over) return; over = true; guide(null); phase = "end";
     if (tm0) tm0.stop();
@@ -792,7 +792,7 @@ function runGame(host, ez, finish, opts = {}) {
     const score = clamp(0.88 * satAvg + 0.12 * speed, 0, 1);
     const total = results.reduce((a, r) => a + r.pay, 0), done = results.filter((r) => r.pay > 0).length;
     if (timeUp) F.msg(all3 ? "마감!" : "마감! 시간이 다 됐어요");
-    // 폰 배경(벡터 밤하늘 + 도시)
+     
     const wp = document.createElement("canvas"); wp.width = 45 * 8; wp.height = 64 * 8;
     { const d = wp.getContext("2d"); d.setTransform(8, 0, 0, 8, 0, 0); let q = d.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "#141238"); q.addColorStop(0.6, "#3a2a6a"); q.addColorStop(1, "#7a4a7a"); d.fillStyle = q; d.fillRect(0, 0, 45, 64);
       for (let k = 0; k < 26; k++) { d.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.7})`; d.beginPath(); d.arc(rnd() * 45, rnd() * 36, 0.12 + rnd() * 0.25, 0, 6.3); d.fill(); }
@@ -809,7 +809,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (ci.ok) { ecl.style.backgroundImage = `url("${ci.im.src}")`; ecl.style.backgroundPosition = `${(i % 3) * 50}% 0%`; }
       else { const p = { spec: cliSpec(last.c), cache: {} }; ecl.classList.add("px"); try { ecl.style.backgroundImage = `url("${uSprite(p, "e", happy ? { v: "f", arm: "up" } : { v: "f", look: -1 }, false).toDataURL()}")`; } catch (e) {} }
     }
-    // 내 캐릭터 그림(표정 시트 3x2). 못 불러오면 그냥 안 보인다
+     
     {
       const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
       const hh = Math.round(clamp(H * K - 290, 60, 170)), ww = Math.round(hh * 240 / 312);
@@ -832,7 +832,7 @@ function runGame(host, ez, finish, opts = {}) {
     setTimeout(() => finish(score, line, "", [["요구 맞추기", fracAvg], ["한 번에 통과", first / 3], ["속도", speed]]), tSay + 1500);
   };
 
-  // ── 반복 ──
+   
   let raf = 0;
   const loop = (now) => {
     if (!cv.isConnected) return;
@@ -861,7 +861,7 @@ function runGame(host, ez, finish, opts = {}) {
       } else if (phase === "leave") {
         if (cl.x < -16) { clientIdx++; if (clientIdx >= queue.length) endGame(); else { codiMood = "idle"; newClient(queue[clientIdx]); } }
       } else if (phase === "ask" && tut < 0 && clientIdx === 0 && phT > 3.2) firstHint = true;
-      // 손가락
+       
       if (tut === 1) { const nx = needCats(cur).map((k) => k + ":" + cur.need[k]).find((id) => !prompt.includes(id)), bad = prompt.find((id) => marks[id] === "bad"); guide(bad ? atChip(bad, "톡! <b>빼기</b>") : nx ? atChip(nx, prompt.length ? "이것도 <b>위로!</b>" : "끌어서 <b>위로!</b>", 1) : null); }
       else if (tut === 2) { if (phase === "ask") { const [x, y] = elXY(runB, 8); guide({ x, y, t: "<b>실행!</b>" }); } else guide(null); }
       else if (tut === 3) guide(null);

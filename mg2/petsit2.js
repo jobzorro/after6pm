@@ -1,9 +1,9 @@
-// 미니게임(petsit2) "오늘 누가 어디로": 펫시팅이 돌봄 회사가 된 뒤(첫 직원 뒤) 큰 일에 섞여 나오는 짝 맞추기(12-19 미니게임 페이즈 6번. 등록 engine/jobs/petsit.js 맨 아래).
-// 왼쪽은 직원 넷과 나, 오른쪽은 오늘 갈 집 일곱 곳. 직원을 톡 → 집을 톡 하면 그 집을 맡는다. 직원마다 볼 줄 아는 동물과 나올 수 있는 때(아침·저녁)가 다르고, 한 사람이 세 집까지 간다.
-// 도중에 한 명이 못 나온다. 그 사람 집이 풀리니 다시 잇는다. 남는 집은 내가 간다(나는 두 집까지, 어떤 동물이든 · 어느 때든).
-// 점수: 집 하나마다 맞는 직원 1 · 내가 감 0.75 · 때가 안 맞음 0.4 · 못 보는 동물 0.2 · 아무도 안 감 0 → 평균에 남은 시간 0.95~1.0 을 곱한다. 일곱 집을 다 맞게 이으면(내가 둘까지) 0.85 를 넘는다.
-// 시간 45초(쉬움이면 더 길다). opts.ctx = { names: [직원 이름] } 는 없어도 된다. 자동 조작 window.__mgdbg.petsit2 = "good"(다 맞게) · "half"(절반만) · "bad"(안 이음).
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const SP = { cat: ["🐱", "고양이"], dog: ["🐶", "강아지"], small: ["🐹", "작은 동물"], bird: ["🐦", "새"], fish: ["🐟", "수조"] };
@@ -12,14 +12,14 @@ const TM = { am: ["☀", "아침"], pm: ["🌙", "저녁"] };
 const NAMES = ["다온", "해솔", "시우", "누리", "여울", "새봄", "라온", "단비"];
 const AREA = ["역 앞 오피스텔", "언덕 위 빌라", "신축 아파트", "오래된 주택", "공원 옆 아파트", "복층 원룸", "단지 끝 동", "시장 골목 집", "강변 아파트"];
 const TINT = ["#ffb86b", "#7fd4ff", "#9be36a", "#ff9ecb"];
-const S_N = 4, H_N = 7, CAP = 3, ME_CAP = 2, SEC = 45, OUT_AT = 13; /* 직원 수 · 집 수 · 한 사람 집 수 · 내가 가는 집 수 · 시간(초) · 못 나온다는 연락이 오는 때(초) */
+const S_N = 4, H_N = 7, CAP = 3, ME_CAP = 2, SEC = 45, OUT_AT = 13;  
 const W = { ok: 1, me: 0.75, late: 0.4, raw: 0.2 };
 
-// 한 판: 먼저 '다 맞는 답'을 만들고 거기서 직원과 집을 뽑는다. 못 나올 직원의 집은 둘까지라 내가 다 받아도 풀린다
+ 
 function deal(names) {
   const nm = shuffle((names && names.length >= S_N ? names : NAMES).slice()).slice(0, S_N);
   const staff = nm.map((n, i) => { const extra = shuffle(SPK.slice(2)).slice(0, 1 + rint(2)); return { i, n, tc: TINT[i], sp: i === 3 ? ["cat", ...extra] : i === 2 ? ["dog", ...extra] : ["cat", "dog", extra[0]], tm: i === 0 ? ["am", "pm"] : i % 2 ? ["am"] : ["pm"] }; });
-  const out = 1 + rint(S_N - 1), plan = [2, 2, 2, 2]; plan[out] = 2; let left = H_N - 8; /* 여덟 자리에서 한 자리를 뺀다(못 나올 직원이 아닌 사람에게서) */
+  const out = 1 + rint(S_N - 1), plan = [2, 2, 2, 2]; plan[out] = 2; let left = H_N - 8;  
   while (left < 0) { const k = rint(S_N); if (k !== out && plan[k] > 1) { plan[k]--; left++; } }
   const homes = [], areas = shuffle(AREA.slice());
   staff.forEach((st) => { for (let k = 0; k < plan[st.i]; k++) homes.push({ sp: pick(st.sp), tm: pick(st.tm), sol: st.i }); });
@@ -77,7 +77,7 @@ export const GAME = {
       at[i] = sel; show(); b.classList.add("pop"); const k = kind(G.homes[i]);
       if (k === "ok") { SFX.ding(); F.hit(b, 1, "#5fe0a0"); } else if (k === "me") tone(520, 0.08, "triangle", 0.08); else { tone(200, 0.15, "sawtooth", 0.08, -40); vib(20); }
     };
-    const call = () => { /* 한 명이 못 나온다 */
+    const call = () => {  
       if (over || called) return; called = true; gone = G.out; const lost = at.map((v, i) => (v === gone ? i : -1)).filter((i) => i >= 0);
       lost.forEach((i) => { at[i] = -1; }); if (sel === gone) sel = -1; show(); lost.forEach((i) => hB[i].classList.add("loose"));
       IN.insertAdjacentHTML("afterbegin", `<div class="a6wh-call">📱 ${who[gone].n} 시터: "죄송해요, 오늘 못 나가요." ${lost.length ? `집 ${lost.length}곳이 풀렸어요` : "다른 사람에게 맡겨요"}</div>`);

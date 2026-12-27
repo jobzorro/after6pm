@@ -1,12 +1,12 @@
-// 미니게임(tax1) "영수증 고르기": 5월 종합소득세를 직접 정리하는 해에만 나온다(12-23 묶음 4, 대표 "네 가지 다 만들기"). 창은 tax_mg_ui.js, 규칙은 engine/taxpro.js(tx_may)
-// 영수증 열 장이 한 장씩 나온다. 투잡에 쓴 돈이면 '경비로 넣는다', 내가 쓴 돈이면 '내 지갑'. 하고 있는 투잡에 맞춰 나온다(opts.ctx.jobs).
-// 점수: 맞힌 장수 ÷ 10(낮아도 0.3). 개인 영수증을 두 장 넘게 경비로 넣으면 0.2 = 할인 없음 + 다음 해 확인 요청 편지(엔진이 0.25 아래로 읽는다).
-// 조작: 누르기만. 한 장에 7초(처음 두 판은 더 길게), 늦으면 내 지갑으로 둔다. 자동 조작 window.__mgdbg.tax1 = "good" | "bad"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, vib, rnd, shuffle, clamp } from "../mg.js";
 
 export const N = 10, SEC = 7, BADMAX = 2;
-// [이름, 만원 단위가 아닌 원, 까닭]
+ 
 export const BIZ = {
   pr: [["락스와 고무장갑", 18400, "방 청소에 쓴 돈"], ["파티 풍선 두 봉", 23000, "방 꾸밈에 쓴 돈"], ["블루투스 마이크 수리", 45000, "손님이 쓰는 물건"], ["도어락 건전지", 6800, "방에 다는 물건"], ["보드게임 세 상자", 87000, "방에 두는 물건"]],
   cs: [["첨삭용 빨간 펜 한 다스", 9600, "첨삭에 쓴 돈"], ["화상 회의 프로그램 구독", 19800, "상담에 쓰는 프로그램"], ["면접 질문집", 22000, "상담 자료"], ["스터디룸 두 시간", 16000, "멘티를 만난 자리"], ["크멍 광고비", 55000, "손님을 모은 돈"]],
@@ -29,7 +29,7 @@ export const ME = [["심야 치킨 한 마리", 23000, "혼자 먹은 야식"], 
 
 export function deal(jobs) {
   const own = shuffle((jobs || []).flatMap((j) => (BIZ[j] || []).map((x) => ({ x, j })))), any = shuffle(BIZ_ANY.map((x) => ({ x })));
-  const nb = 5 + (rnd() < 0.5 ? 1 : 0), biz = [...own.slice(0, nb - 1), ...any].slice(0, nb), me = shuffle(ME.map((x) => ({ x, me: 1 }))).slice(0, N - biz.length); // 12-23 QA: 투잡을 다 접은 해에는 경비가 네 장뿐이라 내 영수증으로 채운다
+  const nb = 5 + (rnd() < 0.5 ? 1 : 0), biz = [...own.slice(0, nb - 1), ...any].slice(0, nb), me = shuffle(ME.map((x) => ({ x, me: 1 }))).slice(0, N - biz.length);  
   while (biz.length + me.length < N) me.push({ x: ME[me.length % ME.length], me: 1 });
   return shuffle([...biz, ...me]).map(({ x, me: m }) => ({ n: x[0], w: x[1], why: x[2], biz: !m }));
 }

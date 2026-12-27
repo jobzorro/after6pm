@@ -1,28 +1,28 @@
-// 방 꾸미기 게임 연결(11-21): 파티룸 방·에어씨앤씨 숙소. deco/deco.js(약 100KB)는 꾸미기를 열 때만 받는다.
-// 11-26: 평면은 평수(파티룸)·유형(숙소)에 따라 고른다(DF.spaceOf). 예전 저장(옛 평면)은 열 때 새 평면으로 옮겨 싣는다.
-// 보기 전용: openDecoView(ctx, kind, x 또는 id) — 저장된 배치를 둘러보기만(안 꾸민 방은 업체 기본 배치 예시). [꾸미기] 단추로 편집 화면.
-// ctx = { S, save, render, toast, openWin, closeWin, meta, setMeta, esc, won }
+ 
+ 
+ 
+ 
 import * as DF from "./engine/decofx.js";
 
 let DM = null;
 const loadDeco = () => DM || (DM = import("./deco/deco.js").catch((e) => { DM = null; throw e; }));
 export const prefetchDeco = () => { loadDeco().catch(() => {}); };
 const target = (S, kind, id) => (kind === "pr" ? S.pr.rooms.find((x) => x.id === id) : S.ab.units.find((x) => x.id === id));
-// 컨셉·숙소 유형에 맞는 '알아서' 스타일
+ 
 const STYLE_OF = { party: "in", game: "in", mega: "in", home: "no", kids: "no", bridal: "vi", study: "mo", lecture: "mo", edu: "mo", work: "mo" };
 const autoStyle = (kind, x) => (kind === "pr" ? STYLE_OF[x.concept] || "mo" : x.ty === "hanok" ? "ha" : "no");
 const nameOf = (kind, x) => (kind === "pr" ? x.name : x.name);
-const sig = (lay) => { const p = DF.pack(lay); return JSON.stringify([p.f, p.w, p.it]); }; // 바뀌었나 견줄 때(예산 숫자는 빼고)
+const sig = (lay) => { const p = DF.pack(lay); return JSON.stringify([p.f, p.w, p.it]); };  
 
-// 보드 한 줄: 감성 점수 · 효과 · [방 꾸미기]
+ 
 export function decoRow(ctx, kind, x) {
   const sc = DF.score(ctx.S, x), how = x.decoS == null ? "안 꾸밈 · 기본" : x.decoAuto ? "알아서 꾸밈" : "직접 꾸밈";
   const cls = sc >= 75 ? "good" : sc < DF.DECO.pivot ? "bad" : "gold";
   return `<div class="row small" style="gap:6px"><span>감성 점수 <b class="${cls}">${sc}</b> <span class="tiny muted">${how}</span></span><span class="grow"></span><button class="btn sm gold" data-deco="${kind}:${x.id}">방 꾸미기</button></div>
-    <details class="more"><summary>감성 효과 ▾</summary><div class="more-b tiny ${sc > DF.DECO.pivot ? "good" : "muted"}">${DF.effectTxt(ctx.S, x, kind)}${sc < 75 ? " · 직접 잘 꾸미면 더 올라요" : ""}</div></details>`; // 11-25 화면 정리 41·59: 감성 효과 설명은 접어 둔다
+    <details class="more"><summary>감성 효과 ▾</summary><div class="more-b tiny ${sc > DF.DECO.pivot ? "good" : "muted"}">${DF.effectTxt(ctx.S, x, kind)}${sc < 75 ? " · 직접 잘 꾸미면 더 올라요" : ""}</div></details>`;  
 }
 
-// 계약 직후: 직접 / 알아서 / 나중에
+ 
 export function decoAsk(ctx, kind, id) {
   const S = ctx.S, x = target(S, kind, id); if (!x) return;
   const sp = DF.spaceOf(kind, x), a = DF.autoScore(S), f = DF.fee(S, sp);
@@ -43,7 +43,7 @@ function commit(ctx, kind, x, lay, res, auto) {
   ctx.save(); return r;
 }
 
-// 화면 없이 알아서 꾸미기(안 보이는 곳에 열어 채우고 닫는다)
+ 
 export async function decoAutoQuiet(ctx, kind, id) {
   const S = ctx.S, x = target(S, kind, id); if (!x) return;
   let M; try { M = await loadDeco(); } catch (e) { return ctx.toast([], "꾸미기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요"); }
@@ -73,7 +73,7 @@ body:has(.dk-layer) #toast{z-index:9500}
 .dk-gfx{font-size:12px;color:#cfd2e6;background:#252a4d;border-radius:10px;padding:7px 9px}
 .dk-gok{margin-top:10px;width:100%;padding:11px;border:0;border-radius:99px;background:#f5c04e;color:#2a1a00;font-weight:900;font-size:14px}`;
 
-// 꾸미기 화면 열기
+ 
 export async function decoOpen(ctx, kind, id) {
   const S = ctx.S, x = target(S, kind, id); if (!x) return;
   if (!document.getElementById("dk-css")) { const st = document.createElement("style"); st.id = "dk-css"; st.textContent = CSS; document.head.appendChild(st); }
@@ -83,7 +83,7 @@ export async function decoOpen(ctx, kind, id) {
   const host = layer.firstChild; host.innerHTML = "";
   const sp = DF.spaceOf(kind, x), saved = DF.unpack(x.deco, DF.savedSpace(kind, x));
   let last = saved ? sig(saved) : null, api = null, autoLay = x.decoAuto ? last : null;
-  const capped = (sc) => (autoLay && api && sig(api.getLayout()) === autoLay ? Math.min(sc, DF.autoScore(S)) : sc); // 알아서 꾸민 그대로면 상한
+  const capped = (sc) => (autoLay && api && sig(api.getLayout()) === autoLay ? Math.min(sc, DF.autoScore(S)) : sc);  
   const done = (res, lay) => {
     if (lay && res && sig(lay) !== last && (lay.items || []).length) { const r = commit(ctx, kind, x, lay, res, false); ctx.toast(r.lines, "꾸민 대로 반영했어요"); }
     try { api && api.close(); } catch (e) {}
@@ -91,7 +91,7 @@ export async function decoOpen(ctx, kind, id) {
   };
   api = M.openDeco(host, {
     space: sp, budget: DF.BUDGET[sp], size: kind === "pr" ? x.size : null, title: `${nameOf(kind, x)} 꾸미기`, sound: true,
-    owned: kind === "pr" && S.items?.pr_karaoke !== undefined ? ["karaoke"] : [], // 12-14 파티룸 장비 '노래방 기계'를 가지면 방 꾸미기에서 노래방 기계 한 대는 '가진 것'(값 0)
+    owned: kind === "pr" && S.items?.pr_karaoke !== undefined ? ["karaoke"] : [],  
     layout: saved,
     autoStyle: autoStyle(kind, x),
     lines: (res) => fxLines(S, kind, x, res, capped),
@@ -99,7 +99,7 @@ export async function decoOpen(ctx, kind, id) {
     onAuto: (fill) => { const { layout, result } = fill(); const r = commit(ctx, kind, x, layout, result, true); last = autoLay = sig(layout); ctx.toast(r.lines, `알아서 꾸밈(최대 ${DF.autoScore(S)}점) · 손보면 직접 점수로`); },
     onDone: (res, lay) => done(res, lay),
   });
-  window.__dk = api; // 시험용
+  window.__dk = api;  
   const m = ctx.meta();
   if (!m.decoGuide) {
     host.insertAdjacentHTML("beforeend", GUIDE);
@@ -108,15 +108,15 @@ export async function decoOpen(ctx, kind, id) {
   return api;
 }
 
-// 효과 두 줄(꾸미기·보기 화면 위 카드)
+ 
 function fxLines(S, kind, x, res, capped) {
   if (!res.spent && !x.deco) return [`아직 안 꾸밈 · 효과 없음`, `꾸미면 예약·별점 +`, false];
   const e = DF.effect(S, x, kind, capped ? capped(res.score) : x.decoS ?? res.score); const sg = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v);
   return kind === "pr" ? [`예약 ${sg(e.occ)}% · 별점 ${sg(e.star.toFixed(2))}`, `가격 여유 ${sg(e.price)}%`, e.occ < 0] : [`사진 클릭 ${sg(e.occ)}%`, `별점 ${sg(e.star.toFixed(2))}`, e.occ < 0];
 }
 
-// 보기 전용(보드 그림을 누르면): 저장된 배치·평면을 둘러본다. 사고팔기·옮기기 없음. [꾸미기] → 편집 화면
-// ctx = dctx() 와 같은 것, kind = "pr" | "ab", x = 방·숙소 객체 또는 id
+ 
+ 
 export async function openDecoView(ctx, kind, x) {
   const S = ctx.S; if (typeof x === "string") x = target(S, kind, x); if (!x) return null;
   if (!document.getElementById("dk-css")) { const st = document.createElement("style"); st.id = "dk-css"; st.textContent = CSS; document.head.appendChild(st); }
@@ -135,16 +135,16 @@ export async function openDecoView(ctx, kind, x) {
     onDone: () => shut(),
     onEdit: () => { shut(); decoOpen(ctx, kind, x.id); },
   });
-  window.__dkv = api; // 시험용
+  window.__dkv = api;  
   return api;
 }
 
-// 시험 훅(#auto18-pr-rooms-dkpr-dkhand 등). 결과는 <pre id="dkops"> 에 적는다
+ 
 export async function decoTest(ctx, h) {
   if (!window.__errs) { window.__errs = []; addEventListener("error", (e) => window.__errs.push(e.message)); addEventListener("unhandledrejection", (e) => window.__errs.push(String(e.reason))); }
   const kind = h.includes("-dkpr") ? "pr" : "ab", S = ctx.S;
   let x = kind === "pr" ? S.pr.rooms[0] : S.ab.units[0];
-  if (!x && kind === "ab" && h.includes("dkview")) x = { id: "Utest", name: "시험 숙소", ty: (h.match(/dkty_(\w+)/) || [])[1] || "detached" }; // 숙소가 없을 때 보기 시험용(저장 안 함)
+  if (!x && kind === "ab" && h.includes("dkview")) x = { id: "Utest", name: "시험 숙소", ty: (h.match(/dkty_(\w+)/) || [])[1] || "detached" };  
   const out = [], log = (k, v) => out.push(k + "=" + v), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const put = () => { let d = document.getElementById("dkops"); if (!d) { d = document.createElement("pre"); d.id = "dkops"; d.style.cssText = "position:fixed;left:0;bottom:0;z-index:9999;background:#000c;color:#0f0;font-size:11px;margin:0;max-width:100%;white-space:pre-wrap"; document.body.appendChild(d); } d.textContent = out.join("\n"); };
   if (!x) { log("err", "방 없음"); return put(); }

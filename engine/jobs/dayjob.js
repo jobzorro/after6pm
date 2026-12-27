@@ -1,30 +1,30 @@
-// 낮의 일 공통 엔진(12-13 대표 "낮의일은 추천대로 가자": 에어씨앤씨 → 파티룸 → 치킨집).
-// 구매대행(buying_day.js)과 같은 뼈대를 투잡마다 데이터(data/day_jobs/<key>.json → GEN.DAY_JOBS)만 바꿔 쓴다.
-// - 회사를 다니면: 평일 낮에만 되는 일이 가끔 온다. 장면에서 고른다 — 반차(다 받지만 최근 1년에 낼수록 회사 성과·팀장 호감이 더 깎인다) ·
-//   점심시간에 뛴다(말빨 판정, 절반만) · 자리를 못 비운다(놓친 돈이 장부에 쌓인다). 같은 일이 여덟 해 안에 또 오면 알림 한 줄(못 갔다).
-// - 놓친 낮이 쌓이면 '못 간 낮' 장면. 투잡이 어느 단계 이상이고 비상금 여섯 달치가 있으면 그 자리에서 본업으로(core.js full_ev).
-// - 회사를 나왔으면: 장면 없이 다녀온다. 더 자주 오고 다 받는다. 본업 길 장면이 네 번 오고, 단계마다 투잡 이익 배율(perX)이 커진다.
-// 저장: <투잡 상태>.dy = { n, lost, got, sum, half [반차 낸 달…], seen { 일: 달 }, t, ask, askN, askT, ft 나온 달, fs 본업 길 단계 }
-// 봇 시험: DAYJOB=0 모두 끄기 · DAY_<키>=0 그 투잡만 끄기 · DAYN_<키>=JSON 숫자 덮어쓰기
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as GEN from "../../gen/data.js";
 import { log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
 import { bossN } from "../coseat.js";
 import { waiting } from "../hard40.js";
-import { on as onLeave } from "../leave.js"; // 12-24 휴직 중엔 반차도 회의도 없다
+import { on as onLeave } from "../leave.js";  
 
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q)); // 손님·담당자 말은 바탕 글로(엉뚱한 인물 말풍선 막기)
+const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q));  
 const narSc = (q) => { q.text = nar(q.text); for (const c of q.choices || []) { c.text = nar(c.text); for (const k of ["ok", "ng"]) if (c[k]) c[k].text = nar(c[k].text); } return q; };
 const emp = (s) => !(s.co?.quit || s.co?.fired);
 const pi = (s) => s.pi || 1;
 const DEF = { k: 0.5, p: 0.2, gap: 4, again: 96, fp: 0.4, half: [3, 2], halfUp: 2, lunch: 0.5, dc: [50, 75, 95], star: 0, ask: { every: 4, gap: 18, max: 5, lv: 1, emer: 6 }, per: 1 };
 
-// cfg = { key 데이터 열쇠 · pre onChoose 접두사(예 "ab_") · tag 장면 꼬리표 · full 본업 전환 열쇠(alum.startFull) ·
-//         get(s) → 투잡 상태(없으면 null) · lv(s) → 0·1·2 단계(낮의 일이 아직 없으면 −1) · pay(s, v) · cost(s, v) · star?(s, dv) · good?(s, r) · num 숫자 덮어쓰기 }
+ 
+ 
 export function makeDay(cfg) {
   const C = { ...DEF, sg: 1, ...(cfg.num || {}), ask: { ...DEF.ask, ...(cfg.num?.ask || {}) } };
-  if (ENV["DAYN_" + cfg.key]) Object.assign(C, JSON.parse(ENV["DAYN_" + cfg.key])); // 봇 시험: DAYN_<키>='{"k":0.4,"sg":0.5}' (sg = 본업 길 배율 줄이기)
+  if (ENV["DAYN_" + cfg.key]) Object.assign(C, JSON.parse(ENV["DAYN_" + cfg.key]));  
   const on = () => ENV.DAYJOB !== "0" && ENV["DAY_" + cfg.key] !== "0";
   const Dt = () => GEN.DAY_JOBS?.[cfg.key] || {};
   const days = () => Dt().days || [], stgs = () => Dt().stg || [];
@@ -38,7 +38,7 @@ export function makeDay(cfg) {
   const cost = (s, v) => { v = Math.round(v); return v > 0 ? cfg.cost(s, v) ?? v : 0; };
   const pre = cfg.pre, onDay = pre + "day", onAsk = pre + "dayq";
 
-  // 본업 이익 배율: 나온 뒤 본업 길 단계마다 곱한다(회사를 다니면 1)
+   
   function perX(s) { if (!on() || emp(s) || !cfg.get(s)) return 1; let x = C.per; const G = stgs(); for (let i = 0; i < fsOf(s); i++) x *= 1 + ((G[i]?.per || 1) - 1) * C.sg; return x; }
 
   function dayScene(s, e) {
@@ -46,17 +46,17 @@ export function makeDay(cfg) {
     const v = valOf(s, e), n = halfN(s), H = C.half, u = n * C.halfUp, bn = bossN(s); s["_" + pre + "day"] = { k: e.k, v, n };
     return { kind: "event", tag: "평일 낮", bg: e.bg || "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: onDay, best: [], choices: [
       { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bn} 호감 −${H[1] + u}`, eff: {}, text: `${String(e.half).split("{팀장}").join(bn)}${n >= 2 ? ` ${jo(bn, "은", "는")} 이번에는 이유를 묻지 않았다. 달력만 봤다.` : ""}` },
-      { t: "점심시간에 뛰어갔다 온다", check: { stat: "talk", dc: C.dc[clamp(lv(s), 0, 2)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
+      { t: "잠깐 빠져나와 뛰어갔다 온다", check: { stat: "talk", dc: C.dc[clamp(lv(s), 0, 2)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
       { t: "자리를 못 비운다", eff: {}, text: e.miss }] };
   }
   function askScene(s) {
     const T = Dt().ask || {}, d = dy(s), A = C.ask, have = s.cash + (s.invest || 0), mo = Math.max(1, monthlySpend(s)), m = Math.floor(have / mo), x = s.yearX || 0;
-    const barred = mod(s, "quitLock", false) && !quitReady(s).ok, go = lv(s) >= A.lv && m >= A.emer && !barred; // 선퇴사 금지 성향은 환승 조건을 채워야 나온다
+    const barred = mod(s, "quitLock", false) && !quitReady(s).ok, go = lv(s) >= A.lv && m >= A.emer && !barred;  
     const L = T.t || [], ok = T.ok || [];
     let i = Math.max(0, d.ask - 1) % Math.max(1, L.length);
-    for (let g = 0; g < L.length && ok[i] && !((ok[i] === "half" && d.half.length) || (ok[i] === "lv" && lv(s) >= 1)); g++) i = (i + 1) % L.length; // 반차를 낸 적이 있을 때 · 두 번째 단계부터 맞는 글
+    for (let g = 0; g < L.length && ok[i] && !((ok[i] === "half" && d.half.length) || (ok[i] === "lv" && lv(s) >= 1)); g++) i = (i + 1) % L.length;  
     const fill = (t) => String(t || "").split("{n}").join(d.n).split("{lost}").join(won(d.lost)).split("{팀장}").join(bossN(s));
-    const num = `(비상금은 생활비 ${Math.min(m, 999)}달 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
+    const num = `(비상금은 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
     const sc = { kind: "event", tag: cfg.tag, title: T.title || "못 간 낮", bg: "desk", text: `${fill(L[i])}\n\n${num}`, best: [] };
     if (!go) { const low = lv(s) < A.lv; return { ...sc, onChoose: onAsk, choices: [
       { t: low ? T.lowT || "장부를 한 번 더 펴 본다" : T.keyT || "가게 열쇠를 한번 만져 본다", eff: { mental: 2 }, text: low ? T.low || "아직은 작은 가게다. 더 커지면 그때 다시 세어 보기로 했다." : m < A.emer ? "통장이 아직 얇다. 여섯 달은 버틸 돈이 모이면 다시 생각하기로 했다." : "환승 조건부터 채우기로 했다. 나는 선퇴사는 안 하는 사람이다." },
@@ -67,16 +67,16 @@ export function makeDay(cfg) {
   }
   const stgScene = (i) => { const G = stgs()[i]; return { kind: "story", tag: "본업 길", title: G.t, text: `${G.x}\n\n(${G.r})`, bg: G.bg || "desk", once: "big", pace: "keep", choices: [{ t: G.b, eff: {}, text: "" }] }; };
 
-  // 달 마감(투잡 month 안에서 부른다). good(): 좋은 일이 하나 더 붙는 날(투잡이 주면)
+   
   function month(s, r, notes, scenes, good) {
     if (!on() || lv(s) < 0 || !days().length) return; const d = dy(s), L0 = lv(s);
     const free = () => !scenes.some((x) => x.kind === "event" || x.kind === "story");
     if (emp(s)) {
-      delete d.ft; if (waiting(s) || onLeave(s)) return; // 대기발령 중에는 회의실도 반차도 없다
+      delete d.ft; if (waiting(s) || onLeave(s)) return;  
       const A = C.ask;
       if (!s.co?.move && s.cal !== 12 && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
       if (s.t - (d.t ?? -99) < C.gap || !r.chance(C.p)) return;
-      const L = days().filter((e) => L0 >= (e.from || 0) && !cfg.skip?.(s, e)); if (!L.length) return; /* 12-23 skip: 지금 사정에 안 맞는 일은 뺀다(에어씨앤씨 독채) */
+      const L = days().filter((e) => L0 >= (e.from || 0) && !cfg.skip?.(s, e)); if (!L.length) return;  
       const nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= C.again);
       if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
       const e = r.pick(L), v = valOf(s, e); d.t = s.t; d.n++; d.lost += v; if (e.fee) cost(s, e.fee * pi(s)); star(s, -C.star);
@@ -102,7 +102,7 @@ export function makeDay(cfg) {
     },
     [onAsk]() { return []; },
   };
-  // 보드에 보일 한 줄
+   
   function line(s) {
     if (!on() || lv(s) < 0) return null; const d = dy(s);
     if (emp(s)) return { emp: 1, n: d.n, lost: d.lost, half: halfN(s) };
@@ -110,6 +110,6 @@ export function makeDay(cfg) {
   }
   const lineText = (s) => { const L = line(s); if (!L) return ""; return L.emp ? (L.n ? `못 간 낮 ${L.n}번 · ${won(L.lost)}${L.half ? ` · 1년 새 반차 ${L.half}번` : ""}` : "평일 낮에만 되는 일이 가끔 와요") : `낮에 다녀온 일 ${L.got}번 · ${won(L.sum)}${L.names.length ? ` · ${L.names.join(" → ")}` : ""}`; };
   const demo = { day: (s, k) => narSc(dayScene(s, k || days()[0]?.k)), ask: (s) => narSc(askScene(s)), road: (s, i = 0) => narSc(stgScene(i)) };
-  for (const k of Object.keys(choose)) { const f = choose[k]; choose[k] = (s, ...a) => (cfg.get(s) ? f(s, ...a) : (delete s["_" + pre + "day"], [])); } // 12-13 QA: 투잡을 접은 뒤 남은 장면을 골라도 안 터지게
+  for (const k of Object.keys(choose)) { const f = choose[k]; choose[k] = (s, ...a) => (cfg.get(s) ? f(s, ...a) : (delete s["_" + pre + "day"], [])); }  
   return { C, on, dy, halfN, perX, month, choose, line, lineText, demo, dayScene, askScene, stgScene, valOf, onDay, onAsk };
 }

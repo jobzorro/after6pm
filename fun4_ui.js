@@ -1,5 +1,5 @@
-// 12-27 재미 4점 화면(화상과외·치킨집). 규칙 engine/fun4.js. F4.on() 이 거짓이면 아무것도 안 그린다
-// c = ui.js f4Ctx(): odCtx(S, E, D, esc, won, toast, save, render, after, show, ask, mgAuto, act) + openWin, closeWin, go, ui, mgOn(id)
+ 
+ 
 import { F4 as F4K, on, situView, nightView, nightGo, plan, wayView, faceName, start, workLeft } from "./engine/fun4.js";
 import { runList } from "./order_ui.js";
 import * as ORD from "./engine/order.js";
@@ -53,9 +53,9 @@ let put = false;
 export const css = () => { if (put || typeof document === "undefined") return; put = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); };
 if (on()) css();
 
-export const face = (S, id) => { const j = jobOf(id); return j && on() ? faceName(S, j, id) : null; }; // 바뀐 단추 이름. 없으면 null
+export const face = (S, id) => { const j = jobOf(id); return j && on() ? faceName(S, j, id) : null; };  
 
-// ── 홈: 이달의 사정 한 줄 · 이달의 큰 저녁 띠 ──
+ 
 export function home(c) {
   if (!on()) return ""; const { S, esc } = c; let out = "";
   const L = (S.sj?.active || []).filter((j) => JOBS.includes(j)).map((j) => situView(S, j)).filter(Boolean);
@@ -64,7 +64,7 @@ export function home(c) {
   if (n && !n.done && n.o.length) out += `<div class="f4hm"><button type="button" class="m" data-f4night><b>이달의 큰 저녁</b><span class="tx">${n.o.length === 2 ? "둘" : "셋"} 중 하나만 간다</span><em>⚡${n.ap} ›</em></button></div>`;
   return out;
 }
-// ── 투잡 화면 맨 위: 이달의 사정 · 갈래 ──
+ 
 export function jobTop(c, job) {
   if (!on() || !JOBS.includes(job) || !c.S.sj?.active?.includes(job)) return ""; const { S, esc } = c, v = situView(S, job), w = wayView(S, job); let out = "";
   if (v) out += `<div class="f4sit"><small>이달의 사정</small>${esc(v.t)}${v.first && v.up ? `<span class="up">▲ ${esc(v.up)}</span>` : ""}${v.first && v.dn ? `<span class="dn">▼ ${esc(v.dn)}</span>` : ""}</div>`;
@@ -78,7 +78,7 @@ export function wayWin(c, job) {
   const { S, esc, openWin } = c, w = wayView(S, job); if (!w) return;
   openWin(`<h2>${esc(w.n)} <button class="x" data-close>✕</button></h2><div class="f4nl">${w.nodes.map((x) => `<div class="${x.on ? "on" : ""}"><b>${x.on ? "●" : "○"} ${esc(x.n)}</b><span>${esc(x.d)}</span></div>`).join("")}</div>`);
 }
-// ── 이달의 큰 저녁 ──
+ 
 export function nightWin(c) {
   const { S, esc, openWin, closeWin, toast, save, render, show, ui } = c, v = nightView(S); if (!v || v.done) return;
   openWin(`<h2>이달의 큰 저녁 <button class="x" data-close>✕</button></h2><div class="small muted">${v.o.length === 2 ? "둘" : "셋"} 중 하나만 간다 · ⚡${v.ap}</div>${v.o.map((o, i) => `<button type="button" class="f4card" data-f4n="${i}"><small>${esc(o.tag)}</small><b>${esc(o.t)}</b><span>${esc(o.h)}</span></button>`).join("")}<button class="btn" style="width:100%;margin-top:10px;min-height:44px" data-close>나중에</button>`, (w) => w.querySelectorAll("[data-f4n]").forEach((b) => (b.onclick = () => {
@@ -86,7 +86,7 @@ export function nightWin(c) {
     save(); closeWin(); ui.preFx = { lines: r.lines || [], msg: r.msg || "" }; render(); show();
   })));
 }
-// ── 남은 저녁 넘기기 ──
+ 
 export function planBtn(c) { const P = on() ? plan(c.S) : null; return P ? `<button type="button" class="f4plan" data-f4plan><span>남은 저녁 넘기기</span><small>⚡${P.ap}</small></button>` : ""; }
 export function planAp(c) { const P = on() ? plan(c.S) : null; return P ? P.ap : 0; }
 function rowName(c, x) {
@@ -113,7 +113,7 @@ function finish(c, R, msg, lines) {
   c.after({ ...R.last, lines: lines || [didOf(c, R), ...R.uniq.slice(0, 5), ...(R.up ? [`역량 ↑ ${R.up}`] : []), ...(R.stop ? [R.stop] : [])], msg });
 }
 const didOf = (c, R) => Object.entries(R.n).map(([id, k]) => `${face(c.S, id) || ORD.nameOf(id)}${k > 1 ? ` ×${k}` : ""}`).join(" · ");
-// ── 화상 수업 이어 하기: 한 번 누르면 이번 달에 필요한 만큼. false 면 원래 한 번(미니게임 창 포함) ──
+ 
 export function classRun(c) {
   const { S, E, D } = c; if (!on() || S.pending || E.canAct(S, "tu_class") || c.mgOn("tu_class")) return false;
   const k = Math.min(Math.ceil(TU.needAp(S) - S.tutoring.ap), Math.floor(S.ap / D.ACTIONS.tu_class.ap)); if (!(k > 1)) return false;
@@ -123,7 +123,7 @@ export function classRun(c) {
   finish(c, R, R.last?.msg || "", [didOf(c, R), `이번 달 수업 ${S.tutoring.ap}/${TU.needAp(S)}`, ...rest, ...(R.up ? [`역량 ↑ ${R.up}`] : []), ...(R.stop ? [R.stop] : [])]);
   return true;
 }
-// 매장 근무 · 성과 내기도 한 번 누르면 이번 달에 필요한 만큼
+ 
 export function manyRun(c, id, arg) {
   const { S, E, D } = c; if (!on() || S.pending) return false; if (id === "tu_class") return c.ui.page === "tutoring" && classRun(c);
   if (id !== "work_hard" && id !== "ch_shift") return false; if (E.canAct(S, id, arg) || c.mgOn(id)) return false;
@@ -139,7 +139,7 @@ export function bind(c, q) {
   q("[data-f4way]", (el) => wayWin(c, el.dataset.f4way));
 }
 
-// 시험 주소(#auto…): -f4demo 사정 + 큰 저녁 · -f4sit 사정만 · -f4night 큰 저녁만 · -f4way_<갈래> 갈래 정한 판(같이 붙여 써도 된다)
+ 
 export function demo(S, h) {
   if (!on()) return;
   const jobs = JOBS.filter((j) => S.sj.active.includes(j)); S.age = Math.max(S.age, F4K.night.from + 1); S.ap = 9; S.hp = S.hpMax;

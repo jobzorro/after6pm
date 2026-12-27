@@ -1,33 +1,33 @@
-// 12-03 온보딩 재설계(온보딩 C): 해금 사다리 · 메인 퀘스트 ①~⑨ · "새로 열림" 카드 · 첫 달 화면 안내(5곳) · 지도의 투잡 골목.
-// 새 규칙 판(S.ob)에만 쓴다. 예전 저장(S.ob 없음)은 이 파일을 거치지 않고 예전 화면 그대로.
-// - 해금 사다리(시안 3번): 1~3달은 회사·몸·취미만. 아직 안 열린 화면·행동·지도 장소는 자물쇠 없이 숨긴다. 열리는 달에 "새로 열림" 카드 한 장.
-// - 시험 판(flags.noProbation)은 사다리를 건너뛴다(예전 시험 주소가 그대로 돌게).
-// 저장 칸: S.obq = { c: 행동 횟수(퀘스트용), done: { 퀘스트 번호: 끝낸 달 }, miss: { 번호: 지나간 달 } } · S.obU = "새로 열림" 카드를 보여 준 마지막 달 · S.obTour = 첫 달 안내를 봤다(1)
-// CSS 클래스는 모두 ob- 로 시작한다(style.css 맨 끝 '온보딩 C' 칸).
+ 
+ 
+ 
+ 
+ 
+ 
 import * as SJ from "./engine/sj.js";
 import { TUT_ON } from "./engine/defs.js";
 
 export const obOn = (S) => !!S?.ob && !S?.flags?.noProbation;
 const T = (S) => S?.t ?? 0;
 
-// ── 해금 사다리 ──
-// 화면(전체 메뉴·아래 탭): 몇 달째(t)부터 보이나. 투잡 탐색은 엔진이 4개월 차에 sj.open 을 켠다
+ 
+ 
 const PAGE_T = { people: 1, hobby: 2 };
-export function pageOk(S, k) { if (!obOn(S)) return true; if (k === "sj") return !!S.sj?.open && T(S) >= SJ.OB.open; return T(S) >= (PAGE_T[k] ?? 0); } // 투잡 화면은 4개월 차 전에는 없다(취미에서 먼저 발견해도)
-// 행동: 없는 것은 0(처음부터)
+export function pageOk(S, k) { if (!obOn(S)) return true; if (k === "sj") return !!S.sj?.open && T(S) >= SJ.OB.open; return T(S) >= (PAGE_T[k] ?? 0); }  
+ 
 const ACT_T = { workout: 1, pt: 1, run_crew: 1, co_lunch: 1, office_chat: 1, course: 2, hb_go: 2, beauty: 2, drink: 2, drink_fancy: 2, exhibit: 2, trend_walk: 2, book_club: 2, cafe_work: 2, network_lunch: 2,
   visit_parents: 3, sj_youtube: 3, sj_report: 3, sj_visit: 4, univ_walk: 4, sj_interview: 5, sj_seminar: 5, sj_senior: 5, dating_app: 5, cowork: 5, sj_prep: 6, house_tour: 6, house_search: 6, co_project: 9, co_resume: 12 };
 export function actOk(S, id) { if (!obOn(S)) return true; if (/^sj_/.test(id) && !pageOk(S, "sj")) return false; return T(S) >= (ACT_T[id] ?? 0); }
-// 지도 핀(핀 이름 = map_data.js pins 의 키, 동네 장소는 loc)
-const PIN_T = { home: 0, office: 0, gym: 0, library: 0, cafe: 0, pub: 0 /* 12-23 대표 "첫 달에 할 거 없으니까 지도도 둘러보게": 우리 동네는 첫 달부터(전에는 1 · 1 · 2 · 2) */, hobby: 2, hotplace: 2, parents: 3, sjst: 4, univ: 4, officest: 5, online: 5, realty: 6, newtown: 12 };
+ 
+const PIN_T = { home: 0, office: 0, gym: 0, library: 0, cafe: 0, pub: 0  , hobby: 2, hotplace: 2, parents: 3, sjst: 4, univ: 4, officest: 5, online: 5, realty: 6, newtown: 12 };
 export function pinOk(S, k) { if (!obOn(S)) return true; if (k === "sjst") return !!S.sj?.open && T(S) >= PIN_T.sjst; return T(S) >= (PIN_T[k] ?? 0); }
-// 느낌표가 보이는 곳인가(숨긴 장소의 느낌표는 세지도 않는다). q = { rg, loc }
+ 
 export function bangOk(S, q) { if (!obOn(S) || !q) return true; const rg = q.rg; if (rg === "company") return true; if (rg === "town") return pinOk(S, q.loc); return pinOk(S, rg === "hot" ? "hotplace" : rg); }
-// 첫 달 홈의 '바로 하기'
+ 
 export const FIRST_ACTS = ["work_hard", "overtime", "study", "rest"];
 export const firstMonth = (S) => obOn(S) && T(S) === 0;
 
-// "새로 열림" 카드(달마다 한 장). [이름, 한 줄, 아이콘]
+ 
 const UNLOCK = {
   1: [["운동", "헬스장에서 운동해요. 체력이 곧 다음 달 행동력이에요", "gym"], ["동료와 점심", "회사 사람과 인연을 쌓아요", "users"], ["사람 화면", "만난 사람들이 여기에 모여요", "users"]],
   2: [["취미 모임", "지도의 호수 공원에서 하나 골라 가입해요", "music"], ["꾸미기 · 한잔", "매력과 멘탈을 챙겨요", "glass"], ["유료 강의", "돈을 내고 능력치를 빨리 올려요. 홈의 '기타' 칸에 있어요", "book"]],
@@ -41,15 +41,15 @@ const UNLOCK = {
 };
 export function unlockList(S, t = T(S)) {
   const L = (UNLOCK[t] || []).slice();
-  if (t === 7 && (S.sj?.active || []).length) return [["투잡 시작", "투잡을 시작했어요. 보드에서 키워 가요", "bolt"]]; // 12-05 이미 시작한 뒤에 "시작할 수 있어요"가 뜨던 것
-  if (t === 12 && SJ.slotLocked(S)) return L.filter((x) => x[0] !== "두 번째 투잡 칸"); // 12-15 투잡 칸 잠금: 13개월 차 '두 번째 투잡 칸' 카드를 내지 않는다
+  if (t === 7 && (S.sj?.active || []).length) return [["투잡 시작", "투잡을 시작했어요. 보드에서 키워 가요", "bolt"]];  
+  if (t === 12 && SJ.slotLocked(S)) return L.filter((x) => x[0] !== "두 번째 투잡 칸");  
   if (t === 3 && S.fam?.sup?.amt) L.push(["가계부 · 부모님 생활비", `매달 ${S.fam.sup.amt}만 원, 36개월 차까지 나가요`, "coin"]);
   return L;
 }
 export const unlockDue = (S) => obOn(S) && (S.obU ?? 0) < T(S);
-// 12-05 2차(A-12): 13개월 차 카드(두 번째 투잡 칸)는 12월 마감 줄(평가·연말 결산·성장 카드·1월 고정 단막. 「저글링」은 12-05 흐름 개편으로 13~14개월 차 마감으로 옮겨졌다) 맨 끝에 바로 붙이지 않는다. 1월 홈이 먼저 보이고 한 박자 뒤에 따로 띄운다(ui.js obAfter 가 기다린다)
+ 
 export const unlockHold = (S) => obOn(S) && T(S) === 12 && unlockList(S).length > 0;
-// 카드를 보여 주고 닫히면 끝나는 Promise. 이번 달 목록이 비면 조용히 표시만 한다
+ 
 export function unlockCard(c) {
   const { S } = c; const t = T(S), L = unlockList(S, t); S.obU = t; c.save();
   if (!L.length) return Promise.resolve();
@@ -59,11 +59,11 @@ export function unlockCard(c) {
   });
 }
 
-// ── 메인 퀘스트 ①~⑨(시안 3번 표) ──
+ 
 const NUM = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
 const q0 = (S) => (S.obq = S.obq && typeof S.obq === "object" ? S.obq : { c: {}, done: {}, miss: {} }, S.obq.c = S.obq.c || {}, S.obq.done = S.obq.done || {}, S.obq.miss = S.obq.miss || {}, S.obq);
 const cnt = (S, k) => q0(S).c[k] || 0;
-// 퀘스트 횟수 세기: 행동이 성공했을 때 ui.js 가 부른다(id = 행동, talk 는 말 건 사람)
+ 
 const NOTE = { work_hard: "work", overtime: "work", workout: "gym", pt: "gym", run_crew: "gym", hb_go: "hb", sj_youtube: "yt", sj_prep: "prep", co_lunch: "lunch" };
 export function note(S, id, arg, E) {
   if (!obOn(S)) return; const Q = q0(S), k = NOTE[id];
@@ -72,7 +72,7 @@ export function note(S, id, arg, E) {
 }
 const coMates = (S, E) => Object.keys(S.rel || {}).filter((id) => { const c = E.CHAR[id]; return c && (c.co || (c.hangouts || []).includes("office")) && id !== E.sasuOf(S); }).length;
 const firstSide = (S) => { const t0 = S.flags?.questDone; return (S.hist || []).some((h) => (t0 == null || h.t >= t0) && (h.side || 0) > 0); };
-// 각 퀘스트: from·to(이 달 안에 못 하면 지나간다, to 없으면 끝낼 때까지), goals = [이름, 지금, 목표, 갈 화면]
+ 
 const QUESTS = [
   { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"], ["지도 둘러보기", Math.min(LOOK_N, lookN(S)), LOOK_N, "map"]], done: "이번 달 말, 첫 월급이 들어와요" },
   { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map:town:gym"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
@@ -84,7 +84,7 @@ const QUESTS = [
   { n: 8, title: "숨통", from: 8, goals: (S) => [["투잡 월수입 50만", Math.max(0, Math.round(S.lastSide || 0)), 50, (S.sj?.active || [])[0] || "sj"]], skip: (S) => !(S.sj?.active || []).length },
   { n: 9, title: "비상금 모으기", from: 10, goals: (S, E) => { const need = Math.round(E.monthlySpend(S) * 6); return [["현금 여섯 달 치 생활비", Math.max(0, Math.round(S.cash)), need, "me"]]; }, hint: "여섯 달은 버틸 돈이 있어야 투자도 열려요" },
 ];
-// 지금 퀘스트(없으면 null). 지나간 퀘스트는 miss 에 적는다
+ 
 export function questNow(S, E) {
   if (!obOn(S)) return null; const Q = q0(S), t = T(S);
   for (const q of QUESTS) {
@@ -97,13 +97,13 @@ export function questNow(S, E) {
   }
   return null;
 }
-// 12-05 2차(B-2): 지금 퀘스트가 홈에 머문 달 수(앞 퀘스트를 끝낸·지나간 달과 from 가운데 늦은 쪽부터 센다. 새 저장 항목 없음). 여섯 달이 넘으면 홈이 투잡 '다음 단계까지' 줄을 같이 보여 준다
+ 
 export function questStay(S, E) {
   const q = questNow(S, E); if (!q) return 0; const Q = q0(S); let from = q.from;
   for (const x of QUESTS) { if (x.n >= q.n) break; const d = Q.done[x.n] ?? Q.miss[x.n]; if (d != null) from = Math.max(from, d); }
   return Math.max(0, T(S) - from);
 }
-// 12-05 2차(A-11): 퀘스트 ⑦(첫 흑자 달)을 끝냈을 때 알림 띠 대신 작은 축하 창 한 장("새로 열림" 카드 틀 그대로)
+ 
 export const firstSideAmt = (S) => { const t0 = S.flags?.questDone, h = (S.hist || []).find((x) => (t0 == null || x.t >= t0) && (x.side || 0) > 0); return Math.round(h ? h.side : S.lastSide || 0); };
 export function firstCard(c, amt) {
   return new Promise((res) => {
@@ -111,10 +111,10 @@ export function firstCard(c, amt) {
       <div class="ob-first-t">월급 말고, 내 힘으로 처음 남긴 달이에요.</div><button class="btn gold" style="width:100%;margin-top:14px;padding:12px" data-obok>확인</button></div>`, (w) => { w.querySelector("[data-obok]").onclick = () => { c.closeWin(); c.render(); res(); }; }, true, true);
   });
 }
-// 끝낸 퀘스트가 있으면 적고 돌려준다(화면이 알림을 띄운다)
+ 
 export function questTick(S, E) { const q = questNow(S, E); if (!q || !q.ok) return null; q0(S).done[q.n] = T(S); return q; }
-// 홈 맨 위 한 줄: "① 첫 월급까지 — 성과 내기 2/3"
-// 12-12 대표: 투잡 너튜브 단추는 "너튜브 보기" 퀘스트가 켜져 있고 아직 덜 채운 동안만 홈에 나온다(그 뒤엔 투잡 탭에서만)
+ 
+ 
 export function ytDue(S, E) { try { return obOn(S) && !!questNow(S, E)?.G.some(([n, v, need]) => n === "투잡 너튜브 보기" && v < need); } catch (e) { return false; } }
 export function questLine(S, E, esc) {
   const q = questNow(S, E); if (!q) return "";
@@ -126,13 +126,13 @@ export function questWin(c) {
   const { S, E, esc } = c, q = questNow(S, E); if (!q) return;
   c.openWin(`<h2>${NUM[q.n]} ${esc(q.title)} <button class="x" data-close>✕</button></h2><div class="small muted">메인 퀘스트 ${q.n}/9${q.to != null ? ` · 이번 달 안에` : ""}${q.hint ? ` · ${esc(q.hint)}` : ""}</div>
     <div class="ob-qw">${q.G.map(([n, v, need, go]) => `<button class="${v >= need ? "ok" : ""}" data-obgo="${esc(go)}"><i>${v >= need ? "✓" : ""}</i><b>${esc(n)}</b><span>${Math.min(v, need).toLocaleString()}/${need.toLocaleString()}</span><em>›</em></button>`).join("")}</div>
-    <div class="tiny muted" style="margin-top:8px">누르면 할 수 있는 곳으로 가요.</div>`, (w) => w.querySelectorAll("[data-obgo]").forEach((b) => b.onclick = () => { c.closeWin(); const g = b.dataset.obgo; if (g.startsWith("map:")) { const [r, sp] = g.slice(4).split(":"); return c.goMap(r, sp); } /* 12-17 지도 A(M5): map:지역:장소 */ c.go(g); }));
+    <div class="tiny muted" style="margin-top:8px">누르면 할 수 있는 곳으로 가요.</div>`, (w) => w.querySelectorAll("[data-obgo]").forEach((b) => b.onclick = () => { c.closeWin(); const g = b.dataset.obgo; if (g.startsWith("map:")) { const [r, sp] = g.slice(4).split(":"); return c.goMap(r, sp); }   c.go(g); }));
 }
 
-// ── 첫 달 화면 안내: 돈 · 능력치 · 행동력 · 퀘스트 · 다음 달(건너뛰기 있음) ──
-const miniOn = () => { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } }; // 12-04 홈 능력치 간략히(ui.js statMini 와 같은 값)
+ 
+const miniOn = () => { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } };  
 const TOUR = [
-  /* 12-26 첫날 읽을 것을 줄였다: 돈 · 능력치 칸은 뺐다(누르면 각자 설명이 나온다) */
+   
   [".top .apbar", "행동력", "한 달에 할 수 있는 일의 수예요. 행동마다 ⚡만큼 줄어요."],
   [".ob-q", "퀘스트", "이번 달에 할 일 하나예요. 누르면 어디서 하는지 알려 줘요."],
   ["[data-end]", "다음 달", "행동력을 다 쓰면 눌러요. 월급이 들어오고 한 달이 지나가요."],
@@ -141,7 +141,7 @@ export const tourDue = (S) => obOn(S) && T(S) === 0 && !S.obTour && (S.ng?.n || 
 export function tour(c) {
   const { S } = c; let i = 0; document.querySelector(".ob-tour")?.remove();
   const ov = document.createElement("div"); ov.className = "ob-tour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "화면 안내"); document.body.appendChild(ov);
-  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); if (cueNow(S, c.E)) c.render(); }; /* 12-26 살아남는 규칙 한 장은 2개월 차 카드 뒤로 옮겼다(rulesDue) */
+  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); if (cueNow(S, c.E)) c.render(); };  
   function paint() {
     const [sel, h, t0] = TOUR[i], t = typeof t0 === "function" ? t0() : t0, el = document.querySelector(sel);
     if (!el) { if (++i >= TOUR.length) return end(); return paint(); }
@@ -157,13 +157,13 @@ export function tour(c) {
   window.addEventListener("resize", paint); paint();
 }
 
-// 12-23 불빛 길잡이(대표 "첫 달에 지도에 불 뜨면서 지도에도 가보세요" · "둘째 달엔 회사로 가서 동료에게" · "이런 식으로 해야 할 것 초반에" · "지도도 둘러보게"):
-//   1회차 첫 여덟 달, 달마다 할 일을 하나씩. 아래 탭 → 지도 핀 → 누를 단추 순서로 불빛이 따라가고, 말풍선은 자리마다 한 번(CUE_MS). 다 하면 다음 할 일로 넘어간다.
-//   저장: S.obCue{말풍선 띄운 자리} · S.obq.look{첫 달에 둘러본 곳}
+ 
+ 
+ 
 export const CUE_MS = 9000, LOOK_N = 3;
 const COS = new Set(["desk", "pantry", "meeting", "coroof", "lobby", "cafeteria", "cocafe", "exec", "dealing", "viplounge", "civil", "cogym", "opendesk", "lounge", "phonebooth"]);
 export const lookN = (S) => Object.keys(S?.obq?.look || {}).length;
-export function look(S, ui) { // 첫 달: 지도에서 연 곳(회사 포함)을 센다. 행동력은 안 든다
+export function look(S, ui) {  
   if (!firstMonth(S)) return; const k = ui.page === "co" ? "co" : ui.page === "map" && ui.region ? ui.spot || ui.region : null; if (!k) return;
   const Q = q0(S); Q.look = Q.look && typeof Q.look === "object" ? Q.look : {}; if (Q.look[k] == null) Q.look[k] = 1;
 }
@@ -184,15 +184,15 @@ const CUES = [
   { t: 7, id: "start", done: (S) => (S.sj?.active || []).length > 0 || !SJ.foundCount(S), path: () => [nav("sj", "이제 투잡을 시작해 보세요!")] },
 ];
 const live = { k: "", until: 0, seed: null };
-export function cueNow(S, E) { // 지금 켤 불빛(없으면 null). free = 행동력이 없어도 켠다
+export function cueNow(S, E) {  
   if (!obOn(S) || (S.ng?.n || 1) > 1 || S.over || S.ended || S.co?.quit || S.co?.fired || (T(S) === 0 && !S.obTour)) return null;
   return CUES.find((c) => { try { return c.t === T(S) && (c.free || S.ap > 0) && !c.done(S, E); } catch (e) { return false; } }) || null;
 }
-export function cuePaint(S, E, ui, root, busy, save) { // 화면을 그린 뒤 부른다. busy = 창·장면이 떠 있어 말풍선은 아직
+export function cuePaint(S, E, ui, root, busy, save) {  
   const c = cueNow(S, E); if (!c || document.querySelector(".ob-tour")) return;
   const P = c.path(S, E); let hit = null;
   for (const p of P) { if (p.page && p.page !== ui.page) continue; const L = [...root.querySelectorAll(p.sel)].filter((el) => !p.not || !p.not(el)); if (L.length) { hit = { p, L }; break; } }
-  if (hit?.p.nav === "map" && ui.page === "map") { if (ui.region) { const b = root.querySelector('.page [data-region=""]'); if (b) b.classList.add("ob-cue"); } return; } // 다른 동네를 보고 있으면 '‹ 지도' 단추에
+  if (hit?.p.nav === "map" && ui.page === "map") { if (ui.region) { const b = root.querySelector('.page [data-region=""]'); if (b) b.classList.add("ob-cue"); } return; }  
   if (!hit || hit.p.nav === ui.page) return;
   hit.L.forEach((el) => el.classList.add("ob-cue")); if (!hit.p.say || busy) return;
   const k = `${c.id}:${P.indexOf(hit.p) - P.length}`; S.obCue = S.obCue && typeof S.obCue === "object" ? S.obCue : {};
@@ -200,13 +200,13 @@ export function cuePaint(S, E, ui, root, busy, save) { // 화면을 그린 뒤 �
   if (live.k !== k || live.seed !== S.seed || Date.now() >= live.until) return;
   const b = document.createElement("span"); b.className = "ob-cueb"; b.setAttribute("role", "status"); b.textContent = hit.p.say; const el = hit.L[Math.floor((hit.L.length - 1) / 2)]; el.appendChild(b); el.classList.add("ob-cuet");
   const nx = hit.p.nav ? root.querySelector("[data-end]") : null, r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-  if (nx) { const n = nx.getBoundingClientRect(); if (n.top < r.bottom && n.bottom > r.top) { const up = Math.ceil(r.bottom - n.top + 6); b.style.marginBottom = `${up}px`; } } // 12-24 묶음 1: '다음 달' 단추를 덮지 않게 그 위로 올린다
-  let lo = 8, hi = vw - 8; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX === "visible") continue; const q = a.getBoundingClientRect(); lo = Math.max(lo, q.left + 6); hi = Math.min(hi, q.right - 6); } // 회사 그림처럼 테두리에서 잘리는 칸 안에서는 그 칸 안으로 민다
+  if (nx) { const n = nx.getBoundingClientRect(); if (n.top < r.bottom && n.bottom > r.top) { const up = Math.ceil(r.bottom - n.top + 6); b.style.marginBottom = `${up}px`; } }  
+  let lo = 8, hi = vw - 8; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX === "visible") continue; const q = a.getBoundingClientRect(); lo = Math.max(lo, q.left + 6); hi = Math.min(hi, q.right - 6); }  
   const dx = r.left < lo ? lo - r.left : r.right > hi ? hi - r.right : 0; if (dx) { b.style.marginLeft = `${Math.round(dx)}px`; b.style.setProperty("--ax", `${-Math.round(dx)}px`); }
-  requestAnimationFrame(() => { const v = el.closest(".os-mapv"); if (v && b.getBoundingClientRect().top < v.getBoundingClientRect().top + 4) b.classList.add("dn"); }); // 지도 위쪽 핀(회사)은 말풍선을 아래로
+  requestAnimationFrame(() => { const v = el.closest(".os-mapv"); if (v && b.getBoundingClientRect().top < v.getBoundingClientRect().top + 4) b.classList.add("dn"); });  
 }
 
-// 12-17 튜토리얼 A(T1): 판이 끝나는 규칙 두 가지를 1회차 첫 달에 한 장으로. 설정 '안내 다시 보기'에서도 연다
+ 
 export const rulesDue = (S) => TUT_ON && obOn(S) && T(S) === 1 && (S.ng?.n || 1) <= 1 && !S.obRul;
 export function rulesCard(c) {
   document.querySelector(".ob-tour")?.remove();
@@ -216,10 +216,10 @@ export function rulesCard(c) {
     <li><b>💳 카드값 연체 3달</b><span>현금이 모자라 카드값이 밀리면 연체가 쌓여요. 3달이면 개인회생. 비상금을 조금은 남겨 두세요.</span></li></ul>
     <p>회사에서 잘려도 인생은 계속돼요. 다만 투잡을 하면 회사가 눈치챌 수 있으니, 회사 일은 꼭 채우세요.</p>
     <div class="ob-tour-r"><button class="btn sm gold" data-obrules>알겠어요</button></div></div>`;
-  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); c.S.obRul = 1; c.save?.(); if (cueNow(c.S, c.E)) c.render(); }; // 첫 달: 규칙 장을 닫으면 불빛 길잡이가 켜진다
+  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); c.S.obRul = 1; c.save?.(); if (cueNow(c.S, c.E)) c.render(); };  
 }
 
-// ── 지도의 투잡 골목(5개월 차부터): 투잡마다 장소 하나, 가 보면 이해도 + ──
+ 
 export function sjStreet(c) {
   const { S, D, esc, ic, meter } = c, P = SJ.PLACES;
   const ks = Object.keys(P).filter((k) => SJ.mainPlay(k)).sort((a, b) => (SJ.isFound(S, a) - SJ.isFound(S, b)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));

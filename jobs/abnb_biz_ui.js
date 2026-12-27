@@ -1,7 +1,7 @@
-// 12-17 에어씨앤씨 사업형 화면(스위치 AB_BIZ_ON): 숙소 카드에 낡음 막대 · 옆 숙소 · 손보기 · 바꾸기 · 지금 넘기면 얼마 · 넘기기.
-// ui.js pgAirbnb 의 숙소 카드가 card() 를 꽂고, bind() 가 버튼을 붙인다. 숫자는 엔진(engine/jobs/abnb_biz.js) 그대로.
-// 전용 클래스는 a6bz- 로 시작(사이트 공통과 겹치지 않게).
-// 시험 주소: #auto18-abnb-airbnb-abzdemo (낡은 숙소·옆 숙소·테마가 붙은 카드) · -abzoffer 를 더 붙이면 '숙소 넘겨받고 싶다는 연락' 장면
+ 
+ 
+ 
+ 
 import * as BZ from "../engine/jobs/abnb_biz.js";
 
 const CSS = `
@@ -72,7 +72,7 @@ export function bind(c) {
   });
 }
 
-// 시험 주소용: 숙소 하나를 낡고 옆 숙소가 생긴 몇 년 차로 맞춘다. offer 면 '넘겨받고 싶다는 연락' 장면을 돌려준다
+ 
 export function demo(S, offer, mk) {
   if (!BZ.on() || !S.ab) return null;
   if (!S.ab.units.length) mk?.("hongdae");

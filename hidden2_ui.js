@@ -1,7 +1,7 @@
-// 다른 방식의 히든 길 화면 조각(v4.30). 엔진은 engine/hidden2.js. 표시는 hidden_ui.js 와 같은 모양(흐린 '??? 히든 길' 줄 → 열리면 금색 🗝 줄).
-// box: 투잡 보드(boardHead)에 그 투잡 길 · sjBox: 투잡 탐색 화면 '다른 길'(시대·회사·가족·회차처럼 투잡 하나에 안 묶인 길)
-// 시험 해시: -h2test-<key>(문 열림, 끝에 -run 이면 버튼을 끝까지 눌러 #h2test 결과) · -h2line-<key>(낌새 본 상태의 줄, -opened 면 열린 금색 줄) · -h2hint-<key>(낌새 장면)
-import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
+ 
+ 
+ 
+import { plain as tagOff } from "./engine/extras.js";  
 import { cntKo, HID_LINE } from "./hidden_ui.js"; import * as H2 from "./engine/hidden2.js";
 import { openList as hid1List } from "./engine/hidden.js";
 import * as SJ from "./engine/sj.js";
@@ -14,10 +14,10 @@ export const epi = (S) => H2.epi(S);
 export const runRec = (S) => H2.runRecord(S, hid1List(S));
 
 const JOB_N = { pr: "파티룸", cs: "취업컨설팅", insta: "인별그램", airbnb: "에어씨앤씨", ucafe: "무인카페", tarot: "타로", webnovel: "웹소설", tutoring: "화상과외", chicken: "치킨", vibe: "바이브코딩" };
-let cssDone = false, OPEN_ALL = false; // 시험(-h2line)에서 줄을 펼쳐 둔다
+let cssDone = false, OPEN_ALL = false;  
 function css() {
   if (cssDone || typeof document === "undefined") return; cssDone = true;
-  if (document.getElementById("hidcss")) return; // hidden_ui.js 가 이미 넣었으면 같은 모양을 쓴다
+  if (document.getElementById("hidcss")) return;  
   const s = document.createElement("style"); s.id = "hid2css";
   s.textContent = `.hdbox{padding:7px 10px;margin-bottom:8px;font-size:12px}
 .hdbox summary{cursor:pointer;list-style:none;display:flex;gap:6px;align-items:center;color:var(--muted);opacity:.85;min-height:40px;margin:-7px 0}
@@ -33,7 +33,7 @@ function css() {
 }
 const css2 = () => { if (typeof document === "undefined" || document.getElementById("hid2x")) return; const s = document.createElement("style"); s.id = "hid2x"; s.textContent = `.hdbox .hd-c{font-size:12px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.hdbox.gone{opacity:.6}.h2etc h3{margin:0 0 6px;font-size:13px}`; document.head.appendChild(s); };
 
-// cur: 지금 보고 있는 보드(투잡 탐색이면 없음). 열린 길이 어느 보드에 쓰이는지 알려 준다(v4.31)
+ 
 function line(S, k, cur) {
   const h = H2.h2Info(S, k); if (!h) return "";
   const wh = (h.where || []).filter((j) => SJ.isActive(S, j)), jn = (j) => { try { return SJ.D?.SIDEJOBS?.[j]?.n || JOB_N[j] || j; } catch (e) { return JOB_N[j] || j; } };
@@ -46,8 +46,8 @@ function line(S, k, cur) {
 export function box(S, job) { const ks = H2.boardKeys(S, job); if (!ks.length) return ""; css(); css2(); return ks.map((k) => line(S, k, job)).join(""); }
 export function sjBox(S) { const ks = H2.etcKeys(S); if (!ks.length) return ""; css(); css2(); return `<div class="h2etc" style="margin-top:8px"><h3 class="tiny muted">다른 길</h3>${ks.map((k) => line(S, k)).join("")}</div>`; }
 
-// ───────── 시험 ─────────
-// ctx = { S, E, D, showScene, render, save, go }
+ 
+ 
 function setup(ctx, k) {
   const { S } = ctx, d = H2.P2[k]; S.sj.open = true; S.ap = Math.max(S.ap, 6);
   const need = d.pair || (["long", "hide", "fam_heir", "ng_regress", "bd_rival", "fail"].includes(k) ? [S.sj.active[0] || "pr"] : k === "bd_mentee" ? ["cs"] : []);

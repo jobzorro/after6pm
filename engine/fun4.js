@@ -1,12 +1,12 @@
-// 12-27 재미 4점 묶음(대표 "두 투잡부터 시작"): 화상과외·치킨집. 설계 docs/design/fun4_261227 · 스위치 D.FUN4_ON(끄기: 봇 FUN4=0 · 주소 -fun4off)
-// 한 해 달력: 1·4·7·10월 이달의 사정(글 한 줄이 그달의 좋은 답을 바꾼다) · 2·5·8·11월 35세 전 작은 판(보기 둘) / 35세부터 이달의 큰 저녁 · 3·6·9·12월 분기 규칙(qrule.js 그대로)
-// 갈래: 가장 많이 누르던 단추 하나가 '고르는 일'이 된다. 한 달 첫 번에만 고르고 나머지 횟수는 그대로. 분기 규칙 달에는 지난번처럼.
-//   화상과외 one 한 아이 끝까지(tu_class) · cls 같이 듣는 반(tu_class) · prob 문제 쓰는 선생(tu_make)
-//   치킨집 taste 동네 맛집(ch_shift) · quick 배달 장사(ch_market) · chain 여러 매장(ch_crew) — 갈래는 스킬 트리(ck_tree.js)의 갈래를 그대로 쓴다
-// 글은 f4_tu_txt.js · f4_ch_txt.js · f4_night_txt.js · f4_act_txt.js(단추를 누를 때 한 줄) 에만 있다. 숫자는 여기에만 있다.
-// 저장 s.f4 = { 투잡키: { m{t 달, n{행동:번}} 이번 달, si{t,id,f 처음인가} 이달의 사정, h{사정 id: 본 달}, sn{사정 id: 본 번}, mods[{k,v,to,st}] 몇 달짜리 효과, mem{장면 답}, ix{글 차례}, way 갈래(과외), wt, g 졸업한 제자(0~4), last 지난번 고른 것, ... }, ng 큰 저녁 { t, o[셋], d 골랐나, sk{쪽: 잇달아 안 고른 번}, h{글 id: 본 달} }, hab{t, L[[행동, 인자, 번]]} 지난달에 한 일 }
-// 12-27 두 번째 손질(가리고 매긴 재미 3점 → 고침): 보기마다 얻는 것과 내놓는 것(sub 는 tell() 이 숫자에서 만든다) · 돌아오는 이야기 f4_tu_back.js · f4_ch_back.js(고른 일이 몇 달 뒤 돌아온다. 저장 J.bk { q[{id,p 토막,a 앞에서 고른 것,at,nm}], d{id:1} }) · 우리 골목 J.al · 반 아이 성격 고정(cls.h.k) · 짝이 지친다(cls.m[].f) · 공통 단추 글 ACT2(s.f4.ix)
-// 난수를 쓰지 않는다(판 씨앗 해시 h01). 엔진 함수는 use() 로 받는다(읽는 순서가 안 꼬이게)
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as TU from "./f4_tu_txt.js";
 import * as CH from "./f4_ch_txt.js";
@@ -18,13 +18,13 @@ import * as CB from "./f4_ch_back.js";
 export const on = () => !!D.FUN4_ON;
 export const F4 = {
   sit: [1, 4, 7, 10], big: [2, 5, 8, 11], rest: 24, wayAge: 35, night: { from: 35, ap: 6, more: 3 },
-  bond: 5, skip: [9, 4], slot: 2, unseen: -1.5, // 갈래(한 아이 · 문제 쓰는 선생)가 가져가는 저녁 타임 · 그달 못 본 아이의 만족
-  fee1: 0.025, fee1Max: 0.25, clsUp: 0.03, clsMax: 0.2, // 한 아이: 한 번 볼 때마다 수업료 · 반: 한 명이 자리를 잡을 때마다 반 수업료
-  mktTaste: 0.5, flagQ: 10, // 동네 맛집은 배달퉁 힘 절반 · 배달 장사는 깃발값이 달마다 더
-  wk: { taste: 1, quick: 1.3, chain: 1 }, wdem: { taste: 1.05, quick: 1.07, chain: 1.14 }, fry: { quick: 0.42, chain: 0.3 }, // 갈래 일 효과의 크기 · 갈래를 고른 가게의 주문 배율 · 내가 튀겨도 이보다 품질이 안 오른다
-  nodeDem: 1.06, nodeP: 4, // 칸 넷짜리 갈래: 지킨 것 넷마다 칸 하나
-  own: 3, ownDem: 0.03, lose: 7, back: [2, 5, 8, 11], backOpen: 1, // 한 골목을 세 번 제대로 몰면 우리 골목(열 달 안 가면 옆집이 가져간다. 한 번 더 제대로 몰면 되찾는다) · 돌아오는 이야기를 여는 달(그달 마감에 떠서 다음 달 첫머리에 읽는다)
-  sign: 3, signDem: 1.05, away: 0.97, // 같은 기름이 세 번 통하면 간판 · 석 달 안 간 매장
+  bond: 5, skip: [9, 4], slot: 2, unseen: -1.5,  
+  fee1: 0.025, fee1Max: 0.25, clsUp: 0.03, clsMax: 0.2,  
+  mktTaste: 0.5, flagQ: 10,  
+  wk: { taste: 1, quick: 1.3, chain: 1 }, wdem: { taste: 1.05, quick: 1.07, chain: 1.14 }, fry: { quick: 0.42, chain: 0.3 },  
+  nodeDem: 1.06, nodeP: 4,  
+  own: 3, ownDem: 0.03, lose: 7, back: [2, 5, 8, 11], backOpen: 1,  
+  sign: 3, signDem: 1.05, away: 0.97,  
 };
 const X = { emp: () => true };
 export function use(o) { Object.assign(X, o); }
@@ -33,25 +33,25 @@ export const h01 = (t) => { let h = 2166136261; for (const c of String(t)) { h ^
 const hs = (s, k) => h01(`${s.seed}:${s.ng?.n || 1}:f4:${s.t}:${k}`);
 const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 const fill = (x, nm) => (nm == null ? String(x) : String(x).replace(/\{N이\}/g, jo(nm, "이", "가")).replace(/\{N은\}/g, jo(nm, "은", "는")).replace(/\{N을\}/g, jo(nm, "을", "를")).replace(/\{N과\}/g, jo(nm, "과", "와")).replace(/\{N\}/g, nm));
-const jq = (s, job) => s?.f4?.[job] || null; // 읽기만
+const jq = (s, job) => s?.f4?.[job] || null;  
 const jw = (s, job) => { const F = (s.f4 ||= {}), J = (F[job] ||= {}); J.h ||= {}; J.sn ||= {}; J.mods ||= []; J.mem ||= {}; J.ix ||= {}; return J; };
 export const mine = (s, job) => on() && !!JB[job] && !!s.sj?.active?.includes(job);
 export const add = (s, job, k, v, m, st) => push(s, job, k, v, m, st); export const val = (s, job, k) => (on() ? jq(s, job)?.[k] : undefined); export const set = (s, job, k, v) => { jw(s, job)[k] = v; };
-// 글 여러 벌을 판마다 섞은 차례로 하나씩(다 볼 때까지 되풀이하지 않는다)
+ 
 function turn(s, J, key, L) {
   if (!L?.length) return ""; const n = L.length, k = J.ix[key] || 0; J.ix[key] = k + 1;
   const r = Math.floor(k / n), O = (q) => L.map((_, i) => i).sort((a, b) => h01(`${s.seed}:${key}:${q}:${a}`) - h01(`${s.seed}:${key}:${q}:${b}`)), o = O(r);
-  if (r > 0 && n >= 6 && k % n < n / 2 + 2) { const z = O(r - 1).slice(-2), m = Math.floor(n / 2); for (const i of [0, 1]) if (z.includes(o[i])) [o[i], o[m + i]] = [o[m + i], o[i]]; } // 한 바퀴 돌고 바로 같은 글이 또 나오지 않게
+  if (r > 0 && n >= 6 && k % n < n / 2 + 2) { const z = O(r - 1).slice(-2), m = Math.floor(n / 2); for (const i of [0, 1]) if (z.includes(o[i])) [o[i], o[m + i]] = [o[m + i], o[i]]; }  
   return L[o[k % n]];
 }
-// ── 몇 달짜리 효과 ── k: 곱하는 것 dem mat quit lead mats · 더하는 것 exam
+ 
 const push = (s, job, k, v, m = 0, st) => { jw(s, job).mods.push({ k, v, to: s.t + m, ...(st ? { st } : {}) }); };
 const live = (s, job, k, st) => (mine(s, job) ? (jq(s, job)?.mods || []).filter((x) => x.k === k && x.to >= s.t && (!x.st || !st || x.st === st)) : []);
 export const mul = (s, job, k, st) => live(s, job, k, st).reduce((a, x) => a * x.v, 1);
 export const sum = (s, job, k, st) => live(s, job, k, st).reduce((a, x) => a + x.v, 0);
 
-// ───────── 이달의 사정: 숫자 ─────────
-// cal 그 달에만 · ok(s, T) 가게·학생 상태가 부른다 · up/dn [행동, 몇 번째부터, 몇 번까지, 효과] · fx 그달 내내 · w 갈래마다 사정에 맞는 보기
+ 
+ 
 const kd = (T) => T.studs.filter((x) => !x.grp && x.g !== "성인");
 const S0 = (C) => C.stores[0];
 const SITU = {
@@ -109,13 +109,13 @@ export const wayOf = (s, job) => (!on() ? null : job === "chicken" ? s.chicken?.
 export const nodeN = (s, job) => { if (!wayOf(s, job)) return 0; if (job === "tutoring") return Math.min(4, jq(s, job)?.g || 0); if (D.F4NODE_ON) { const T = s.chicken.tr; return Math.min(4, Math.floor(((T.pt || 0) + (T.xp || 0) + Math.floor((T.am || 0) / 12)) / F4.nodeP)); } return Math.min(4, Math.floor(Object.values(s.chicken?.tr?.got || {}).filter((v) => v === 1).length / 5)); };
 const T_ = (s, job) => JB[job].st(s);
 const situNow = (s, job) => { const q = jq(s, job)?.si; return mine(s, job) && q?.t === s.t && SITU[job][q.id] ? { id: q.id, f: q.f, ...SITU[job][q.id], x: JB[job].txt.SITU[q.id] } : null; };
-const face = (s, job) => { // 이번 달 첫 번에 고르는 일이 뜨나: way 갈래 일 · small 작은 판 · rep 지난번처럼
+const face = (s, job) => {  
   const w = wayOf(s, job), c = s.cal; if (!JB[job].ok(s)) return null;
   if (w) { const J = jq(s, job) || {}; if (w === "cls" && !T_(s, job).studs.some((x) => x.grp)) return null; if (w === "taste" && J.sign && !F4.sit.includes(c)) return "rep"; return F4.sit.includes(c) || F4.big.includes(c) ? "way" : "rep"; }
   return F4.big.includes(c) && s.age < F4.night.from ? "small" : null;
 };
 
-// ───────── 달 시작(core.js monthStart) ─────────
+ 
 export function start(s) {
   if (!on() || s.over || s.ended) return;
   for (const job of Object.keys(JB)) {
@@ -124,20 +124,20 @@ export function start(s) {
     if (!F4.sit.includes(s.cal) || !JB[job].ok(s)) continue;
     const all = Object.entries(SITU[job]).filter(([id, d]) => JB[job].txt.SITU[id] && (!d.cal || d.cal.includes(s.cal)) && (!d.ok || d.ok(s, T)) && s.t - (J.h[id] ?? -99) >= F4.rest);
     if (!all.length) continue;
-    const id = all.map(([k, d]) => [k, (J.h[k] ?? -1) + (d.ok && !d.cal ? 0 : 3) + hs(s, job + k) * 8]).sort((a, b) => a[1] - b[1])[0][0]; // 가장 오래 안 본 것부터, 가게·학생 상태가 부른 줄을 조금 먼저
+    const id = all.map(([k, d]) => [k, (J.h[k] ?? -1) + (d.ok && !d.cal ? 0 : 3) + hs(s, job + k) * 8]).sort((a, b) => a[1] - b[1])[0][0];  
     J.si = { t: s.t, id, f: J.sn[id] ? 0 : 1 }; J.h[id] = s.t; J.sn[id] = (J.sn[id] || 0) + 1;
   }
   nightSet(s);
 }
-// 화면에 뜨는 한 줄. 처음 만난 사정만 좋은 쪽·나쁜 쪽을 보여 준다. 갈래를 고른 뒤에는 글만(갈래 일의 보기 안으로 들어간다)
+ 
 export function situView(s, job) {
   const q = situNow(s, job); if (!q) return null; const n = (jq(s, job).sn[q.id] || 1) - 1, L = q.x.t, w = wayOf(s, job);
   return { id: q.id, job, tag: JB[job].tag, t: L[n % L.length], first: !!q.f && !w, up: q.f && !w ? q.x.up : "", dn: q.f && !w ? q.x.dn : "" };
 }
-export const rule = (s, job) => { const q = situNow(s, job); return q ? { id: q.id, up: q.up, dn: q.dn, mon: q.mon, w: q.w } : null; }; // 봇 · 시험용
+export const rule = (s, job) => { const q = situNow(s, job); return q ? { id: q.id, up: q.up, dn: q.dn, mon: q.mon, w: q.w } : null; };  
 export const fx = (s, job, k) => { const q = situNow(s, job); return q && !wayOf(s, job) ? q.fx?.[k] || 0 : 0; };
 
-// ───────── 효과 ─────────
+ 
 const pm = (v, d = 0) => `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}`;
 function give(s, job, e, o = {}, out = []) {
   if (!e) return out; const T = T_(s, job), K = o.k || 1;
@@ -178,7 +178,7 @@ function give(s, job, e, o = {}, out = []) {
   return out;
 }
 
-// 보기 밑의 작은 글: 효과 숫자에서 만든다(글과 숫자가 어긋나지 않게)
+ 
 export function tell(s, job, e, k = 1) {
   if (!e) return ""; if (e.hide) return "어떻게 될지는 모른다"; if (k !== 1) e = { ...e, ...(e.kid ? { kid: Object.fromEntries(Object.entries(e.kid).map(([q, v]) => [q, v > 0 ? Math.round(v * k) : v])) } : {}), ...(e.dem?.[0] > 1 ? { dem: [1 + (e.dem[0] - 1) * k, e.dem[1]] } : {}), ...(e.star > 0 ? { star: e.star * k } : {}), ...(e.buzz ? { buzz: Math.round(e.buzz * k) } : {}) }; const o = [], p = (k, n, d = 0, u = "") => { if (e[k]) o.push(`${n} ${pm(e[k], d)}${u}`); };
   if (job === "tutoring") { p("sat", "학생 만족"); p("par", "학부모 만족"); if (e.exam) o.push(`다음 시험 ${pm(e.exam)}점`); if (e.kid) { if (e.kid.sat) o.push(`만족 ${pm(e.kid.sat)}`); if (e.kid.ex) o.push(`다음 시험 ${pm(e.kid.ex)}점`); if (e.kid.par) o.push(`학부모 만족 ${pm(e.kid.par)}`); } if (e.lead) o.push(`문의 +${e.lead}`); if (e.rev) o.push(`학부모 후기 +${e.rev}`); if (e.mats) o.push(`자료집 판매 ${pm(Math.round((e.mats[0] - 1) * 100))}%(${e.mats[1]}달)`); }
@@ -186,13 +186,13 @@ export function tell(s, job, e, k = 1) {
   p("mental", "멘탈"); p("hp", "스태미너"); if (e.ap) o.push(`다음 달 행동력 ${pm(e.ap)}`); if (X.emp(s)) { p("perf", "회사 성과"); p("eye", "회사 눈치"); } if (e.cash) { const v = Math.round(e.cash * (X.pi?.(s) || 1)); o.push(`돈 ${v < 0 ? "−" : "+"}${X.won(Math.abs(v))}`); } return o.join(" · ");
 }
 
-// ───────── 행동 뒤(core.js act): 사정의 효과 · 갈래 일 장면 ─────────
+ 
 export function after(s, id, arg, res) {
   if (!on() || !res) return; note(s, id, arg); say2(s, id, arg, res);
   const job = Object.keys(JB).find((k) => id.startsWith(k === "tutoring" ? "tu_" : "ch_")); if (!job || !mine(s, job)) return;
   const J = jw(s, job), T = T_(s, job); if (J.m?.t !== s.t) J.m = { t: s.t, n: {} };
   const n = (J.m.n[id] = (J.m.n[id] || 0) + 1), w = wayOf(s, job), q = situNow(s, job), out = (res.lines = res.lines || []), st = job === "chicken" ? T.stores?.find((x) => x.id === arg) || T.stores?.[0] : null;
-  if (ACT[id] && res.msg && !/자료집 묶음|보강 영상 묶음|면접 세 명/.test(res.msg)) res.msg = turn(s, J, "act_" + id, ACT[id]); // 12-27 단추 글이 3~5줄뿐이라 스무 해 동안 같은 말이 나왔다
+  if (ACT[id] && res.msg && !/자료집 묶음|보강 영상 묶음|면접 세 명/.test(res.msg)) res.msg = turn(s, J, "act_" + id, ACT[id]);  
   if (q && !w) for (const [k, E] of [["up", q.up], ["dn", q.dn]]) { if (!E || E[0] !== id) continue; const from = E[1] === "need" ? (X.tuNeed?.(s) || 1) + 1 : E[1], u = n - from; if (u < 0 || u >= E[2]) continue; const l = give(s, job, E[3], { st }); if (l.length) out.push(...l); if (k === "up") J.hit = (J.hit || 0) + 1; else J.mis = (J.mis || 0) + 1; }
   if (w === "taste" && id === "ch_market" && st) { const v = Math.round((14 + (s.st.mkt || 0) / 8) * (1 - F4.mktTaste) * (n <= 2 ? 1 : 0.35)); st.buzz = clamp(st.buzz - v, 0, 100); }
   if (id !== JB[job].base(w) || n !== 1 || res.scene || s.pending) return;
@@ -200,16 +200,16 @@ export function after(s, id, arg, res) {
   if (f) { const sc = f === "small" ? smallScene(s, job, st) : wayScene(s, job, w, st); if (sc) res.scene = sc; }
 }
 
-// 공통 단추(운동 · 성과 내기 …)의 한 줄. 결과가 달라지는 글(해외 메일 · 빈 본가)은 그대로 둔다
+ 
 const SAME2 = { workout: /^땀 흘리니/, work_hard: /^보고서/, rest: /^이불 밖/, overtime: /^밤 10시/, study_home: /^책상 앞/, visit_parents: /^본가에 다녀왔다\.$/, co_project: /^신사업/, tu_study: /./, tu_learn: /./, tu_find: /./, tu_make: /자료집 묶음|보강 영상 묶음/, tu_chan: /./ };
 function say2(s, id, arg, res) {
   const R = SAME2[id]; if (!R || !res.msg || !R.test(res.msg)) return; if (id === "tu_find" && !res.lines?.includes("답장 없음")) return; if (id === "tu_study" && /교육청|시범 운영/.test(res.msg)) return;
   const k = id === "tu_make" ? "tu_mats" : id === "tu_chan" ? (/설명회/.test(res.msg) ? "tu_fair" : /카페에/.test(res.msg) ? "tu_cafe" : /자료집 맨/.test(res.msg) ? "tu_tube" : "tu_acad") : id, L = ACT2[k]; if (L?.length) res.msg = turn(s, { ix: ((s.f4 ||= {}).ix ||= {}) }, "a2_" + k, L);
 }
 
-// ───────── 갈래 일 ─────────
+ 
 const ev = (job, title, text, choices, f4) => ({ kind: "event", tag: JB[job].tag, title, text, onChoose: "f4", f4: { job, ...f4 }, f4c: 1, choices: choices.map((c) => ({ eff: {}, text: "", ...c })) });
-// 아이 한 줄: 성적 · 만족 · 지난번에 본 때를 읽는다
+ 
 const TAG_BEST = { cam: "hear", drop: "drill", up: "hear", top: "ease", low: "drill", miss: "hear", fresh: "hear", old: "ease", press: "ease", exam: "drill", tired: "ease", quiet: "hear", hab: "drill", adult: "ease" };
 export const TAGS = TAG_BEST;
 function tagOf(s, st) {
@@ -222,31 +222,31 @@ function kidList(s, n) {
   const A = L.map((st) => ({ st, v: (st.sat < 45 ? -30 : 0) + st.sat / 4 - Math.min(18, s.t - (st.f4?.t ?? st.joinT ?? s.t)) * 1.5 + hs(s, "kl" + st.id) * 20 + (wayOf(s, "tutoring") !== "one" ? 0 : (st.f4?.b || 0) >= F4.bond ? 10 : (leftM(s, st) ?? 99) <= 9 ? -10 : 0) })).sort((a, b) => a.v - b.v).slice(0, n);
   return A.map(({ st }) => { let tg = tagOf(s, st); if (used.has(tg)) for (const x of ["tired", "quiet", "hab"]) if (!used.has(x)) { tg = x; break; } used.add(tg); return { id: st.id, nm: st.nm, tg }; });
 }
-const lineOf = (s, J, k) => { const sj = s.tutoring.studs.find((x) => x.id === k.id)?.subj; let x = ""; for (let i = 0; i < 4; i++) { x = turn(s, J, "kid_" + k.tg, TU.KID[k.tg]); if ((/영어/.test(x) && sj !== "영어") || (/분수|빼기/.test(x) && sj !== "수학")) continue; break; } return fill(x, k.nm); }; // 과목이 박힌 줄은 그 과목 아이에게만
+const lineOf = (s, J, k) => { const sj = s.tutoring.studs.find((x) => x.id === k.id)?.subj; let x = ""; for (let i = 0; i < 4; i++) { x = turn(s, J, "kid_" + k.tg, TU.KID[k.tg]); if ((/영어/.test(x) && sj !== "영어") || (/분수|빼기/.test(x) && sj !== "수학")) continue; break; } return fill(x, k.nm); };  
 function kidScene(s, small) {
   const J = jw(s, "tutoring"), L = kidList(s, small ? 2 : 3 + (nodeN(s, "tutoring") >= 1 ? 1 : 0)); if (L.length < 2) return null;
   for (const k of L) k.x = lineOf(s, J, k); const q = situNow(s, "tutoring");
-  if (!small && wayOf(s, "tutoring") === "one") { const V = L.map((k) => { const x = s.tutoring.studs.find((y) => y.id === k.id), a = s.t - (x?.f4?.t ?? x?.joinT ?? s.t); return { k, v: (x?.f4?.b || 0) >= F4.bond ? 0 : (x?.sat < 45 ? 50 : 0) + (a >= 5 ? a : 0) }; }).filter((x) => x.v).sort((a, b) => b.v - a.v)[0]; if (V) V.k.rk = 1; } // 이번에도 넘기면 탈이 나는 아이 하나
+  if (!small && wayOf(s, "tutoring") === "one") { const V = L.map((k) => { const x = s.tutoring.studs.find((y) => y.id === k.id), a = s.t - (x?.f4?.t ?? x?.joinT ?? s.t); return { k, v: (x?.f4?.b || 0) >= F4.bond ? 0 : (x?.sat < 45 ? 50 : 0) + (a >= 5 ? a : 0) }; }).filter((x) => x.v).sort((a, b) => b.v - a.v)[0]; if (V) V.k.rk = 1; }  
   return ev("tutoring", TU.T.kid, `${turn(s, J, "kidIn", TU.KID_IN)}\n\n${L.map((k) => k.x).join("\n")}`, L.map((k) => ({ t: small ? fill(turn(s, J, "sm_" + TAG_BEST[k.tg], TU.SMALL[TAG_BEST[k.tg]]), k.nm) : `${jo(k.nm, "을", "를")} 먼저 부른다`, sub: small ? tell(s, "tutoring", howE(s, TAG_BEST[k.tg], adult(s, k.id)), 1.5) : kidSub(s, k.id) + (k.rk ? ` · 이번에도 넘기면 만족 −${F4.skip[0]}${adult(s, k.id) ? "" : `, 다음 시험 −${F4.skip[1]}점`}` : ""), text: small ? "" : `${k.nm}부터 화면을 켰다.` })), { k: small ? "kids" : "kid", L, ...(q ? { sit: q.w.one } : {}) });
 }
-const leftM = (s, st) => { const L = X.tuLeft?.(s, st) ?? 999; return L < 999 ? L : null; }; // 졸업까지 남은 달
-const kidSub = (s, id) => { // 점수와 만족은 모자랄 때만 적는다. 한 아이 갈래는 사이(다섯 칸)와 졸업이 걸려 있다
+const leftM = (s, st) => { const L = X.tuLeft?.(s, st) ?? 999; return L < 999 ? L : null; };  
+const kidSub = (s, id) => {  
   const x = s.tutoring.studs.find((y) => y.id === id); if (!x) return ""; const a = s.t - (x.f4?.t ?? x.joinT ?? s.t), w = wayOf(s, "tutoring") === "one", l = w ? leftM(s, x) : null, o = [];
   if (w) o.push(`사이 ${x.f4?.b || 0}/${F4.bond}`); if (!w || x.sc < 90) o.push(`성적 ${Math.round(x.sc)}점`); if (!w || x.sat < 85) o.push(`만족 ${Math.round(x.sat)}`); if (l != null && l <= 24) o.push(l <= 0 ? "이번 달 졸업" : `졸업까지 ${l}달`); if (a >= 3) o.push(`따로 못 본 지 ${a}달`); return o.join(" · "); };
-const recall = (s, J, kid) => { const f = s.tutoring.studs.find((x) => x.id === kid.id)?.f4; if (wayOf(s, "tutoring") !== "one" || !f?.lh) return ""; const long = s.t - (f.t ?? s.t) >= 9, k = long ? "long" : `${f.lh}_${f.lg ? "g" : "p"}`; return fill(turn(s, J, "rc_" + k, long ? TB.RECALL.long : TB.RECALL[f.lh][f.lg ? "g" : "p"]), kid.nm) + "\n\n"; }; // 지난번에 해 준 일이 돌아온다
+const recall = (s, J, kid) => { const f = s.tutoring.studs.find((x) => x.id === kid.id)?.f4; if (wayOf(s, "tutoring") !== "one" || !f?.lh) return ""; const long = s.t - (f.t ?? s.t) >= 9, k = long ? "long" : `${f.lh}_${f.lg ? "g" : "p"}`; return fill(turn(s, J, "rc_" + k, long ? TB.RECALL.long : TB.RECALL[f.lh][f.lg ? "g" : "p"]), kid.nm) + "\n\n"; };  
 function howScene(s, kid, sit) {
   const J = jw(s, "tutoring"), H = TU.HOW; return ev("tutoring", kid.nm, (recall(s, J, kid) || fill(turn(s, J, "open", TB.OPEN), kid.nm)).trim(), ["hear", "drill", "ease"].map((h) => ({ t: turn(s, J, "how_" + h, H[h].t), sub: [tell(s, "tutoring", howE(s, h, adult(s, kid.id)), nodeN(s, "tutoring") >= 2 ? 1.25 : 1), h === "drill" && termK(s).ex && !adult(s, kid.id) ? "시험이 가깝다" : h !== "drill" && termK(s).sat && !adult(s, kid.id) ? "방학이라 마음이 크게 풀린다" : ""].filter(Boolean).join(" · "), h })), { k: "how", kid, sit });
 }
 const HOWE = { hear: { kid: { sat: 14, ex: -2 } }, drill: { kid: { ex: 5, sat: -4 } }, ease: { kid: { sat: 7, par: -3 } } };
-// 12-27 네 번째 손질: 묻지 않고 넘긴 달(auto 1)은 '따로 본 것'이 아니다. 사이도 안 오르고 '지난번' 글도 안 남는다. 작은 판(auto 2)은 무엇을 해 줬는지 묻지 않았으니 '지난번' 글만 안 남긴다
-const termK = (s) => (X.tuExam?.(s.cal) ? { ex: 1.6 } : [1, 2, 7, 8].includes(s.cal) ? { sat: 1.5 } : {}), adult = (s, id) => s.tutoring.studs.find((x) => x.id === id)?.g === "성인", howE = (s, h, ad) => { if (ad) return { kid: { sat: { hear: 12, drill: 9, ease: 7 }[h] } }; /* 어른은 시험도 방학도 없다 */ const t = termK(s), k = { ...HOWE[h].kid }; if (t.ex && k.ex > 0) k.ex = Math.round(k.ex * t.ex); if (t.sat && k.sat > 0) k.sat = Math.round(k.sat * t.sat); return { kid: k }; }; // 시험 보는 달에는 점수가, 방학에는 마음이 더 붙는다
-function treat(s, kid, h, sit, auto) { // 아이 한 명에게 한 일
+ 
+const termK = (s) => (X.tuExam?.(s.cal) ? { ex: 1.6 } : [1, 2, 7, 8].includes(s.cal) ? { sat: 1.5 } : {}), adult = (s, id) => s.tutoring.studs.find((x) => x.id === id)?.g === "성인", howE = (s, h, ad) => { if (ad) return { kid: { sat: { hear: 12, drill: 9, ease: 7 }[h] } };   const t = termK(s), k = { ...HOWE[h].kid }; if (t.ex && k.ex > 0) k.ex = Math.round(k.ex * t.ex); if (t.sat && k.sat > 0) k.sat = Math.round(k.sat * t.sat); return { kid: k }; };  
+function treat(s, kid, h, sit, auto) {  
   const J = jw(s, "tutoring"), T = s.tutoring, st = T.studs.find((x) => x.id === kid.id); if (!st) return []; const best = TAG_BEST[kid.tg] === h, fit = sit === h, K = (best ? 1.5 : 1) * (fit ? 1.3 : 1) * (nodeN(s, "tutoring") >= 2 ? 1.25 : 1), f = (st.f4 ||= {});
   if (auto !== 1) f.t = s.t; f.n = (f.n || 0) + 1; f.tg = kid.tg; f[h] = (f[h] || 0) + 1; if (h === "hear") f.keep = Math.max(f.keep || 0, s.t + (best ? 6 : 3)); if (h === "ease") f.fl = 1; J.last = h; if (auto !== 1) f.xs = 1; if (!auto) { f.lh = h; f.lg = best ? 1 : 0; } const b0 = f.b || 0; if (wayOf(s, "tutoring") === "one" && auto !== 1) f.b = Math.min(F4.bond, b0 + (best && !auto ? 2 : 1));
   s._sceneText = fill(turn(s, J, `r_${h}_${best ? "g" : "p"}`, TU.HOW[h][best ? "g" : "p"]), st.nm) + (fit && !best ? " " + turn(s, J, "fit", TU.FIT) : "");
   const out = give(s, "tutoring", howE(s, h, st.g === "성인"), { kid: st, k: K }); if (best && !auto) out.unshift("이 아이에게 통했다"); if ((f.b || 0) > b0) out.push(f.b >= F4.bond ? `${st.nm}: 사이 ${f.b}/${F4.bond}. 졸업하고도 연락할 아이다` : `사이 +${Math.round(f.b - b0)} (${f.b}/${F4.bond})`); return out;
 }
-// 반 자리: 힘든 아이 하나(새로 온 아이)와 성격이 다른 짝 셋. 여섯 칸을 채우면 그 아이가 자리를 잡고 다음 아이가 온다
+ 
 function clsState(s) {
   const J = jw(s, "tutoring"), nm = (k) => X.tuName(s, "cls" + k, [...(J.cls?.m || []).map((x) => x.nm), J.cls?.h?.nm, ...(J.cls?.past || [])]);
   if (!J.cls) { J.cls = { m: [], b: 0, n: 0 }; for (const tr of ["calm", "quick", "funny"]) J.cls.m.push({ tr, nm: nm(tr) }); }
@@ -255,9 +255,9 @@ function clsState(s) {
 function pickKind(s, job, w) { const q = situNow(s, job); return q ? q.w[w] : JB[job].kinds[w][Math.floor(hs(s, "clue" + w) * 3)]; }
 const missT = (s) => (s.tutoring.lv < 4 || nodeN(s, "tutoring") >= 3 ? "안 나오면 그대로" : "안 나오면 석 달 자료집 판매 −55%");
 function wayScene(s, job, w, st) {
-  const J = jw(s, job), k00 = pickKind(s, job, w), k0 = k00, sit = ""; // 이달의 사정 글은 홈과 투잡 화면에 이미 떠 있다. 장면에서 되풀이하지 않는다
+  const J = jw(s, job), k00 = pickKind(s, job, w), k0 = k00, sit = "";  
   if (w === "one") return kidScene(s, false);
-  if (w === "cls") { // 아이 성격은 자리를 잡을 때까지 그대로다. 맞는 짝을 거듭 앉히면 그 짝이 지친다
+  if (w === "cls") {  
     const C = clsState(s), h = C.h, N = TB.NEED[h.k], x = h.v ? N.next[Math.min(N.next.length - 1, Math.floor(h.p * 1.4) + (h.v - 1) % 2)] : N.first[Math.floor(h01(`${s.seed}:nf:${C.n}`) * N.first.length)], tr = C.m.filter((m) => (m.f || 0) >= 2); h.v = (h.v || 0) + 1;
     return ev(job, TU.T.cls, [fill(x, h.nm), ...tr.map((m) => fill(turn(s, J, "tired", TB.TIRED), m.nm))].join("\n"), C.m.map((m) => ({ t: fill(turn(s, J, "seat_" + m.tr, TU.CLS.seat[m.tr]), m.nm), sub: (m.tr === "quick" ? `반 다음 시험 +${Math.round(2 * ((m.f || 0) >= 2 ? 0.5 : 1) * (nodeN(s, job) >= 2 ? 1.25 : 1))}점 · 반 만족 −4` : CLSE[m.tr].sub) + ((m.f || 0) >= 2 ? " · 지쳐서 효과 절반, 반 만족 −6" : "") })), { k: "cls", b: h.k, o: C.m.map((m) => m.tr) }); }
   if (w === "prob") { const sj = (J.pu ||= (() => { const n = {}; for (const x of s.tutoring.studs) if (TB.UNIT[x.subj]) n[x.subj] = (n[x.subj] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "수학"; })()), u = turn(s, J, "unit_" + sj, TB.UNIT[sj]), O = ["base", "twist", "past"]; return ev(job, TU.T.prob, `${sit}${fill(turn(s, J, "clue_" + k0, TU.PROB.clue[k0]), u)}`, O.map((o) => ({ t: fill(turn(s, J, "opt_" + o, TU.PROB.opt[o]), u), sub: J.lp === o ? { base: `지난번과 같은 쪽 · ${s.tutoring.lv >= 4 ? "자료집 판매 +6%" : "학생 점수는 그대로"}`, twist: "지난번과 같은 쪽 · 학생 점수 +1 · 학부모 만족 −3", past: `지난번과 같은 쪽 · 나올 확률이 낮다 · ${missT(s)}` }[o] : { base: s.tutoring.lv >= 4 ? "시험 뒤 석 달 자료집 판매 +12%" : "시험 뒤 학생 점수 +1", twist: "학생 점수 +1~2 · 학부모 만족 −3", past: s.tutoring.lv >= 4 ? `나오면 석 달 자료집 판매 +50%, 학부모 후기 +1 · ${missT(s)}` : "나오면 학부모 후기 +1 · 안 나오면 그대로" }[o] })), { k: "prob", b: k0, o: O, u }); }
@@ -267,7 +267,7 @@ function wayScene(s, job, w, st) {
   }
   if (w === "quick") { const O = alO(J), k0 = O[AL0.indexOf(k00)], n = snagOf(s, k0, O), kq = (nodeN(s, job) >= 2 ? 1.25 : 1) * F4.wk.quick, late = alLack(s, st);
     return ev(job, CH.T.alley, `${sit}${turn(s, J, "clue_" + k0, alT(k0, "clue"))}\n\n${turn(s, J, `sn_${n.o}_${n.k}`, alT(n.o, "snag")[n.k])}`, O.map((o) => { const e = snE(alE(s, o)[0], n.o === o ? n.k : "", kq), hv = n.o === o && n.k === "riv"; return { t: turn(s, J, "al_" + o, alT(o, "opt")), sub: [tell(s, job, e, kq * (hv ? 0.5 : 1)), (n.o === o && SNG[n.k]) || "", late && o !== "noon" ? "사람이 모자라 늦는다(별점 −0.05)" : "", J.own?.[o] ? `우리 골목${alAge(s, J, o) >= 3 ? `(${alAge(s, J, o)}달 안 감)` : ""}` : J.al?.[o] ? `${J.al[o]}/${F4.own}` : ""].filter(Boolean).join(" · ") }; }), { k: "alley", b: k0, o: O, st: st?.id, sn: n }); }
-  if (w === "chain") { const Ms = s.chicken.stores.filter((x) => x.mgr); if (!Ms.length) return oilScene(s, st, ["rest", "twice", "sauce"], pickKind(s, job, "taste"), sit); /* 12-27 점장을 둘 때까지는 내가 튀긴다 */ if (Ms.length > 1) { J.vis ||= {}; return ev(job, CH.T.visit, `${sit}${turn(s, J, "visIn", CH.MGR.visit)}`, Ms.map((x) => { const a = awayM(s, J, x); return { t: `${x.name} · 별점 ${x.rating.toFixed(1)}${a >= 3 ? ` · ${a}달 만` : ""}`, sub: `알바 ${x.crew}/${x.crewNeed}명 · 사기 ${Math.round(x.morale)}${a >= 3 ? " · 주문 −${Math.round((1 - F4.away) * 100)}% 중" : ""}`, text: `${x.name} 뒷문으로 들어갔다.` }; }), { k: "visit", b: k0, o: Ms.map((x) => x.id) }); } return askScene(s, Ms[0], k0, sit); }
+  if (w === "chain") { const Ms = s.chicken.stores.filter((x) => x.mgr); if (!Ms.length) return oilScene(s, st, ["rest", "twice", "sauce"], pickKind(s, job, "taste"), sit);   if (Ms.length > 1) { J.vis ||= {}; return ev(job, CH.T.visit, `${sit}${turn(s, J, "visIn", CH.MGR.visit)}`, Ms.map((x) => { const a = awayM(s, J, x); return { t: `${x.name} · 별점 ${x.rating.toFixed(1)}${a >= 3 ? ` · ${a}달 만` : ""}`, sub: `알바 ${x.crew}/${x.crewNeed}명 · 사기 ${Math.round(x.morale)}${a >= 3 ? " · 주문 −${Math.round((1 - F4.away) * 100)}% 중" : ""}`, text: `${x.name} 뒷문으로 들어갔다.` }; }), { k: "visit", b: k0, o: Ms.map((x) => x.id) }); } return askScene(s, Ms[0], k0, sit); }
   return null;
 }
 function oilScene(s, st, O, b, sit = "") { const J = jw(s, "chicken"); return ev("chicken", CH.T.oil, `${sit}${turn(s, J, "clue_" + b, CH.OIL.clue[b])}`, O.map((o) => ({ t: turn(s, J, "oil_" + o, CH.OIL.opt[o]), sub: tell(s, "chicken", OILE[o][0], (nodeN(s, "chicken") >= 2 ? 1.25 : 1) * (wayOf(s, "chicken") ? F4.wk.taste : 1)) })), { k: "oil", b, o: O, st: st?.id }); }
@@ -278,15 +278,15 @@ function smallScene(s, job, st) {
 }
 const OILE = { rest: [{ star: 0.02, mat: 0.02 }, { star: 0.035, dem: [1.03, 2], mat: 0.02 }], twice: [{ dem: [1.03, 1], hp: -6 }, { dem: [1.05, 1], hp: -6 }], sauce: [{ buzz: 8, star: -0.01 }, { buzz: 13, dem: [1.04, 2], star: -0.01 }] };
 const CLSE = { calm: { sub: "반 학부모 만족 +4 · 다음 시험 −2점" }, funny: { sub: "반 만족 +4 · 반 학부모 만족 −3" } };
-const ALE = { eve: [{ dem: [1.02, 0], eye: 4 }, { dem: [1.09, 0], eye: 4 }], night: [{ dem: [1.02, 0], hp: -9 }, { dem: [1.1, 0], hp: -9 }], noon: [{ dem: [1.02, 0], mental: -3 }, { dem: [1.08, 0], star: 0.03, mental: -3 }], dock: [{ dem: [1.02, 0], morale: -4 }, { dem: [1.1, 0], morale: -4 }], ball: [{ dem: [1.02, 0], hp: -6 }, { dem: [1.09, 0], buzz: 6, hp: -6 }], hosp: [{ dem: [1.02, 0], mental: -3 }, { dem: [1.08, 0], star: 0.04, mental: -3 }] }; // 12-27 안 몰린 골목은 어디든 조금, 몰린 골목만 크게. 전에는 오피스텔이 틀려도 놀이터를 맞힌 것보다 나았다
-const AL0 = ["eve", "night", "noon"], ALN = ["dock", "ball", "hosp"], ALL6 = [...AL0, ...ALN], alO = (J) => { const L = AL0.slice(), P = ALN.slice(); for (const o of Object.keys(J?.own || {})) { const i = L.indexOf(o); if (i >= 0 && P.length) L[i] = P.shift(); } return L; }; // 우리 골목이 되면 그 자리는 닫고 새 골목을 연다
+const ALE = { eve: [{ dem: [1.02, 0], eye: 4 }, { dem: [1.09, 0], eye: 4 }], night: [{ dem: [1.02, 0], hp: -9 }, { dem: [1.1, 0], hp: -9 }], noon: [{ dem: [1.02, 0], mental: -3 }, { dem: [1.08, 0], star: 0.03, mental: -3 }], dock: [{ dem: [1.02, 0], morale: -4 }, { dem: [1.1, 0], morale: -4 }], ball: [{ dem: [1.02, 0], hp: -6 }, { dem: [1.09, 0], buzz: 6, hp: -6 }], hosp: [{ dem: [1.02, 0], mental: -3 }, { dem: [1.08, 0], star: 0.04, mental: -3 }] };  
+const AL0 = ["eve", "night", "noon"], ALN = ["dock", "ball", "hosp"], ALL6 = [...AL0, ...ALN], alO = (J) => { const L = AL0.slice(), P = ALN.slice(); for (const o of Object.keys(J?.own || {})) { const i = L.indexOf(o); if (i >= 0 && P.length) L[i] = P.shift(); } return L; };  
 const alN = (o) => CB.NEWAL[o]?.n || { eve: "학원 앞", night: "오피스텔", noon: "놀이터" }[o];
 const alT = (o, k) => (ALN.includes(o) ? { opt: CB.NEWAL[o].opt, clue: CB.NEWAL[o].clue, r: CB.NEWAL[o].r, own: CB.NEWAL[o].own, snag: CB.NEWAL[o].snag }[k] : { opt: CH.ALLEY.opt[o], clue: CH.ALLEY.clue[o], r: CH.ALLEY.r[o], own: CB.GOLMOK[o], snag: CB.SNAG[o] }[k]);
-const alE = (s, o) => (o === "eve" && !X.emp(s) ? ALE.eve.map((e) => ({ dem: e.dem, hp: -5 })) : ALE[o]); // 회사를 안 다니면 눈치 대신 몸이 든다
-const snagOf = (s, b, O) => { const o = hs(s, "snO") < 0.7 ? b : O.filter((x) => x !== b)[Math.floor(hs(s, "snP") * 2)]; return { o, k: ["riv", "leg", "cold"][Math.floor(hs(s, "snK") * 3)] }; }; // 열에 일곱은 손님이 몰린 골목에 걸리는 것이 있다
+const alE = (s, o) => (o === "eve" && !X.emp(s) ? ALE.eve.map((e) => ({ dem: e.dem, hp: -5 })) : ALE[o]);  
+const snagOf = (s, b, O) => { const o = hs(s, "snO") < 0.7 ? b : O.filter((x) => x !== b)[Math.floor(hs(s, "snP") * 2)]; return { o, k: ["riv", "leg", "cold"][Math.floor(hs(s, "snK") * 3)] }; };  
 const SNG = { riv: "옆집과 나눠 가져 반만 온다" }, snE = (e, k, K) => (k === "leg" ? { ...e, hp: (e.hp || 0) - 10 } : k === "cold" ? { ...e, star: Math.round(((e.star || 0) * K - 0.06) * 100) / 100 } : e);
 const alLack = (s, st) => !!st && !st.mgr && st.crewNeed - st.crew > Math.floor(st.shifts / 2) + (nodeN(s, "chicken") >= 3 ? 1 : 0);
-const alAge = (s, J, o) => s.t - (J.alT?.[o] ?? s.t); // 그 골목에 안 간 달수
+const alAge = (s, J, o) => s.t - (J.alT?.[o] ?? s.t);  
 const mgE = (s, o) => { const K = (nodeN(s, "chicken") >= 2 ? 1.25 : 1) * F4.wk.chain, e = { ...MGE[o] }; if (e.morale) e.morale = Math.round(e.morale * K); if (e.dem) e.dem = [1 + (e.dem[0] - 1) * K, e.dem[1]]; return e; };
 const MGE = { pay: { cash: -40, morale: 16 }, week: { dem: [1.02, 5] }, crew: { crew: 1, morale: 8, cash: -20 } };
 const rtxt = (s, J, key, P, g) => turn(s, J, `${key}_${g ? "g" : "p"}`, P[g ? "g" : "p"]);
@@ -294,7 +294,7 @@ function doOil(s, o, b, st, lines) {
   const J = jw(s, "chicken"), g = o === b, w = wayOf(s, "chicken"); s._sceneText = rtxt(s, J, "or_" + o, CH.OIL.r[o], g); lines.push(...give(s, "chicken", !g && nodeN(s, "chicken") >= 3 ? { ...OILE[o][0], star: Math.max(0, OILE[o][0].star || 0) } : OILE[o][g ? 1 : 0], { st, k: (nodeN(s, "chicken") >= 2 ? 1.25 : 1) * (w ? F4.wk.taste : 1) })); J.last = o;
   if (g) lines.unshift("손님 입에 맞았다"); if (g) { (J.oil ||= {})[o] = (J.oil[o] || 0) + 1; if (w === "taste" && !J.sign && J.oil[o] >= F4.sign) { J.sign = o; J.signT = s.t; lines.push(`간판에 한 줄이 붙었다: ${CH.OIL.name[o]}`); X.log?.(s, `치킨집 간판에 '${CH.OIL.name[o]}'${jo(CH.OIL.name[o], "이라고", "라고").slice(CH.OIL.name[o].length)} 적었다`, "work"); } else if (w !== "chain") lines.push(`${CH.OIL.name[o]} ${J.oil[o]}번째 성공`); }
 }
-// ───────── 고른 뒤(core.js SCENE_FN.f4) ─────────
+ 
 export function choose(s, i, sc, okv) {
   const f = sc?.f4; if (!f) return []; const job = f.job, out = [], T = job ? T_(s, job) : null, J = job ? jw(s, job) : null, st = f.st && T?.stores ? T.stores.find((x) => x.id === f.st) || T.stores[0] : null;
   if (f.k === "kids") { const k = f.L[i]; return treat(s, k, TAG_BEST[k.tg], null, 2); }
@@ -307,7 +307,7 @@ export function choose(s, i, sc, okv) {
   if (f.k === "sign") {
     const o = f.o[i]; if (o === "keep") { s._sceneText = turn(s, J, "keepR", CH.OIL.keepR); const hit = f.b === J.sign; J.sk = hit ? 0 : (J.sk || 0) + 1; return [...(hit ? ["간판을 보고 온 손님이었다"] : []), ...give(s, job, { dem: [hit ? 1.07 : J.sk > 2 ? 1.01 : 1.04, 2] }, { st })]; }
     const g = o === f.b, L = []; J.sk = 0; s._sceneText = rtxt(s, J, "or_" + o, CH.OIL.r[o], g); if (g) { L.push("손님 입에 맞았다"); (J.so ||= {})[o] = (J.so[o] || 0) + 1; }
-    if (g && J.so[o] >= F4.sign) { J.sign = o; J.signT = s.t; J.so = {}; s._sceneText = turn(s, J, "signch", CB.SIGNCH).replace(/\{S\}/g, CH.OIL.name[o]); X.log?.(s, `치킨집 간판을 '${CH.OIL.name[o]}'${jo(CH.OIL.name[o], "으로", "로").slice(CH.OIL.name[o].length)} 바꿨다`, "work"); return [...L, "간판이 바뀌었다", ...give(s, job, { dem: [1.1, 3], buzz: 12 }, { st })]; } // 세 번 맞으면 간판을 바꾼다
+    if (g && J.so[o] >= F4.sign) { J.sign = o; J.signT = s.t; J.so = {}; s._sceneText = turn(s, J, "signch", CB.SIGNCH).replace(/\{S\}/g, CH.OIL.name[o]); X.log?.(s, `치킨집 간판을 '${CH.OIL.name[o]}'${jo(CH.OIL.name[o], "으로", "로").slice(CH.OIL.name[o].length)} 바꿨다`, "work"); return [...L, "간판이 바뀌었다", ...give(s, job, { dem: [1.1, 3], buzz: 12 }, { st })]; }  
     return [...L, ...give(s, job, OILE[o][g ? 1 : 0], { st, k: g ? 1.4 : 0.6 }), ...(g ? [`새 간판 ${J.so[o]}/${F4.sign}`] : [])]; }
   if (!st && /^(alley|ask|sign|oil)$/.test(f.k)) return [];
   if (f.k === "alley") { doAlley(s, f.o[i], f.b, st, out, f.sn); return out; }
@@ -338,26 +338,26 @@ function doAsk(s, o, b, st, out) {
   const J = jw(s, "chicken"), g = o === b, K = (g ? 1.6 : 1) * (nodeN(s, "chicken") >= 2 ? 1.25 : 1) * F4.wk.chain; s._sceneText = rtxt(s, J, "mr_" + o, CH.MGR.r[o], g).replace(/\{M\}/g, st.name); J.last = o; (J.vis ||= {})[st.id] = s.t;
   const e = { ...MGE[o] }, d0 = e.dem ? (e.dem[0] - 1) * K : 0; if (g) e.dem = [1.04 + d0, 5]; else if (d0) e.dem = [1 + d0, 5]; if (e.morale) e.morale = Math.round(e.morale * K); out.push(...give(s, "chicken", e, { st })); push(s, "chicken", "quit", 0, g ? 5 : 2, st.id); if (g) out.push(`${st.name}: 한동안 조용하겠다`); if (o === "week" && nodeN(s, "chicken") < 3) { s.apNext = (s.apNext || 0) - 1; out.push("다음 달 행동력 −1"); }
 }
-function repeat(s, job, w, st) { // 분기 규칙 달 · 간판이 붙은 뒤: 묻지 않고 지난번처럼(보통 결과)
-  const J = jw(s, job), out = [], keep = s._sceneText; if (w !== "one" && !(w === "quick" ? ALL6 : JB[job].kinds[w]).includes(J.last)) return null; /* 갈래를 고르기 전 작은 판의 답은 안 이어 간다 */ const b = nodeN(s, job) >= 1 ? J.last : null; // 치킨집 첫 칸: 묻지 않고 넘기는 달에도 제대로 통한다
+function repeat(s, job, w, st) {  
+  const J = jw(s, job), out = [], keep = s._sceneText; if (w !== "one" && !(w === "quick" ? ALL6 : JB[job].kinds[w]).includes(J.last)) return null;   const b = nodeN(s, job) >= 1 ? J.last : null;  
   if (w === "one") { const k = kidList(s, 1)[0]; if (k) { k.x = ""; out.push(...treat(s, k, TAG_BEST[k.tg], null, 1)); } }
-  else if (w === "cls") { const C = clsState(s), h = C.h.k, t = (C.m.find((x) => x.tr === h)?.f || 0) >= 2; out.push(...doCls(s, b && !t ? h : J.last, b ? "*" : null)); } else if (w === "prob") out.push(...doProb(s, J.last, null)); else if (w === "taste") { if (J.sign) return null; doOil(s, J.last, b, st, out); } else if (w === "quick") { out.push(...give(s, "chicken", { dem: [b ? 1.06 : 1.03, 0] }, { st })); } /* 골목을 안 물은 달에는 대가도 없다 */
+  else if (w === "cls") { const C = clsState(s), h = C.h.k, t = (C.m.find((x) => x.tr === h)?.f || 0) >= 2; out.push(...doCls(s, b && !t ? h : J.last, b ? "*" : null)); } else if (w === "prob") out.push(...doProb(s, J.last, null)); else if (w === "taste") { if (J.sign) return null; doOil(s, J.last, b, st, out); } else if (w === "quick") { out.push(...give(s, "chicken", { dem: [b ? 1.06 : 1.03, 0] }, { st })); }  
   else if (w === "chain") { const V = J.vis || {}, x = s.chicken.stores.filter((y) => y.mgr).sort((a, b) => (V[a.id] ?? -1) - (V[b.id] ?? -1))[0]; if (x) { const o = J.last === "week" ? "pay" : J.last; out.push(`${x.name} 점장 말을 지난번처럼 들어줬다`); doAsk(s, o, b ? o : null, x, out); } }
   s._sceneText = keep || null; return out;
 }
 
-// ───────── 달 마감(tutoring.js · chicken.js month 안에서) ─────────
-export const tuOpen = (s) => (on() && ["one", "prob"].includes(wayOf(s, "tutoring")) ? F4.slot - (nodeN(s, "tutoring") >= 4 ? 1 : 0) : 0); // 갈래가 가져간 저녁 타임
+ 
+export const tuOpen = (s) => (on() && ["one", "prob"].includes(wayOf(s, "tutoring")) ? F4.slot - (nodeN(s, "tutoring") >= 4 ? 1 : 0) : 0);  
 export const tuFee = (s, st) => { const w = wayOf(s, "tutoring"); if (!w) return 1; if (w === "one" && !st.grp) return 1 + Math.min(F4.fee1Max, (st.f4?.n || 0) * F4.fee1); if (w === "cls" && st.grp) return 1 + (jq(s, "tutoring")?.cls?.b || 0) * (nodeN(s, "tutoring") >= 4 ? 1.3 : 1); return 1; };
 export const kept = (s, st) => on() && st.f4?.keep != null && st.f4.keep >= s.t;
-export function examD(s, st, d) { // 시험 점수에 얹는 것
+export function examD(s, st, d) {  
   if (!on()) return d; const f = st.f4 || {}; let v = d + sum(s, "tutoring", "exam") + (f.ex || 0) - (f.pen || 0); if (f.fl) v = Math.max(-3, v); if (st.f4) { delete f.ex; delete f.fl; if (f.pn > 1) f.pn--; else { delete f.pen; delete f.pn; } if (f.nx) { f.pen = (f.pen || 0) + f.nx; f.pn = f.pn || 1; delete f.nx; } } return clamp(Math.round(v), -15, 15);
 }
-function examNote(s, J) { // 시험 장면 재료: 따로 본 아이 하나와 못 본 아이 하나
+function examNote(s, J) {  
   const K = kd(s.tutoring).filter((x) => x.nm && !x.pause && s.t - (x.joinT ?? -99) >= 2); if (J.way === "one" && K.length >= 2) { const A = K.filter((x) => x.f4?.xs).sort((a, b) => b.last - a.last), B = K.filter((x) => !x.f4?.xs).sort((a, b) => a.last - b.last); if (A[0] && B[0]) J.xr = { t: s.t, k: "one", a: { id: A[0].id, nm: A[0].nm, d: A[0].last }, b: { id: B[0].id, nm: B[0].nm, d: B[0].last } }; }
   for (const x of K) if (x.f4) delete x.f4.xs; if (J.way === "cls" && J.cls?.h && s.tutoring.studs.some((x) => x.grp)) J.xr = { t: s.t, k: "cls" };
 }
-const lowG = (s, g) => { if (!g?.mats || s.tutoring.lv >= 4) return g; const { mats, ...r } = g; return { ...r, ...(mats[0] > 1 ? { rev: 1 } : { mental: 2 }) }; }; // 자료집이 아직 없는 단계
+const lowG = (s, g) => { if (!g?.mats || s.tutoring.lv >= 4) return g; const { mats, ...r } = g; return { ...r, ...(mats[0] > 1 ? { rev: 1 } : { mental: 2 }) }; };  
 function examScene(s, J) {
   const x = J.xr, E = TB.EXAM; delete J.xr; if (!x || s.t - x.t > 1) return null; const T = s.tutoring, bnd = (q) => ((T.studs.find((y) => y.id === q.id)?.f4?.b || 0) < F4.bond ? " · 사이 +1" : ""), dd = (d) => (d ? `${pm(d)}점` : "그대로");
   if (x.k === "one") { if (![x.a, x.b].every((q) => T.studs.some((y) => y.id === q.id))) return null; const up = x.a.d > 1 ? "up" : x.a.d < -1 ? "dn" : "same", lo = x.b.d < 0 ? "dn" : x.b.d > 4 ? "up" : "same";
@@ -372,21 +372,21 @@ function examPick(s, i, f) {
   if (f.w === "one") { const x = T.studs.find((y) => y.id === (i ? f.b : f.a)); if (!x) return []; const g = (x.f4 ||= {}), b0 = g.b || 0; g.b = Math.min(F4.bond, b0 + 1); g.t = s.t; g.xs = 1; return [...give(s, "tutoring", { kid: i ? { ex: 4 } : { sat: 8 } }, { kid: x }), ...(g.b > b0 ? [`사이 +1 (${g.b}/${F4.bond})`] : [])]; }
   const G = T.studs.find((x) => x.grp), C = J.cls; if (i === 0) { if (C?.h) C.h.p += 1; return ["자리 잡기 +1칸"]; } if (G) { G.sat = clamp(G.sat + 8, 0, 100); (G.f4 ||= {}).ex = (G.f4.ex || 0) + 2; } return ["반 만족 +8 · 반 다음 시험 +2점"];
 }
-export function examEnd(s, notes) { // 시험 달: 쓴 쪽지가 맞았나
+export function examEnd(s, notes) {  
   if (!on()) return; const J = jq(s, "tutoring"); if (!J) return; J.mods = (J.mods || []).filter((x) => x.k !== "exam"); examNote(s, J); if (!J.pg?.length) return;
   let hit = 0, past = 0; for (const p of J.pg) { if (p.o === "past") { past++; if (hs(s, "hit" + p.t) < (p.g ? 0.75 : 0.3) * (p.r ? 0.6 : 1)) { hit++; p.h = 1; } } }
   const nb = J.pg.filter((p) => p.o === "base").reduce((a, p) => a + (p.r ? 0.5 : 1), 0), tw = J.pg.filter((p) => p.o === "twist"); for (const st of s.tutoring.studs) if (tw.length || (nb && s.tutoring.lv < 4)) { st.sc = clamp(st.sc + (s.tutoring.lv < 4 && nb >= 1 ? 1 : 0) + tw.length + tw.filter((p) => p.g && !p.r).length, 30, 100); }
   if (nb) push(s, "tutoring", "mats", 1 + 0.12 * nb, 3); if (hit) { push(s, "tutoring", "mats", 1 + 0.5 * hit, 3); s.tutoring.reviews += hit; } else if (past && nodeN(s, "tutoring") < 3) push(s, "tutoring", "mats", 0.45, 3);
   notes.push(`화상과외: 쪽지 ${J.pg.length}장을 돌린 시험이 끝났다${hit ? `. ${hit}장이 그대로 나왔다. 자료집 주문이 늘었다` : past ? `. 찍은 단원은 안 나왔다${missT(s).includes("−") ? ". 자료집이 석 달은 조용하겠다" : ""}` : tw.length ? ". 꼬인 문제를 풀어 본 아이들 점수가 조금 올랐다" : ". 기본 유형은 이번에도 나왔다"}`);
-  { const h1 = J.pg.find((x) => x.h); if (h1 && !h1.u && J.way === "prob") { const sj = J.pu || "수학"; h1.u = turn(s, J, "unit_" + sj, TB.UNIT[sj]); } /* 묻지 않고 넘긴 쪽지가 맞은 달 */ const L = J.pg.filter((p) => p.u), p = L.find((x) => x.h) || L.find((x) => x.o === "past") || L[L.length - 1]; if (p && J.way === "prob") J.xr = { t: s.t, k: "prob", w: p.h ? "hit" : p.o === "past" ? "miss" : p.o, u: p.u }; } J.pg = [];
+  { const h1 = J.pg.find((x) => x.h); if (h1 && !h1.u && J.way === "prob") { const sj = J.pu || "수학"; h1.u = turn(s, J, "unit_" + sj, TB.UNIT[sj]); }   const L = J.pg.filter((p) => p.u), p = L.find((x) => x.h) || L.find((x) => x.o === "past") || L[L.length - 1]; if (p && J.way === "prob") J.xr = { t: s.t, k: "prob", w: p.h ? "hit" : p.o === "past" ? "miss" : p.o, u: p.u }; } J.pg = [];
 }
-const awayM = (s, J, st) => Math.min(s.t - (J.vis?.[st.id] ?? J.wt0 ?? s.t), st.months || 0); // 연 지 얼마 안 된 매장은 연 달부터 센다
-export function chMul(s, st) { // 주문 배율
+const awayM = (s, J, st) => Math.min(s.t - (J.vis?.[st.id] ?? J.wt0 ?? s.t), st.months || 0);  
+export function chMul(s, st) {  
   if (!mine(s, "chicken")) return 1; const J = jq(s, "chicken") || {}, w = wayOf(s, "chicken"); let v = mul(s, "chicken", "dem", st.id); if (J.sign && w === "taste") v *= F4.signDem; if (J.own && w === "quick") v *= 1 + F4.ownDem * Object.keys(J.own).length; if (w === "chain" && s.chicken.stores.length > 1 && st.mgr && awayM(s, J, st) >= 3) v *= F4.away; if (w) v *= (F4.wdem[w] ?? 1) * (D.F4NODE_ON ? F4.nodeDem : 1); if (w && nodeN(s, "chicken") >= 4) v *= 1.03; return v;
 }
 export const chMat = (s, st) => (mine(s, "chicken") ? mul(s, "chicken", "mat", st.id) * (1 + (jq(s, "chicken")?.hole ? 0.01 : 0)) : 1);
 export const chQuit = (s, st) => (mine(s, "chicken") ? mul(s, "chicken", "quit", st.id) : 1);
-export const chFry = (s) => F4.fry[wayOf(s, "chicken")] ?? 1; // 배달 장사 · 여러 매장은 내가 튀겨도 별점이 안 오른다
+export const chFry = (s) => F4.fry[wayOf(s, "chicken")] ?? 1;  
 export const chCost = (s) => (wayOf(s, "chicken") === "quick" ? F4.flagQ : 0);
 export const one = (s) => wayOf(s, "chicken") === "taste";
 export function month(s, job, notes, scenes) {
@@ -399,15 +399,15 @@ export function month(s, job, notes, scenes) {
   if (job === "chicken" && wayOf(s, job) === "quick" && J.own) for (const o of Object.keys(J.own)) { if (!alO(J).includes(o)) continue; (J.alT ||= {})[o] ??= s.t; if (alAge(s, J, o) < F4.lose) continue; delete J.own[o]; J.al[o] = F4.own - 1; notes.push(`${CB.LOST[o] ? turn(s, J, "lose_" + o, CB.LOST[o]) : `${CB.NEWAL[o].n}에 옆집 오토바이가 섰다. 우리 자리였다.`} (우리 골목 하나가 넘어갔다 · 주문 −${Math.round(F4.ownDem * 100)}%)`); }
   if (s.over || s.ended) return; const room = scenes.length < 3 && !s.sceneQ?.some((x) => x?.f4?.k === "wayt");
   if (job === "tutoring" && !J.way && s.age >= F4.wayAge && T.lv >= 2 && T.mon >= 12 && kd(T).length >= 2 && room && s.t - (J.wq ?? -9) >= 3) { J.wq = s.t; scenes.push(wayAsk(s)); return; }
-  if (job === "tutoring" && J.byq?.length) { const L = J.byq.filter((x) => s.t - x.t <= 2 && T.arG?.nm !== x.nm && !scenes.some((y) => String(y.title || "").startsWith(x.nm))); /* 따라가던 학생은 제 졸업 장면이 있다 */ L.sort((a, b) => (a.m || 0) - (b.m || 0)); J.byq = scenes.length < 4 ? L.slice(1) : L; if (L[0] && scenes.length < 4) { const b = L[0]; scenes.push({ ...ev(job, fill(TB.BYEQ.t, b.nm), fill(b.m ? turn(s, J, "byeM", TB.BYE.mid) : turn(s, J, "byeF", TB.BYE.full), b.nm), TB.BYEQ.c.map((c, i) => ({ t: c.t, text: turn(s, J, "byr" + i, c.r), sub: tell(s, job, [{ mental: 6 }, { lead: 1 }, { rev: 1, mental: 3 }][i]) })), { k: "bye", nm: b.nm }), pace: "keep" }); return; } }
+  if (job === "tutoring" && J.byq?.length) { const L = J.byq.filter((x) => s.t - x.t <= 2 && T.arG?.nm !== x.nm && !scenes.some((y) => String(y.title || "").startsWith(x.nm)));   L.sort((a, b) => (a.m || 0) - (b.m || 0)); J.byq = scenes.length < 4 ? L.slice(1) : L; if (L[0] && scenes.length < 4) { const b = L[0]; scenes.push({ ...ev(job, fill(TB.BYEQ.t, b.nm), fill(b.m ? turn(s, J, "byeM", TB.BYE.mid) : turn(s, J, "byeF", TB.BYE.full), b.nm), TB.BYEQ.c.map((c, i) => ({ t: c.t, text: turn(s, J, "byr" + i, c.r), sub: tell(s, job, [{ mental: 6 }, { lead: 1 }, { rev: 1, mental: 3 }][i]) })), { k: "bye", nm: b.nm }), pace: "keep" }); return; } }
   if (job === "tutoring" && J.xr) { const x = scenes.length < 3 ? examScene(s, J) : null; if (x) { scenes.push(x); return; } }
   if (room && F4.back.includes(s.cal) && !scenes.some((x) => x?.f4?.k === "back")) { const b = backNext(s, job, J); if (b) { scenes.push(b); return; } }
   if (room && s.age >= 45 && s.t - (J.lt ?? -99) >= 14) { const L = JB[job].txt.LATE.find((x) => J.mem["L_" + x.id] == null && (!x.ok || x.ok(s, J, T))); if (L) { J.lt = s.t; const v = L.by ? L.by(s, J, T) : 0, tx = Array.isArray(L.x) ? L.x[v] ?? L.x[0] : L.x; scenes.push({ ...ev(job, L.t, L.fill ? L.fill(tx, s, J, T) : tx, L.c, { k: "late", id: L.id }), pace: "keep" }); J.mem["L_" + L.id] = -1; } }
 }
-// ───────── 돌아오는 이야기: 고른 일이 몇 달 뒤 돌아온다(토막 셋). 두 이야기까지 같이 열려 있다 ─────────
+ 
 const BACKS = { tutoring: TB.BACK, chicken: CB.BACK };
 const backOf = (job, id) => { for (const L of Object.values(BACKS[job])) { const x = L.find((y) => y.id === id); if (x) return x; } return null; };
-const bkOk = (s, job, id) => job !== "chicken" || (/^c_/.test(id) ? s.chicken.stores.length >= 2 && s.chicken.stores.some((x) => x.mgr) : id !== "a_learn" || !s.chicken.corp); // 여러 매장 이야기는 점장 있는 가게 둘부터 · 본사 이야기는 독립하기 전까지
+const bkOk = (s, job, id) => job !== "chicken" || (/^c_/.test(id) ? s.chicken.stores.length >= 2 && s.chicken.stores.some((x) => x.mgr) : id !== "a_learn" || !s.chicken.corp);  
 function backNext(s, job, J) {
   const w = wayOf(s, job); if (!w) return null; const B = (J.bk ||= { q: [], d: {} }); B.q = B.q.filter((x) => backOf(job, x.id)?.p[x.p]);
   let x = B.q.filter((y) => y.at <= s.t && bkOk(s, job, y.id)).sort((a, b) => a.at - b.at)[0];
@@ -420,21 +420,21 @@ function backPick(s, job, i, f) {
   if (!c?.g) return []; const { hide, ...e } = c.g; return give(s, job, e, { all: 1 });
 }
 export function wayAsk(s) { const O = ["one", ...(s.tutoring.lv >= 4 ? ["cls"] : []), "prob"]; const two = O.length < 3; return { ...ev("tutoring", two ? TU.WAYQ.t2 : TU.WAYQ.t, two ? TU.WAYQ.x2 : TU.WAYQ.x, O.map((o) => ({ t: TU.WAY[o].pick, text: TU.WAY[o].got })), { k: "wayt", o: O }), pace: "keep" }; }
-export function grad(s, st, notes) { // 졸업: 갈래 칸이 하나 열린다
+export function grad(s, st, notes) {  
   if (!on() || !mine(s, "tutoring")) return; const J = jw(s, "tutoring"), f = st.f4 || {};
   if (J.way === "one" && st.nm) { if ((f.b || 0) >= F4.bond) { s.tutoring.reviews++; X.tuLead(s, "ref"); s.mental = clamp(s.mental + 6, 0, 100); notes?.push(`${st.nm}네가 동네에 소문을 내 줬다. (문의 +1 · 학부모 후기 +1 · 멘탈 +6)`); (J.byq ||= []).push({ nm: st.nm, t: s.t }); } else if ((f.b || 0) >= 2) (J.byq ||= []).push({ nm: st.nm, t: s.t, m: 1 }); else if ((f.b || 0) <= 1 && (st.months || 0) >= 12) { s.mental = clamp(s.mental - 4, 0, 100); notes?.push(`${fill(turn(s, J, "byeL", TB.BYE.low), st.nm)} (멘탈 −4)`); } }
   if (!J.way || (J.g || 0) >= 4 || J.gt === s.t) return; J.gt = s.t; J.g = (J.g || 0) + 1; const N = TU.WAY[J.way].nodes[J.g - 1]; notes?.push(`화상과외: ${st.nm} 졸업. 갈래 칸 '${N.n}' · ${N.d}`); if (f.n >= 3 || (f.b || 0) >= F4.bond) (J.gr ||= []).push({ nm: st.nm, t: s.t, h: ["hear", "drill", "ease"].sort((a, b) => (f[b] || 0) - (f[a] || 0))[0] }); if (J.gr?.length > 6) J.gr.shift();
 }
-const NODE4 = { // 치킨집 갈래 칸 넷(F4NODE 를 켰을 때만 보인다)
+const NODE4 = {  
   taste: [{ n: "늦게까지 켠 간판", d: "묻지 않고 넘기는 달에도 기름이 제대로 통한다" }, { n: "염지 스물네 시간", d: "오늘의 기름 효과가 네 번에 다섯 번 몫이 된다" }, { n: "레시피 노트", d: "맞지 않은 기름도 별점을 깎지 않는다" }, { n: "명인의 앞치마", d: "주문이 늘 3% 더 온다" }],
   quick: [{ n: "포장 동선 세 걸음", d: "묻지 않고 넘기는 달에도 골목이 제대로 몰린다" }, { n: "라이더 커피", d: "골목 몰아 받기 효과가 네 번에 다섯 번 몫이 된다" }, { n: "전속 라이더 둘", d: "사람이 한 명 모자라도 늦은 배달이 없다" }, { n: "동네 배달 지도", d: "주문이 늘 3% 더 온다" }],
   chain: [{ n: "점장 수첩", d: "묻지 않고 넘기는 달에도 면담이 제대로 통한다" }, { n: "매뉴얼 한 권", d: "점장 면담 효과가 네 번에 다섯 번 몫이 된다" }, { n: "근무표 두 벌", d: "주말을 대신 서도 다음 달 행동력이 안 준다" }, { n: "지도 위의 점들", d: "주문이 늘 3% 더 온다" }],
 };
-export const wayD = (w, d) => d.replace(/주문이 늘 \d+%/, () => `주문이 늘 ${Math.round((F4.wdem[w] * (D.F4NODE_ON ? F4.nodeDem : 1) - 1) * 100)}%`); // 글의 숫자는 규칙에서
+export const wayD = (w, d) => d.replace(/주문이 늘 \d+%/, () => `주문이 늘 ${Math.round((F4.wdem[w] * (D.F4NODE_ON ? F4.nodeDem : 1) - 1) * 100)}%`);  
 export function wayView(s, job) { const w = wayOf(s, job); if (!w) return null; const N = job === "tutoring" ? TU.WAY[w] : CH.WAY[w], n = nodeN(s, job), J = jq(s, job) || {}; return { w, n: N.n, d: wayD(w, N.d), cost: N.cost, nodes: (N.nodes.length ? N.nodes : NODE4[w] || []).map((x, i) => ({ ...x, on: i < n })), show: job === "tutoring" || D.F4NODE_ON, sub: w === "cls" && J.cls?.h ? `${J.cls.h.nm} ${Math.min(6, Math.floor(J.cls.h.p))}/6 · 자리 잡은 아이 ${J.cls.n}명` : w === "prob" ? `이번 시험에 낼 쪽지 ${J.pg?.length || 0}장` : w === "quick" ? ALL6.filter((k) => J.own?.[k] || J.al?.[k]).map((k) => `${alN(k)} ${J.own?.[k] ? "우리 골목" : `${J.al[k]}/${F4.own}`}`).join(" · ") : w === "taste" ? (J.sign ? `간판: ${CH.OIL.name[J.sign]}` : Object.entries(J.oil || {}).map(([k, v]) => `${CH.OIL.name[k]} ${v}/${F4.sign}`).join(" · ")) : "" }; }
-export const faceName = (s, job, id) => { const w = wayOf(s, job); return w && JB[job].base(w) === id ? (job === "tutoring" ? TU.WAY[w].act : w === "chain" && !s.chicken.stores.some((x) => x.mgr) ? CH.WAY.taste.act : CH.WAY[w].act) : null; }; // 바뀐 단추 이름
+export const faceName = (s, job, id) => { const w = wayOf(s, job); return w && JB[job].base(w) === id ? (job === "tutoring" ? TU.WAY[w].act : w === "chain" && !s.chicken.stores.some((x) => x.mgr) ? CH.WAY.taste.act : CH.WAY[w].act) : null; };  
 
-// ───────── 이달의 큰 저녁(35세부터 2·5·8·11월) ─────────
+ 
 const NSRC = ["job", "co", "ppl"];
 const nOk = (s, x) => (!x.rank || (s.co.rank >= x.rank[0] && s.co.rank <= x.rank[1])) && (!x.age || s.age >= x.age) && (!x.need || X.has?.(s, x.need)) && !(x.hq && s.chicken?.corp) && (!x.way || wayOf(s, x.job) === x.way);
 function nightSet(s) {
@@ -457,11 +457,11 @@ function nightChoose(s, i, f) {
   return out;
 }
 
-// ───────── 남은 저녁 넘기기 ─────────
+ 
 export const workLeft = (s) => X.workLeft?.(s) || 0;
 const HAB = /^(tu_|ch_)(?!prep|mgr|survey|trial|find|learn|study)|^(work_hard|overtime|workout|pt|rest|family_time|study|study_home|read)$/;
 function note(s, id, arg) { const F = (s.f4 ||= {}), H = (F.hab ||= {}); if (H.t !== s.t) { if (H.L?.length >= 2) F.hab0 = { t: H.t, L: H.L }; H.t = s.t; H.L = []; } if (!HAB.test(id) || (id === "study" && arg == null)) return; const a = arg ?? null, x = H.L.find((y) => y[0] === id && y[1] === a); if (x) x[2]++; else H.L.push([id, a, 1]); }
-export function plan(s) { // 이번 달에 남은 저녁: 지난달에 한 일에서 이미 한 것을 뺀다. '늘 하던 거 금지' 달에는 많이 한 둘을 뺀다
+export function plan(s) {  
   if (!on() || !Object.keys(JB).some((j) => mine(s, j))) return null; const F = s.f4 || {}, H0 = F.hab?.t === s.t ? F.hab0 : F.hab, now = F.hab?.t === s.t ? F.hab.L : [], out = []; let ap = s.ap - (X.hold?.(s) ? 1 : 0); if (ap < 1) return null;
   const top = D.QRULE_ON && s.qr?.t === s.t && s.qr.id === "usual" ? s.qr.top || [] : [], done = (id, a) => now.filter((y) => y[0] === id && y[1] === a).reduce((n, y) => n + y[2], 0);
   const add = (id, a, n, why) => { const A = D.ACTIONS[id]; if (!A || !(A.ap > 0) || n <= 0) return; const k = Math.min(n, Math.floor(ap / A.ap)); if (k <= 0) return; const e = out.find((y) => y.id === id && y.a === a); if (e) e.n += k; else out.push({ id, a, n: k, ap: A.ap, name: X.name(id), why }); ap -= k * A.ap; };
@@ -471,10 +471,10 @@ export function plan(s) { // 이번 달에 남은 저녁: 지난달에 한 일�
   return out.length ? { list: out, ap: out.reduce((a, x) => a + x.n * x.ap, 0), top: top.map((k) => X.name(k)), rule: s.qr?.t === s.t && s.qr.id ? 1 : 0 } : null;
 }
 
-// ───────── 새 보기 셋씩(tutoring.js · chicken.js 에서 부른다) ─────────
+ 
 export const mem = (s, job, k, v) => { const J = jw(s, job); J.mem[k] = v; };
 export const memOf = (s, job, k) => jq(s, job)?.mem?.[k];
 export const TXT = { TU, CH, NT };
-export function check() { // 글 점검: 사정·종류마다 글이 있나
+export function check() {  
   const P = []; for (const j in SITU) for (const id in SITU[j]) { const x = JB[j].txt.SITU[id]; if (!x?.t?.length) P.push(`${j}.${id} 글 없음`); else if (!SITU[j][id].mon && (!x.up || !x.dn)) P.push(`${j}.${id} 좋은 쪽·나쁜 쪽 글 없음`); for (const w in JB[j].kinds) if (!JB[j].kinds[w].includes(SITU[j][id].w[w])) P.push(`${j}.${id}.${w} 맞는 보기 없음`); } for (const t in TAG_BEST) if (!TU.KID[t]?.length) P.push(`아이 한 줄 ${t} 없음`); return P;
 }

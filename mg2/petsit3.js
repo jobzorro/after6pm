@@ -1,12 +1,12 @@
-// 미니게임(petsit3) "낯가림 통역사": 펫시팅에서 처음 보는 종의 첫 집 사전 만남에 붙는 사건 판(12-20 재미 재검토 5번 ②, 규칙 engine/jobs/petsit.js MG3).
-// 처음 보는 동물이 몸짓을 하나씩 보인다. 몸짓마다 다가간다 · 멈춘다 · 물러난다 가운데 하나를 누른다.
-// 편한 몸짓에 다가가면 한 칸 가까워진다. 경계하면 멈추고, 싫어하면 물러나야 한다. 잘못 다가가면 긴장이 오르고, 긴장이 셋이면 숨어 버린다.
-// 손 냄새를 맡게 하면(네 칸) 끝. 보호자가 처음에 알려 준 몸짓 하나는 화면 위에 남아 있다.
-// opts.ctx: { sp 종 키(small · bird · fish · rept · exo), an 동물 이름, pet 아이 이름 }
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 몸짓: [편함 calm · 경계 wary · 싫음 stress, 글]
+ 
 const SIG = {
   small: { e: { 햄스터: "🐹", 토끼: "🐰", 기니피그: "🐹" }, d: "🐹", an: ["햄스터", "토끼", "기니피그"],
     calm: ["코를 씰룩이며 이쪽을 본다", "앞발로 얼굴을 쓱쓱 닦는다", "몸을 길게 쭉 펴고 눕는다", "작게 '뀨잉' 소리를 낸다", "먹이 그릇 쪽으로 슬금슬금 나온다"],
@@ -72,7 +72,7 @@ export const GAME = {
     const X = (opts && opts.ctx) || {}, sp = SIG[X.sp] ? X.sp : pick(Object.keys(SIG)), S = SIG[sp];
     const an = X.an && S.an.includes(X.an) ? X.an : pick(S.an), pet = String(X.pet || pick(PETS)), emo = (S.e && S.e[an]) || S.d;
     const ezf = 1 + (ez - 1) * 0.5, BT = 4.3 * ezf, sec = 40 * ezf, title = X.name || "낯가림 통역사";
-    // 보호자 힌트: 헷갈리기 쉬운 몸짓 하나(싫음 또는 경계). 이 몸짓은 판에 꼭 한 번 나온다
+     
     const tipK = rnd() < 0.6 ? "stress" : "wary", tipT = pick(S[tipK]);
     const F = frame(host, "petsit3", title);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6p3"><div class="a6p3-tip"><small>🧑 보호자가 문 앞에서 한 말</small>"${jo(pet, "은", "는")} ${tipT} 싶으면 ${tipK === "stress" ? "싫다는 거예요. 그땐 물러나 주세요." : "아직 경계하는 거예요. 잠깐 멈춰 주세요."}"</div>
@@ -93,7 +93,7 @@ export const GAME = {
     const lock = (v) => B.forEach((b) => (b.disabled = v));
     const ltStop = () => { clearTimeout(lt); cancelAnimationFrame(ltRaf); lt = null; };
     const ltGo = (len, onEnd) => { ltStop(); const t0 = performance.now(), L = len * 1000; const loop = () => { if (over || !host.isConnected) return; const k = clamp(1 - (performance.now() - t0) / L, 0, 1); ltI.style.transform = `scaleX(${k})`; if (k > 0) ltRaf = requestAnimationFrame(loop); }; ltRaf = requestAnimationFrame(loop); lt = setTimeout(() => { if (!over && host.isConnected) onEnd(); }, L); };
-    // 다음 몸짓: 긴장이 높을수록 싫음이 잦고, 잘 기다려 주면 편한 몸짓이 온다. 힌트 몸짓은 앞쪽 판에 한 번 끼운다
+     
     const nextSig = () => {
       if (!tipShown && (bi >= 2 && rnd() < 0.45 || bi >= 5)) { tipShown = true; return { k: tipK, t: tipT }; }
       let p = { calm: 0.46 - 0.1 * st, wary: 0.3, stress: 0.24 + 0.1 * st };

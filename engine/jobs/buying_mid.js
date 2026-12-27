@@ -1,6 +1,6 @@
-// 12-23 구매대행 35~39세 장면(대표 "추천대로": 36~38세에 새 장면이 비었다). 한 판에 한 번씩, 이미 벌어진 일로만 적는다.
-//   때: 35.8세부터 39.4세까지 BM.gap 달 사이로 하나씩. 12월과 다른 사건이 있는 달은 비킨다. 난수는 판 씨앗 해시만 쓴다.
-//   저장 B.md = { id: 본 달 } · B.mdN 다음 달. 스위치: 봇 BYMID=0 · 주소 -bymidoff 면 아무 일도 안 한다
+ 
+ 
+ 
 import { won, jo } from "../core.js";
 import { hashStr } from "../rng.js";
 
@@ -10,7 +10,7 @@ const hn = (x) => hashStr(String(x)) >>> 0, btw = (s, k, [a, b]) => a + (hn(`${s
 const M = (s, v) => Math.round(v * (s.pi || 1)), ageOf = (s) => (s.startAge ?? 27) + s.t / 12;
 const years = (s) => { const t0 = s.mk?.t0?.buying ?? s.sj?.rp?.buying?.t0; return typeof t0 === "number" ? Math.floor((s.t - t0) / 12) : Math.floor((s.buying?.months || 0) / 12); };
 const hasWh = (B) => !!(B.up?.wh || B.g?.wh);
-// 선택지: { t, text, eff, cash(만원 · 물가 곱함 · − 는 비용), wear(낡음 ±), check, ok, ng }
+ 
 const SC = [
   { id: "photo", title: "같은 사진 다섯 장", bg: "online", ok: (s, B) => !!B.items?.length,
     text: (s, B) => `${jo(`'${B.items[0].n}'`, "을", "를")} 검색했더니 내가 찍은 사진이 다섯 번 나왔다. 다섯 가게가 다 다른 가게다. 한 곳은 사진 구석에 나온 내 엄지손가락까지 그대로 쓰고 있다.`,
@@ -62,7 +62,7 @@ function mk(s, d) {
     choices: d.choices.map((c) => { const need = c.cost || (c.cash < 0 ? -c.cash : 0), top = { t: fill(s, c.t, c.cost || c.cash), ...(need ? { cost: M(s, need) } : {}) };
       return c.check ? { ...top, check: c.check, ok: { text: c.ok.text, eff: effOf(s, c.ok) }, ng: { text: c.ng.text, eff: effOf(s, c.ng) } } : { ...top, text: c.text, eff: effOf(s, c) }; }) };
 }
-const fixJo = (t) => t.replace(/^'([^']+)'을 /, (_, n) => `${jo(`'${n}'`, "을", "를")} `); // 물건 이름 뒤 조사
+const fixJo = (t) => t.replace(/^'([^']+)'을 /, (_, n) => `${jo(`'${n}'`, "을", "를")} `);  
 export function month(s, notes, scenes) {
   const B = s.buying, a = ageOf(s); if (!ON || !B || (B.mode || 1) < 2 || a < BM.from || a >= BM.to) return;
   if (B.mdN == null) B.mdN = s.t + btw(s, "f", BM.first);
@@ -70,9 +70,9 @@ export function month(s, notes, scenes) {
   const L = SC.filter((d) => B.md?.[d.id] == null && d.ok(s, B)); if (!L.length) return;
   const d = L[hn(`${s.seed}|bymid|${Object.keys(B.md || {}).length}`) % L.length]; (B.md = B.md || {})[d.id] = s.t; B.mdN = s.t + btw(s, s.t, BM.gap); scenes.push(mk(s, d));
 }
-export function choose(s, i, okv, sc) { // 낡음을 덜어 낸 몫만 여기서(돈 · 멘탈은 장면 공통 효과가 한다)
+export function choose(s, i, okv, sc) {  
   const c = SC.find((d) => d.id === sc?.md)?.choices?.[i], z = s.buying?.bz, w = (c?.check ? (okv ? c.ok : c.ng)?.wear : c?.wear) || 0; if (!w || !z || !(z.wear > 0)) return [];
   const was = z.wear; z.wear = Math.max(0, Math.round((z.wear + w) * 10) / 10); return [`가게 낡음 ${Math.round(was)} → ${Math.round(z.wear)}`];
 }
 export const LIST = SC.map((d) => d.id);
-export const demo = (s, k) => { const d = SC.find((x) => x.id === k) || SC[Math.max(0, Math.min(SC.length - 1, (+k || 1) - 1))]; return mk(s, d); }; // 시험 주소 -bymid1~7
+export const demo = (s, k) => { const d = SC.find((x) => x.id === k) || SC[Math.max(0, Math.min(SC.length - 1, (+k || 1) - 1))]; return mk(s, d); };  

@@ -1,19 +1,19 @@
-// 바이브코딩 2탄: 이게 왜 안 돼? (논리 160xH, 캔버스는 기기 해상도: 가게는 실제 배경 그림, 의뢰인은 캐릭터 그림(표정), 폰·벌레·코디·노트북은 벡터. 그림 실패 때만 도트)
-// 의뢰인 앱이 오픈 직전인데 버그 신고가 쏟아진다. 위: 의뢰인 폰에서 도트 앱이 돌아가고, 버그 벌레가 기어다니며
-// 화면을 깨뜨린다(버튼 삐져나옴·글자 깨짐·사진 뒤집힘·무한 로딩·가격 0원·다크모드 글자 안 보임).
-// 벌레(또는 깨진 곳)를 톡 → 코디가 고치는 법 3개 제안 → 맞으면 화면이 쓱 고쳐지고 벌레 찍!, 틀리면 다른 데가 새로 깨진다.
-// 오래 두면 벌레가 알을 까서 늘어난다. 마지막: 의뢰인이 앱을 써 보고 "완벽해요!" → 출시 버튼 꾹.
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
 const W = 160, SCN = 186, BASE_T = 42;
 let H = 280;
-// 폰(바깥 테두리)과 화면
+ 
 const PX = 50, PY = 4, PW = 86, PH = 178, SX = PX + 5, SY = PY + 12, SW = 76, SH = 152;
-// 앱 화면 칸(화면 기준 x, y, w, h)
+ 
 const RG = { title: [0, 5, 76, 14], img: [3, 22, 70, 46], price: [3, 71, 70, 17], dark: [3, 91, 70, 24], load: [3, 118, 70, 14], btn: [5, 136, 66, 12] };
 const KEYS = ["title", "img", "price", "dark", "load", "btn"];
 const BNAME = { title: "글자 깨짐", img: "사진 뒤집힘", price: "가격 0원", dark: "다크모드 글자 안 보임", load: "무한 로딩", btn: "버튼 삐져나옴" };
-// 고치는 법: 첫 번째가 정답(화면에서는 섞는다)
+ 
 const FIX = {
   title: ["한글 인코딩(UTF-8) 맞추기", "글꼴 파일 전부 지우기", "제목을 영어로 바꾸기"],
   img: ["사진 회전 정보 반영하기", "폰을 거꾸로 들라고 안내", "사진 크기 2배로 키우기"],
@@ -35,7 +35,7 @@ const shade = (c, f = 0.75) => { const n = parseInt(c.slice(1), 16); return "#" 
 const DIG = { 0: ["111", "101", "101", "101", "111"], 4: ["101", "101", "111", "001", "001"], 5: ["111", "100", "111", "001", "111"], 9: ["111", "101", "111", "001", "111"], 8: ["111", "101", "111", "101", "111"], 2: ["111", "001", "111", "100", "111"] };
 const digits = (P, s, x, y, col, k = 1) => { for (const ch of s) { if (ch === ",") { P(x, y + 4 * k, k, 2 * k, col); x += 2 * k; continue; } const m = DIG[ch]; if (m) m.forEach((r, yy) => [...r].forEach((c, xx) => c === "1" && P(x + xx * k, y + yy * k, k, k, col))); x += 4 * k; } return x; };
 
-// 도트 손가락(할 일 안내)
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function fingerURL(down) {
   const c = document.createElement("canvas"); c.width = 13; c.height = 13; const g = c.getContext("2d");
@@ -43,7 +43,7 @@ function fingerURL(down) {
   return c.toDataURL();
 }
 
-// ── 앱 속 사진(70x46) ──
+ 
 function picCanvas(th) {
   const c = document.createElement("canvas"); c.width = 70; c.height = 46; const g = c.getContext("2d");
   const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -72,8 +72,8 @@ function picCanvas(th) {
   return c;
 }
 
-// ── 앱 칸 하나 그리기. P: 화면 기준 ──
-// k: 칸, br: 깨짐, th: 테마, tm: 시간, pic: 사진 캔버스, g/ox/oy: 사진 뒤집기용
+ 
+ 
 function drawRegion(g, P, k, br, th, tm, pic, ox, oy) {
   const [bg, main, acc, txt] = th.c, [x, y, w, h] = RG[k];
   if (k === "title") {
@@ -133,10 +133,10 @@ function drawRegion(g, P, k, br, th, tm, pic, ox, oy) {
   }
 }
 
-// 폰 한 대(바깥 + 앱). st: { br:{k:1}, fix:{k:0~1}, gl:{k:t} }, scale 1 고정
+ 
 function drawPhone(g, th, st, tm, pic) {
   const A = (x, y, w, h, c) => { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(x, y, w, h); };
-  // 바깥
+   
   if (g.__hi) {
     g.save(); g.shadowColor = "#000a"; g.shadowBlur = 8 * g.__hi; g.shadowOffsetY = 2 * g.__hi;
     g.beginPath(); g.roundRect ? g.roundRect(PX, PY, PW, PH, 9) : g.rect(PX, PY, PW, PH); const q = g.createLinearGradient(PX, 0, PX + PW, 0); q.addColorStop(0, "#3a3a4c"); q.addColorStop(0.1, "#1e1e28"); q.addColorStop(0.9, "#1a1a24"); q.addColorStop(1, "#34344a"); g.fillStyle = q; g.fill(); g.restore();
@@ -151,7 +151,7 @@ function drawPhone(g, th, st, tm, pic) {
   A(PX + (PW >> 1) - 7, PY + 5, 14, 3, "#0c0c12"); A(PX + (PW >> 1) + 4, PY + 6, 1, 1, "#3a4a8a");
   A(PX + (PW >> 1) - 11, PY + PH - 7, 22, 2, "#4a4a5e");
   }
-  // 화면
+   
   const P = (x, y, w, h, c) => A(SX + x, SY + y, w, h, c);
   g.save(); g.beginPath(); g.rect(SX, SY, SW, SH); g.clip();
   P(0, 0, SW, SH, th.c[0]);
@@ -171,11 +171,11 @@ function drawPhone(g, th, st, tm, pic) {
   }
   if (st.over) st.over(P);
   g.restore();
-  // 삐져나온 버튼은 화면 밖까지 그린다
+   
   if (st.br.btn && !(st.fix.btn != null && st.fix.btn < 1)) drawRegion(g, P, "btn", true, th, tm, pic, SX, SY);
 }
 
-// 버그 벌레(9x7). d: 방향 1 오른쪽 / -1 왼쪽, f: 다리 프레임
+ 
 function drawBug(A, x, y, f, d, col = "#e8487a", flat = 0) {
   x = Math.round(x); y = Math.round(y);
   const Q = (dx, dy, w, h, c) => A(d > 0 ? x + dx : x - dx - w + 1, y + dy, w, h, c);
@@ -190,7 +190,7 @@ function drawBug(A, x, y, f, d, col = "#e8487a", flat = 0) {
   Q(5, -4, 1, 2, "#2a1420"); Q(6, -5, 1, 1, "#2a1420"); Q(5, 2, 1, 2, "#2a1420"); Q(6, 4, 1, 1, "#2a1420");
 }
 
-// 버그 벌레(벡터). 크기는 도트판과 같은 9x7 안팎
+ 
 function bugV(g, x, y, f, d, col = "#e8487a", flat = 0) {
   g.save(); g.translate(x + 0.5, y + 0.5); g.scale(d > 0 ? 1 : -1, 1);
   const dk = shade(col, 0.55);
@@ -206,7 +206,7 @@ function bugV(g, x, y, f, d, col = "#e8487a", flat = 0) {
   g.fillStyle = "#ffffffaa"; g.beginPath(); g.ellipse(-2.4, -2, 1.4, 0.6, -0.4, 0, 6.3); g.fill();
   g.restore();
 }
-// 코디(노트북 위 빼꼼 로봇, 벡터). cx, cy: 왼쪽 위(14x11 안팎)
+ 
 function codiV(g, cx, cy, mood, tm) {
   const H = g.__hi || 1;
   g.save();
@@ -225,7 +225,7 @@ function codiV(g, cx, cy, mood, tm) {
   else { eye(4.8, 5); eye(9.2, 5); }
   g.restore();
 }
-// 앱 속 상품 사진(벡터, 고해상도). 케이크·꽃다발·떡볶이
+ 
 function picHi(th, KS) {
   const c = document.createElement("canvas"); c.width = Math.round(70 * KS); c.height = Math.round(46 * KS); const g = c.getContext("2d"); g.scale(KS, KS);
   const L = (y0, y1, a, b) => { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
@@ -273,7 +273,7 @@ function stepPics() {
   return [[`<img src="${a}" alt="">`, "벌레를 톡!"], [`<img src="${b}" alt="">`, "맞는 수정 고르기"], [`<img src="${c}" alt="">`, "다 잡으면 출시"]];
 }
 
-// 코디(노트북 위 빼꼼 로봇) 머리. cx, cy: 왼쪽 위
+ 
 function drawCodi(A, cx, cy, mood, tm) {
   A(cx + 6, cy - 4, 1, 3, "#9aa6d8"); A(cx + 5, cy - 6, 3, 2, Math.floor(tm * 3) % 2 ? "#ffd23f" : "#ff7ab0");
   A(cx, cy - 1, 14, 12, "#1a1e38"); A(cx - 1, cy, 16, 10, "#1a1e38");
@@ -290,7 +290,7 @@ function drawCodi(A, cx, cy, mood, tm) {
 
 function cliSpec(th) { const s = uSpec(th.type); Object.assign(s, th.look || {}); s.pack = null; s.hood = null; s.kid = false; s.shirt2 = shade(s.shirt); return s; }
 
-// 가게 벽(뒤) + 계산대(앞)
+ 
 function shopBg(th) {
   const c = document.createElement("canvas"); c.width = W; c.height = SCN; const g = c.getContext("2d");
   const P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -298,15 +298,15 @@ function shopBg(th) {
   if (th.id === "bak") for (let x = 0; x < W; x += 6) P(x, 0, 2, SCN, th.stripe);
   else if (th.id === "flo") { for (let y = 4; y < SCN; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < W; x += 8) P(x, y, 1, 1, th.stripe); }
   else { for (let y = 0; y < SCN; y += 6) P(0, y, W, 1, th.stripe); for (let x = 0; x < W; x += 6) P(x, 0, 1, SCN, th.stripe); }
-  // 밤 창문(왼쪽 위)
+   
   P(4, 8, 40, 30, "#3a3048"); P(5, 9, 38, 28, "#1c2040"); P(24, 9, 1, 28, "#3a3048"); P(5, 22, 38, 1, "#3a3048");
   for (let k = 0; k < 9; k++) P(6 + ((k * 13) % 36), 10 + ((k * 7) % 11), 1, 1, k % 3 ? "#ffffff88" : "#ffffff");
   P(34, 12, 4, 4, "#ffe9a8"); P(36, 12, 2, 2, "#1c2040");
   for (let x = 6; x < 43; x += 5) { const bh = 3 + ((x * 7) % 9); P(x, 37 - bh, 4, bh, "#2a2f58"); if (x % 2) P(x + 1, 37 - bh + 2, 1, 1, "#ffd27a"); }
   P(3, 38, 42, 2, "#8a6a4a"); P(3, 38, 42, 1, "#a8886a");
-  // 벽 시계 23시 오른쪽 위
+   
   P(140, 10, 14, 14, "#2a2a36"); P(141, 11, 12, 12, "#fffdf6"); P(147, 13, 1, 5, "#2a2a36"); P(144, 17, 3, 1, "#2a2a36"); P(147, 17, 1, 1, "#e0382a");
-  // 오른쪽 선반
+   
   P(138, 60, 22, 2, "#8a5a32"); P(138, 62, 22, 1, "#5a3a22"); P(138, 96, 22, 2, "#8a5a32"); P(138, 98, 22, 1, "#5a3a22");
   for (let k = 0; k < 3; k++) { const col = th.thumbs[k]; P(140 + k * 7, 53, 5, 7, col); P(140 + k * 7, 53, 5, 1, shade(col, 1.2)); P(140 + k * 7 + 1, 89, 4, 7, th.thumbs[(k + 1) % 4]); }
   return c;
@@ -428,7 +428,7 @@ function runGame(host, ez, finish, opts = {}) {
   const BG = shopBg(th), FR = shopFront(th);
   let PIC = picCanvas(th);
   try { PIC = picHi(th, Math.max(2, KS)); } catch (e) {}
-  // 그림: 가게 배경·의뢰인
+   
   const ld = (src) => { const q = { ok: false, im: new Image() }; q.im.onload = () => (q.ok = true); q.im.src = src; return q; };
   const BGI = ld("img/bg/" + th.bg + ".webp"), CLI = ld("img/body/" + th.ak + ".webp");
   let BGH = null;
@@ -441,7 +441,7 @@ function runGame(host, ez, finish, opts = {}) {
     return c;
   };
   const cliP = { spec: cliSpec(th), cache: {} };
-  // 책상 띠
+   
   const DESK = document.createElement("canvas"); DESK.width = W; DESK.height = 120;
   {
     const d = DESK.getContext("2d"), P = (x, y, w, h, c) => { d.fillStyle = c; d.fillRect(x, y, w, h); };
@@ -449,13 +449,13 @@ function runGame(host, ez, finish, opts = {}) {
     for (let x = 0; x < W; x += 23) P(x, 2, 1, 118, "#2a2234");
     P(0, 0, W, 1, "#5a4a68");
     P(1, 38, 41, 4, "#b8bccc"); P(1, 38, 41, 1, "#e0e4ee"); P(1, 41, 41, 1, "#7a7e8e"); P(17, 39, 9, 1, "#9a9eae");
-    // 커피 컵
+     
     P(10, 52, 9, 10, "#f4f4f4"); P(10, 52, 9, 1, "#ffffff"); P(11, 53, 7, 2, "#6a4428"); P(19, 55, 2, 4, "#f4f4f4");
   }
   const P = (x, y, w, h, col) => { if (w <= 0 || h <= 0) return; g.fillStyle = col; g.fillRect(x, y, w, h); };
   const FDN = fingerURL(true), FUP = fingerURL(false);
 
-  // ── 상태 ──
+   
   let tut = 0, over = false, last = 0, el = 0, phase = "idle", phT = 0, tm0 = null, endT = -1, finished = false;
   let bugs = [], caught = null, opts3 = [], lastAct = 0, codiMood = "idle", codiT = 0, combo = 0;
   let spawned = 0, fixed = 0, picks = 0, rightPicks = 0, eggs = 0, sideFx = 0, sched = [], order = [], cleared = false, firstHintT = 0;
@@ -469,7 +469,7 @@ function runGame(host, ez, finish, opts = {}) {
   const rcen = (k) => { const [x, y, w, h] = RG[k]; return [SX + x + w / 2, SY + y + h / 2]; };
   const updSc = () => (F.sc.textContent = tut >= 0 ? "리허설" : `버그 ${bugs.length}`);
 
-  // ── 소리 ──
+   
   const S = {
     report: () => { tone(1320, 0.07, "sine", 0.08); tone(990, 0.12, "sine", 0.08, 0, 0.09); },
     grab: () => { tone(300, 0.05, "square", 0.07, 300); SFX.tick(); },
@@ -482,14 +482,14 @@ function runGame(host, ez, finish, opts = {}) {
     hmm: () => { tone(300, 0.14, "triangle", 0.08, -40); tone(260, 0.2, "triangle", 0.08, -50, 0.16); },
   };
 
-  // ── 의뢰인 말풍선 ──
+   
   const say = (html, cls = "", dur = 1.8) => {
     bubWho.textContent = th.who; bubP.innerHTML = html; bub.className = "v2-bub " + cls; void bub.offsetWidth; bub.classList.add("on"); bubT = dur;
     const big = cls.includes("big");
     Object.assign(bub.style, { left: px(2), top: px(big ? 70 : 76), width: big ? "auto" : px(56), maxWidth: px(big ? 100 : 56) });
   };
 
-  // ── 버그 ──
+   
   const addBug = (k, from) => {
     if (bugs.some((b) => b.k === k)) return null;
     const [cx, cy] = rcen(k), [fx, fy] = from || [cx + rnd() * 20 - 10, cy];
@@ -515,7 +515,7 @@ function runGame(host, ez, finish, opts = {}) {
     return true;
   };
 
-  // ── 잡기 → 제안 → 고르기 ──
+   
   const catchBug = (b) => {
     if (over || !b) return;
     caught = b; lastAct = el; S.grab(); vib(8); codiMood = "think"; codiT = 0;
@@ -548,7 +548,7 @@ function runGame(host, ez, finish, opts = {}) {
       if (btn) btn.classList.add("bad");
       combo = 0; S.glitch(); SFX.fail(); vib([30, 40, 30]);
       if (tut >= 0) { F.msg("틀리면 다른 데가 깨져요! 다시 골라요"); return; }
-      // 사이드 이펙트: 다른 칸이 새로 깨진다. 벌레는 도망
+       
       caught = null; b.age += 2; sideFx++;
       const free = healthy();
       codiMood = "sad"; codiT = 0;
@@ -576,7 +576,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   panO.addEventListener("pointerdown", (e) => { const b = e.target.closest(".v2-op"); if (!b || b.classList.contains("ok") || b.classList.contains("bad")) return; e.preventDefault(); choose(+b.dataset.i); });
 
-  // 캔버스 톡: 가까운 벌레 → 깨진 칸
+   
   const hitAt = (lx, ly) => {
     let best = null, bd = 15;
     for (const b of bugs) { const d = Math.hypot(b.x - lx, b.y - ly); if (d < bd) { bd = d; best = b; } }
@@ -593,7 +593,7 @@ function runGame(host, ez, finish, opts = {}) {
     else if (lx > PX && lx < PX + PW && ly > PY && ly < PY + PH) { SFX.tok(); if (bugs.length) F.msg("벌레를 톡!"); }
   });
 
-  // ── 할 일 손가락 ──
+   
   let goKey = "";
   const guide = (o) => {
     const k = o ? `${o.x | 0},${o.y | 0},${o.t}` : "";
@@ -618,7 +618,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
 
-  // ── 리허설 ──
+   
   const SKIP = `<button class="v2-skip" data-skip>건너뛰기</button>`;
   const tutNext = (n) => {
     tut = n; tutEl.classList.remove("pop", "off"); void tutEl.offsetWidth; tutEl.classList.add("pop");
@@ -641,7 +641,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-  // ── 그리기 ──
+   
   const drawClient = (tm) => {
     let o, y = 112;
     if (cliMode === "happy") { o = { v: "f", arm: Math.floor(cliT * 4) % 2 ? "up" : undefined }; y -= Math.abs(Math.sin(cliT * 9)) * 3 | 0; }
@@ -649,7 +649,7 @@ function runGame(host, ez, finish, opts = {}) {
     else if (cliMode === "meh") o = { v: "f", look: -1 };
     else if (cliMode === "use") o = { v: "f", arm: "up" };
     else o = { v: "f", f: Math.floor(tm * 1.6) % 2 ? 1 : 0, look: 1 };
-    // 캐릭터 그림(표정): 신남=웃음, 틀림=화남·슬픔, 써 보는 중=무표정, 버그 많으면 깜짝
+     
     const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
     const ex = cliMode === "happy" ? (Math.floor(cliT * 3) % 2 ? "smile" : "blush") : cliMode === "sad" ? (Math.floor(cliT * 3) % 2 ? "angry" : "sad") : cliMode === "meh" ? "sad" : cliMode === "use" ? "neutral" : bugs.length >= 3 ? "surprised" : bugs.length ? "sad" : "smile";
     if (CLI.ok) {
@@ -665,7 +665,7 @@ function runGame(host, ez, finish, opts = {}) {
     g.save(); g.shadowColor = "#0008"; g.shadowBlur = 4 * KS; g.beginPath(); g.roundRect ? g.roundRect(2.6, oy + 9.6, 38, 29, 2.4) : g.rect(3, oy + 10, 37, 28); g.fillStyle = "#3a3e52"; g.fill(); g.restore();
     g.beginPath(); g.roundRect ? g.roundRect(4, oy + 11, 35, 26, 1.2) : g.rect(4, oy + 11, 35, 26); g.fillStyle = "#0e1220"; g.fill();
     g.save(); g.beginPath(); g.roundRect ? g.roundRect(0.6, oy + 37.6, 42, 4.2, [0, 0, 2.4, 2.4]) : g.rect(1, oy + 38, 41, 4); g.fillStyle = g.createLinearGradient(0, oy + 38, 0, oy + 42); g.fillStyle = (() => { const q = g.createLinearGradient(0, oy + 38, 0, oy + 42); q.addColorStop(0, "#e0e4ee"); q.addColorStop(1, "#7a7e8e"); return q; })(); g.fill(); g.fillStyle = "#9a9eae"; g.fillRect(17, oy + 38.6, 9, 0.8); g.restore();
-    // 커피
+     
     g.save(); g.beginPath(); g.roundRect ? g.roundRect(10, oy + 52, 9, 10, [0, 0, 2.4, 2.4]) : g.rect(10, oy + 52, 9, 10); g.fillStyle = "#f4f4f4"; g.fill(); g.beginPath(); g.ellipse(14.5, oy + 52.6, 4.2, 1.2, 0, 0, 6.3); g.fillStyle = "#6a4428"; g.fill(); g.strokeStyle = "#f4f4f4"; g.lineWidth = 1.2; g.beginPath(); g.arc(19.4, oy + 56.6, 2, -1.3, 1.3); g.stroke();
     g.strokeStyle = "#ffffff55"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(13, oy + 50); g.bezierCurveTo(14.4, oy + 47, 12, oy + 46, 13.6, oy + 43); g.stroke(); g.restore();
     const work = codiMood === "happy" && codiT < 0.6 || codiMood === "think";
@@ -684,12 +684,12 @@ function runGame(host, ez, finish, opts = {}) {
     if (BGH) { g.imageSmoothingEnabled = true; g.drawImage(BGH, 0, 0, W, SCN); g.imageSmoothingEnabled = false; } else g.drawImage(BG, 0, 0);
     drawClient(tm);
     if (BGH) {
-      // 계산대(벡터)
+       
       const [top, face] = th.ctr;
       const cnt = (x, w) => { g.save(); g.shadowColor = "#0008"; g.shadowBlur = 3 * KS; g.beginPath(); g.roundRect ? g.roundRect(x, 165.4, w, 3.6, 1.2) : g.rect(x, 165.4, w, 3.6); const q = g.createLinearGradient(0, 165, 0, 169); q.addColorStop(0, shade(top, 1.25)); q.addColorStop(1, top); g.fillStyle = q; g.fill(); g.restore(); const q2 = g.createLinearGradient(0, 169, 0, SCN); q2.addColorStop(0, shade(face, 0.8)); q2.addColorStop(1, shade(face, 0.6)); g.fillStyle = q2; g.fillRect(x, 169, w, SCN - 169); g.fillStyle = shade(face, 0.55); for (let k = x + 12; k < x + w; k += 12) g.fillRect(k, 170, 0.5, SCN - 170); };
       cnt(0, 52); cnt(136, 24);
     } else g.drawImage(FR, 0, 0);
-    // 폰
+     
     const st = { br: brk(), fix: fixP, gl: glT, over: null };
     if (endT >= 0 && endT > 1.1) {
       st.over = (Q) => {
@@ -703,7 +703,7 @@ function runGame(host, ez, finish, opts = {}) {
       };
     }
     drawPhone(g, th, st, tm, PIC);
-    // 잡힌 칸 표시(노란 점선)
+     
     if (caught) {
       const [x, y, w, h] = RG[caught.k], bw = w + 4 + (caught.k === "btn" ? 34 : 0);
       g.save(); g.setLineDash([2, 2]); g.lineDashOffset = -tm * 20; g.strokeStyle = "#ffd23f"; g.lineWidth = 1; g.shadowColor = "#ffd23f"; g.shadowBlur = 3 * KS; g.beginPath(); g.roundRect ? g.roundRect(SX + x - 2, SY + y - 2, bw, h + 4, 2) : g.rect(SX + x - 2, SY + y - 2, bw, h + 4); g.stroke(); g.restore();
@@ -713,7 +713,7 @@ function runGame(host, ez, finish, opts = {}) {
       for (let i = 0; i < bw; i++) if ((i + o) % 4 < 2) { P(bx + i, by, 1, 1, "#ffd23f"); P(bx + bw - 1 - i, by + bh - 1, 1, 1, "#ffd23f"); }
       for (let i = 0; i < bh; i++) if ((i + o) % 4 < 2) { P(bx + bw - 1, by + i, 1, 1, "#ffd23f"); P(bx, by + bh - 1 - i, 1, 1, "#ffd23f"); }
     }
-    // 벌레·찍힌 자국
+     
     for (const s of splats) { if (s.t > 0.35 || Math.floor(s.t * 20) % 2) bugV(g, s.x, s.y, 0, s.d, "#e8487a", 1); }
     for (const b of bugs) {
       const f = b === caught ? Math.floor(tm * 16) % 2 : Math.floor(tm * 10 + b.id * 7) % 2;
@@ -728,7 +728,7 @@ function runGame(host, ez, finish, opts = {}) {
     for (const s of sparks) { g.fillStyle = s.c; g.beginPath(); g.arc(s.x + 1, s.y + 1, 1.1, 0, 6.3); g.fill(); }
   };
 
-  // ── 끝: 의뢰인이 써 보고 → 출시 버튼 ──
+   
   const endGame = (timeUp) => {
     if (over) return; over = true; guide(null);
     if (tm0) tm0.stop();
@@ -737,7 +737,7 @@ function runGame(host, ez, finish, opts = {}) {
     if (timeUp) F.msg(cleared ? "마감!" : "마감! 시간이 다 됐어요");
     else F.msg("버그 전부 잡았다!");
     endT = 0; cliMode = "use"; cliT = 0; codiMood = "idle";
-    // 내 캐릭터 그림(표정 시트 3x2)
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     const i = cleared ? 1 : 2; meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`;
     const im = new Image(); im.onload = () => { meEl.style.backgroundImage = `url("${im.src}")`; meEl.dataset.ok = "1"; }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp";
@@ -762,14 +762,14 @@ function runGame(host, ez, finish, opts = {}) {
       finished = true;
       const fixRate = spawned ? fixed / spawned : 0, acc = picks ? rightPicks / picks : 0;
       const speed = cleared && tm0 ? clamp(tm0.left() / (T * 0.4), 0, 1) : 0;
-      // 찍기(마구 고르기)는 손해: 정확도가 모든 항목에 곱해진다
+       
       const score = clamp(0.4 * fixRate * acc + 0.35 * acc * Math.min(1, fixed / 4) + (cleared ? 0.25 * acc * (0.5 + 0.5 * speed) : 0), 0, 1);
       const line = cleared ? `버그 <b>${fixed}마리</b> 전부 잡고 출시 성공!` : `버그 ${fixed}/${spawned}마리 잡음 · <b>${bugs.length}마리</b> 남은 채 출시`;
       finish(score, line, "", [["버그 잡기", fixRate], ["맞는 수정", acc], ["출시 속도", speed]]);
     }
   };
 
-  // ── 반복 ──
+   
   for (let k = 0; k < 14; k++) codeLines.push({ ind: [0, 2, 4, 2, 4, 6][rint(6)], len: 4 + rint(18), c: pick(["#7c9cff", "#5fe0a0", "#ffd166", "#ff7ab0", "#c8d0f0", "#c8d0f0"]) });
   const loop = (now) => {
     if (!cv.isConnected) return;
@@ -783,13 +783,13 @@ function runGame(host, ez, finish, opts = {}) {
         if (opts.retry) startGame();
         else { const b = addBug("price", [SX + SW - 4, SY + 80]); b.slow = 1; tutNext(1); say(RP.price, "no", 2.6); cliMode = "sad"; S.report(); }
       }
-      // 신고 일정
+       
       if (tut < 0) {
         if (sched.length && !bugs.length && sched[0] - el > 1.0) sched[0] = el + 0.6;
         while (sched.length && el >= sched[0]) { sched.shift(); spawnReport(); }
         if (!sched.length && !bugs.length && !Object.values(fixP).some((v) => v < 1)) { endGame(false); }
       }
-      // 벌레 움직임·알
+       
       for (const b of bugs.slice()) {
         if (b === caught) continue;
         const sp = (b.slow ? 7 : 14 + Math.min(10, el * 0.25)) / ez;
@@ -807,13 +807,13 @@ function runGame(host, ez, finish, opts = {}) {
           } else if (b.age >= b.eggAt) { b.egg = 1.1; S.egg(); }
         }
       }
-      // 손가락
+       
       if (tut === 1) { const b = bugs[0]; guide(b && !caught ? atBug(b, "벌레 <b>톡!</b>") : null); }
       else if (tut === 2) guide(caught ? atOpt("") : null);
       else if (tut === 3) guide(null);
       else guide(taskNow());
     } else if (endT >= 0) endStep(dt);
-    // 공통 애니
+     
     for (const k of KEYS) { if (fixP[k] != null) { fixP[k] += dt / 0.45; if (fixP[k] >= 1) delete fixP[k]; } if (glT[k] > 0) glT[k] -= dt; }
     for (let i = splats.length - 1; i >= 0; i--) { splats[i].t -= dt; if (splats[i].t <= 0) splats.splice(i, 1); }
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 110 * dt; if (s.t <= 0) sparks.splice(i, 1); }

@@ -1,10 +1,10 @@
-// 미니게임(cs7) "성과 숫자 캐기": 이직 의뢰인의 경력기술서에서 숫자 없는 문장을 찾아, 숫자가 나올 질문을 던진다(12-19).
-// 조작: 숫자 없는 문장 톡 → 질문 셋 중 하나 톡. 맞는 질문이면 의뢰인이 숫자를 말하고 문장이 숫자 있는 문장으로 바뀐다.
-// 이미 숫자가 있는 문장을 건드리면 감점. 문서 두 장, 한 장에 30~38초.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 문서 12장. s 의 글자열 = 이미 숫자가 있는 문장, 배열 = 숫자 없는 문장 [원문, [맞는 질문, 엉뚱한 질문, 엉뚱한 질문], 의뢰인 답, 고친 문장(숫자는 <b>)]
+ 
 const DOCS = [
   { tag: "구매 5년 차", s: [
     ["협력사 단가 협상으로 원가 절감에 기여했습니다.", ["몇 곳과, 1년에 얼마 줄였죠?", "협상할 때 기분이 어땠죠?", "협력사 분들은 친절했나요?"], "14곳이요. 1년에 2억 줄었어요.", "협력사 <b>14곳</b>과 단가를 다시 정해 <b>연 2억 원</b>을 줄였습니다."],
@@ -83,7 +83,7 @@ const DOCS = [
   ] },
 ];
 const OFF = ["음… 그건 잘 기억이 안 나는데요.", "그게 경력기술서에 들어가나요?", "어… 그냥 그랬어요.", "글쎄요, 그걸 물으실 줄은 몰랐어요."];
-const CLIENT = ["c037", "c045", "c077", "c039", "c033"]; // 의뢰인 그림(3x2 표정 시트). 없으면 이모지
+const CLIENT = ["c037", "c045", "c077", "c039", "c033"];  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 
@@ -161,7 +161,7 @@ export const GAME = {
       F.sc.textContent = `${di + 1}/${N}장`; F.bar.style.transform = "scaleX(1)"; SFX.whoosh();
       later(() => { phase = "play"; sec = (14 + 8 * D.nv) * ezf; tm = timer(sec, F.bar, () => close(true)); if (auto) autoRun(); }, 350 + D.s.length * 90);
     };
-    // 문장 톡: 숫자 있는 문장이면 감점(한 문장에 한 번), 숫자 없는 문장이면 질문 셋을 연다
+     
     const tapSen = (i) => {
       if (phase !== "play") return; const s = D.s[i], el = ls.children[i]; if (!s || !el || s.st) return;
       if (!s.v) { s.st = "ng"; D.touch++; el.style.animationDelay = "0s"; el.classList.add("ng"); el.insertAdjacentHTML("beforeend", "<i>숫자 있음</i>"); F.miss(el); say("그 문장엔 이미 숫자가 있는데요?", "ng", "surprised"); return; }
@@ -169,7 +169,7 @@ export const GAME = {
       if (D.sel >= 0) ls.children[D.sel].classList.remove("sel");
       D.sel = i; el.style.animationDelay = "0s"; el.classList.add("sel"); SFX.tok(); showQs(i); say("그 일요? 편하게 물어보세요.");
     };
-    // 질문 톡: k 0 이 맞는 질문. 틀린 질문은 지워지고 다시 고를 수 있다(점수는 1 → 0.5 → 0.2)
+     
     const tapQ = (k) => {
       if (phase !== "play" || D.sel < 0) return; const i = D.sel, s = D.s[i], el = ls.children[i], b = qs.querySelector(`[data-q="${k}"]`); if (s.bad.includes(k)) return;
       if (k !== 0) { s.bad.push(k); if (b) b.classList.add("ng"); F.miss(b || el); say(`"${pick(OFF)}"<br>숫자가 나올 질문이 아니었어요.`, "ng", "sad"); return; }
@@ -181,11 +181,11 @@ export const GAME = {
     };
     ls.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) tapSen(+b.dataset.i); };
     qs.onclick = (e) => { const b = e.target.closest("[data-q]"); if (b) tapQ(+b.dataset.q); };
-    // 문서 한 장 끝: 다 캤거나(timeUp 아님) 시간이 다 됐거나
+     
     const close = (timeUp) => {
       if (phase !== "play") return; phase = "lock";
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
-      if (!host.isConnected) return; // 그만하기로 창이 닫힌 뒤
+      if (!host.isConnected) return;  
       const spd = timeUp ? 0 : clamp(left / sec, 0, 1), mean = D.s.reduce((a, s) => a + (s.v ? s.val : 0), 0) / Math.max(1, D.nv), v = clamp(mean - 0.15 * D.touch, 0, 1);
       res.push({ v, val: v * (0.9 + 0.1 * spd), spd, s: D.s });
       if (D.sel >= 0) ls.children[D.sel].classList.remove("sel"); D.sel = -1;
@@ -201,7 +201,7 @@ export const GAME = {
       }
       later(next, auto ? 400 : timeUp ? 2100 : 2500);
     };
-    // 시험용 자동 진행: good 은 다 캐고, 그 밖은 숫자 있는 문장을 건드리고 엉뚱한 질문을 고른 뒤 그 장을 끝낸다
+     
     const autoRun = () => {
       if (auto === "good") { const step = () => { if (phase !== "play") return; const i = D.s.findIndex((s) => s.v && !s.st); if (i < 0) return; tapSen(i); later(() => { tapQ(0); later(step, 180); }, 180); }; later(step, 250); return; }
       later(() => { if (phase !== "play") return; tapSen(D.s.findIndex((s) => !s.v)); tapSen(D.s.findIndex((s) => s.v)); later(() => { tapQ(1); later(() => close(true), 180); }, 180); }, 250);

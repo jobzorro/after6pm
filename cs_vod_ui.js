@@ -1,11 +1,11 @@
-// 12-23 VOD 컬렉션 화면(대표 "컬렉션은 따로 창 열어서 관리하는 느낌으로"): 보드 카드 하나(vodCard) → 꽉 차는 창(vodWin). 셈은 engine/cs_vod.js.
-// 창은 ui.js openWin 을 그대로 쓴다(잠그지 않는다): ✕ · 휴대폰 뒤로 가기 · 바깥 누르기가 저절로 된다. 표지는 CSS 와 짧은 SVG 선으로만 그린다.
+ 
+ 
 import * as E from "./engine/core.js";
 import * as CS from "./engine/cs.js";
 import { plain as tagOff } from "./engine/extras.js";
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const w0 = (v) => `${Math.round(v || 0).toLocaleString("ko-KR")}만`;
-// 부문별 색(바탕 두 색 · 선 색)과 그림
+ 
 const LOOK = {
   essay: { a: "#c8483c", b: "#5e1720", l: "#ffd9c2", svg: `<path d="M26 22h48v62H26z" class="f"/><path d="M34 36h32M34 46h32M34 56h22"/><path d="M58 70l22-26 7 6-22 26-9 3z" class="p"/>` },
   interview: { a: "#2f6fc4", b: "#122653", l: "#cfe4ff", svg: `<path d="M22 28h38v24H40l-9 9v-9h-9z" class="f"/><path d="M50 60h30v20h-7v8l-9-8H50z" class="p"/><path d="M30 37h22M30 44h14"/>` },
@@ -59,7 +59,7 @@ const tone = (k) => { const L = LOOK[k]; return `--a:${L.a};--b:${L.b};--l:${L.l
 const diff = (a, b) => { const d = Math.round(a - b); return !d ? `<b>지난달과 같음</b>` : `<b class="${d > 0 ? "a6v-up" : "a6v-dn"}">지난달보다 ${d > 0 ? "+" : "−"}${w0(Math.abs(d))}</b>`; };
 export const vodOn = (S) => !!CS.VOD && !!S.cs?.open && (CS.VOD.cardOn(S) || Object.keys(S.cs.vod?.p || {}).length > 0 || S.cs.vod?.income > 0);
 
-// 보드 카드: 작은 표지 넷 + 이번 달 돈. 통째로 누르면 창이 열린다
+ 
 export function vodCard(S, card) {
   if (!vodOn(S)) return ""; css(); const V = CS.VOD.view(S);
   return card("vod", "VOD 컬렉션", `${V.n}/4편`, `<button class="a6v-open" data-vodopen aria-label="VOD 컬렉션 열기"><div class="a6v-row">${V.L.map((x) => `<span class="a6v-s ${x.on ? `o${x.old}` : "no"}" style="${tone(x.k)}"><span>${esc(x.n)}</span><em>${x.on ? `수준 ${x.lv}` : x.pg ? `촬영 ${x.pg}%` : "빈 자리"}</em></span>`).join("")}</div>
@@ -90,7 +90,7 @@ export function vodWin(S, api) {
     w.querySelectorAll("[data-vodact]").forEach((b) => b.onclick = () => { const a = b.dataset.vodact; if (E.canAct(S, "cs_vod", a)) return; api.doAct("cs_vod", a); draw(a.replace("up:", "")); });
   };
   const draw = (hot) => {
-    const old = document.querySelector("#modal .win[data-a6vod]"); if (hot) { if (!old) return; const top = old.scrollTop; old.innerHTML = html(S, hot); bind(old); old.scrollTop = top; return; } // 행동 뒤 장면이 떴으면 창은 이미 바뀌었다
+    const old = document.querySelector("#modal .win[data-a6vod]"); if (hot) { if (!old) return; const top = old.scrollTop; old.innerHTML = html(S, hot); bind(old); old.scrollTop = top; return; }  
     api.openWin(html(S), (m) => { const w = m.querySelector(".win"); w.setAttribute("data-a6vod", "1"); bind(w); });
   };
   draw();

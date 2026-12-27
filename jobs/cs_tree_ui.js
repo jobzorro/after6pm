@@ -1,4 +1,4 @@
-// 컨설팅 스킬 트리: 공통 화면(tree_ui.js)에 컨설팅 자료를 끼운다. 그림은 web/img/cst(art/tools/make_tree_ic.py)
+ 
 import * as CS from "../engine/cs.js";
 import * as CT from "../engine/cs_tree.js";
 import { make } from "./tree_ui.js";
@@ -9,7 +9,7 @@ const T = make({
   st: (S) => S.cs?.rpg?.tr, free: CS.treeFree, full: CS.treeFull, take: CS.treeTake,
 });
 export const { css, card, open, dirScene } = T;
-// 장면 이어 주기(ui.js 가 투잡 화면과 함께 부른다)
+ 
 export const hook = {
   scene: (c, sc, done) => sc.onChoose === "cs_cls" && sc.cls === 1 && CS.rpgLive(c.S) && dirScene(c, sc, done),
   sceneEnd: (c, sc, done) => sc.onChoose === "cs_cls" && sc.cls === 2 && CS.rpgLive(c.S) && open(c, { lit: "cls2", done }),

@@ -1,47 +1,47 @@
-// 12-14 컨설팅 직무 RPG 묶음 1 자료(직군 17 · 세부 직무 136 · Lv1~10 · 벽 3개 · 첫 벽 장면 · 첨삭 책상 예문 보강 30줄 · 숫자 손잡이).
-// 대표 결정 12-14 "걱정되는 점도 다해서 한번 만들어보도록 하자"(v2 안 + 걱정 고침 v3). 숨김 스위치 CS_RPG_ON 뒤에서만 쓰인다.
-// 이 파일에는 자료와 순수 함수만 둔다(core.js 를 부르지 않는다). 엔진은 cs.js 의 '직무 RPG' 묶음이 읽는다.
-// 글 규칙: 실제 회사·사람 이름을 쓰지 않는다(회사는 업종·규모로). 해설이 플레이어를 '당신'이라 부르지 않는다. 미리 알리는 말('열림'·'곧'·'○달 뒤')을 쓰지 않는다.
+ 
+ 
+ 
+ 
 
-// ───────── 숨김 스위치 ─────────
-// 켜는 법: 봇·시험은 환경변수 CS_RPG=1, 화면은 주소에 -csrpg. 12-23 v4.92.0부터 기본 켬. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
-export const CS_RPG_ON = !((typeof process !== "undefined" && process.env?.CS_RPG === "0") || (typeof location !== "undefined" && /-csrpgoff/.test(location.hash || ""))); // 12-23 대표 "나머지는 배포해" → 기본 켬. 끄기: CS_RPG=0 · 주소 -csrpgoff
+ 
+ 
+export const CS_RPG_ON = !((typeof process !== "undefined" && process.env?.CS_RPG === "0") || (typeof location !== "undefined" && /-csrpgoff/.test(location.hash || "")));  
 
-// ───────── 숫자 손잡이(봇으로 맞춘다). 묶음 1에서 쓰는 것만 ─────────
+ 
 export const CS_RPG = {
   xp: {
-    k: 1, // 전체 경험치 배율
-    desk: 0.45, hit: 0.2, // 책상에서 그 직군 고객 1명 +0.45, 처방 적중이면 +0.2 더(10년이면 수백 명이라 작게)
-    win: 6.5, lose: 2.5, // 전략 고객 결과(합격 · 불합격)
-    home0: 30, homeM: 1.2, // 본업 직군: 컨설팅을 열 때 30(= Lv2), 회사를 다니는 달마다 +1.2
-    study: { int: 15, jd: 10, book: 8 }, video: 3, // 직무 공부(⚡1, 달 1번) · 채용 설명회 영상(행동력 없음, 달 2번)
-    wall: 30, // 벽 돌파
+    k: 1,  
+    desk: 0.45, hit: 0.2,  
+    win: 6.5, lose: 2.5,  
+    home0: 30, homeM: 1.2,  
+    study: { int: 15, jd: 10, book: 8 }, video: 3,  
+    wall: 30,  
   },
-  vidMax: 2, bookCost: 2, contactKakao: 100, // 영상은 달 2번 · 직무 책 값(만원, 물가 곱함) · 현직자 오픈채팅방 인원이 이만큼이면 인터뷰할 사람을 찾는다
-  pick: { focus: 1.5, home: 1.5, lvW: 0.1 }, // 고객 직군 고르기 가중: 간판 직군 ×1.5 · 본업 직군 ×1.5(책상 손님만) · Lv 한 단계마다 +10%(입소문)
-  eff: { per: 0.02, max: 5 }, // 전략 효율 +2%/Lv (Lv6 에서 +10% 까지)
-  light: { per: 0.01, max: 5 }, // 가벼운 상품 합격 확률 ×(1 + 1%/Lv), Lv6 에서 ×1.05 까지
-  doc7: 1.05, light7: 1.02, // Lv7: 서류 통과 ×1.05(배율 곱 쌓임을 막으려 작게 시작) · 가벼운 상품 ×1.02
-  see4: 1, want8: 1, // Lv4: 가려진 막힌 곳 하나가 처음부터 보임 · Lv8: 직무 꼬리표 하나가 저절로 맞음(0 이면 끔)
-  lead5: 0.06, // Lv5: 그 직군 문의 +6%(가벼운 문의는 상한 뒤에 곱한다 = 상한도 같이 오른다)
-  wall: { retry: 3, case: 5, master: 20 }, // 첫 벽에서 틀린 말을 고르면 석 달 뒤 다시 · 사례의 벽 합격 5건 · 대가의 벽 합격 20건
-  star: 3, // 같은 세부 직무 합격 3명이면 ★
-  botHit: 0.7, // 봇이 첫 벽 장면에서 맞는 말을 고를 확률
-  c2job: 1, // 1: 전략 고객 판정 직무를 직군에 맞춘다(0 이면 예전처럼 무작위 직무, 측정용)
+  vidMax: 2, bookCost: 2, contactKakao: 100,  
+  pick: { focus: 1.5, home: 1.5, lvW: 0.1 },  
+  eff: { per: 0.02, max: 5 },  
+  light: { per: 0.01, max: 5 },  
+  doc7: 1.05, light7: 1.02,  
+  see4: 1, want8: 1,  
+  lead5: 0.06,  
+  wall: { retry: 3, case: 5, master: 20 },  
+  star: 3,  
+  botHit: 0.7,  
+  c2job: 1,  
 };
 
-// ───────── Lv 사다리(웹소설과 같은 틀) ─────────
+ 
 export const LV_N = ["문외한", "귀동냥", "JD 해독", "실무 감", "현직 언어", "팀장 시선", "직무 전문", "업계 지도", "커리어 설계", "대가"];
-export const XPN = [0, 30, 80, 150, 250, 380, 540, 740, 980, 1260]; // Lv(i+1) 에 필요한 누적 경험치
-export const WALL_LV = [4, 7, 10]; // 벽 바로 뒤 Lv(3→4 첫 벽 · 6→7 사례의 벽 · 9→10 대가의 벽)
+export const XPN = [0, 30, 80, 150, 250, 380, 540, 740, 980, 1260];  
+export const WALL_LV = [4, 7, 10];  
 export const MAT_N = { int: "현직자 인터뷰", jd: "JD 10개 해부", book: "직무 책", video: "채용 설명회 영상", work: "회사에서 보고 들은 것" };
-export const capOf = (wb) => (wb >= 3 ? Infinity : XPN[WALL_LV[wb] - 1]); // 벽을 wb 개 넘었을 때 쌓을 수 있는 경험치 끝
+export const capOf = (wb) => (wb >= 3 ? Infinity : XPN[WALL_LV[wb] - 1]);  
 export function lvOf(x, wb) { let L = 1; for (let i = 0; i < XPN.length; i++) if ((x || 0) >= XPN[i]) L = i + 1; const lim = wb >= 3 ? 10 : WALL_LV[wb || 0] - 1; return Math.min(L, lim); }
 
-// ───────── 직군 17개 ─────────
-// k 열쇠 · n 이름 · kind 스테디 st / 붐형 tr / 마이너 mi · dem 월 문의 무게 · mix 신입·중고신입·경력·팀장급(%) · pio 이공계 개척 직군
-// j8: 전략 고객 판정에 쓰는 cs_data.js JOBS 열쇠(공기업은 공기업 분야라 없음) · ce: 인물 직업 글에 맞으면 그 직군 현직자 · lw: 첨삭 책상 예문 '고객' 글로 직군 가르기(앞에서부터)
-// w1: 첫 벽(3→4) 이름 · mats 재료 세 칸 · say 장면 글 · ok 돌파하는 말 · no 석 달 뒤 다시가 되는 말
+ 
+ 
+ 
+ 
 export const FAMS = [
   { k: "plan", n: "기획·전략", kind: "st", dem: 100, mix: [45, 20, 30, 5], j8: "plan", ce: /기획|전략|경영관리|경영 컨설/,
     w1: { n: "숫자 없는 기획서의 벽", mats: ["jd", "book", "int"], say: "기획 직무 고객의 기획서를 세 번째 읽는다. 할 말이 '좋은데요'밖에 없다. 팀장은 이걸 3초 보고 넘긴다는데, 왜 넘기는지가 안 보인다.", ok: "첫 장에 숫자 세 개부터 세우게 한다", no: "문장을 더 매끄럽게 다듬어 준다" },
@@ -96,7 +96,7 @@ export const FAMS = [
     subs: ["건축 시공관리", "전기·설비 시공관리", "공무·견적", "토목 설계·시공", "플랜트 EPC 엔지니어링", "설비·플랜트 프로젝트 PM"] },
 ];
 export const FAM = Object.fromEntries(FAMS.map((f) => [f.k, f]));
-// 12-21 재미 손질: 둘째 '사례의 벽' · 셋째 '대가의 벽' 글을 직군 묶음 여섯으로(전에는 17직군 × 벽 둘 = 34번이 같은 글). {F} 직군 이름 · {P} 합격자 수 · c 선택지
+ 
 export const WALL_GRP = { plan: "desk", pub: "desk", fin: "money", bank: "money", buy: "money", hr: "people", sales: "people", svc: "people", mkt: "market", md: "market", it: "tech", rnd: "tech", dsn: "tech", bio: "tech", prod: "site", qa: "site", cons: "site" };
 export const WALL_X = {
   desk: { w2: { x: "{F} 합격자가 {P}명이 됐다. 그런데 떨어진 서류 더미가 더 높다. 오늘 밤은 떨어진 서류만 펼쳤다. 열에 여섯이 첫 장에서 멈췄다. 결론이 셋째 장에 있다. 보고서 한 장으로 사람을 뽑는 직무인데, 첫 장이 비어 있었다.", c: "떨어진 서류의 첫 장만 모아 체크리스트로 만든다" },
@@ -114,23 +114,23 @@ export const WALL_X = {
 };
 export const wallX = (f, n) => { const X = WALL_X[WALL_GRP[f]] || WALL_X.desk; return n === 2 ? X.w2 : X.w3; };
 export const FAM_KEYS = FAMS.map((f) => f.k);
-export const SUB_N = FAMS.reduce((a, f) => a + f.subs.length, 0); // 136
+export const SUB_N = FAMS.reduce((a, f) => a + f.subs.length, 0);  
 
-// 본업(defs.js JOBS) → 직군. 게임에는 직무 이름만 가져오고 사이트 링크는 넣지 않는다
+ 
 export const JOB_FAM = { plan: "plan", acct: "fin", hr: "hr", buy: "buy", ovs: "sales", sales: "sales", mkt: "mkt", md: "md", pm: "it", dev: "it", rnd: "rnd", prod: "prod", dsgn: "it", prj: "mkt", legal: "buy", admin: "pub", tech: "pub", rm: "bank", pb: "bank", risk: "bank", am: "bank", ib: "bank", ins: "bank", dfin: "bank" };
-// 전략 고객(cs_data.js JOBS 8개) → 직군. 예전 저장 받기에 쓴다
+ 
 export const J8_FAM = { plan: "plan", fin: "fin", hr: "hr", buy: "buy", sales: "sales", mkt: "mkt", md: "md", pm: "it" };
-// 첨삭 책상 예문 '고객' 글 → 직군(앞에서부터 맞춘다. 보강 줄은 fam 이 따로 있다)
+ 
 const LW = [["pub", /공기업|공단|공공/], ["buy", /구매/], ["md", /MD/], ["it", /PM/], ["fin", /재무|회계/], ["hr", /인사/], ["mkt", /마케팅/], ["sales", /영업/], ["plan", /기획/]];
 export const lineFam = (l) => l.fam || (LW.find(([, re]) => re.test(l.who || "")) || [])[0] || null;
 
-// 고정 씨앗 굴림(난수 흐름을 건드리지 않는다): 0 이상 1 미만
+ 
 export function u01(str) { let h = 2166136261; const s = String(str); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 2654435761); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
 export function wPick(items, ws, u) { const tot = ws.reduce((a, b) => a + b, 0); if (!(tot > 0)) return null; let x = u * tot; for (let i = 0; i < items.length; i++) { x -= ws[i]; if (x < 0) return items[i]; } return items[items.length - 1]; }
 export const STARS = (n) => (n >= CS_RPG.star ? "★" : "☆");
 
-// ───────── 첨삭 책상 예문 보강 30줄(스위치를 켤 때만 책상 예문에 더해진다) ─────────
-// 꼴은 cs_desk_data.js LINES 와 같고 fam(직군)이 붙는다. 모자랐던 PM(IT·데이터)·구매·MD(물류·무역) 와 금융·서비스·이공계 6직군을 채운다.
+ 
+ 
 export const LINES = [
   { id: "r_fact_01", sym: "fact", who: "은행 신입 지원자", fam: "bank", niche: "newgrad", text: "저는 고객을 먼저 생각하는 사람입니다. 은행 창구 아르바이트를 하며 늘 친절하게 응대했고, 많은 분들께 좋은 평가를 받았습니다.", wrong: ["lead", "motive"], fix: "창구 아르바이트 6개월 동안 하루 평균 40명을 응대했습니다. 대기표 안내 순서를 바꿔 평균 대기 시간을 12분에서 7분으로 줄였습니다." },
   { id: "r_motive_01", sym: "motive", who: "증권사 신입 지원자", fam: "bank", niche: "newgrad", text: "귀사는 업계를 선도하는 금융회사로, 탄탄한 재무 구조와 혁신적인 디지털 서비스를 갖추고 있습니다. 이런 훌륭한 회사에서 일하고 싶어 지원했습니다.", wrong: ["fact", "title"], fix: "부모님 노후 자금을 같이 굴려 보며 상품 설명이 너무 어렵다는 것을 느꼈습니다. 고객이 이해하고 고르는 금융을 이곳에서 만들고 싶습니다." },
@@ -165,7 +165,7 @@ export const LINES = [
 ];
 export const LINE = Object.fromEntries(LINES.map((l) => [l.id, l]));
 
-// 저장 꼴(s.cs.rpg). 묶음 2~7이 칸을 더한다(pts 는 스킬 트리용으로 지금은 적어만 둔다)
-// x 경험치 · wb 넘은 벽 수 · m 벽 재료 · wr 첫 벽 다시 볼 달 · seen 표에 줄이 생긴 달 · n 받은 고객 수 · fp 합격 수 · sp 세부 직무 합격 수 · po 이공계 직군 손님이 오기 시작한 달
-// jT 직무 공부한 달 · vT/vN 영상 본 달·횟수 · focus 간판 직군 · lvS 알린 Lv · bump 벽에 부딪힌 횟수 · pts 벽 돌파 포인트 · t0 시작 달
+ 
+ 
+ 
 export const rpgInit = (t) => ({ v: 1, t0: t, x: {}, wb: {}, m: {}, wr: {}, seen: {}, n: {}, fp: {}, sp: {}, po: {}, jT: -1, vT: -1, vN: 0, focus: null, lvS: {}, bump: 0, hitF: {}, pts: 0 });

@@ -1,9 +1,9 @@
-// 12-25 투잡 하루 맛보기(대표 "좋아 … 반영해줘"): 4개월 차, 본가에 다녀온 날 밤에 한 판 한 번. 토요일 하루만 남의 투잡을 거든다.
-// 흐름: 고르기(셋 + 토요일은 잔다) → 일하는 장면(버튼을 누르면 미니게임 한 판, web/taste_ui.js) → 봉투와 궁금한 것 하나 → 끝.
-// 보상은 점수와 상관없이 같다: 5만 원 · 그 투잡 이해도 +30 · 스태미너 −3. 점수는 선배의 말만 바꾼다. 연 2회 큰 일(미니게임) 횟수에는 안 넣는다.
-// 1회차는 파티룸 · 세차 · 타로로 정해져 있고, 2회차부터 여섯 가지 가운데 셋(판마다 정해짐). 새 규칙 판(s.ob)만. 끄기: 봇 TASTE=0 · 주소 -tasteoff (defs.js TASTE_ON)
-// 저장 s.tst = { t 뜨는 달, jobs 세 가지, j 고른 투잡('rest' = 잤다), g 0~2 솜씨 }. 이 파일은 다른 엔진 파일을 부르지 않는다(sj.js · mentor.js 가 이 파일을 부른다)
-export const PAY = 5, INT = 43 /* sj.js addInt 가 0.7 을 곱해 +30 */, HP = 3, REST = 6;
+ 
+ 
+ 
+ 
+ 
+export const PAY = 5, INT = 43  , HP = 3, REST = 6;
 const FIRST = ["pr", "carwash", "tarot"], ALL = ["pr", "carwash", "tarot", "chicken", "airbnb", "tutoring"];
 export const MGK = { pr: "pr", carwash: "carwash1", tarot: "tarot1", chicken: "chicken1", airbnb: "airbnb", tutoring: "tutoring1" };
 const TX = {
@@ -40,7 +40,7 @@ const TX = {
 };
 const hash = (x) => { let h = 2166136261; for (const c of String(x)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 function trio(s) { if ((s.ng?.n || 1) < 2) return [...FIRST]; const L = ALL.map((k) => [hash(s.seed + "|tst|" + s.ng.n + k), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]); return ALL.filter((k) => L.includes(k)); }
-// 본가 이야기가 뜬 달에 core.js obMonth 가 부른다
+ 
 export function arm(s) { if (!s.tst) s.tst = { t: s.t, jobs: trio(s) }; }
 export const due = (s) => !!s.tst && !s.tst.j && s.tst.t === s.t;
 const base = (s) => ({ kind: "event", tag: "토요일", onChoose: "tst", best: [], pace: "keep", now: true });
@@ -54,8 +54,8 @@ const END = (s, k) => `\n\n토요일이 끝났다. 씻고 누우니 ${{ chicken:
 const after = (s, k, g) => { const X = TX[k], [a, b] = X.g[g], eff = { cash: PAY, cashAs: "토요일 하루 일당", hp: -HP };
   return { ...base(s), step: "after", job: k, who: X.who, expr: g ? "smile" : "neutral", bg: X.bg, title: "오만 원", text: `${a}\n\n{${X.who}}"${b}"\n\n${X.e}`,
     choices: [...X.q.map(([q, r]) => ({ t: q, eff: { ...eff }, text: `{${X.who}}"${r}"\n\n${X.z}${END(s, k)}` })), { t: X.out, eff: { ...eff }, text: `${X.z}${END(s, k)}` }] }; };
-export const gradeOf = (v) => (!Number.isFinite(v) ? 1 : v >= 0.75 ? 2 : v >= 0.4 ? 1 : 0); // 점수가 없으면(그만하기 · 봇 · 못 받음) 보통
-// 선택 처리(core.js SCENE_FN.tst). h = { addInt, log, know }
+export const gradeOf = (v) => (!Number.isFinite(v) ? 1 : v >= 0.75 ? 2 : v >= 0.4 ? 1 : 0);  
+ 
 export function choose(s, i, sc, h) {
   const T = (s.tst = s.tst || { t: s.t, jobs: [...FIRST] }), Q = (s.sceneQ = s.sceneQ || []);
   if (sc.step === "pick") { const k = sc.choices[i]?.job; if (!k) { T.j = "rest"; return []; } T.j = k; Q.unshift(work(s, k)); return []; }
@@ -63,7 +63,7 @@ export function choose(s, i, sc, h) {
   h.know(TX[sc.job].who); h.log(`토요일 하루 거들었다: ${TX[sc.job].did}. 일당 5만 원.`);
   const l = h.addInt(sc.job, INT); return l ? [l] : [];
 }
-// 뒤에 돌아오는 한마디: 선배 찾아가기 첫 인사 · 같은 투잡을 시작한 첫 달('생각보다 안 되네')
+ 
 export const hello = (s, job) => (s.tst?.j === job && s.t - s.tst.t <= 24 ? `{${TX[job].who}}"${TX[job].hi}" {지문}토요일 하루를 기억하고 있었다. 이번에는 내가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.` : null);
 export const shock = (s, job) => (s.tst?.j === job ? TX[job].sh + " " : "");
 export const TASTE_TX = TX;

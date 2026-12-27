@@ -1,75 +1,75 @@
-// 12-16 항목별 부대비용(대표 "디테일하게 설정해서 부대비용에 설득력을 … 현실화된 부대비용").
-// 스위치 SIDECOST(defs SIDECOST_ON, 12-16 부터 기본 켜짐)를 켜면, 표(defs SIDE_ITEMS)가 있는 투잡(14개)은 이익에 비율을 곱해 떼던 것(SIDE_ADJ)을 멈추고
-// 이름이 붙은 항목을 달마다 낸다. 항목은 세 꼴: fix 월 고정(배열이면 보드 단계별) · per 건당(아래 COUNT 가 세어 준다) · rate 매출 비례. 모두 물가를 따라간다.
-//   - 순항·히든 길·연애·갈아타기의 "덜 뗀다"는 항목 합계를 그 비율만큼 덜 내는 것으로 바뀐다('단골·입소문' 수입은 없다. 12-16 대표 결정, defs SIDECOST_MODE).
-//   - 이익이 0 이하인 달에도 낸다(구독은 손님이 없어도 나간다). 장부 이름은 SIDE_ITEMS[투잡].label, 항목별 금액은 영수증 sc 로 넘긴다.
-// 장비 교체(defs SIDE_EQUIP): 감가를 달마다 떼는 대신 every 달마다 "바꿀 때가 됐다" 장면이 뜬다(새것·중고·버티기, 두 번 버티면 고장).
-// market.js marketMonth 가 부른다. onChoose 이름은 "mk_equip"(MK_CHOOSE 에 합친다). 상태: s.mk.sc = { rv 후기 높은 물, eq{투잡: 다음 교체 달}, eqW{버틴 횟수}, add[[이름, 금액]], last{투잡: [[이름, 금액]]} }. 난수는 r 만.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
-import { addMoney, won, txPick } from "./core.js"; /* txPick: 12-21 장비 교체 글 여러 벌(판 씨앗 해시, 엔진 난수는 안 쓴다) */
-import { deskStage } from "./cs.js"; // 컨설팅 보드 단계(1~4)
+import { addMoney, won, txPick } from "./core.js";  
+import { deskStage } from "./cs.js";  
 
 export const scOn = (job) => !!D.SIDECOST_ON && !!D.SIDE_ITEMS?.[job];
 export const scLabels = () => Object.values(D.SIDE_ITEMS || {}).map((x) => x.label);
-export const scSum = (M) => (D.SIDECOST_ON ? scLabels().reduce((a, k) => a + (M.exp?.[k] || 0), 0) : 0); // core.js 투잡 순수익에서 뺄 금액
+export const scSum = (M) => (D.SIDECOST_ON ? scLabels().reduce((a, k) => a + (M.exp?.[k] || 0), 0) : 0);  
 const S = (s) => { if (!s.mk) s.mk = { evT: -99, seen: {}, list: [] }; return (s.mk.sc ||= { eq: {}, eqW: {} }); };
 const r1 = (x) => Math.round(x * 10) / 10;
-export const fixAt = (f, stage) => (Array.isArray(f) ? f[Math.max(0, Math.min(f.length, stage || f.length) - 1)] : f); // 월 고정 값: 배열이면 보드 단계별(단계를 모르면 마지막 값)
+export const fixAt = (f, stage) => (Array.isArray(f) ? f[Math.max(0, Math.min(f.length, stage || f.length) - 1)] : f);  
 
 const inc = (s, k) => s.month?.inc?.[k] || 0;
-function delta(s, k, now) { const N = (S(s).n ||= {}), prev = N[k] ?? now; N[k] = Math.max(prev, now); return Math.max(0, now - prev); } // 지난달보다 늘어난 수(처음 재는 달은 0)
-// 투잡별 세는 것. 아직 영업 전이면 null(아무것도 안 낸다)
+function delta(s, k, now) { const N = (S(s).n ||= {}), prev = N[k] ?? now; N[k] = Math.max(prev, now); return Math.max(0, now - prev); }  
+ 
 const COUNT = {
   cs(s) {
     const cs = s.cs, V = S(s); if (!cs) return null;
-    const now = Math.floor(cs.reviews || 0), prev = V.rv ?? now; V.rv = Math.max(prev, now); // 후기는 논란으로 줄기도 한다: 가장 많았던 수를 넘을 때만 새 후기로 센다
+    const now = Math.floor(cs.reviews || 0), prev = V.rv ?? now; V.rv = Math.max(prev, now);  
     if (!cs.open) return null;
-    const free = SYN.on(s, "cs_room"); // 내 파티룸에서 하면 대관료가 없다
+    const free = SYN.on(s, "cs_room");  
     return { stage: D.CSDESK_ON ? deskStage(s) : 0, cases: cs.c2?.cases?.length || 0, rooms: free ? 0 : (cs.groupT === s.t ? 1 : 0) + (cs.seminarT === s.t ? 1 : 0), mocks: cs.mMock || 0,
       reviews: Math.max(0, now - prev), direct: Math.max(0, (s.month?.inc?.["컨설팅"] || 0) - (cs.mKm || 0)) };
   },
   tutoring(s) { const T = s.tutoring, n = T?.studs?.length || 0; return T && (n || T.reviews) ? { studs: n } : null; },
   insta(s) { const I = s.ins; if (!I) return null; const n = (I.posts || 0) + (I.reels || 0); return n ? { posts: delta(s, "ig", n), rev: inc(s, "인별 수익") } : null; },
   vibe(s) { const V = s.vibe; if (!V || !(V.delivered || V.apps?.length)) return null; return { appRev: inc(s, "바이브코딩 구독 매출"), hasApp: V.apps?.length ? 1 : 0, newApps: delta(s, "vb", V.appMade || 0) }; },
-  tarot(s) { const T = s.tarot; return T && T.lv >= 3 && T.started >= 0 ? { booths: inc(s, "타로 부스") > 0 ? 1 : 0, lease: T.room === "lease" ? 1 : 0 } : null; }, // 유료 상담(3단계)부터
+  tarot(s) { const T = s.tarot; return T && T.lv >= 3 && T.started >= 0 ? { booths: inc(s, "타로 부스") > 0 ? 1 : 0, lease: T.room === "lease" ? 1 : 0 } : null; },  
   webnovel(s) { const W = s.webnovel; return W && (W.work || W.works?.length) ? {} : null; },
   pr(s) { const n = (s.pr?.rooms || []).filter((x) => x.status === "open").length; return n ? { rooms: n, rev: inc(s, "파티룸 매출") } : null; },
   airbnb(s) { const L = (s.ab?.units || []).filter((u) => u.last); return L.length ? { units: L.length, stays: L.reduce((a, u) => a + (u.last.stays || 0), 0), rev: inc(s, "에어씨앤씨 매출") } : null; },
   ucafe(s) { const n = s.uc?.stores?.length || 0; return n ? { stores: n } : null; },
   chicken(s) { const n = s.chicken?.stores?.length || 0; return n ? { stores: n } : null; },
   petsit(s) { const C = s.petsit; return C && (C.homes?.length || C.g?.place) ? { visits: (C.homes || []).reduce((a, h) => a + (h.done || 0), 0), site: C.g?.place ? 1 : 0 } : null; },
-  buying(s) { const B = s.buying; return B && B.mode >= 2 ? { orders: B.last?.ord || 0 } : null; }, // 주문 대행을 시작한 뒤부터
+  buying(s) { const B = s.buying; return B && B.mode >= 2 ? { orders: B.last?.ord || 0 } : null; },  
   carwash(s) { const C = s.carwash, L = C?.last; return C && (C.bases?.length || C.place) ? { runs: C.runs || 0, cars: (L?.mine || 0) + (L?.staffCars || 0) } : null; },
-  pioneer(s) { const T = s.pioneer, g = T?.groups?.[0]; return g?.made ? { stage: T.g || 1, meets: T.last?.meets || 0, rev: ["참가비", "체험비", "소품", "클래스", "키트", "워크숍·강연", "책·영상·자문", "작품", "구독", "의뢰", "지도"].reduce((a, k) => a + inc(s, "취미 개척 " + k), 0) } : null; }, // 12-17 취미 개척
+  pioneer(s) { const T = s.pioneer, g = T?.groups?.[0]; return g?.made ? { stage: T.g || 1, meets: T.last?.meets || 0, rev: ["참가비", "체험비", "소품", "클래스", "키트", "워크숍·강연", "책·영상·자문", "작품", "구독", "의뢰", "지도"].reduce((a, k) => a + inc(s, "취미 개척 " + k), 0) } : null; },  
   club(s) { const C = s.club; return C?.kind && C.members ? { runs: C.last?.hosted || 0, members: C.members, helps: C.members > 20 ? (C.last?.hosted || 0) * Math.ceil((C.members - 20) / 10) : 0, rev: inc(s, "모임 회비") } : null; },
 };
 
-// 이번 달 항목별 금액 [[이름, 만원]]. 영업 전이면 빈 배열
+ 
 export function sideItems(s, job) {
   const T = D.SIDE_ITEMS?.[job], C = T && COUNT[job]?.(s); if (!C) return [];
   const pi = SYN.pi(s), out = [];
   for (const it of T.items) {
-    const v = it.fix !== undefined ? fixAt(it.fix, C.stage) * pi : it.per ? (C[it.per] || 0) * it.v * pi : it.rate ? (C[it.of] || 0) * it.rate : 0; // 매출 비례는 매출에 이미 물가가 들어 있다
-    if (v >= 0.05) out.push([it.n5 && s.pioneer?.wy && s.pioneer.wy.k !== "teach" ? it.n5 : it.n, r1(v)]); /* n5: 취미 개척 혼자 하는 길에서 쓰는 이름 */
+    const v = it.fix !== undefined ? fixAt(it.fix, C.stage) * pi : it.per ? (C[it.per] || 0) * it.v * pi : it.rate ? (C[it.of] || 0) * it.rate : 0;  
+    if (v >= 0.05) out.push([it.n5 && s.pioneer?.wy && s.pioneer.wy.k !== "teach" ? it.n5 : it.n, r1(v)]);  
   }
   return out;
 }
 
-// 달 정산: 돈을 빼고 장부에 적는다. 돌려주는 것 = 이번 달 낸 합계
-export function charge(s, job, disc) { // disc: 항목 합계를 이 비율만큼 덜 낸다(defs SIDECOST_MODE "disc" 일 때만 0 이 아니다)
+ 
+export function charge(s, job, disc) {  
   if (!scOn(job)) return 0;
   const V = S(s), L = sideItems(s, job).map(([n, v]) => [n, disc ? r1(v * (1 - disc)) : v]), tot = r1(L.reduce((a, [, v]) => a + v, 0));
-  (V.last ||= {})[job] = [...L, ...(V.add?.[job] || [])]; if (V.add) delete V.add[job]; // 장면에서 낸 장비 교체비도 같은 달 영수증에 풀어 보인다
+  (V.last ||= {})[job] = [...L, ...(V.add?.[job] || [])]; if (V.add) delete V.add[job];  
   if (tot > 0) { s.cash -= tot; addMoney(s, "exp", D.SIDE_ITEMS[job].label, tot); }
   return tot;
 }
 
-// 12-16 저녁: 투잡이 자기 달 정산에서 이름별로 뗀 돈(구매대행 판매비용). 돈은 그쪽에서 이미 뺐고 여기서는 영수증에 풀어 보일 것만 적어 둔다
+ 
 export function noteOwn(s, label, L) { const V = S(s); (V.own ||= {})[label] = (L || []).filter(([, v]) => v >= 0.05).map(([n, v]) => [n, r1(v)]); }
 export function ownRows(s, M, receipt) { for (const [k, L] of Object.entries(s.mk?.sc?.own || {})) if (M.exp[k] && L.length) (receipt.sc ||= {})[k] = L; }
 
-// ── 장비 교체 ──
+ 
 export const EQ_TEXT = {
   cs: {
     ask: ["노트북이 버벅인다", "화상 상담 중에 화면이 멈췄다. 멘티 얼굴이 굳은 채로 10초. 다시 접속하니 채팅창에 \"선생님, 끊겼어요\"가 세 줄 올라와 있다.\n\n자소서 파일 스무 개를 띄우면 팬이 비행기 소리를 낸다."],
@@ -120,7 +120,7 @@ export const EQ_TEXT = {
     wait: "솔질을 두 배로 했다. 팔도 두 배로 아프다.",
   },
 };
-const askOf = (s, job, T) => { const L = [T.ask, ...(T.askV || [])].map((x, i) => ({ id: String(i), x })), v = L.length > 1 ? txPick(s, "eq_" + job, L) : L[0]; return v.x; }; /* 저장 s.txv["eq_<투잡>"] = 지난 벌 */
+const askOf = (s, job, T) => { const L = [T.ask, ...(T.askV || [])].map((x, i) => ({ id: String(i), x })), v = L.length > 1 ? txPick(s, "eq_" + job, L) : L[0]; return v.x; };  
 export function equipMonth(s, r, scenes) {
   if (!D.SIDECOST_ON) return;
   const V = S(s);
@@ -129,8 +129,8 @@ export function equipMonth(s, r, scenes) {
     if (V.eq[job] === undefined) { V.eq[job] = s.t + r.int(Q.every[0], Q.every[1]); continue; }
     if (s.t < V.eq[job] || s.pending?.onChoose === "mk_equip" || s.sceneQ?.some((x) => x.onChoose === "mk_equip")) continue;
     const pi = SYN.pi(s), c1 = Math.round(Q.cost * pi / 10) * 10, c2 = Math.round(Q.used * pi / 10) * 10, dead = (V.eqW[job] || 0) >= Q.waitMax, label = D.SIDE_ITEMS[job].label;
-    const [title, text] = dead ? T.dead : askOf(s, job, T); /* 12-21 재미 손질 B-3(다): 바꿀 때가 됐다는 글을 투잡마다 세 벌로 */
-    V.eq[job] = s.t + 1; // 장면이 처리될 때 다음 달을 다시 정한다(닫지 못하고 넘어가도 다음 달에 또 뜨게)
+    const [title, text] = dead ? T.dead : askOf(s, job, T);  
+    V.eq[job] = s.t + 1;  
     scenes.push({ kind: "event", tag: D.SIDEJOBS[job]?.n || job, title, text, onChoose: "mk_equip", eqJob: job, choices: [
       { key: "new", t: `새 ${Q.n}${((Q.n.charCodeAt(Q.n.length - 1) - 0xac00) % 28) % 8 ? "으로" : "로"} 바꾼다 (−${won(c1)})`, eff: { cash: -c1, cashAs: label, mental: 2 }, text: T.new },
       { key: "used", t: `중고로 바꾼다 (−${won(c2)})`, eff: { cash: -c2, cashAs: label }, text: T.used },

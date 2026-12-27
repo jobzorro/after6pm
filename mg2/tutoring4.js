@@ -1,16 +1,16 @@
-// 미니게임(tutoring4) "쌤 시간표 나왔어요": 화상과외 3단계부터, 시험이 한 달 안으로 다가온 달의 '큰 일'에 섞이는 판(12-19 미니게임 페이즈. 규칙 engine/mg_phase.js, 등록 engine/jobs/tutoring.js 맨 아래).
-// 시험 전 보강 시간표 짜기. 월~토 저녁 두 타임(12칸)에 학생을 끼운다. 학생 카드를 누르고 → 빈 칸을 누른다. 채운 칸을 누르면 다시 뺀다.
-// 규칙 셋: ① 그 학생이 되는 요일에만 ② 시험 날보다 앞에 ③ 보강이 두 번인 학생은 이틀 연속으로 잡지 않는다. 안 되는 칸은 이유가 뜨고 안 들어간다.
-// 보강의 절반을 끼우면 '야근'이 한 칸을 막는다(그 칸에 학생이 있었으면 다시 손으로 돌아온다). 풀 수 있는 판만 낸다(숨은 정답을 먼저 만들고, 야근은 정답이 안 쓰는 칸에 떨어진다).
-// 한 판 45초. 점수 = 보강을 다 받은 학생(시험이 가까울수록 무겁게) 0.85 + 다 끼우고 남은 시간 0.15. 한 명이라도 남기면 대성공은 없다.
-// opts.ctx: { names: [학생 이름…] } (화상과외 제자 장부의 이름. 없으면 아래 NAMES)
-// 창이 닫히거나 같은 자리에 다른 판이 새로 뜨면(F.root 가 떨어져 나가면) 멈춘다.
-// 자동 조작 window.__mgdbg.tutoring4: good(다 끼움) · half(시험이 먼 학생 둘을 남김) · bad(한 번만 끼우고 끝)
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
 const NAMES = ["지우", "서준", "하윤", "도윤", "예린", "민재", "수아", "태오", "유나", "시우", "채원", "준호", "다인", "건우"];
-const DAYS = ["월", "화", "수", "목", "금", "토"], ROWS = ["7시", "9시"], NEXT = 6; /* 시험 날 6 = 다음 주 */
+const DAYS = ["월", "화", "수", "목", "금", "토"], ROWS = ["7시", "9시"], NEXT = 6;  
 const exN = (e) => (e >= NEXT ? "다음 주" : `${DAYS[e]}요일`);
 const WHY = { day: "그날은 안 되는 날이에요", late: "시험이 끝난 뒤예요", twice: "이틀 연속은 힘들대요", same: "같은 날 두 번은 안 돼요", busy: "야근이 잡힌 칸이에요" };
 
@@ -44,7 +44,7 @@ const CSS = `
 @media (max-height:640px){.a6t4-s{min-height:38px}.a6t4-c{padding:4px 8px!important}.a6t4-c em{font-size:11px}}
 `;
 
-// 판 만들기: 숨은 정답(sol)을 먼저 놓고, 그 정답이 되도록 '되는 날'과 '시험 날'을 정한다
+ 
 function deal(n, names) {
   for (let k = 0; k < 60; k++) {
     const need = shuffle(Array.from({ length: n }, (_, i) => (i < (n >= 6 ? 2 : 1) ? 2 : 1)));
@@ -87,11 +87,11 @@ export const GAME = {
       <div class="a6t4-ls">${ST.map((x, i) => `<button class="a6t4-c" data-c="${i}"></button>`).join("")}</div></div>`);
     const IN = F.stage.querySelector(".a6t4"), nEl = IN.querySelector("[data-n]"), hint = IN.querySelector("[data-hint]"), okB = F.foot.querySelector("[data-ok]");
     const cell = [...IN.querySelectorAll(".a6t4-s")].sort((a, b) => +a.dataset.i - +b.dataset.i), card = [...IN.querySelectorAll(".a6t4-c")];
-    const own = Array(12).fill(null); /* 칸 → 학생 번호 */
+    const own = Array(12).fill(null);  
     let sel = null, ot = null, otDone = false, over = false, phase = "play", tm = null, t0 = 0, tEnd = 0, iv = 0;
     const later = (fn, ms) => setTimeout(() => { if (!over && F.root.isConnected) fn(); }, ms);
     const placed = () => own.filter((x) => x != null).length, full = (x) => x.at.length >= x.need;
-    // 이 학생을 이 칸에 넣을 수 있나 → 안 되면 이유 키
+     
     const why = (x, i) => { const d = Math.floor(i / 2); if (i === ot) return "busy"; if (!x.av.includes(d)) return "day"; if (d >= x.ex) return "late"; for (const y of x.at) { const dy = Math.floor(y / 2); if (dy === d) return "same"; if (Math.abs(dy - d) === 1) return "twice"; } return ""; };
     const draw = () => {
       const x = sel != null ? ST[sel] : null;
@@ -106,7 +106,7 @@ export const GAME = {
       hint.textContent = phase !== "play" ? "" : dn === ST.length ? "시간표를 보내요" : x ? (full(x) ? "다른 학생을 골라요" : "초록 칸에 끼워요") : "학생 카드를 눌러요";
       okB.disabled = phase !== "play" || !(dn === ST.length && otDone);
     };
-    // 야근: 보강의 절반을 끼웠을 때 한 번. 숨은 정답이 안 쓰는 칸 가운데, 학생이 들어가 있는 칸이 먼저다
+     
     const overtime = () => {
       if (otDone) return; otDone = true;
       const busy = G.free.filter((i) => own[i] != null), i = busy.length ? pick(busy) : pick(G.free); ot = i;
@@ -139,7 +139,7 @@ export const GAME = {
       const comp = got.reduce((a, x) => a + wt(x), 0) / W, soon = ST.filter((x) => x.ex <= 2), soonR = soon.length ? soon.filter(full).length / soon.length : 1;
       const left = timeUp ? 0 : clamp((tEnd - performance.now()) / (sec * 1000), 0, 1), tb = dn === ST.length ? clamp(left / 0.25, 0, 1) : 0;
       let score = clamp(0.85 * comp + 0.15 * tb, 0, 1);
-      if (dn < ST.length) score = Math.min(score, 0.84); /* 한 명이라도 남기면 대성공은 없다 */
+      if (dn < ST.length) score = Math.min(score, 0.84);  
       const line = dn === ST.length ? `학생 <b>${ST.length}명</b>의 보강을 모두 시험 전에 끼웠어요` : `학생 <b>${ST.length}명</b> 중 <b>${dn}명</b>의 보강을 시험 전에 끼웠어요`;
       const extra = ST.filter((x) => !full(x)).slice(0, 3).map((x) => `<div>${x.nm} · 시험 ${exN(x.ex)}<small>보강 ${x.need - x.at.length}번을 못 끼웠어요${x.ex <= 2 ? ". 시험이 가까운 학생부터 잡아요" : ""}</small></div>`).join("");
       if (score >= 0.85) { SFX.stamp(); if (!RM()) F.burst(IN.querySelector(".a6t4-g"), "#ffd166", 12); }
@@ -147,9 +147,9 @@ export const GAME = {
     };
     const tick = () => {
       if (!F.root.isConnected) { clearInterval(iv); if (tm) tm.stop(); return; }
-      if (tEnd && performance.now() >= tEnd + 200) end(true); /* 화면이 가려져 시간 막대가 멈춰도 판은 끝난다 */
+      if (tEnd && performance.now() >= tEnd + 200) end(true);  
     };
-    // 자동 조작: 숨은 정답대로 끼운다(야근은 정답 칸을 막지 않는다)
+     
     function autoRun() {
       const skip = auto === "half" ? ST.slice().sort((a, b) => b.ex - a.ex).slice(0, 2) : [];
       const todo = []; ST.forEach((x, i) => { if (!skip.includes(x)) x.sol.forEach((c) => todo.push([i, c])); });

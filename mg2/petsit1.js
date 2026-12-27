@@ -1,24 +1,24 @@
-// 미니게임 1탄(petsit1) "명절 대작전": 추석 연휴 닷새, 맡은 집 여섯 곳을 돈다.
-// 동네 지도(바둑판 골목)에서 집을 누른 순서대로 내가 걸어간다. 다시 누르면 순서에서 빠진다.
-// 집마다 오늘 가야 하는지·언제 가야 하는지가 다르다(☀ 아침 ~13시, 🌙 저녁 16시~, 언제든). 노령묘는 매일 아침 약.
-// 제때 가면 신뢰 그대로, 늦으면 깎이고, 못 가면 크게 깎인다. 하루 8초(능력치가 높으면 최대 10초), 닷새.
-// 지도·골목은 캔버스, 집·나는 DOM. 그림 파일 없음. 끝나면 보호자 문자가 온다.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
-const GC = 5, GR = 6; // 골목 바둑판: 세로길 5줄, 가로길 6줄 (칸 좌표 c 0~4, r 0~5)
-const DAYS = 5, CARE = 0.4, SPD = 4.2; // 한 집 돌보는 시간(초), 걷는 빠르기(칸/초)
-const AM_END = 13, PM_START = 16, H0 = 8, H1 = 22; // 아침은 13시까지, 저녁은 16시부터, 하루는 8시~22시
+const GC = 5, GR = 6;  
+const DAYS = 5, CARE = 0.4, SPD = 4.2;  
+const AM_END = 13, PM_START = 16, H0 = 8, H1 = 22;  
 const DAYN = ["연휴 첫날", "추석 전날", "추석", "추석 다음 날", "연휴 끝"];
-const DAYSTART = [8, 8, 10, 8, 8]; // 추석 당일은 차례 지내고 10시에 나간다
-// 지도: 첫 칸이 우리 집, 나머지 여섯이 맡은 집
+const DAYSTART = [8, 8, 10, 8, 8];  
+ 
 const LAYOUTS = [
   [[2, 5], [0, 1], [3, 0], [4, 2], [1, 3], [0, 5], [4, 4]],
   [[0, 5], [1, 0], [4, 1], [2, 2], [0, 3], [3, 4], [4, 5]],
   [[2, 3], [1, 1], [4, 0], [0, 4], [3, 5], [4, 3], [0, 0]],
 ];
 const BLD = ["101동", "골목 끝집", "2층 빌라", "단독 주택", "오피스텔", "상가 위층", "꽃집 옆", "3층 원룸"];
-// 맡은 집: 무엇을 하러 가는지, 언제(win), 어느 날(days)
+ 
 const ROLES = [
   { k: "med", em: "🐈", ns: ["할미", "순덕", "할배"], kind: "노령묘", win: "am", days: [1, 1, 1, 1, 1], job: "약 먹이기", med: 1 },
   { k: "walk", em: "🐕", ns: ["콩이", "보리", "몽이"], kind: "강아지", win: "pm", days: [1, 1, 1, 1, 1], job: "저녁 산책" },
@@ -146,7 +146,7 @@ export const GAME = {
     const [cv, cvO] = st.querySelectorAll(".ps-cv"), g = cv.getContext("2d"), gO = cvO.getContext("2d");
     const dyEl = $(".ps-dy"), dnEl = $(".ps-dn"), ckEl = $(".ps-ck"), tlEm = $(".ps-tl em"), homeEl = $(".ps-home"), meEl = $(".ps-me"), meB = meEl.querySelector("b");
     const [ftL, ftR] = st.querySelectorAll(".ps-foot span"), ban = $(".ps-ban"), night = $(".ps-night"), ntEl = $(".ps-nt"), tutEl = $(".ps-tut"), tutP = $(".ps-tc p"), tutB = $(".ps-tb"), hand = $(".ps-hand");
-    // 크기: 위 HUD 40, 아래 안내 44 를 뺀 자리에 바둑판
+     
     const sw = st.clientWidth || 360, sh = st.clientHeight || 460;
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
     for (const c of [cv, cvO]) { c.width = Math.round(sw * DPR); c.height = Math.round(sh * DPR); c.style.width = sw + "px"; c.style.height = sh + "px"; }
@@ -155,11 +155,11 @@ export const GAME = {
     const dx = (sw - padX * 2) / (GC - 1), dy = Math.max(30, (bot - top) / (GR - 1));
     const P = (c, r) => [padX + c * dx, top + r * dy];
 
-    // ── 판 만들기: 지도·집·반려동물 ──
+     
     let lay = pick(LAYOUTS).map((p) => p.slice()); if (rnd() < 0.5) lay = lay.map(([c, r]) => [GC - 1 - c, r]);
     const HOME = lay[0], blds = shuffle(BLD);
     const homes = shuffle(ROLES).map((ro, i) => ({ i, ro, c: lay[i + 1][0], r: lay[i + 1][1], name: pick(ro.ns), bld: blds[i], trust: 100, need: false, done: false, late: false, el: null }));
-    // 앵무새·햄스터는 판마다 때가 조금 다르다
+     
     homes.forEach((h) => { h.win = h.ro.k === "ham" ? pick(["any", "am"]) : h.ro.k === "cats" ? pick(["any", "pm"]) : h.ro.win; });
     homes.forEach((h) => {
       const e = document.createElement("div"); e.className = "ps-h " + h.win; const [x, y] = P(h.c, h.r);
@@ -169,10 +169,10 @@ export const GAME = {
     });
     { const [x, y] = P(HOME[0], HOME[1]); homeEl.style.left = x + "px"; homeEl.style.top = y + "px"; }
 
-    // ── 동네 그림(한 번만) ──
+     
     const drawBg = () => {
       g.fillStyle = "#1c2a24"; g.fillRect(0, 0, sw, sh);
-      // 골목 사이 블록: 집·공원·논밭
+       
       const seedB = shuffle([0, 1, 2, 0, 0, 1, 0, 2, 0, 0, 1, 0, 0, 0, 2, 0, 1, 0, 0, 0]);
       let k = 0;
       for (let r = 0; r < GR - 1; r++) for (let c = 0; c < GC - 1; c++) {
@@ -183,7 +183,7 @@ export const GAME = {
         else if (ty === 2) { g.strokeStyle = "#5a5a34"; g.lineWidth = 1.5; for (let t = 1; t < 4; t++) { g.beginPath(); g.moveTo(x + 4, y + (h * t) / 4); g.lineTo(x + w - 4, y + (h * t) / 4); g.stroke(); } }
         else { const n = w > 50 ? 3 : 2; for (let t = 0; t < n; t++) { const bw = (w - 8) / n - 4, bx = x + 6 + t * ((w - 8) / n), bh = h * 0.42; g.fillStyle = ["#3d4d46", "#46534a", "#3a4a52"][t % 3]; g.fillRect(bx, y + h - bh - 5, bw, bh); g.fillStyle = "#ffe9a033"; g.fillRect(bx + bw * 0.3, y + h - bh, bw * 0.25, bh * 0.25); } }
       }
-      // 골목: 가로·세로
+       
       g.lineCap = "round";
       const road = (x0, y0, x1, y1) => { g.strokeStyle = "#46534d"; g.lineWidth = 13; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
       for (let c = 0; c < GC; c++) { const [x, y0] = P(c, 0), [, y1] = P(c, GR - 1); road(x, y0, x, y1); }
@@ -192,19 +192,19 @@ export const GAME = {
       for (let c = 0; c < GC; c++) { const [x, y0] = P(c, 0), [, y1] = P(c, GR - 1); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); }
       for (let r = 0; r < GR; r++) { const [x0, y] = P(0, r), [x1] = P(GC - 1, r); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
       g.setLineDash([]);
-      // 명절 등(작은 불빛) 몇 개
+       
       for (let t = 0; t < 7; t++) { const [x, y] = P(Math.floor(rnd() * GC), Math.floor(rnd() * GR)), ox = (rnd() - 0.5) * dx * 0.6; g.fillStyle = "#ffb36b55"; g.beginPath(); g.arc(x + ox, y - dy / 2, 5, 0, 6.283); g.fill(); g.fillStyle = "#ffd9a0"; g.beginPath(); g.arc(x + ox, y - dy / 2, 2, 0, 6.283); g.fill(); }
     };
     function rr(q, x, y, w, h, r) { q.beginPath(); q.moveTo(x + r, y); q.arcTo(x + w, y, x + w, y + h, r); q.arcTo(x + w, y + h, x, y + h, r); q.arcTo(x, y + h, x, y, r); q.arcTo(x, y, x + w, y, r); q.closePath(); }
     drawBg();
 
-    // ── 상태 ──  ph: tut 리허설 / pre 하루 시작(시계 멈춤, 순서는 정할 수 있음) / run / night / over
+     
     let ph = "tut", tutN = 0, day = 0, t = 0, phT = 0, done = false, raf = 0, last = 0;
     const me = { x: HOME[0], y: HOME[1], path: [], care: 0, wait: false, tgt: -1 };
     const queue = [];
     const S = { need: 0, on: 0, late: 0, miss: 0, medNeed: 0, medOn: 0, dOn: 0, dLate: 0, dMiss: 0, walked: 0 };
-    const hourAt = () => DAYSTART[day] + ((H1 - H0) * t) / DAY; // 시계 빠르기는 날마다 같다
-    const dayLen = () => DAY * (H1 - DAYSTART[day]) / (H1 - H0); // 늦게 시작하는 날은 그만큼 짧다
+    const hourAt = () => DAYSTART[day] + ((H1 - H0) * t) / DAY;  
+    const dayLen = () => DAY * (H1 - DAYSTART[day]) / (H1 - H0);  
     const openH = (h) => (h.win === "pm" ? PM_START : H0), closeH = (h) => (h.win === "am" ? AM_END : H1);
 
     const banner = (html) => { ban.innerHTML = html; ban.classList.remove("on"); void ban.offsetWidth; ban.classList.add("on"); };
@@ -237,7 +237,7 @@ export const GAME = {
       F.sc.textContent = `신뢰 ${avg}`;
       F.bar.style.transform = `scaleX(${clamp(1 - (day + (ph === "run" ? t / dayLen() : 0)) / DAYS, 0, 1)})`;
     };
-    // 지금 자리에서 (tc,tr) 까지 골목 따라 ㄱ자 길
+     
     const route = (x, y, tc, tr) => (Math.abs(y - Math.round(y)) < 1e-6 ? [[tc, y], [tc, tr]] : [[x, tr], [tc, tr]]);
     const retarget = () => {
       me.path = []; me.care = 0; me.wait = false; me.tgt = -1;
@@ -245,7 +245,7 @@ export const GAME = {
       const h = homes[queue[0]]; me.tgt = h.i; me.path = route(me.x, me.y, h.c, h.r);
     };
 
-    // ── 누르기 ──
+     
     const tapAt = (px, py) => {
       if (done || ph === "night" || ph === "over") return;
       let best = null, bd = 34 * 34;
@@ -271,7 +271,7 @@ export const GAME = {
       e.preventDefault(); const r = st.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top);
     });
 
-    // ── 방문 끝 ──
+     
     const visit = (h) => {
       const hr = hourAt(), onT = hr <= closeH(h) + 1e-6, L = h.ro.med ? LOSS_MED : LOSS, p = P(h.c, h.r);
       h.done = true; queue.shift(); S.need++; if (h.ro.med) S.medNeed++;
@@ -297,7 +297,7 @@ export const GAME = {
       const onR = S.need ? S.on / S.need : 0, trustN = clamp((avg - 40) / 60, 0, 1), medR = S.medNeed ? S.medOn / S.medNeed : 0;
       const score = onR * 0.45 + trustN * 0.4 + medR * 0.15;
       banner(`연휴 끝!<small>보호자들이 돌아와요</small>`); [784, 988, 1175].forEach((f, i) => tone(f, 0.14, "triangle", 0.08, 0, i * 0.1));
-      // 보호자 문자: 가장 고마워하는 집, 가장 서운한 집
+       
       const srt = homes.slice().sort((a, b) => b.trust - a.trust), good = srt[0], bad = srt[srt.length - 1];
       const card = (h, sad) => { const pm = document.createElement("div"); pm.className = "ps-pm" + (sad ? " sad" : ""); pm.innerHTML = `<i>${h.ro.em}</i><div><small>보호자 문자 · ${h.bld} · 방금</small><b>${h.name} 보호자</b><p>${(sad ? BADM : GOODM)[h.ro.k](h.name)}</p></div>`; st.appendChild(pm); };
       if (good.trust >= 80) setTimeout(() => { if (done) return; card(good, false); vib([15, 40, 15]); SFX.ding(3); if (good.trust >= 95) F.burst([sw / 2, sh * 0.28], "#ffb36b", 16); }, 900);
@@ -308,12 +308,12 @@ export const GAME = {
       }, bad.trust < 80 ? 4400 : 3600);
     };
 
-    // ── 리허설 ──
+     
     const medH = homes.find((h) => h.ro.med); let tutH = medH;
     const SKIP = `<button class="ps-skip" data-skip>건너뛰기</button>`;
     const handAt = (h) => { if (!h) { hand.classList.remove("on"); return; } const [x, y] = P(h.c, h.r); hand.style.left = x + 8 + "px"; hand.style.top = y + 4 + "px"; hand.classList.add("on"); };
     const tutNext = (n) => {
-      tutN = n; Object.assign(tutEl.style, medH.r >= 3 ? { top: "40px", bottom: "auto" } : { top: "auto", bottom: "6px" }); // 할미 집을 가리지 않게
+      tutN = n; Object.assign(tutEl.style, medH.r >= 3 ? { top: "40px", bottom: "auto" } : { top: "auto", bottom: "6px" });  
       tutEl.classList.remove("off", "pop"); void tutEl.offsetWidth; tutEl.classList.add("pop");
       if (n === 1) { tutP.innerHTML = `추석 연휴 닷새, 맡은 집이 여섯 곳이에요.<br><b class="or">${medH.name}</b>(노령묘) 집을 <b class="or">톡</b>! 누른 순서대로 걸어가요.`; tutB.innerHTML = SKIP; handAt(medH); }
       else {
@@ -329,7 +329,7 @@ export const GAME = {
     };
     tutEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); e.stopPropagation(); startGame(); } });
 
-    // ── 매 프레임 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
@@ -338,7 +338,7 @@ export const GAME = {
       else if (ph === "pre") { if (phT > 0.9) { ph = "run"; phT = 0; } }
       else if (ph === "run") {
         t += dt; const hr = hourAt();
-        // 걷기 → 문 앞(이르면 기다림) → 돌보기
+         
         if (me.care > 0) { me.care -= dt; if (me.care <= 0) { me.care = 0; visit(homes[me.tgt]); } }
         else if (me.path.length) {
           let d = SPD * dt;
@@ -358,7 +358,7 @@ export const GAME = {
       } else if (ph === "night") {
         if (phT > 1.4) { if (day >= DAYS - 1) over(); else { night.classList.remove("on"); day++; setupDay(); ph = "pre"; phT = 0; banner(`${day + 1}일차<small>${DAYN[day]}${DAYSTART[day] > H0 ? ` · 차례 지내고 ${DAYSTART[day]}시 출발` : ""}</small>`); SFX.go(); } }
       }
-      // 나·길 그리기
+       
       const [mx, my] = P(me.x, me.y); meEl.style.left = mx + "px"; meEl.style.top = my + "px";
       const walking = ph === "run" && me.path.length > 0, mc = "ps-me" + (walking ? " walk" : "") + (me.wait ? " wait" : "") + (me.care > 0 ? " care" : "");
       if (meEl.className !== mc) meEl.className = mc;
@@ -381,7 +381,7 @@ export const GAME = {
       homes, S, me, queue,
       st: () => ({ ph, day, t: +t.toFixed(2), hr: ph === "run" ? +hourAt().toFixed(2) : DAYSTART[day], q: queue.slice(), trust: homes.map((h) => h.trust), on: S.on, late: S.late, miss: S.miss }),
       tap: (i) => tapHome(homes[i]), start: startGame,
-      // 시험용 자동 순서: 아침 집 → 언제든 → 저녁 집, 같은 무리 안에서는 가까운 순
+       
       auto: () => {
         if (ph === "tut") startGame();
         const todo = homes.filter((h) => h.need && !h.done && !queue.includes(h.i)), rank = { am: 0, any: 1, pm: 2 };

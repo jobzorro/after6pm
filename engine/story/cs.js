@@ -1,56 +1,56 @@
-// 기존 투잡 'cs'(취업컨설팅) 이야기 보강. 규약: engine/story/README.md
-// 돈·행동·고객 대기열은 engine/cs.js 그대로. 여기서는 이야기 이벤트·마일스톤·특전·시너지만 붙인다.
-//
-// 이야기 줄기(원래 단계 CS_LEVELS 기준)
-//  Lv1 지인 자소서 봐주는 선배 → 후배의 SOS · 크멍 7페이지 · 회사 이름의 힘
-//  Lv2 크멍 첨삭러          → 합격 캡처 · 3월/9월의 대란 · 합격률 광고 폭격 · 중고신입 · AI 자소서 · 파일 47개 · 합격률 몇 %
-//  Lv3 면접 코치            → 평일 오후 특강 · 최종 면접 전날 밤 · 오픈채팅 방장 · 처우협상 · 출생아 23만 · 헤드헌터 제휴
-//  Lv4~5 종합 컨설턴트·브랜드 → 책 출간(8개월) · 대기 명단 20명 · 동업 제안
-//  위기                     → 후기 품앗이 단톡방 · 같은 공고의 내 고객 두 명 · 세무서 우편 → 가산세 · 번아웃 주간 · 회사에 걸렸다 · 과장 광고 신고 · 비수기 달력
-//  인물                     → 합격시킨 고객의 청첩장 · "저 그만두고 싶어요"(선퇴사 금지, 환승 이직)
-//  선배                     → 업계 선배 취업조로에게 한 수 배우기(판당 최대 2번): z1 합격률 정체 → 한 항목 한 이야기·두괄식 / z2 경력 이직 → 직소싱·회사가 직무보다·환승
-//  퇴사 고민(p16 세 번째)   → 환승 조건(quitReady: 최근 연말 결산 투잡 이익 ≥ 연봉 + 비상금 6개월치)이 되면 본잡 전환 장면(cine full_cs · onChoose full_ev), 안 되면 모자란 배수·돈을 보여 주고 조건이 차면 한 번 더 묻는다
-//
-// 기획 데이터(jobconsult.json) 이벤트 16개는 원래 pr.js 의 jobEvent 가 '말로 된 효과'(돈 +40 같은 일반 효과)로 띄우던 것이다.
-// 여기서 같은 16개를 단계·시즌에 맞는 때에, 후기·소개·대기 고객·검색 지수 같은 실제 상태에 반영되게 다시 만들었다.
-// 같은 장면이 두 번 뜨지 않게 init/migrate 에서 s.seen["job_jobconsult_eXX"] 를 미리 채워 jobEvent 쪽은 쉬게 한다(TAKEOVER).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "../defs.js";
 import { addMoney, log, won, jo, CHAR, quitReady, monthlySpend, clientOk, clientCareer } from "../core.js";
 import * as SYN from "../syn.js";
-import * as VOD from "../cs_vod.js"; // 12-23
-import { atWork } from "../leave.js"; // 12-24 휴직 중엔 회사에 있는 글을 쓰지 않는다
+import * as VOD from "../cs_vod.js";  
+import { atWork } from "../leave.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const r1 = (x) => Math.round(x * 10) / 10;
 const act = (s, k) => !!s.sj?.active?.includes(k);
 const company = (s) => atWork(s);
-const REF_MAX = 6; // engine/cs.js CS_BAL.refMax 와 같게(순환 import 를 피하려고 숫자로 둔다)
-const TAKEOVER = true; // false 로 바꾸면 기획 16개는 원래 jobEvent 가 다시 띄운다
-const JC = Array.from({ length: 16 }, (_, i) => `jobconsult_e${String(i + 1).padStart(2, "0")}`); // 원래 jobEvent 의 id
-const JC2P = (id) => "p" + id.slice(-2); // jobconsult_e05 → p05
+const REF_MAX = 6;  
+const TAKEOVER = true;  
+const JC = Array.from({ length: 16 }, (_, i) => `jobconsult_e${String(i + 1).padStart(2, "0")}`);  
+const JC2P = (id) => "p" + id.slice(-2);  
 
 const DEF = () => ({ seen: [], evT: -99, hype: 0, taxRisk: 0, taxClean: false, bookT: 0, book: false, peakN: 0, peakKey: 0, z1T: 0, z2T: 0, zVisit: 0, quitWish: 0, quitAsked: false, v: 1 });
 
-// 이 투잡 한 달 이익 눈금(최근 6달 컨설팅 매출 평균, 최소 25만×물가). 이벤트 돈은 이것의 10~30%
+ 
 function base(s) {
   const h = (s.cs.revHist || []).slice(-6).filter((x) => x > 0);
   const a = h.length ? h.reduce((x, y) => x + y, 0) / h.length : 0;
   return Math.max(25 * SYN.pi(s), a);
 }
-const exClients = (s) => (s.cast || []).filter((id) => CHAR[id] && s.rel[id]?.client && clientOk(s, id) && CHAR[id].rank !== "boss"); // 12-05 내 연인·배우자는 청첩장·사표 전화에 세우지 않는다 · 12-06 고객 거르개(전 연인·떠난 사람도) · 팀장은 "팀장이 너무 힘들어요" 전화에 안 선다
+const exClients = (s) => (s.cast || []).filter((id) => CHAR[id] && s.rel[id]?.client && clientOk(s, id) && CHAR[id].rank !== "boss");  
 
-// ───────── 이벤트(기획 16개 중 15개(p13 뺌) + 새로 지은 n01~n15) ─────────
-// ph: early·mid·late·crisis, ok: 뜰 수 있는 때, on: 선택 뒤 css_ev 처리, rep: 다 본 뒤 가끔 다시, who: 예전 고객이 장면에 선다
+ 
+ 
 function evList(s, who) {
   const cs = s.cs, X = s.sx.cs, pi = SYN.pi(s), b = base(s), co = company(s);
   const big = Math.round(b * 0.3), mid = Math.round(b * 0.15), sm = Math.round(Math.max(8 * pi, b * 0.08));
-  const wn = who ? CHAR[who]?.name : "", wfor = who && clientCareer(CHAR[who]) ? "이직 준비할 때" : "취준 때"; // 12-06 경력 이직 고객에게 "취준 때"라고 하지 않는다
+  const wn = who ? CHAR[who]?.name : "", wfor = who && clientCareer(CHAR[who]) ? "이직 준비할 때" : "취준 때";  
   const rate = cs.passes + cs.fails ? Math.round((100 * cs.passes) / (cs.passes + cs.fails)) : 0;
   const half = Math.round(Math.max(30 * pi, b * 0.3)), tx = Math.round(Math.max(20 * pi, b * 0.15)), fine = Math.round(Math.max(40 * pi, b * 0.3));
   const peakName = s.cal === 2 ? "3월" : "9월";
-  const cz1 = Math.round(5 * pi), cz2 = Math.round(8 * pi); // 선배와 커피·저녁값
+  const cz1 = Math.round(5 * pi), cz2 = Math.round(8 * pi);  
   return [
-    // ── 기획 16개 ──
+     
     { id: "p01", ph: "early", ok: () => !!cs.niche && cs.lv === 1 && cs.friends >= 1 && cs.passes === 0, t: "후배의 SOS",
       x: "밤 11시, 대학 후배에게서 메시지가 왔다. \"선배, 내일 마감인데 자소서 한 번만 봐 주세요.\" 첨부 파일은 4문항, 글자 수는 이미 초과다.",
       c: [{ t: "무료로 밤새 고쳐 준다", eff: { hp: -10, css_rev: 1, stat: { write: 0.8 } }, text: "새벽 4시. 첫 문장을 전부 두괄식으로 갈아엎었다. \"선배, 이거 완전 다른 글이 됐어요.\"" },
@@ -105,7 +105,7 @@ function evList(s, who) {
       x: "뉴스에 작년 출생아 수가 나왔다. 23만 8천 명. 지금 취준생 세대의 절반도 안 된다. 15년 뒤 내 고객은 어디에 있을까.",
       c: [{ t: "경력 이직 컨설팅으로 축을 넓힌다", eff: { stat: { career: 1.5, mkt: 0.5 } }, text: "신입은 줄어도 이직은 늘어난다. 경력기술서 첨삭 사례를 모으기 시작했다." },
           { t: "강의·콘텐츠 자산을 만든다", eff: { hp: -4, css_vod: 30 }, text: "한 번 찍어 두면 자는 동안에도 팔린다. 조명부터 샀다." }] },
-    // 11-23: p13 '패키지 고객의 불합격'(환불 요구)은 엔진의 '불합격 환불 요구'·'어머니가 대신 상담을'과 같은 일이라 뺐다(옛 jobEvent 가 다시 띄우지 않게 takeover 표시는 그대로 16개)
+     
     { id: "p14", ph: "crisis", ok: () => cs.lv >= 2 && cs.clients >= 30 && !X.taxClean, t: "세무서에서 온 우편", on: true,
       x: "계좌이체로, 가끔은 현금으로 받은 상담료가 꽤 쌓였다. 어느 날 우편함에 세무서 안내문이 꽂혀 있다. 업계 세무조사 소문이 돈다.",
       c: [{ t: `세무사를 쓰고 지난 소득을 정리해 신고한다 (−${won(tx)})`, eff: { css_tax: tx, mental: 6 }, text: "영수증 상자를 통째로 넘겼다. 마음이 가벼워졌다." },
@@ -120,7 +120,7 @@ function evList(s, who) {
           { t: "얼굴을 가리고 익명으로 바꾼다", eff: { css_rev: -2, eye: -6 }, text: "프로필 사진을 내리고 활동명을 바꿨다. '그 사람 맞아?' 하는 문의가 줄었다." },
           { t: "이참에 퇴사를 고민한다", eff: { family: -3, mental: 2 }, text: "사직서 초안을 써서 서랍에 넣고, 계산기부터 꺼냈다. 감정으로 내는 사표는 오래 못 간다." }] },
 
-    // ── 새로 지은 이야기 ──
+     
     { id: "n01", ph: "mid", ok: () => cs.lv >= 2 && cs.template < 3 && cs.clients >= 25, t: "_최종_진짜최종_v7",
       x: "이번 주 첨삭 파일만 47개. '두괄식으로 바꾸세요'를 오늘만 서른 번 썼다. 손목에 파스를 붙였다.",
       c: [{ t: "자주 쓰는 코멘트를 템플릿으로 묶는다 (다음 달 행동력 −1)", eff: { ap: -1, css_tpl: 0.5 }, text: "코멘트 40개, 예시 문장 20개. 다음 고객부터 30분씩 줄었다." },
@@ -159,7 +159,7 @@ function evList(s, who) {
             ok: { text: "역할·수익·고객 소유를 전부 적었다. 소개가 두 배로 돌기 시작했다.", eff: { css_refer: 1.5, css_rev: 2 } },
             ng: { text: "6개월 뒤, 파트너가 고객 명단을 들고 독립했다.", eff: { css_refer: -1, css_rev: -1, mental: -8 } } },
           { t: "혼자 간다", eff: { mental: 2 }, text: "느리지만 내 이름은 내 것이다." }] },
-    { id: "n08", ph: "mid", who: true, ok: () => cs.lv >= 2 && s.t >= 24 && !!who && CHAR[who]?.single !== false /* 12-06 이미 결혼한 고객은 청첩장을 안 보낸다 */, t: "청첩장",
+    { id: "n08", ph: "mid", who: true, ok: () => cs.lv >= 2 && s.t >= 24 && !!who && CHAR[who]?.single !== false  , t: "청첩장",
       x: `${wn}님에게서 모바일 청첩장이 왔다. "선생님, 저 결혼해요. ${wfor} 도와주신 거 아직도 기억해요. 꼭 와 주세요!" 처음 ${wfor === "취준 때" ? "자소서" : "경력기술서"}를 봐 준 날이 떠올랐다.`,
       c: [{ t: `가서 축하한다 (축의금 −${won(Math.round(10 * pi))})`, eff: { cash: -Math.round(10 * pi), aff: 10, mental: 6, item: "m_letter", css_refer: 0.5 }, text: "하객석 맨 끝에 앉았다. 사회자가 \"인생의 은인\"이라며 내 이름을 불렀다." },
           { t: "축하 메시지와 선물만 보낸다", eff: { cash: -Math.round(5 * pi), aff: 4 }, text: "\"마음만으로도 고마워요.\" 답장이 왔다." }] },
@@ -191,7 +191,7 @@ function evList(s, who) {
       x: "경력 이직 고객을 돕다 알게 된 헤드헌터가 연락했다. \"후보자 경력기술서를 다듬어 주시면 건당 수수료 드릴게요. 대신 저희 포지션 위주로요.\"",
       c: [{ t: `제휴한다 (+${won(sm)}, 소개 +)`, eff: { css_cash: sm, css_refer: 1.2 }, text: "소개가 꾸준히 들어온다. 가끔은 고객에게 맞지 않는 포지션을 권하게 된다." },
           { t: "고객 편에 서고 싶어 거절한다", eff: { css_rev: 1 }, text: "\"직무보다 회사가 중요해요.\" 내 고객에게는 그 말만 하고 싶다." }] },
-    // 11-23 컨설팅에서만 생기는 골치 2개(엔진 쪽 '대필 요구'·'스펙 부풀리기'와 한 묶음)
+     
     { id: "n14", ph: "mid", ok: () => cs.ch.kmong.on && cs.lv >= 2 && cs.reviews >= 8, t: "후기 품앗이 단톡방", on: true,
       x: `크멍 판매자 단톡방에 초대됐다. 공지는 한 줄. "서로 상품 하나씩 사 주고 별 다섯 개. 수수료만 내면 후기가 생깁니다." 내 후기는 ${Math.floor(cs.reviews)}개, 방장 상품은 400개다.`,
       c: [{ t: "방을 나간다. 합격한 고객에게 후기를 부탁한다", eff: { css_rev: 1, mental: 1 }, text: "열 명에게 보냈고 한 명이 썼다. 느리다. 대신 지워질 일이 없다." },
@@ -205,7 +205,7 @@ function evList(s, who) {
           { t: "둘에게 사실을 알리고 한 명은 다른 코치에게 소개한다", eff: { css_refer: 0.4, mental: 2 }, text: "\"말씀해 주셔서 고마워요.\" 소개받아 간 쪽이 오히려 친구를 데려왔다." },
           { t: "말하지 않고 하던 대로 한다", eff: { css_rev: -0.5 }, text: "둘은 같은 첫 문장으로 시작했다. 면접 후기 게시판에 '요즘 컨설팅 받은 답은 티 난다'는 글이 올라왔다." }] },
 
-    // ── 업계 선배 취업조로에게 한 수 배우기(판당 최대 2번, 두 번째는 더 깊을 때) ──
+     
     { id: "z1", ph: "mid", ok: () => cs.lv >= 2 && cs.passes >= 5 && cs.reviews >= 12 && s.t >= 18 && rate < 60, t: "선배 컨설턴트, 취업조로", on: true,
       x: `후기는 ${Math.floor(cs.reviews)}개가 쌓였는데 합격률은 ${rate}%에서 꿈쩍도 안 한다. 빨간 펜은 점점 바빠지는데 숫자는 그대로다. 예전 취업 스터디에서 만난 업계 선배가 떠올랐다. 이 일만 15년째 하고 있는 '취업조로'. 메시지를 보냈더니 바로 답이 왔다. {지문}"토요일 오전 어때요? 요즘 첨삭한 자소서 두세 개만 들고 와요 ㅎㅎ"`,
       c: [{ t: `토요일 아침, 첨삭본을 싸 들고 간다 (커피값 −${won(cz1)}, 다음 달 행동력 −1)`, eff: { cash: -cz1, ap: -1, stat: { write: 1.5 }, brk: "write", css_zr1: 1, item: "m_memo" },
@@ -228,10 +228,10 @@ function pickEvent(s, r) {
   const cands = exClients(s), who = cands.length ? r.pick(cands) : null;
   const L = evList(s, who).filter((e) => { try { return e.ok(); } catch (x) { return false; } });
   const fresh = L.filter((e) => !X.seen.includes(e.id));
-  // 꼭 그때 나와야 하는 것: 첫 후배 SOS, 크멍 입점, 첫 합격 뒤, 시즌 대란. 뒷이야기(과장 광고·가산세)는 달마다 35%
+   
   let e = fresh.find((x) => ["p01", "p02", "p03", "p05"].includes(x.id)) || null;
   if (!e) { const f = fresh.find((x) => ["n03", "n11"].includes(x.id)); if (f && r.chance(0.35)) e = f; }
-  // 선배 취업조로: 조건이 되면 달마다 40%(z1·z2 각 한 번뿐이라 판당 최대 2번)
+   
   if (!e) { const z = fresh.find((x) => x.id === "z1" || x.id === "z2"); if (z && r.chance(0.4)) e = z; }
   if (!e && fresh.length && r.chance(0.3)) {
     const ord = { early: 0, mid: 1, crisis: 1, late: 2 }, lo = Math.min(...fresh.map((x) => ord[x.ph]));
@@ -244,7 +244,7 @@ function pickEvent(s, r) {
   return { kind: "event", tag: "컨설팅", title: e.t, text: e.x, onChoose: "css_ev", css: e.id, ...(e.who ? { who } : {}), choices: e.c };
 }
 
-// 퇴사 고민 → 본잡 전환. 형식은 core.js 연말 결산(yearSettle) 장면과 같고, 사직서 처리는 core 의 full_ev 가 한다(s._fullJob 사용)
+ 
 function quitNeed(s) { const q = quitReady(s), need = Math.round(monthlySpend(s) * 6), have = Math.round(s.cash + s.invest); return { ...q, need, have }; }
 function fullScene(s, again) {
   const q = quitNeed(s);
@@ -257,7 +257,7 @@ function fullScene(s, again) {
     ] };
 }
 
-// 기획 16개를 원래 jobEvent 가 다시 띄우지 않게 표시(이미 본 것은 내 seen 에도 넣는다)
+ 
 function takeover(s, X) {
   if (!TAKEOVER || !s.seen) return;
   for (const id of JC) {
@@ -276,20 +276,20 @@ export default {
   month(s, r, notes, scenes) {
     const cs = s.cs, X = s.sx.cs, pi = SYN.pi(s);
     if (!X || !cs.niche) return;
-    // 시너지
+     
     if (SYN.on(s, "css_tutor")) s.hp = clamp(s.hp + 2, 0, s.hpMax);
     if (SYN.on(s, "css_tarot")) cs.refer = Math.max(cs.refer, Math.min(REF_MAX, cs.refer + 0.15));
-    // 책 원고(8개월)
+     
     if (X.bookT && !X.book) {
       if (s.t >= X.bookT) {
-        X.book = true; VOD.book(s, Math.round(25 * pi)); /* 12-23 책 인세는 VOD 네 편과 따로 */ cs.reviews += 3; cs.refer = Math.max(cs.refer, Math.min(REF_MAX, cs.refer + 1));
+        X.book = true; VOD.book(s, Math.round(25 * pi));   cs.reviews += 3; cs.refer = Math.max(cs.refer, Math.min(REF_MAX, cs.refer + 1));
         notes.push("취업 실전서 출간! 인세·강의 문의가 따라온다(후기 +3)"); log(s, "취업 실전서를 냈다.", "work");
       } else { s.hp = clamp(s.hp - 2, 0, s.hpMax); notes.push(`책 원고 작업 중(${8 - (X.bookT - s.t)}/8달, 스태미너 −2)`); }
     }
-    // 공채 시즌(3·9월)에 한 달 매출 120만 이상이면 시즌을 넘긴 것으로 센다
+     
     if (cs.open && [3, 9].includes(s.cal) && cs.monthRev >= 120 * pi && X.peakKey !== s.t) { X.peakKey = s.t; X.peakN++; }
-    // 이야기 이벤트: 원래 엔진이 이번 달 컨설팅 장면을 띄웠으면 쉰다. 이야기끼리 최소 1달 간격
-    if (X.quitWish && !X.quitAsked && company(s) && s.cal !== 12 && s.t >= X.quitWish && quitReady(s).ok && (s.fullAskT ?? -99) < s.t - 2 && !scenes.some((sc) => sc?.onChoose === "full_ev")) { // 결산에서 막 물어봤으면 석 달은 쉰다
+     
+    if (X.quitWish && !X.quitAsked && company(s) && s.cal !== 12 && s.t >= X.quitWish && quitReady(s).ok && (s.fullAskT ?? -99) < s.t - 2 && !scenes.some((sc) => sc?.onChoose === "full_ev")) {  
       X.quitAsked = true; scenes.push(fullScene(s, true)); return;
     }
     if (scenes.some((sc) => sc && sc.tag === "컨설팅") || cs.ev2T === s.t || cs.evT === s.t || scenes.length >= 3) return;
@@ -305,21 +305,21 @@ export default {
     if (e.css_refund) { money(e.css_refund, "exp", "환불", "환불", true); cs.refundAll = (cs.refundAll || 0) + 1; }
     if (e.css_tax) money(e.css_tax, "exp", "세무 비용", "세무 비용", false);
     if (e.css_rev) { cs.reviews = Math.max(0, cs.reviews + e.css_rev); out.push(`컨설팅 후기 ${e.css_rev > 0 ? "+" : ""}${r1(e.css_rev)}`); }
-    if (e.css_refer) { cs.refer = clamp(cs.refer + e.css_refer, 0, Math.max(REF_MAX, cs.refer)); /* 12-23 스킬로 6을 넘긴 소개를 깎지 않게 */ out.push(`소개 ${e.css_refer > 0 ? "+" : ""}${r1(e.css_refer)}`); }
+    if (e.css_refer) { cs.refer = clamp(cs.refer + e.css_refer, 0, Math.max(REF_MAX, cs.refer));   out.push(`소개 ${e.css_refer > 0 ? "+" : ""}${r1(e.css_refer)}`); }
     if (e.css_blog) { cs.ch.blog.idx = Math.max(0, cs.ch.blog.idx + e.css_blog); out.push(`블로그 검색 지수 +${e.css_blog}`); }
     if (e.css_kq) { cs.ch.kmong.q = clamp(cs.ch.kmong.q + e.css_kq, 0, 200); out.push(`크멍 상세페이지 품질 ${e.css_kq > 0 ? "+" : ""}${e.css_kq}`); }
     if (e.css_kakao) { cs.ch.kakao.m = Math.max(0, cs.ch.kakao.m + e.css_kakao); out.push(`오픈채팅 +${e.css_kakao}명`); }
     if (e.css_kakaoX) { cs.ch.kakao.m = Math.round(cs.ch.kakao.m * e.css_kakaoX); out.push(`오픈채팅 −${Math.round((1 - e.css_kakaoX) * 100)}%`); }
-    if (e.css_vod) { const m = VOD.stock(s, e.css_vod); if (m) out.push(m); } // 12-23 컬렉션
+    if (e.css_vod) { const m = VOD.stock(s, e.css_vod); if (m) out.push(m); }  
     if (e.css_tpl) { cs.template = Math.min(3, cs.template + e.css_tpl); out.push(`첨삭 템플릿 ${cs.template.toFixed(1)}/3`); }
-    // 발표 기다리는 고객의 합격 확률을 올린다(engine/cs.js outcomes.p, 상한 0.9)
+     
     const boost = (d) => { let n = 0; for (const o of cs.outcomes || []) { o.p = Math.min(0.9, o.p + d); n++; } if (n) out.push(`발표 대기 고객 ${n}명 합격 확률 +${Math.round(d * 100)}%p`); };
-    if (e.css_zr1) { // 한 항목 한 이야기·두괄식·소제목·숫자 → 첨삭 체크리스트(템플릿 1단계 = 합격률 +1.5%p, 한 달 처리 +1명)
+    if (e.css_zr1) {  
       if (cs.template < 3) { cs.template = Math.min(3, Math.floor(cs.template) + 1); out.push(`첨삭 체크리스트 ${cs.template}/3 (합격률 +1.5%p · 한 달 처리 +1명)`); }
       else { cs.reviews += 2; out.push("체크리스트는 이미 완성. 고객 반응이 달라졌다(후기 +2)"); }
       boost(0.05);
     }
-    if (e.css_zr2) { // 직소싱·회사가 직무보다·환승 이직 → 경력 고객 결과와 소개
+    if (e.css_zr2) {  
       cs.refer = clamp(cs.refer + 1, 0, Math.max(REF_MAX, cs.refer)); cs.reviews += 2; out.push("소개 +1", "컨설팅 후기 +2");
       boost(0.08);
     }
@@ -336,16 +336,16 @@ export default {
       if (id === "p08" && i === 1) { if (r.chance(0.4)) { cs.offers = Math.min(2, cs.offers + 1); out.push("주말 강의 섭외가 따로 왔다(강의 섭외 +1)"); } else out.push("다시 연락은 오지 않았다"); }
       if (id === "p09") {
         if (i === 0 && ok && !cs.aiCheck) { cs.aiCheck = true; out.push("'AI 티 점검' 단계 생김(합격률 +2%p)"); }
-        if (i === 1) { const ks = ["low", "mid", "high", "ultra"], k = ks[Math.max(0, ks.indexOf(cs.price) - 1)]; /* 초고액이면 프리미엄으로 한 단계만(전에는 목록에 없어 저가까지 떨어졌다) */ if (k !== cs.price) { cs.price = k; out.push(`가격 ${jo(D.CS_PRICE[k].n, "으로", "로")}`); } }
+        if (i === 1) { const ks = ["low", "mid", "high", "ultra"], k = ks[Math.max(0, ks.indexOf(cs.price) - 1)];   if (k !== cs.price) { cs.price = k; out.push(`가격 ${jo(D.CS_PRICE[k].n, "으로", "로")}`); } }
       }
       if (id === "p10" && i === 0) { X.bookT = s.t + 8; out.push("책 계약: 8달 뒤 출간"); }
-      // p11 '단가를 올려 1:1만': 가격 단계는 플레이어가 컨설팅 화면에서 고른다(자동으로 프리미엄을 켜면 판 전체 수입이 30% 뛰어 밸런스가 깨짐)
-      if (id === "p11" && i === 1 && D.CS2_ON) out.push("1:1 전략 상품은 컨설팅 화면에서 켤 수 있어요"); /* 11-28: 새 상품 구조 글 */
+       
+      if (id === "p11" && i === 1 && D.CS2_ON) out.push("1:1 전략 상품은 컨설팅 화면에서 켤 수 있어요");  
       else if (id === "p11" && i === 1 && cs.price !== "high") out.push(cs.reviews >= (D.CS_PRICE.high.req || 30) ? "프리미엄 가격을 켤 수 있어요(컨설팅 화면 → 가격)" : `프리미엄 가격은 후기 ${D.CS_PRICE.high.req || 30}개부터`);
       if (id === "p12" && i === 0) {
-        // 포지션 추가는 플레이어가 컨설팅 화면에서 직접 고른다(자동으로 넣으면 문의·단가가 한꺼번에 뛰어 밸런스가 깨짐)
+         
         if (cs.niches.includes("career")) out.push("경력 이직 고객 사례를 블로그에 따로 묶었다");
-        else { const q = D.NICHES.career.req, need = D.CS_CAREER_PASS || 0; // 실제 문(engine/cs.js setNiche): 커리어·회사 경력·Lv3·합격자 수
+        else { const q = D.NICHES.career.req, need = D.CS_CAREER_PASS || 0;  
           out.push(s.st.career >= q.career && s.co.years >= q.years && cs.lv >= 3 && (cs.passes || 0) >= need ? "경력 이직 포지션을 열 수 있어요(컨설팅 화면 → 포지션 추가)" : `경력 이직 포지션은 커리어 ${q.career}·회사 ${q.years}년·합격자 ${need}명·Lv3부터(지금 커리어 ${Math.round(s.st.career)}·회사 ${Math.floor(s.co.years || 0)}년·합격자 ${cs.passes || 0}명). 사례부터 모으기로 했다`); }
       }
       if (id === "p14") { if (i === 0) X.taxClean = true; else X.taxRisk = s.t; }
@@ -356,16 +356,16 @@ export default {
         if (q.ok && !yearQ) { X.quitAsked = true; s.sceneQ.unshift(fullScene(s, false)); out.push("환승 조건 충족: 본잡 전환을 정할 수 있어요"); }
         else if (q.ok) out.push("환승 조건 충족: 이어지는 연말 결산에서 정할 수 있어요");
         else {
-          X.quitWish = s.t + 1; // 다음 달부터 다시 확인(0 이면 꺼짐)
+          X.quitWish = s.t + 1;  
           out.push(`지난 연말 결산 투잡 이익: 연봉의 ${q.x.toFixed(1)}배${q.yearOk ? " 충족" : " (1배부터. 12월 결산에서 다시 확인)"}`);
           out.push(`비상금 ${won(Math.max(0, q.have))} / 6개월치 ${won(q.need)}${q.emer ? " 충족" : ` (${won(q.need - Math.max(0, q.have))} 더)`}`);
           out.push("선퇴사 금지, 환승부터. 조건이 차면 다시 물어요");
         }
       }
-      if (id === "z1") { X.z1T = s.t; if (i === 0) X.zVisit++; X.z2Ok = r.chance(i === 0 ? 0.45 : 0.35); } // 두 번째 만남은 일부 판에서만(판당 1~2번)
+      if (id === "z1") { X.z1T = s.t; if (i === 0) X.zVisit++; X.z2Ok = r.chance(i === 0 ? 0.45 : 0.35); }  
       if (id === "z2") { X.z2T = s.t; if (i === 0) X.zVisit++; }
       if (id === "n02" && i === 0) X.hype = s.t;
-      if (id === "n14" && i === 1) { // 맞교환 후기: 35% 확률로 걸러진다(방금 받은 3개 + 진짜 후기 2개까지)
+      if (id === "n14" && i === 1) {  
         if (r.chance(0.35)) { cs.reviews = Math.max(0, cs.reviews - 5); cs.ch.kmong.q = clamp(cs.ch.kmong.q - 10, 0, 200); out.push("크멍이 맞교환 후기를 걸러 냈다: 후기 −5", "크멍 상세페이지 품질 −10"); }
         else out.push("이번엔 걸리지 않았다");
       }

@@ -1,7 +1,7 @@
-// 12-26 첫 석 달 묶음 화면(규칙 engine/first3.js, 글 engine/first3_data.js)
-// quiz(c): 첫날 퇴근길 유형 딱지. c = { S, F3, esc, openWin, closeWin, save, render, fx, sasu }. 끝나면 resolve(유형 키 또는 "none")
-// scene(sc, c): 장면(sc.f3)의 글·선택지 자리에 넣을 HTML(모르는 장면이면 null). 단추 규칙은 원래대로 data-ch="번호"
-// bind(el, sc, c): 창이 뜬 뒤 부른다(영수증 조각 누르기)
+ 
+ 
+ 
+ 
 const CSS = `
 .a6f3-top{display:flex;align-items:center;gap:8px;min-height:44px}
 .a6f3-top b{flex:1;font-size:14px;text-align:center}.a6f3-top b small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
@@ -66,7 +66,7 @@ export function quiz(c) {
         box.querySelector("[data-a6back]").onclick = () => { if (i) { i--; ask(); } };
         box.querySelector("[data-a6skip]").onclick = () => { F3.setType(S, "none"); save(); finish("none"); };
         box.querySelectorAll("[data-a6a]").forEach((b) => (b.onclick = (e) => {
-          if (e.isTrusted && performance.now() - at < 250) return; // 빠른 두 번 누름이 다음 질문까지 고르지 않게
+          if (e.isTrusted && performance.now() - at < 250) return;  
           ans[i] = +b.dataset.a6a; sfx(c, "ok");
           if (++i < Q.length) return ask();
           const k = F3.typeOf(ans), v = F3.setType(S, k); save(); if (!v) return finish("none"); card(v);
@@ -86,7 +86,7 @@ export function quiz(c) {
   });
 }
 
-// ── 딱지 카드 사진(1080×1350). 그림 · 글꼴을 밖에서 불러오지 않는다 ──
+ 
 function photo(v, sasu, esc) {
   const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement), col = (n, d) => css.getPropertyValue(n).trim() || d, font = col("--sans", "sans-serif");
@@ -115,7 +115,7 @@ function photo(v, sasu, esc) {
   }, "image/png");
 }
 
-// ── 장면 ──
+ 
 const choices = (sc, esc, cls = "a6f3-ch", head = "") => `<div class="choices ${cls}">${head}${sc.choices.map((x, i) => `<button type="button" data-ch="${i}"><span>${esc(x.t)}</span></button>`).join("")}</div>`;
 const msg = (who, t, esc, cls = "") => `<div class="a6f3-msg ${cls}"><small>${who}</small><p>${esc(t)}</p></div>`;
 const paper = (sc, esc) => `<div class="a6f3-paper">${esc(sc.text)}</div>`;
@@ -123,7 +123,7 @@ const STAMP = { 무죄: "g", 집행유예: "y", 유죄: "r" };
 
 export function scene(sc, c) {
   const f = sc?.f3; if (!f) return null; const { esc } = c;
-  if (f === "t" && sc.cs) { css(); return `${sc.cs.open ? `<div class="txt" style="margin-bottom:10px">${esc(sc.cs.open)}</div>` : ""}<div class="a6f3-chat"><div class="a6f3-rcp">${esc(sc.cs.n)}<b>${won(sc.cs.amt)}</b></div>${msg("검사", String(sc.cs.w).replace(/^검사:\s*/, ""), esc, "pro") /* 말풍선 이름표가 있어 글 머리의 '검사:'는 뗀다 */}</div>${choices(sc, esc, "", '<p class="a6f3-h">변명을 고르세요</p>')}`; /* 재판은 선택지를 아래에 붙여 둔다(원래 장면 창 규칙) */ }
+  if (f === "t" && sc.cs) { css(); return `${sc.cs.open ? `<div class="txt" style="margin-bottom:10px">${esc(sc.cs.open)}</div>` : ""}<div class="a6f3-chat"><div class="a6f3-rcp">${esc(sc.cs.n)}<b>${won(sc.cs.amt)}</b></div>${msg("검사", String(sc.cs.w).replace(/^검사:\s*/, ""), esc, "pro")  }</div>${choices(sc, esc, "", '<p class="a6f3-h">변명을 고르세요</p>')}`;   }
   if (f === "te") { css(); return `<div class="a6f3-vd">${(sc.tv || []).map((v, i) => `<div class="a6f3-st ${STAMP[v] || "y"}"><small>사건 ${i + 1}</small><b>${esc(v)}</b></div>`).join("")}</div><div class="txt">${esc(sc.text)}</div>${choices(sc, esc)}`; }
   if (f === "r" && sc.rc) {
     css();

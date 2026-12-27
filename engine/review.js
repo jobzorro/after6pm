@@ -1,23 +1,23 @@
-// v4.28 파티룸·에어씨앤씨 공통 '타이쿤' 규칙: 동네 경쟁사 가격표 · 가격 전쟁 · 후기 사건 10개
-// 숫자는 defs.js PRICE_K·PR_REVIEW. 난수는 엔진 r 만(경쟁사 이름·별점은 화면용 고정 해시).
+ 
+ 
 import * as D from "./defs.js";
 import { addMoney, won } from "./core.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-// 화면용 고정 해시(같은 동네는 같은 경쟁사가 계속 보이게)
-const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; // 끝 글자만 달라도 고르게 섞이게
+ 
+const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };  
 const PR_NAMES = ["달빛라운지", "모먼트룸", "비밀정원", "파티앤조이", "옥상13", "온더테이블", "블루노트룸", "하루공간", "오렌지박스", "스테이지원", "소소한방", "별빛다락", "그린하우스", "포토팩토리", "놀이터24"];
 const AB_NAMES = ["골목스테이", "하늘채", "바람의집", "소담재", "여기머물다", "느린하루", "등대하우스", "솔숲스테이", "작은창문", "달항아리", "온기숙소", "봄날의방", "모래시계", "초록대문", "새벽정원"];
 
-// 경쟁사도 성수기엔 올리고 비수기엔 내린다
+ 
 export function compF(cal, peak) { const K = D.PRICE_K.compPeak; return cal === 12 ? K.dec : peak ? K.peak : K.off; }
-// 가격 전쟁 중이면 동네 평균 가격이 내려간다(인하한 곳 + 따라 내린 곳)
+ 
 export const warF = (w, t) => (w && t < w.until ? 1 - w.cut * 0.6 : 1);
 
-// 동네 경쟁사 가격표: ref(내 방 기준 시세) 주위로 n곳. 반환 [{n, price, star, rev, cut}]
+ 
 export function compList(kind, key, ref, n, t, war) {
   const pool = kind === "ab" ? AB_NAMES : PR_NAMES, out = [], used = new Set();
-  const fs = Array.from({ length: n }, (_, i) => 0.8 + hash(kind + key + "p" + i) * 0.42 + (hash(kind + key + i + ":" + t) - 0.5) * 0.06), avg = fs.reduce((a, b) => a + b, 0) / Math.max(1, n); // 평균이 시세(ref)가 되게
+  const fs = Array.from({ length: n }, (_, i) => 0.8 + hash(kind + key + "p" + i) * 0.42 + (hash(kind + key + i + ":" + t) - 0.5) * 0.06), avg = fs.reduce((a, b) => a + b, 0) / Math.max(1, n);  
   for (let i = 0; i < n; i++) {
     let k = Math.floor(hash(kind + key + "n" + i) * pool.length); while (used.has(k)) k = (k + 1) % pool.length; used.add(k);
     const h1 = hash(kind + key + "p" + i), h2 = hash(kind + key + "s" + i), h3 = hash(kind + key + "r" + i), drift = hash(kind + key + i + ":" + t) - 0.5;
@@ -28,10 +28,10 @@ export function compList(kind, key, ref, n, t, war) {
   }
   return out.sort((a, b) => a.price - b.price);
 }
-// 가격 반응(체감용): 내 가격이 시세 대비 몇 %이고, 예약이 몇 % 바뀌는지
+ 
 export function priceFeel(myP, ref, el) { const diff = myP / ref - 1, occ = Math.pow(ref / myP, el) - 1; return { diff, occ }; }
 
-// 가격 전쟁 장면(파티룸·에어 공통). o: { job:"pr"|"ab", where, who, cut, list:[{id,name,price}] }
+ 
 export function warScene(o) {
   const unit = o.job === "pr" ? "1건" : "1박", K = D.PRICE_K.war;
   return { kind: "event", tag: o.job === "pr" ? "파티룸" : "에어씨앤씨", title: "가격 전쟁", onChoose: o.job + "_war",
@@ -43,9 +43,9 @@ export function warScene(o) {
     ] };
 }
 
-// ───────── 후기 사건: 파티룸 10개 · 숙소 12개 ─────────
-// u: 파티룸 방 또는 에어 숙소. 공통 필드 rating·reviews·buzz·unrep. job: "pr"|"ab". cfg: { revEv, refund(만), place }
-// job 칸이 있으면 그 투잡에서만 나온다(11-23: 파티룸 글이 숙소에 나오지 않게 가름). 없으면 둘 다 나오고 글은 P.job 으로 가른다.
+ 
+ 
+ 
 const RV = [
   { id: "troll", job: "pr", t: "별점 1점 악성 후기", ok: () => true,
     x: (u, P) => `${u.name}에 별점 1점 후기가 달렸다. "사진 사기. 다신 안 옴." 그날 CCTV를 보니 손님들은 4시간 내내 웃고 있었다. 이 후기가 맨 위에 걸려 있다.`,
@@ -87,7 +87,7 @@ const RV = [
     x: (u, P) => `${u.name} 별점 ${u.rating.toFixed(2)}. 4.8 아래로 떨어지면 ${P.job === "ab" ? "슈퍼호스트 배지가" : "플랫폼 상위 노출이"} 날아간다. 이번 달 후기 몇 개에 달렸다.`,
     c: (P) => [{ t: P.job === "ab" ? "지난달 묵은 게스트들에게 후기를 부탁한다" : "단골에게 후기를 부탁한다", eff: { mental: -1 }, text: P.job === "ab" ? "\"Of course!\" 답장 셋, 읽고 답 없는 사람 다섯." : "\"사장님 부탁이면 당연하죠.\"" }, { t: `무료 업그레이드 서비스 (−${won(P.fix)})`, eff: {}, text: P.job === "ab" ? "웰컴 와인, 늦은 체크아웃. 게스트들이 눈치챘다." : "음료 한 박스, 30분 무료 연장. 손님들이 눈치챘다." }, { t: "운에 맡긴다", eff: {}, text: "후기 알림이 올 때마다 심장이 뛴다." }],
     go: (s, u, i, ok, P) => i === 0 ? [more(u, 4), star(u, 0.02)] : i === 1 ? [pay(s, P.fix, P.costK), star(u, 0.05)] : [star(u, -0.02)] },
-  // ── 숙소에서만 생기는 후기 사건(11-23) ──
+   
   { id: "abphoto", job: "ab", t: "\"사진이랑 달라요\"", ok: () => true,
     x: (u) => `${u.name}에 별점 3점. "사진으로는 넓어 보였는데 캐리어 두 개 펴니까 발 디딜 데가 없어요." 광각으로 찍은 대표 사진이 문제다. 그 사진 덕에 클릭은 잘 나왔다.`,
     c: () => [{ t: "대표 사진을 눈높이로 다시 찍고 평수를 적는다", eff: {}, text: "방이 사진에서 작아졌다. 대신 와서 실망하는 사람이 줄었다." }, { t: "침대·수납 치수를 적은 답글을 단다 (글쓰기 판정)", check: { stat: "write", dc: 50 }, ok: { text: "침대 크기와 캐리어 둘 자리를 숫자로 적었다. 다음 게스트가 \"설명 그대로\"라고 남겼다.", eff: {} }, ng: { text: "답글이 따지는 것처럼 읽혔다. '도움돼요'가 후기 쪽에 더 붙었다.", eff: { mental: -3 } } }, { t: "그냥 둔다", eff: {}, text: "클릭은 여전히 잘 나온다. 3점짜리도 가끔 섞인다." }],
@@ -96,7 +96,7 @@ const RV = [
     x: (u) => `${u.name} 후기. "밤 11시에 도착했는데 골목에서 건물을 못 찾았어요. 도어락 안내는 한국어뿐이고 호스트는 전화를 안 받았어요." 그 시간에 나는 자고 있었다.`,
     c: (P) => [{ t: `길 사진이 든 체크인 안내서를 만든다 (번역 포함 ${won(Math.round(P.fix / 2))})`, eff: {}, text: "지하철 출구부터 현관까지 사진 일곱 장. 영어·일본어·중국어로 붙였다." }, { t: "사과 답글을 달고 밤 12시까지는 전화를 받는다 (스태미너 −4)", eff: { hp: -4 }, text: "휴대폰 무음을 풀었다. 그 주에만 밤 전화가 세 번 왔다." }, { t: "\"안내 메시지에 다 있어요\" 하고 둔다", eff: {}, text: "안내는 있었다. 한국어로." }],
     go: (s, u, i, ok, P) => i === 0 ? [pay(s, Math.round(P.fix / 2), P.costK), star(u, 0.05), buzz(u, 2)] : i === 1 ? [star(u, 0.02)] : [star(u, -0.07)] },
-  { id: "abnoise", job: "ab", t: (P) => (P.house ? "\"새벽마다 개가 짖어요\"" : "\"옆집 TV 소리가 다 들려요\""), ok: () => true, // 12-23 독채·한옥이면 윗집이 없다
+  { id: "abnoise", job: "ab", t: (P) => (P.house ? "\"새벽마다 개가 짖어요\"" : "\"옆집 TV 소리가 다 들려요\""), ok: () => true,  
     x: (u, P) => P.house ? `${u.name} 후기에 별 4개. "깨끗하고 위치도 좋은데 새벽 6시마다 옆집 개 짖는 소리에 깼어요." 집은 고칠 수 있어도 이웃은 못 고친다.` : `${u.name} 후기에 별 4개. "깨끗하고 위치도 좋은데 벽이 얇아요. 새벽 6시에 윗집 발소리에 깼어요." 방은 고칠 수 있어도 이웃은 못 고친다.`,
     c: (P) => [{ t: "귀마개·백색소음기를 두고 소개 글에 미리 적는다 (−3만)", eff: {}, text: "\"소리에 예민하신 분은 참고해 주세요.\" 알고 온 사람은 소리로 별을 깎지 않는다." }, P.house ? { t: `침실 창에 덧창을 단다 (${won(P.fix)})`, eff: {}, text: "개는 그대로 짖는다. 방 안에서는 멀리 들린다." } : { t: `침실 벽에 흡음 패널을 댄다 (${won(P.fix)})`, eff: {}, text: "발소리는 그대로다. TV 소리는 줄었다." }, { t: P.house ? "동네 개를 어쩔 수는 없다" : "오래된 건물이라 어쩔 수 없다", eff: {}, text: "같은 말이 다음 달 후기에 또 나왔다." }],
     go: (s, u, i, ok, P) => i === 0 ? [pay(s, 3, P.costK), star(u, 0.03)] : i === 1 ? [pay(s, P.fix, P.costK), star(u, 0.05)] : [star(u, -0.05)] },
@@ -121,14 +121,14 @@ const cut = (u, f) => { const n = Math.round((u.reviews || 0) * f); u.reviews -=
 const setEv = (P, k) => { P.box.revEv = k; return ""; };
 export const RV_LIST = RV.map((e) => e.id);
 
-// 후기 사건 하나 고르기. box = s.pr 또는 s.ab(revEv·rvT·fakeRisk 저장)
+ 
 export function reviewEvent(s, r, job, u, box) {
   if (s.t - (box.rvT ?? -99) < D.PR_REVIEW.evGap) return null;
   const P = cfg(s, job, u, box);
   let L = RV.filter((e) => (!e.job || e.job === job) && e.ok(s, u, P) && s.seen["rv_" + job + e.id] !== s.t); if (!L.length) return null;
-  const last = box.rvSeen || [], nR = Math.min(4, L.length - 1), recent = nR > 0 ? last.slice(-nR) : []; L = L.filter((e) => !recent.includes(e.id)); // 최근 4개(풀이 작으면 풀 크기 − 1개)는 되풀이하지 않는다. 옛 저장엔 칸이 없다 → 빈 목록
+  const last = box.rvSeen || [], nR = Math.min(4, L.length - 1), recent = nR > 0 ? last.slice(-nR) : []; L = L.filter((e) => !recent.includes(e.id));  
   const e = r.pick(L); box.rvT = s.t; box.rvSeen = [...last, e.id].slice(-4); 
-  return { kind: "event", rv: { job, id: u.id, ev: e.id } /* 12-26 장면이 스스로 들고 있는다: 같은 달에 두 투잡의 후기 사건이 겹치면 둘 다 아무 일도 안 생기던 것 */, tag: job === "pr" ? "파티룸" : "에어씨앤씨", title: "후기 · " + (typeof e.t === "function" ? e.t(P) : e.t), onChoose: job + "_rv", text: e.x(u, P), choices: e.c(P).map((c) => ({ text: "", ...c })) };
+  return { kind: "event", rv: { job, id: u.id, ev: e.id }  , tag: job === "pr" ? "파티룸" : "에어씨앤씨", title: "후기 · " + (typeof e.t === "function" ? e.t(P) : e.t), onChoose: job + "_rv", text: e.x(u, P), choices: e.c(P).map((c) => ({ text: "", ...c })) };
 }
 function cfg(s, job, u, box) { const pi = s.pi || 1; return { job, box, house: u?.ty === "hanok" || u?.ty === "detached", revEv: box.revEv || "none", refund: job === "pr" ? Math.max(5, Math.round(u.price || 20)) : Math.max(5, Math.round((u.adr || 10) * 2)), fix: Math.round(20 * pi), costK: job === "pr" ? "파티룸 비용" : "에어씨앤씨 비용" }; }
 export function reviewChoose(s, r, i, ok, units, sc) {
@@ -137,16 +137,16 @@ export function reviewChoose(s, r, i, ok, units, sc) {
   const box = o.job === "pr" ? s.pr : s.ab;
   return e.go(s, u, i, ok, cfg(s, o.job, u, box), r).filter(Boolean);
 }
-// 한 달 후기 계산(공통): n = 예약 수(파티룸) 또는 숙박 수(에어). 반환 { add, pay, disc, rebook, photoBuzz }
+ 
 export function reviewMonth(job, box, n, rev, u) {
   const K = D.PR_REVIEW, ev = K.ev[box.revEv || "none"] || K.ev.none, base = job === "pr" ? K.base : K.abBase;
   const happy = clamp((u.rating - 3.6) / 1.2, 0.3, 1.1);
   const add = Math.round(n * (base + ev.rate) * happy);
-  const evN = Math.round(n * ev.rate * happy + (ev.pay ? n * base * happy * 0.5 : 0)); // 이벤트 보고 쓴 후기 + 원래 쓸 사람 절반도 페이백을 받아 간다
+  const evN = Math.round(n * ev.rate * happy + (ev.pay ? n * base * happy * 0.5 : 0));  
   const payV = Math.round(evN * (ev.pay || 0) * 10) / 10;
   return { add, pay: payV, disc: Math.round(rev * (ev.disc || 0)), rebook: ev.rebook || 0, photoBuzz: (ev.buzz || 0) * add };
 }
-// 후기 수 효과(0개 ×cntLo → N개 이상 ×1) · 상위 노출
+ 
 export function reviewMult(job, u) {
   const K = D.PR_REVIEW, N = job === "pr" ? K.cntN : K.abCntN;
   const f = K.cntLo + (1 - K.cntLo) * Math.min(1, Math.log(1 + (u.reviews || 0)) / Math.log(1 + N));

@@ -1,14 +1,14 @@
-// 미니게임 4탄(insta4) "이건 구도 맛집 각": 인별그램(12-19 플랫폼 묶음). 사진 피드·룸인처럼 그림이 먼저 보이는 곳에서 나온다(mg_pick.js).
-// 같은 소재를 찍은 사진 석 장이 나란히 뜬다. 흠 없는 한 장만 톡. 흠은 네 가지:
-//   ① 소재가 한가운데 박혔거나 가장자리에서 잘림(잘 찍은 사진은 소재가 3등분 선이 만나는 점에 있다) ② 수평이 기울었다 ③ 너무 어둡거나 하얗게 날아갔다 ④ 구석에 손가락이 걸렸다
-// 8판. 판마다 제한 시간. 뒤로 갈수록 흠이 작아진다. 맞히면 그 사진이 내 피드(룸인이면 방 벽의 액자)에 붙는다.
-// 그림 파일 없이 CSS 로 그린다(두 색 띠 = 수평선, 소재 이모지, 밝기 필터, 살구색 손가락). 소재·낱말은 opts.ctx(mg_pick.js mgCtx: plat·topic)로 받고, 없으면 아무거나.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const SUBJ = { food: ["🍜", "🍰", "☕"], pet: ["🐶", "🐱"], travel: ["🗼", "⛰️"], fit: ["🏃", "👟"], fashion: ["👗", "👜"], space: ["🛋️", "🪴"], career: ["💼", "📓"], daily: ["☀️", "🚲"] };
 const INDOOR = { food: 1, fashion: 1, space: 1, career: 1 };
-// 배경 두 띠 [위, 아래]. 바깥은 하늘·땅, 안은 벽·탁자
+ 
 const TH = {
   out: [["linear-gradient(#8fd0ff,#d9f1ff)", "linear-gradient(#7cc47a,#4f9a57)"], ["linear-gradient(#ffb37a,#ffe0b0)", "linear-gradient(#5b6f9a,#3d4c73)"], ["linear-gradient(#a9c6ff,#e8efff)", "linear-gradient(#d9c9a8,#b9a57e)"]],
   in: [["linear-gradient(#f3e6d6,#e8d5bf)", "linear-gradient(#b98a62,#8f6645)"], ["linear-gradient(#dfe6ee,#c9d3df)", "linear-gradient(#f7f3ec,#ddd5c6)"], ["linear-gradient(#e9d9ee,#d8c3e0)", "linear-gradient(#6d5a7c,#51425e)"]],
@@ -16,12 +16,12 @@ const TH = {
 const WHY = { center: "한가운데 박힘", cut: "가장자리에서 잘림", tilt: "수평이 기울었음", dark: "너무 어두움", bright: "하얗게 날아감", finger: "손가락이 걸림" };
 const GROUPS = [["center", "cut"], ["tilt"], ["dark", "bright"], ["finger"]];
 const CORNER = ["right", "left"];
-const N = 8, SC = 1.32, T0 = 7, T1 = 5; // 판 수 · 기울여도 빈틈이 안 보이게 키우는 배수 · 첫 판·끝 판 제한 시간(초)
-const iv = (v) => 50 + (v - 50) / SC; // 보이는 자리(%) → 키운 그림 안 자리(%)
+const N = 8, SC = 1.32, T0 = 7, T1 = 5;  
+const iv = (v) => 50 + (v - 50) / SC;  
 
-// 잘 찍은 사진 한 장(소재는 3등분 선이 만나는 점, 수평선은 아래 3등분 선)
+ 
 function good(em, th) { return { em, th, x: rnd() < 0.5 ? 33.3 : 66.7, y: 66.7, hz: 66.7, tilt: 0, br: 1, fin: 0, fc: "right", bad: null }; }
-// 흠 하나 넣기. d = 0(첫 판) ~ 1(끝 판): 클수록 흠이 작다
+ 
 export function flaw(P, kind, d) {
   P = { ...P, bad: kind };
   if (kind === "center") { P.x = 50; P.y = 50; P.hz = 50; }
@@ -32,7 +32,7 @@ export function flaw(P, kind, d) {
   else if (kind === "finger") { P.fin = 2.1 - 0.9 * d; P.fc = CORNER[rint(2)]; }
   return P;
 }
-// 한 판: 잘 찍은 한 장 + 흠이 서로 다른 두 장
+ 
 export function roundOf(d, em, th, kinds) {
   const ks = kinds || shuffle(GROUPS).slice(0, 2).map((g) => g[rint(g.length)]);
   return shuffle([good(em, th), flaw(good(em, th), ks[0], d), flaw(good(em, th), ks[1], d)]);
@@ -100,7 +100,7 @@ export const GAME = {
       [...row.children].forEach((el, k) => { el.onclick = () => tap(k); });
       SFX.pop();
     };
-    // 고른 뒤: 흠 이름을 사진 아래에 띄운다
+     
     const reveal = (k) => [...row.children].forEach((el, j) => { const P = cur[j]; el.classList.add(P.bad ? (j === k ? "bad" : "dim") : "good"); el.insertAdjacentHTML("beforeend", `<small>${P.bad ? WHY[P.bad] : "잘 찍은 사진"}</small>`); });
     const tap = (k) => {
       if (lock || over || !cur) return; lock = true;
@@ -126,7 +126,7 @@ export const GAME = {
       nEl.textContent = st.ok; i++;
       later(i >= N ? end : next, auto ? 200 : hit ? 800 : 1400);
     };
-    // ── 리허설: 두 번(수평·한가운데 → 밝기·손가락). 3등분 선이 보이고 시계는 안 간다 ──
+     
     const TUT = [["tilt", "center"], ["dark", "finger"]];
     const tutNext = () => {
       if (tutI >= TUT.length) { phase = "wait"; row.innerHTML = ""; say(`<span class="a6ig4-tut">리허설</span>좋아요! 이제 선 없이 <b>${N}판</b>. 빨리 고를수록 점수가 높아요.`); return later(startPlay, auto ? 300 : 1700); }

@@ -1,7 +1,7 @@
-// 12-19 취업컨설팅 멘티 장부 화면(스위치 CS_MENTEE_ON). 엔진은 engine/cs_mentee.js(CS.MT), 조작은 CS.setPolicy(S, "mt:…") 와 cs_care 행동.
-// cs_desk_ui.js 가 부르는 것: cards(S, h) 보드의 문의함 · 멘티 목록 칸 / tileBtn(S, 채널) 채널 칸의 [보기] 단추
-// ui.js 가 부르는 것: click(S, 키, api) — 보드의 data-csm 단추(api: openWin · closeWin · save · render · toast · doAct)
-// 후기 · 채널 창은 cs_feed_ui.js. 클래스 이름은 a6mt- 로 시작한다(사이트 공통 CSS 와 겹치지 않게).
+ 
+ 
+ 
+ 
 import { plain as tagOff } from "./engine/extras.js";
 import * as CS from "./engine/cs.js";
 import * as FEED from "./cs_feed_ui.js";
@@ -60,7 +60,7 @@ const CSS = `
 let cssDone = false;
 function css() { if (cssDone || typeof document === "undefined") return; cssDone = true; if (document.getElementById("a6mt-css")) return; const st = document.createElement("style"); st.id = "a6mt-css"; st.textContent = CSS; document.head.appendChild(st); }
 
-// ───────── 보드 칸 ─────────
+ 
 function inboxCard(S) {
   const V = MT.inboxView(S, CS.mtHandle(S)); if (!V) return "";
   if (!V.man) return V.cards.length || V.gone.length ? `<div class="card a6desk a6cs"><h3><span>문의함</span><small>온 순서대로 자동으로 받는 중</small></h3>${V.cards.length ? `<div class="a6cs-one">자리를 기다리는 문의 ${V.cards.length}건</div>` : ""}<button class="a6mt-link" data-csm="auto:0">문의를 직접 골라 받기</button></div>`
@@ -95,8 +95,8 @@ export function tileBtn(S, k) {
   return "";
 }
 
-// ───────── 멘티 목록 창 ─────────
-const UI = { kind: "", r: null, sel: new Set(), lim: 50 }; /* lim: 목록에 그리는 사람 수(처음 50명, [더 보기]로 50명씩) */
+ 
+const UI = { kind: "", r: null, sel: new Set(), lim: 50 };  
 function listHtml(S) {
   const V = MT.listView(S, { kind: UI.kind || undefined, r: UI.r }); if (!V) return "";
   for (const id of [...UI.sel]) if (!V.rows.some((x) => x.id === id && x.care)) UI.sel.delete(id);
@@ -133,7 +133,7 @@ function listWin(S, api) {
   draw(false);
 }
 
-// ───────── 보드 단추 ─────────
+ 
 export function click(S, key, api) {
   if (!ON) return; const [k, v] = String(key).split(":");
   if (k === "list") { UI.sel.clear(); UI.lim = 50; return listWin(S, api); }
@@ -141,5 +141,5 @@ export function click(S, key, api) {
   if (k === "chan") return FEED.chanWin(S, v, api);
   const r = CS.setPolicy(S, "mt:" + key); if (r?.msg) api.toast([], r.msg); api.save(); api.render();
 }
-// 시험 주소(-csmtwin_list · -csmtwin_km · -csmtwin_bl · -csmtwin_yt · -csmtwin_ig · -csmtwin_blog): 그 창을 바로 연다
+ 
 export function demoWin(S, hash, api) { const m = /-csmtwin_(\w+)/.exec(String(hash || "")); if (!ON || !m) return false; const k = m[1]; click(S, k === "list" ? "list" : k === "km" || k === "bl" ? "feed:" + k : "chan:" + k, api); return true; }

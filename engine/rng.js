@@ -1,4 +1,4 @@
-// 시드 고정 난수. 상태를 객체(st.v)에 두어 저장·불러오기가 된다.
+ 
 export function hashStr(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }

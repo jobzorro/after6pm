@@ -1,20 +1,20 @@
-// 바람(v4.25). 기혼일 때만. 걸리면 파경, 안 걸려도 위기가 계속 온다.
-// core.js peopleMonth 에서 매달 affMonth(s, r, scenes, notes) 를 부른다. onChoose 이름은 "af_" 로 시작.
-// 상태: s.fam.affair = { who, t, sus(의심 0~100), crisisT, used, asked } / 끝낸 뒤 s.fam.affairPast = { t, sus }
+ 
+ 
+ 
 import { CHAR, jo, won, addMoney, log, heartOpen, divorce } from "./core.js";
 import * as SYN from "./syn.js";
 import { jonOf } from "./love.js";
-import * as WL from "./wedline.js"; // 12-21 아이가 있으면 바람 없음 · 선 넘는 말로 마음이 기운 사람만 유혹 장면 // 12-05 말투 벌: 배우자·상대가 존댓말 인물이면 존댓말로 말한다
+import * as WL from "./wedline.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const nm = (id) => CHAR[id]?.name || "그 사람";
 const sp = (s) => nm(s.fam.spouse);
-const M = (s, x) => Math.round(x * SYN.pi(s) / 10) * 10; // 만원, 물가 반영
+const M = (s, x) => Math.round(x * SYN.pi(s) / 10) * 10;  
 const inlaw = (s) => (s.me.gender === "M" ? "장모님" : "시어머님");
-const J = (id, ban, jon) => (jonOf(id) ? jon : ban); // 그 사람 말투에 맞는 벌
-const JS = (s, ban, jon) => J(s.fam.spouse, ban, jon); // 배우자의 말
+const J = (id, ban, jon) => (jonOf(id) ? jon : ban);  
+const JS = (s, ban, jon) => J(s.fam.spouse, ban, jon);  
 
-// 위기 장면: [id, 제목, 본문, 둘러댈 때 쓰는 능력치]
+ 
 const CRISES = [
   ["phone", "잠금화면의 알림", (s, a) => `식탁 위 내 휴대폰에 알림이 떴다. "${nm(a.who)}: ${J(a.who, "오늘 고마웠어", "오늘 고마웠어요")} :)" ${jo(sp(s), "이", "가")} 화면을 봤다. "${JS(s, "누구야?", "누구예요?")}"`, "talk"],
   ["card", "카드 명세서", (s) => `${jo(sp(s), "이", "가")} 카드 명세서를 펼쳤다. "평일 밤 11시에 와인바 14만 원? ${JS(s, "회식이었어?", "회식이었어요?")}"`, "talk"],
@@ -54,28 +54,28 @@ function caught(s, scenes, how) {
 
 export function affMonth(s, r, scenes, notes) {
   if (!s.fam.spouse) { if (s.fam.affair) { const rel = s.rel[s.fam.affair.who]; if (rel) rel.affair = false; s.fam.affair = null; } s.fam.affairPast = null; return; }
-  if (WL.month(s, r, scenes) === "end") return; // 12-21 아이 소식에 바람 상대가 먼저 정리 · 속앓이
+  if (WL.month(s, r, scenes) === "end") return;  
   const busy = scenes.some((x) => x.kind === "event");
   const a = s.fam.affair;
   if (a) {
-    // 들키지 않아도 매달 대가
+     
     const hid = M(s, 30); s.cash -= hid; addMoney(s, "exp", "말 못 할 지출", hid);
     s.mental = clamp(s.mental + 2, 0, 100);
     s.fam.happy = clamp(s.fam.happy - 3, 0, 100);
     a.sus = clamp(a.sus + 2 + (s.fam.spouseType === "불안형" ? 2 : 0), 0, 100);
     if (a.sus >= 100 || r.chance(Math.max(0, a.sus - 30) / 700)) { caught(s, scenes, `${jo(sp(s), "이", "가")} 식탁에 휴대폰 캡처 수십 장을 펼쳐 놓았다.`); return; }
     if (a.sus >= 60) notes.push(`${sp(s)}의 눈빛이 달라졌다(의심 ${Math.round(a.sus)})`);
-    // 상대의 압박: 1년 넘으면 "나랑 살자"
+     
     if (!busy && !a.asked && s.t - a.t >= 12 && r.chance(0.12)) {
       a.asked = true;
       scenes.push({ kind: "event", who: a.who, expr: "sad", title: J(a.who, "\"나랑 살자\"", "\"나랑 살아요\""), text: `${jo(nm(a.who), "이", "가")} 커피잔을 내려놓았다. "${J(a.who, "언제까지 이렇게 숨어 살 거야? 정리하고 나한테 와.", "언제까지 이렇게 숨어 살 거예요? 정리하고 나한테 와요.")}" ${sp(s)}의 얼굴이 스쳤다.`, onChoose: "af_ask",
         choices: [{ t: "이혼하고 간다 (재산 절반)", eff: {}, text: "짐은 캐리어 두 개였다." }, { t: "여기서 끝내자고 말한다", eff: { mental: -6 }, text: J(a.who, "\"…그래, 알겠어.\" 목소리가 너무 조용했다.", "\"…그래요, 알겠어요.\" 목소리가 너무 조용했다.") }] });
       return;
     }
-    // 위기
+     
     if (!busy && s.t - a.crisisT >= 2 && r.chance(0.3)) {
       a.crisisT = s.t;
-      const CR = CRISES.filter((c) => c[0] !== "trip" || (!s.co?.quit && !s.co?.fired)); // 12-05 '출장 핑계'는 회사에 다닐 때만
+      const CR = CRISES.filter((c) => c[0] !== "trip" || (!s.co?.quit && !s.co?.fired));  
       const pool = CR.filter((c) => !a.used.includes(c[0])); const c = r.pick(pool.length ? pool : CR); a.used.push(c[0]);
       scenes.push({ kind: "event", who: s.fam.spouse, expr: a.sus >= 50 ? "angry" : "surprised", title: c[1], text: `${c[2](s, a)} (의심 ${Math.round(a.sus)})`, onChoose: "af_crisis",
         choices: [
@@ -86,7 +86,7 @@ export function affMonth(s, r, scenes, notes) {
     }
     return;
   }
-  // 끝낸 뒤에도 2년 동안은 드러날 수 있다
+   
   const past = s.fam.affairPast;
   if (past) {
     past.sus = Math.max(0, past.sus - 3);
@@ -94,12 +94,12 @@ export function affMonth(s, r, scenes, notes) {
     if (r.chance(past.revenge ? 0.25 : past.sus / 1500 + 0.004)) caught(s, scenes, past.revenge ? "모르는 번호로 사진이 왔다고 했다." : "옛날 사진 한 장이 클라우드 '추억' 알림으로 떴다.");
     return;
   }
-  // 유혹: 호감 높은 이성, 집이 차갑거나 마음이 지쳤을 때 더 자주
-  if (busy || (WL.on() && WL.hasKid(s))) return; // 12-21 아이가 있으면 바람은 없다
-  const cands = Object.entries(s.rel).filter(([id, x]) => !x.spouse && x.aff >= 50 && CHAR[id] && heartOpen(s, id)).map(([id]) => id); // 11-24 ◆인 회사 사람은 빠진다 · 12-21 결혼한 뒤엔 선 넘는 말로 마음이 기운 사람만
+   
+  if (busy || (WL.on() && WL.hasKid(s))) return;  
+  const cands = Object.entries(s.rel).filter(([id, x]) => !x.spouse && x.aff >= 50 && CHAR[id] && heartOpen(s, id)).map(([id]) => id);  
   const swc = cands.filter((id) => s.rel[id].wl?.sw != null && s.t - s.rel[id].wl.sw >= 1 && s.t - (s.flags.affTempt ?? -99) >= 6);
   let id;
-  if (swc.length && r.chance(0.35)) id = r.pick(swc); // 마음이 기운 사람은 머지않아 찾아온다
+  if (swc.length && r.chance(0.35)) id = r.pick(swc);  
   else {
     if (s.t - (s.flags.affTempt ?? -99) < 24 || s.t - (s.fam.marriedT ?? s.t) < 12 || !cands.length) return;
     const p = 0.025 + (s.fam.happy < 40 ? 0.04 : 0) + (s.mental < 35 ? 0.03 : 0);
@@ -139,5 +139,5 @@ export const AFF_CHOOSE = {
   },
 };
 
-// 데이트·여행 때 의심이 오른다(core.js 데이트에서 부름)
+ 
 export function affDate(s, id, kind) { const a = s.fam.affair; if (!a || a.who !== id) return ""; const d = kind === "trip" ? 15 : 6; a.sus = clamp(a.sus + d, 0, 100); return `의심 +${d}`; }

@@ -1,4 +1,4 @@
-// 바이브코딩 스킬 트리: 공통 화면(tree_ui.js)에 바이브 자료를 끼운다. 그림은 web/img/vbt(art/tools/make_tree_ic.py)
+ 
 import * as VB from "../engine/jobs/vibe.js";
 import * as VT from "../engine/vb_tree.js";
 import { make } from "./tree_ui.js";

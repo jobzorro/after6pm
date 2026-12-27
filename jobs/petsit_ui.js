@@ -1,31 +1,31 @@
-// 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
+ 
 import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, gateNeed, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest, placeCost } from "../engine/jobs/petsit.js";
-import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
-import * as SPX from "../engine/jobs/petsit_species.js"; /* 12-19 종 일곱 갈래 · 돌봄 노트 · 문의 카드 · 직원에게 맡김(스위치 PS_SPECIES_ON, 꺼져 있으면 아래 SPX.ON 갈래가 안 돈다) */
-import * as GEN from "../gen/data.js"; /* 종·준비물 그림이 있는지(ITEM_IMG). 없으면 글만 나온다 */
-const UTAG0 = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
-const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
+import { loanText } from "../ask_ui.js";  
+import * as SPX from "../engine/jobs/petsit_species.js";  
+import * as GEN from "../gen/data.js";  
+const UTAG0 = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>';  
+const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 덕분</span>';  
 const UTAG = UTAG0;
 const hardTag = (S) => { const u = undFx(S).skilled, d = bigDog(S); return d && u ? UTAG0 + " " + DTAG : d ? DTAG : UTAG0; };
 const hardN = (S) => homeCap(S, true) - homeCap(S);
-// ── 12-21 재미 손질 B-1 '한 번에' 단추: 같은 행동을 하나씩 누를 때와 똑같이(첫 번은 보통 길 c.doAct → 큰 일 미니게임·확인 창이 뜨면 거기서 멈춤, 둘째부터 엔진 E.act 를 차례로).
-//   행동력·스태미너가 모자라거나 장면이 뜨면 거기까지만 하고 한 줄로 알린다. next() 는 다음 인자를 { a } 로, 더 없으면 null. cnt() 는 한 번 할 때마다 늘어나는 수
+ 
+ 
 export function runAll(c, id, next, cnt, label) {
   const S = c.S, E = c.E; if (S.pending) return c.doAct(id);
   const first = next(); if (!first) return;
   const st0 = { ...S.st }, cash0 = S.cash, hp0 = S.hp, n0 = cnt();
   c.doAct(id, first.a);
-  if (cnt() === n0 || S.pending) return; /* 미니게임 창 · 확인 창 · 장면이 떴거나 못 했다 */
+  if (cnt() === n0 || S.pending) return;  
   let why = null, last = null;
   for (let k = 0; k < 40; k++) { const x = next(); if (!x) break; why = E.canAct(S, id, x.a); if (why) break; const res = E.act(S, id, x.a); if (!res?.ok) { why = res?.msg || null; break; } last = res; if (S.pending) break; }
-  const n = cnt() - n0, more = !!next(); if (n <= 1 && !last && !(why && more)) return; /* 하나만 했고 막힌 것도 없으면 첫 결과 그대로 */
+  const n = cnt() - n0, more = !!next(); if (n <= 1 && !last && !(why && more)) return;  
   const up = Object.keys(S.st).map((k) => [k, Math.round(((S.st[k] || 0) - (st0[k] || 0)) * 10) / 10]).filter(([, v]) => v >= 0.1), N = c.D.STATS || {};
   const dc = Math.round(S.cash - cash0), left = more;
   const lines = [label(n), ...(dc ? [`돈 ${dc > 0 ? "+" : "−"}${c.won(Math.abs(dc))}`] : []), ...(hp0 > S.hp ? [`스태미너 −${Math.round(hp0 - S.hp)}`] : []), ...(up.length ? [`역량 ↑ ${up.map(([k, v]) => `${N[k] || k} +${v.toFixed(1)}`).join(" · ")}`] : []), ...(why && left ? [`${String(why).replace(/\(.*\)$/, "")} · 여기까지 했어요`] : [])];
   c.afterRes({ ok: true, lines, msg: last?.msg || "" });
 }
 function visitAll(c, hid) { const S = c.S; runAll(c, "ps_visit", () => { const h = S.petsit.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).find((x) => (hid ? x.id === hid : !(SPX.ON && x.dg)) && x.done < x.wk); return h ? { a: h.id } : null; }, () => S.petsit.homes.reduce((a, h) => a + (h.done || 0), 0), (n) => `방문 ${n}주를 한 번에 다녀왔어요`); }
-// 12-05 2차: 돈이 드는 관문(영업장 · 첫 직원)은 단추에 금액을 적는다(엔진 act 와 같은 식)
+ 
 const gateAmt = (S, C, won) => { const k = GATES[gateStep(C)]?.[0], pi = S.pi || 1; if (k === "place") { const pc = placeCost(S); return ` · ${won(pc.dep + pc.fit)}`; } return k === "staff" ? ` · ${won(Math.round(PS_BAL.gate.hireCost * pi))}` : ""; };
 
 function css() {
@@ -76,21 +76,21 @@ export default {
   cine: { ps_first: ["home", "펫시팅"], ps_trust: ["home", "펫시팅"], ps_company: ["home", "펫시팅"], ps_end_co: ["home", "펫시팅 엔딩"], ps_end_solo: ["home", "펫시팅 엔딩"], ps_end_lost: ["home", "펫시팅 엔딩"], ps_sp_first: ["home", "펫시팅"], ps_sp_master: ["home", "펫시팅"] },
   page(c) {
     css();
-    if (STG_ON && typeof location !== "undefined" && /^#auto\d+.*petsit/.test(location.hash || "") && c.S.petsit && !c.S.petsit._psdemo) { const m = /-psst(\d)/.exec(location.hash); if (m) { c.S.petsit._psdemo = 1; demoStage(c.S, +m[1]); if (SPX.ON) demoSp(c.S, +m[1]); UL = stageTest(c.S, +m[1], /-psul\b/.test(location.hash)); } } // 12-01 시험 주소: …-petsit-psst0 ~ -psst3 (-psul 을 더 붙이면 해금 장면부터)
-    const { S, won, esc, actRow, meter, boardHead, jo } = c, C = S.petsit, L = C.last, B = PS_BAL, pro = isPro(S) && C.g.staff, cap = homeCap(S), U = undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
+    if (STG_ON && typeof location !== "undefined" && /^#auto\d+.*petsit/.test(location.hash || "") && c.S.petsit && !c.S.petsit._psdemo) { const m = /-psst(\d)/.exec(location.hash); if (m) { c.S.petsit._psdemo = 1; demoStage(c.S, +m[1]); if (SPX.ON) demoSp(c.S, +m[1]); UL = stageTest(c.S, +m[1], /-psul\b/.test(location.hash)); } }  
+    const { S, won, esc, actRow, meter, boardHead, jo } = c, C = S.petsit, L = C.last, B = PS_BAL, pro = isPro(S) && C.g.staff, cap = homeCap(S), U = undFx(S);  
     const left = C.homes.reduce((a, h) => a + (SPX.ON && h.dg ? 0 : Math.max(0, h.wk - h.done)), 0), gs = gateStep(C);
-    const allBtn = left > 1 && C.homes.filter((h) => !(SPX.ON && h.dg) && h.done < h.wk).length > 1 ? ` <button class="btn sm gold" data-psall="" style="float:right">약속 모두 다녀오기 ⚡${left}</button>` : ""; /* 12-21 한 번에 단추(집이 둘 이상일 때) */
+    const allBtn = left > 1 && C.homes.filter((h) => !(SPX.ON && h.dg) && h.done < h.wk).length > 1 ? ` <button class="btn sm gold" data-psall="" style="float:right">약속 모두 다녀오기 ⚡${left}</button>` : "";  
     const home = (h) => { const due = h.wk - h.done; return `<div class="a6ps-h ${due > 0 ? "due" : h.wk ? "ok" : ""}"><div class="row"><span class="nm grow">${esc(h.n)}${h.trust >= B.trust.regular ? '<span class="tg r">단골</span>' : ""}${h.pre ? "" : '<span class="tg n">사전 만남 안 함</span>'}${h.hard ? '<span class="tg r">까다로운 집</span>' : ""}${SPX.ON ? spTags(S, h) : ""}</span>${due > 1 && !(SPX.ON && h.dg) ? `<button class="btn sm" data-psall="${h.id}" style="margin-right:4px">${due}주 한 번에 ⚡${due}</button>` : ""}${due > 0 && !(SPX.ON && h.dg) ? `<button class="btn sm gold" data-act="ps_visit" data-arg="${h.id}">방문 ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">신뢰 ${Math.round(h.trust)}</span><div class="grow">${meter(h.trust, 100, h.trust >= B.trust.regular ? "var(--gold)" : "var(--pink)")}</div></div>
       <div class="a6ps-dots">${h.wk ? Array.from({ length: h.wk }, (_, i) => `<i class="${i < h.done ? "d" : "b"}"></i>`).join("") + `<span class="tiny muted" style="margin-left:4px">이번 달 약속 ${h.done}/${h.wk}주</span>` : `<span class="tiny muted">이번 달은 예약이 없어요</span>`}</div>${SPX.ON ? spHome(c, h, pro) : ""}</div>`; };
-    const gates = gateOpen(C) ? `<div class="card" data-aim="gate"><h3>전업 준비 다섯 가지 <small>${gs < 0 ? "모두 마침" : `${gs}/5` /* 12-05 통과한 수(아래 '다음 단계' 칸 · 알림과 같게) */}</small></h3><div class="tiny muted">방문 돌봄만으로는 벌이가 작아요. 다섯 가지를 다 마치면 돌봄 회사가 돼요(유치원·호텔·직원).</div>
+    const gates = gateOpen(C) ? `<div class="card" data-aim="gate"><h3>전업 준비 다섯 가지 <small>${gs < 0 ? "모두 마침" : `${gs}/5`  }</small></h3><div class="tiny muted">방문 돌봄만으로는 벌이가 작아요. 다섯 가지를 다 마치면 돌봄 회사가 돼요(유치원·호텔·직원).</div>
       <div class="a6ps-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
       ${gs >= 0 ? `<div class="tiny" style="margin-top:6px"><b>${GATES[gs][1]}</b> · ${esc(GATES[gs][2])}${GATES[gs][0] === "cert" ? ` (${C.certN}/${B.gate.certN})` : GATES[gs][0] === "reg" && C.regT != null ? ` · 심사 ${Math.max(1, C.regT - S.t)}개월 남음` : ""}</div><div class="acts" style="padding:0;margin-top:6px">${SPX.ON && GATES[gs][0] === "ins" ? actRow("ps_gate", "basic", `기본 보장 · 월 ${won(Math.round(B.gate.ins[1] * (S.pi || 1)))} · 사고 손실의 절반을 덮어요`) + actRow("ps_gate", "full", `넓은 보장 · 월 ${won(Math.round(B.gate.ins[2] * (S.pi || 1)))} · 사고 손실의 대부분을 덮어요`) : actRow("ps_gate", undefined, `${GATES[gs][1]} 준비하기${gateAmt(S, C, won)}`)}</div>` : ""}</div>` : `<div class="card" style="padding:8px 12px"><div class="tiny muted">지금 단골 ${regulars(C)}가구예요. 혼자 도는 동안은 벌이가 작아요.</div></div>`;
     const proCard = pro ? `<div class="card"><h3>돌봄 회사 <small>${C.br + 1}호점 · 직원 ${C.staff}/${staffCap(C)}명</small></h3>
       <div class="kv"><div><div class="k">유치원 회원</div><div class="v">${C.mem}/${SPX.ON ? Math.min(C.staff * B.pro.per, B.pro.dem * ((C.br || 0) + 1)) : C.staff * B.pro.per}</div></div><div><div class="k">지난달 호텔</div><div class="v">${L?.pro?.nights ?? 0}박</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C, S) ? "good" : "bad"}">${C.care}/${careNeed(C, S)}</div></div></div>
       <div class="tiny muted" style="margin-top:4px">직원 ${careEach(S)}명에 한 번씩 챙겨야 해요${U.pro ? ` ${UTAG}` : ""}. 못 챙기면 그만두거나 사고가 나요. 월급 1인 ${won(Math.round(B.pro.wage * (S.pi || 1)))}.</div>${SPX.ON ? spCo(c) : ""}
       <div class="acts" style="padding:0;margin-top:6px">${actRow("ps_care", undefined, U.pro ? `사람 챙기기 (지금은 ${careEach(S)}명에 한 번)` : undefined)}${SPX.ON ? SPX.teachable(S).map((k) => actRow("ps_care", "t=" + k, `사람 챙기기 · ${jo(SPX.SPECIES[k].n, "을", "를")} 가르치기`)).join("") : ""}${actRow("ps_mpromo")}${actRow("ps_hire", undefined, `시터 채용 · ${won(Math.round(B.gate.hireCost * (S.pi || 1)))}`)}${actRow("ps_branch", undefined, (C.br || 0) < 2 ? `지점 늘리기 · ${won(Math.round(B.pro.branch[(C.br || 0) + 1] * (S.pi || 1)))}` : undefined)}</div></div>` : "";
-    if (STG_ON) { // ── 12-01 보드 단계화: 단계가 오르면 그제서야 칸이 나온다(끈 상태는 아래 예전 보드 그대로) ──
+    if (STG_ON) {  
       const N = stageNext(S), g = N.g, NX = N.next, nw = (...ks) => (ks.some((k) => N.nw[k]) ? '<span class="a6ps-new">새로</span>' : ""), at = (...ks) => { const K = ks.filter((k) => N.nw[k]); return K.length ? ` data-psnew="${K.join(",")}"` : ""; };
       const visited = C.homes.some((h) => h.done > 0);
       const kv = g >= 1 ? `<div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">가구</div><div class="v">${C.homes.length}/${cap}${U.skilled ? `<span class="tiny gold"> +${PS_UND.extra}</span>` : ""}</div></div><div><div class="k">단골</div><div class="v">${regulars(C)}</div></div><div><div class="k">별점</div><div class="v">★${C.rating.toFixed(2)}</div></div></div>`
@@ -107,7 +107,7 @@ export default {
         ${SPX.ON ? spCards(c, g) : ""}<div class="acts">${C.inq >= 1 && !(SPX.ON && spShown(S, g)) ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) && !(SPX.ON && spShown(S, g)) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
       const noteS = SPX.ON && g >= 1 ? spNote(c, at("note"), nw("note")) : "";
       const gateS = g >= 2 || gateOpen(C) ? (gateOpen(C) ? gates.replace('<div class="card"><h3>전업 준비 다섯 가지', `<div class="card"${at("gate")}><h3>전업 준비 다섯 가지${nw("gate")}`)
-        : `<div class="card"${at("gate")}><h3>전업 준비 다섯 가지${nw("gate")} <small>닫힘</small></h3><div class="tiny muted">단골이 ${gateNeed()}가구에 못 미쳐 준비가 멈춰 있어요. 지금 ${regulars(C)}가구예요.${C.certN ? ` 자격 공부 ${C.certN}/${B.gate.certN}은 그대로 남아 있어요.` : ""}</div></div>`) : ""; // 12-05 P4: 2단계에서 관문이 아직 닫혀 있으면 잠긴 칸으로 보여 준다
+        : `<div class="card"${at("gate")}><h3>전업 준비 다섯 가지${nw("gate")} <small>닫힘</small></h3><div class="tiny muted">단골이 ${gateNeed()}가구에 못 미쳐 준비가 멈춰 있어요. 지금 ${regulars(C)}가구예요.${C.certN ? ` 자격 공부 ${C.certN}/${B.gate.certN}은 그대로 남아 있어요.` : ""}</div></div>`) : "";  
       const coS = proCard ? proCard.replace('<div class="card"><h3>돌봄 회사', `<div class="card"${at("co")}><h3>돌봄 회사${nw("co")}`) : "";
       const next = `<div class="card a6ps-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
         ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="a6ps-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div>` : `<div class="a6ps-one">열 수 있는 것은 다 열었어요.</div>`}</div>`;
@@ -124,7 +124,7 @@ export default {
       <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
     ${gates}${proCard}`;
   },
-  // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 큰돈이 나가는 관문·채용·지점은 나가는 돈 · 달마다 드는 돈 · (모자라면) 사업자대출을 먼저 보여 준다. 금액은 엔진 act 와 같은 식
+   
   ask(c, id, arg) {
     const { S, won } = c, C = S.petsit, B = PS_BAL, G = B.gate, pi = S.pi || 1, wage = `월급 ${won(Math.round(B.pro.wage * pi))}(1인)`, hire = Math.round(G.hireCost * pi);
     if (id === "ps_gate") { const k = GATES[gateStep(C)]?.[0];
@@ -137,45 +137,45 @@ export default {
     return null;
   },
   bind(c) {
-    if (typeof document !== "undefined" && c.q) c.q("[data-psall]", (el) => visitAll(c, el.dataset.psall || null)); /* 12-21 방문 한 번에 */
+    if (typeof document !== "undefined" && c.q) c.q("[data-psall]", (el) => visitAll(c, el.dataset.psall || null));  
     if (!STG_ON || typeof document === "undefined") return;
-    document.querySelectorAll("[data-psnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.psnew.split(",")) stageSeen(c.S, k); el.querySelectorAll(".a6ps-new").forEach((x) => x.remove()); c.save(); }, { once: true })); // '새로' 표시: 그 칸을 누르면 사라진다
+    document.querySelectorAll("[data-psnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.psnew.split(",")) stageSeen(c.S, k); el.querySelectorAll(".a6ps-new").forEach((x) => x.remove()); c.save(); }, { once: true }));  
     if (SPX.ON) c.q("[data-psask]", (el) => askWin(c, el.dataset.psask, el.dataset.pshard === "1"));
-    if (SPX.ON) c.q("[data-pstip]", (el) => tipWin(c, el.dataset.pstip)); /* 12-19 돌봄 노트 창 */
-    if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -psul: 해금 장면
+    if (SPX.ON) c.q("[data-pstip]", (el) => tipWin(c, el.dataset.pstip));  
+    if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); }  
   },
 };
-// ───────── 12-01 보드 단계화 시험(-psst0 ~ -psst3): 그 단계의 그림이 나오게 상태를 맞춘다(시험 주소에서만) ─────────
+ 
 let UL = null;
 function demoStage(S, g) {
   const C = S.petsit; stageOf(S); const mk = (n, trust, wk, done, pre = true) => ({ id: "H" + (++C.seq), n, trust, pre, since: S.t - 6, wk, done });
   Object.assign(C, { g: { cert: false, place: false, reg: false, ins: false, staff: false }, staff: 0, care: 0, mem: 0, regT: null, ins: 0, br: 0, certN: 0, clash: 0 });
   if (g === 0) Object.assign(C, { homes: [mk("공원 옆 아파트 · 겁 많은 고양이 집", 46, 1, 0)], inq: 0, lv: 0, reviews: 2, edu: 0 });
   if (g === 1) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 78, 2, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 52, 1, 0), mk("복층 원룸 · 아기 고양이 집", 30, 0, 0, false)], inq: 1.2, lv: 1, reviews: 9 });
-  if (g === 2) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 88, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 81, 1, 0), mk("신축 아파트 12층 · 시바견 한 마리 집", 74, 1, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 55, 1, 0), mk("복층 원룸 · 아기 고양이 집", 40, 0, 0)], inq: 1.4, lv: 2, reviews: 31, certN: 0 }); // 12-05 P4: 2단계 시험 화면은 단골 3가구 · 관문 잠김(관문은 단골 6가구부터)
+  if (g === 2) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 88, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 81, 1, 0), mk("신축 아파트 12층 · 시바견 한 마리 집", 74, 1, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 55, 1, 0), mk("복층 원룸 · 아기 고양이 집", 40, 0, 0)], inq: 1.4, lv: 2, reviews: 31, certN: 0 });  
   if (g === 3) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 92, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 85, 1, 1), mk("신축 아파트 12층 · 시바견 한 마리 집", 80, 1, 0), mk("단지 끝 동 3층 · 고양이 세 마리 집", 76, 1, 0), mk("역 앞 오피스텔 · 고양이 두 마리 집", 58, 1, 0)], inq: 1.1, lv: 4, reviews: 140, g: { cert: true, place: true, reg: true, ins: true, staff: true }, ins: 2, staff: 2, care: 0, mem: 14, proT: S.t - 3 });
   C.last = { ...(C.last || {}), profit: [12, 38, 64, 420][g] ?? 0, pro: g === 3 ? { nights: 18 } : null };
 }
 
-// ───────── 12-19 종 장치 화면(PS_SPECIES_ON) ─────────
+ 
 const hasPic = (k) => (GEN.ITEM_IMG || []).includes(k);
 const pic = (k) => (hasPic(k) ? `<img class="a6ps-pic" src="img/item/${k}.webp" alt="" onerror="this.remove()">` : "");
 const spPic = (k) => pic("ps_sp_" + k), kitPic = (k) => pic("ps_kit_" + k);
 const firstSeen = (S, k) => !SPX.SPECIES[k].base && SPX.stage(S, k) < 1;
-const spShown = (S, g) => g >= 1 && SPX.cards(S).some((x) => S.petsit.inq >= 1 || x.ref); // 문의가 카드로 보이는가(0단계 · 카드가 없을 때는 예전 단추)
-function spTags(S, h) { const k = SPX.spOf(h), g = SPX.stage(S, k); return (firstSeen(S, k) ? '<span class="tg n">처음 보는 종</span>' : !SPX.SPECIES[k].base && g >= 3 ? `<span class="tg r">${SPX.stgName(k, 3)}</span>` : "") + (h.ref ? '<span class="tg">소개</span>' : "") + (h.dg ? '<span class="tg r">직원 담당</span>' : "") + (S.petsit.sp?.[k] ? `<button class="a6ps-nb" data-pstip="${k}">📒 노트</button>` : ""); } /* 12-19 그 종 돌봄 노트로 바로 */
-function spHome(c, h, pro) { // 집 카드 아래: 확인한 것 · 처음 보는 종 안내 · 직원에게 맡김
+const spShown = (S, g) => g >= 1 && SPX.cards(S).some((x) => S.petsit.inq >= 1 || x.ref);  
+function spTags(S, h) { const k = SPX.spOf(h), g = SPX.stage(S, k); return (firstSeen(S, k) ? '<span class="tg n">처음 보는 종</span>' : !SPX.SPECIES[k].base && g >= 3 ? `<span class="tg r">${SPX.stgName(k, 3)}</span>` : "") + (h.ref ? '<span class="tg">소개</span>' : "") + (h.dg ? '<span class="tg r">직원 담당</span>' : "") + (S.petsit.sp?.[k] ? `<button class="a6ps-nb" data-pstip="${k}">📒 노트</button>` : ""); }  
+function spHome(c, h, pro) {  
   const { S, esc } = c, k = SPX.spOf(h), SP = SPX.SPECIES[k], N = S.petsit.sp?.[k]; let o = "";
   if (!SP.base) { o += `<div class="a6ps-ck">확인한 것: ${SP.q.map((q, i) => ((h.ck || []).includes(i) ? `<b>${esc(q)} ✓</b>` : N?.kit && (SP.kit?.kq || []).includes(i) ? `${esc(q)} (준비물)` : `<i>${esc(q)} —</i>`)).join(" · ")}</div>`;
     if (firstSeen(S, k)) o += `<div class="a6ps-one">${esc(SP.n)} 노트: ${SPX.SP_STG[0]} · 방문 신뢰가 절반만 올라요. 공부하거나 몇 번 다녀오면 풀려요.</div>`; }
   if (S.petsit.homes.length >= homeCap(S, true) && SPX.cards(S).length && !c.E.canAct(S, "ps_drop", h.id)) o += `<div class="row" style="margin-top:6px"><span class="tiny muted grow">자리가 다 찼어요. 새 문의를 받으려면 한 집을 넘겨요.</span><button class="btn sm" data-act="ps_drop" data-arg="${h.id}">넘기기</button></div>`;
   if (pro) { const why = h.dg ? null : SPX.dgWhy(S, h);
     o += h.dg ? `<div class="row" style="margin-top:6px"><span class="tiny muted grow">직원이 가요. 신뢰는 절반만 오르고 남는 돈은 직원 몫을 빼요.</span><button class="btn sm" data-act="ps_dg" data-arg="${h.id}">다시 내가</button></div>`
-      : why ? (SP.base || !SP.teach || SPX.teachable(S).includes(k) || SPX.taught(S, k) ? `<div class="tiny muted" style="margin-top:6px">${esc(why)}</div>` : "") /* 아직 가르칠 수 없는 종에는 '가르쳐야' 줄을 미리 보이지 않는다 */
+      : why ? (SP.base || !SP.teach || SPX.teachable(S).includes(k) || SPX.taught(S, k) ? `<div class="tiny muted" style="margin-top:6px">${esc(why)}</div>` : "")  
       : `<div class="row" style="margin-top:6px"><span class="grow"></span><button class="btn sm" data-act="ps_dg" data-arg="${h.id}">직원에게 맡김</button></div>`; }
   return o;
 }
-function spCards(c, g) { // 문의 카드: 받을 집을 고른다. 처음 보는 종(손에 익기 전)은 '물어볼 것' 창을 거친다
+function spCards(c, g) {  
   const { S, esc } = c, C = S.petsit; if (!spShown(S, g)) return "";
   const hard = hardOpen(S), pre = hard ? "hard|" : "", L = SPX.cards(S).filter((x) => C.inq >= 1 || x.ref);
   const one = (x) => { const SP = SPX.SPECIES[x.sp], nm = SP.base ? `${x.area} · ${x.hn}` : `${x.area} · ${x.an} '${x.pet}'`, n = SPX.askN(S, x.sp), arg = `${pre}k=${x.id}`, w1 = c.E.canAct(S, "ps_meet", arg), w2 = c.E.canAct(S, "ps_accept", arg), dis = (w) => (w ? ` data-why="${esc(String(w))}" style="opacity:.5"` : "");
@@ -184,7 +184,7 @@ function spCards(c, g) { // 문의 카드: 받을 집을 고른다. 처음 보�
       <div class="row">${n < 3 && !w1 ? `<button class="btn sm gold" data-psask="${x.id}" data-pshard="${hard ? 1 : 0}">사전 만남 ⚡1</button>` : `<button class="btn sm gold" data-act="ps_meet" data-arg="${arg}"${dis(w1)}>사전 만남 ⚡1</button>`}<button class="btn sm" data-act="ps_accept" data-arg="${arg}"${dis(w2)}>만남 없이 받기</button></div></div>`; };
   return `<div class="a6ps-one">어느 집을 받을지 골라요. 문의 ${Math.floor(C.inq)}건까지 받을 수 있어요.${hard ? ` ${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요.` : ""}</div>${L.map(one).join("")}`;
 }
-function askWin(c, id, hard) { // 사전 만남: 물어볼 것 셋 중 둘
+function askWin(c, id, hard) {  
   const S = c.S, x = SPX.cards(S).find((k) => k.id === id); if (!x) return; const SP = SPX.SPECIES[x.sp], n = SPX.askN(S, x.sp), N = S.petsit.sp?.[x.sp]; let sel = [];
   c.openWin(`<div id="a6ps-askw"></div>`, (w) => {
     const box = w.querySelector("#a6ps-askw"), esc = c.esc;
@@ -200,7 +200,7 @@ function askWin(c, id, hard) { // 사전 만남: 물어볼 것 셋 중 둘
     paint();
   });
 }
-function spNote(c, at, nw) { // 돌봄 노트: 만난 종만 나온다(아직 못 만난 종은 칸에 없다)
+function spNote(c, at, nw) {  
   const { S, esc, won, meter } = c, C = S.petsit, M = SPX.met(S), TH = SPX.PS_SP.th, P = S.pi || 1; if (!M.length) return "";
   const row = (k) => { const SP = SPX.SPECIES[k], N = C.sp[k], g = SPX.stgOf(N.x), nx = TH[g + 1], pr = SPX.premOf(S, k), cost = SP.kit ? Math.round(SP.kit.cost * P) : 0, wE = c.E.canAct(S, "ps_edu", "s=" + k), wK = SP.kit && !N.kit ? c.E.canAct(S, "ps_kit", k) : null, dis = (w) => (w ? ` data-why="${esc(String(w))}" style="opacity:.5"` : "");
     const nT = SPX.tipsOf(S, k).length, tb = nT ? `<button class="btn sm" data-pstip="${k}">📒 노트 펼치기 · ${nT}줄</button>` : "";
@@ -213,21 +213,21 @@ function spNote(c, at, nw) { // 돌봄 노트: 만난 종만 나온다(아직 �
     ${M.map(row).join("")}
     ${lr.length ? `<div class="a6ps-one">배운 것: ${lr.map((t) => `"${esc(t)}"`).join(" · ")}</div>` : ""}</div>`;
 }
-function tipWin(c, k) { // 돌봄 노트 창: 그 종 노트에 적힌 팁만(아직 안 적힌 줄은 수도 조건도 안 보인다)
+function tipWin(c, k) {  
   const S = c.S, SP = SPX.SPECIES[k], N = S.petsit?.sp?.[k], esc = c.esc; if (!SP || !N) return;
   const L = SPX.tipsOf(S, k), g = SPX.stgOf(N.x), img = hasPic("ps_sp_" + k) ? `<img src="img/item/ps_sp_${k}.webp" alt="" onerror="this.remove()">` : "";
   c.openWin(`<h2>${esc(SP.n)} 돌봄 노트 <button class="x" data-close>✕</button></h2>
     <div class="a6ps-tw">${img}<div class="t"><b>${esc(SPX.stgName(k, g))}</b><br>다니면서 적어 둔 것들이에요. 다녀오고, 겪고, 공부할수록 한 줄씩 늘어요.</div></div>
     <ol class="a6ps-tl">${L.map((t) => `<li${t.ev ? ' class="ev"' : ""}>${esc(t.t)}</li>`).join("")}</ol>`, (w) => { w.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => c.closeWin())); });
 }
-function spCo(c) { // 돌봄 회사 칸: 맡긴 집 · 직원이 볼 줄 아는 종
+function spCo(c) {  
   const { S, esc } = c, C = S.petsit, T = SPX.met(S).filter((k) => SPX.taught(S, k)).map((k) => SPX.SPECIES[k].n);
   return `<div class="a6ps-one">맡긴 집 <b>${SPX.dgN(C)}/${SPX.dgCap(C)}</b> · 직원 한 명이 ${SPX.PS_SP.dg.per}집까지 가요.${T.length ? ` 직원이 볼 줄 아는 종: ${esc(T.join(" · "))}.` : ""} 손에 익은 종은 사람 챙기기 때 하나씩 가르칠 수 있어요.</div>`;
 }
-// 시험 화면(-psst1 ~ -psst3): 종 집 · 노트 · 문의 카드를 그 단계답게 채운다
+ 
 function demoSp(S, g) {
   const C = S.petsit; SPX.migrate(S); C.sp = C.sp || {}; C.iq = []; C.iqSeq = 0;
-  const N = (k, x, o = {}) => { SPX.noteOf(S, k, true); Object.assign(C.sp[k], { x, up: SPX.stgOf(x), cr: 0 }, o); delete C.sp[k].tp; SPX.noteOf(S, k); /* 팁은 맞춘 점수·배운 것만큼 다시 */ };
+  const N = (k, x, o = {}) => { SPX.noteOf(S, k, true); Object.assign(C.sp[k], { x, up: SPX.stgOf(x), cr: 0 }, o); delete C.sp[k].tp; SPX.noteOf(S, k);   };
   const H = (n, k, an, pet, trust, wk, done, ck, o = {}) => C.homes.push({ id: "H" + (++C.seq), n: `${n} · ${an} '${pet}'`, sp: k, an, pet, ck, trust, pre: true, since: S.t - 3, wk, done, ...o });
   const K = (k, area, o) => C.iq.push({ id: "K" + (++C.iqSeq), sp: k, area, ...o });
   if (g < 1) return;

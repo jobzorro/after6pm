@@ -1,53 +1,53 @@
-// 시장 충격 이벤트(v4.25b). 경기·플랫폼·트렌드가 몇 달~1년 동안 그 투잡 이익을 흔든다. 좋은 충격도 조금 있다.
-// core.js endMonth 에서 rivalMonth 바로 뒤에 marketMonth(s, r, notes, scenes) 를 부른다. onChoose 이름은 "mk_" 로 시작(MK_CHOOSE).
-// 돈: 그 투잡의 이번 달 이익 × (1 + 라이벌 순 압박) × 시장 배수 → 장부 "시장 영향"(손해는 지출, 호재는 수입).
-//   라이벌 압박을 먼저 빼고 남은 이익에 곱하므로 두 배수가 서로 덮어쓰지 않는다(곱셈으로 이어짐). 이익이 0 이하인 달은 건드리지 않는다.
-// 시대·경제 사건(core.js s.era)과 겹치지 않게:
-//   - 경기 한파(s.era.winter)·침체·팬데믹은 파티룸·인별·숙소·무인카페 엔진이 이미 직접 깎는다 → 그동안 그 투잡의 나쁜 충격은 안 나온다.
-//   - 대신 한파 동안에만 나오는 '한파 여파' 이벤트(과외·외주·치킨은 나쁨, 이직 컨설팅·웹소설·타로는 좋음)로 회사 연봉 동결·구조조정과 이어진다.
-//   - AI 시대(s.era.ai)는 컨설팅을 이미 깎으므로 컨설팅 AI 충격은 그때 안 나오고, 바이브·타로 AI 충격은 더 자주 나온다.
-//   - '금리 인상' 이벤트는 s.era.rate 가 없을 때만 나오고, 고르면 금리 시대(대출 이자 +2%p, 12달)를 연다.
-//   - 팬데믹 동안엔 화상과외·웹소설 호재가 나온다.
-// 상태: s.mk = { evT, seen:{id:t}, list:[{ id, job, v, until, n, hold }] }. 난수는 r 만.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import { addMoney, log, jo, CHAR } from "./core.js";
 import { profitOf } from "./rival.js";
-import * as SJ from "./sj.js"; // 시작 달 거꾸로 채우기(backT0)
-import * as FP from "./fullprep.js"; // 12-06 전업 준비도 · 평일 수요(정리 줄에서 "평일 손님 부족")
-import * as SC from "./sidecost.js"; // 12-16 항목별 부대비용(스위치 SIDECOST)
-import * as LS from "./lovesyn.js"; // 12-06 연애·결혼 인물 × 투잡 시너지(정리 줄에서 "♥ 배우자·연인 시너지", 부대비용 cut)
+import * as SJ from "./sj.js";  
+import * as FP from "./fullprep.js";  
+import * as SC from "./sidecost.js";  
+import * as LS from "./lovesyn.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const M = (s, x) => Math.max(1, Math.round(x * SYN.pi(s) / 5) * 5); // 만원, 물가 반영
+const M = (s, x) => Math.max(1, Math.round(x * SYN.pi(s) / 5) * 5);  
 const pct = (x) => `${Math.round(Math.abs(x) * 100)}%`;
 const sgn = (x) => (x > 0 ? "+" : "−");
 export const MK_BAL = { chance: 0.12, gap: 4, again: 24, lo: -0.4, hi: 0.3, rebound: [0.04, 3] };
-export const CUT_FLOOR = 0.6; // 11-23 결정: 순항·히든 길이 겹쳐도 부대비용은 기본값(SIDE_ADJ) − 0.6 아래로 안 내려간다
+export const CUT_FLOOR = 0.6;  
 export const MK_LABEL = "시장 영향", CUT_LABEL = "투잡 부대비용", CRUISE_LABEL = "단골·입소문";
-// v4.27 투잡별 부대비용(defs SIDE_ADJ) − 순항(defs CRUISE: 같은 투잡을 오래 할수록 덜 뗀다, 넘치면 보너스). 시작 달은 s.mk.t0 에 적는다
-export function cutLess(s, job) { // 12-16 항목별 부대비용 disc 방식: 순항·히든 길·연애·갈아타기가 덜어 주는 비율(−0.3 ~ CUT_FLOOR)
+ 
+export function cutLess(s, job) {  
   const V = st(s), t0 = ((V.t0 = V.t0 || {})[job] ??= SJ.backT0(s, job)), y = (s.t - t0) / 12, C = D.CRUISE, k = !C ? 0 : y >= C.full ? 1 : y > C.from ? (y - C.from) / (C.full - C.from) : 0;
   return clamp(k * (C?.v || 0) + (s.hid?.cutNow?.[job] || 0) + (s.h2?.cut?.[job] || 0) + LS.cutOf(s, job) + (s.sj?.swc?.[job]?.cut || 0), -0.3, CUT_FLOOR);
 }
 export function sideCut(s, job) {
   if (SC.scOn(job) && D.SIDECOST_MODE === "disc") return 0;
   const V = st(s), t0 = ((V.t0 = V.t0 || {})[job] ??= SJ.backT0(s, job)), y = (s.t - t0) / 12, C = D.CRUISE;
-  const base = SC.scOn(job) ? 0 /* 12-16 항목별 부대비용을 켠 투잡: 비율로는 안 뗀다(항목은 sidecost.js charge). 순항·히든 길이 덜어 주던 몫은 그대로 '단골·입소문'으로 간다 */ : job === "cs" && s.cs?.niches?.includes("career") && D.SIDE_ADJ?.cs_career !== undefined ? D.SIDE_ADJ.cs_career : (D.SIDE_ADJ?.[job] ?? D.SIDE_CUT ?? 0); // v4.28 컨설팅: 경력 이직 분야를 열면 따로
+  const base = SC.scOn(job) ? 0   : job === "cs" && s.cs?.niches?.includes("career") && D.SIDE_ADJ?.cs_career !== undefined ? D.SIDE_ADJ.cs_career : (D.SIDE_ADJ?.[job] ?? D.SIDE_CUT ?? 0);  
   const k = !C ? 0 : y >= C.full ? 1 : y > C.from ? (y - C.from) / (C.full - C.from) : 0;
-  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0) - LS.cutOf(s, job) - (s.sj?.swc?.[job]?.cut || 0) /* 12-16 갈아타며 넘겨받은 것(slot15.js CARRY: 새는 돈을 아는 사람은 덜 뗀다) */).toFixed(3); // v4.30 다른 방식 히든 길(hidden2.js s.h2.cut, 음수면 비용↑) // v4.29 히든 길을 열면 부대비용을 줄인다(hidden.js HID_REW.cut)
+  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0) - LS.cutOf(s, job) - (s.sj?.swc?.[job]?.cut || 0)  ).toFixed(3);  
 }
 const isOn = (s, job) => !!s.sj?.active?.includes(job) && !SJ.resting(s, job);
-const ERA_HIT = { pr: ["winter", "pandemic", "slump", "bigcomp"], insta: ["winter", "algo"], airbnb: ["winter", "pandemic", "intl"], ucafe: ["winter"] }; // 엔진이 이미 깎는 시대
+const ERA_HIT = { pr: ["winter", "pandemic", "slump", "bigcomp"], insta: ["winter", "algo"], airbnb: ["winter", "pandemic", "intl"], ucafe: ["winter"] };  
 const hitByEra = (s, job) => (ERA_HIT[job] || []).some((k) => s.era?.[k]);
 
-// ── 대응 선택 종류 ──
-// 나쁜 충격: price 가격 조정(피해 70%), spend 돈 들여 막기(피해 60%), switch 채널 갈아타기(판정: 성공 피해 40%·기간 70% / 실패 115%), hold 버티기(피해 그대로, 끝나면 반등)
-// 좋은 충격: ride 올라탄다(효과 150%, 몸 고생), steady 평소대로(100%), save 들뜨지 않는다(80%, 멘탈 +)
+ 
+ 
+ 
 const F = { price: 0.7, spend: 0.6, hold: 1, ride: 1.5, steady: 1, save: 0.8 };
-// ch: [종류, 선택지 글, 결과 글(switch 면 [성공, 실패]), 판정 능력치(switch), 비용(spend, 만원)]
+ 
 export const MK_EV = [
-  // ───── 한파 여파(회사 쪽 경기 한파와 이어짐) ─────
+   
   { id: "w_tutor", job: "tutoring", g: false, v: -0.22, m: [8, 12], need: (s) => s.era?.winter, n: "한파 여파 · 학원비부터 줄인다", text: "회사마다 연봉 동결 소식이다. 학부모 단톡방에 '과외 하나 줄였어요' 글이 줄줄이 올라온다. 내 학생 어머님도 \"다음 달까지만…\"이라고 했다.", ch: [
     ["price", "수업료를 10% 내리고 붙잡는다", "\"선생님이 먼저 말해 주셔서 고마워요.\" 둘은 남았다. 남는 건 줄었다."],
     ["switch", "2인 그룹 수업으로 바꿔 부담을 나눈다", ["둘이 반값씩 내니 오히려 더 붙었다. 친구 데려오는 학생까지 생겼다.", "짝이 안 맞았다. 시간 맞추다 한 명이 그만뒀다."], "talk"],
@@ -78,7 +78,7 @@ export const MK_EV = [
     ["steady", "하던 대로 본다", "손님이 조금 늘었다."],
     ["save", "불안을 파는 것 같아 가격은 그대로 둔다", "단골들이 그 마음을 알아줬다."],
   ] },
-  // ───── 팬데믹 때 호재 ─────
+   
   { id: "p_tutor", job: "tutoring", g: true, v: 0.2, m: [6, 9], need: (s) => s.era?.pandemic, n: "비대면 수업 수요 폭증", text: "학원이 문을 닫았다. 학부모들이 '화상 수업 되는 선생님'을 찾는다. 원래 화상이었던 내가 갑자기 귀한 사람이 됐다.", ch: [
     ["ride", "저녁 타임을 하나 더 연다", "시간표가 꽉 찼다. 목소리가 갈라진다."],
     ["steady", "지금 학생들만 챙긴다", "문의가 남아 소개로 돌렸다."],
@@ -89,13 +89,13 @@ export const MK_EV = [
     ["steady", "하던 대로 연재한다", "조회수가 올랐다."],
     ["save", "비축분부터 쌓는다", "급하지 않게 갔다."],
   ] },
-  // ───── 금리 ─────
+   
   { id: "rate", job: ["ucafe", "chicken", "pr"], g: false, v: -0.14, m: [8, 12], need: (s) => !s.era?.rate, n: "금리 인상, 지갑이 닫혔다", text: "기준금리가 또 올랐다. 대출 이자 문자에 손님들 지갑이 닫힌다. 내 사업자 대출 이자도 오른다(금리 시대 12달).", era: { rate: 12 }, ch: [
     ["price", "가성비 메뉴·요금제를 앞세운다", "싼 걸 찾는 손님이 왔다. 남는 건 적다."],
     ["spend", "대출 일부를 먼저 갚는다", "이자가 줄었다. 마음이 조금 가볍다.", null, 80],
     ["hold", "그대로 버틴다", "버티는 동안 근처 가게 두 곳이 문을 닫았다."],
   ] },
-  // ───── 파티룸 ─────
+   
   { id: "pr_decay", job: "pr", g: false, v: -0.2, m: [9, 14], n: "상권이 식었다", text: "근처 대학 캠퍼스 일부가 이전한다는 기사가 났다. 골목 술집 세 곳이 한꺼번에 '임대'를 붙였다. 토요일 저녁 예약 문의가 눈에 띄게 줄었다.", ch: [
     ["price", "평일 요금을 크게 내린다", "평일이 조금 찼다. 객단가는 내려갔다."],
     ["switch", "회사 워크숍·촬영 대관으로 손님을 바꾼다", ["평일 낮 촬영 대관이 들어왔다. 상권과 상관없는 손님이다.", "기업 담당자는 답이 없었다."], "mkt"],
@@ -106,7 +106,7 @@ export const MK_EV = [
     ["steady", "하던 대로 받는다", "예약이 조금 늘었다."],
     ["save", "유행은 지나간다. 가격은 그대로", "단골이 고마워했다."],
   ] },
-  // ───── 무인카페 ─────
+   
   { id: "uc_decay", job: "ucafe", g: false, v: -0.18, m: [8, 12], n: "앞 건물이 비었다", text: "매장 앞 오피스 건물 회사가 통째로 이사했다. 아침 출근길 손님이 하룻밤 새 사라졌다.", ch: [
     ["price", "아침 할인 메뉴를 만든다", "남은 손님은 붙잡았다. 마진은 줄었다."],
     ["switch", "배달·픽업 주문을 연다", ["근처 아파트에서 픽업 주문이 들어온다. 빈자리를 반쯤 메웠다.", "배달 수수료만 나갔다."], "mkt"],
@@ -117,7 +117,7 @@ export const MK_EV = [
     ["steady", "하던 대로 채운다", "오후엔 얼음이 없었지만 그래도 잘 팔렸다."],
     ["save", "무리하지 않는다", "적당히 팔고 적당히 쉬었다."],
   ] },
-  // ───── 에어씨앤씨 ─────
+   
   { id: "ab_low", job: "airbnb", g: false, v: -0.2, m: [6, 10], n: "관광 비수기 + 숙박 단속 강화", text: "구청이 미등록 숙소 집중 단속을 발표했다. 같은 달 관광 비수기까지 겹쳐 예약 달력이 듬성듬성하다.", ch: [
     ["price", "장기 숙박 할인을 연다", "한 달 살기 손님이 들어왔다. 1박 단가는 내려갔다."],
     ["switch", "출장객·한 달 살기 플랫폼으로 갈아탄다", ["출장객 예약이 비수기를 메웠다.", "새 플랫폼은 노출이 안 됐다."], "lang"],
@@ -128,7 +128,7 @@ export const MK_EV = [
     ["steady", "평소 요금으로 받는다", "후기가 좋았다. '이 가격에 이 숙소?'"],
     ["save", "단골 예약을 먼저 챙긴다", "단골이 고마워했다."],
   ] },
-  // ───── 치킨 ─────
+   
   { id: "ch_fee", job: "chicken", g: false, v: -0.15, m: [9, 14], n: "배달 앱 수수료 인상", text: "배달 앱이 중개 수수료와 배달비 정책을 바꿨다. 한 마리 팔면 남는 돈이 천오백 원 줄었다. 사장님 단톡방이 불타고 있다.", ch: [
     ["price", "메뉴 가격을 천 원 올린다", "주문이 조금 줄었다. 그래도 남는 건 지켰다."],
     ["switch", "포장 할인·전화 주문으로 손님을 돌린다", ["포장 손님이 늘었다. 수수료가 안 나가는 주문이다.", "포장 할인만 나가고 손님은 그대로 앱으로 시켰다."], "talk"],
@@ -144,7 +144,7 @@ export const MK_EV = [
     ["steady", "평소대로 튀긴다", "배달이 조금 늦었지만 잘 팔렸다."],
     ["save", "무리하지 않는다", "주문을 조금 끊었다. 대신 사고는 없었다."],
   ] },
-  // ───── 인별 ─────
+   
   { id: "in_ad", job: "insta", g: false, v: -0.22, m: [6, 10], need: (s) => !hitByEra(s, "insta"), n: "협찬 시장이 얼었다", text: "광고주들이 마케팅 예산을 줄였다. 협찬 문의가 절반으로 줄고, 들어오는 것도 '제품만 드려요'가 대부분이다.", ch: [
     ["price", "협찬 단가를 낮춰 받는다", "건수는 지켰다. 단가는 지키지 못했다."],
     ["switch", "공동구매로 직접 판다", ["팔로워가 직접 사 줬다. 협찬보다 남는다.", "재고만 남았다."], "mkt"],
@@ -160,7 +160,7 @@ export const MK_EV = [
     ["steady", "하던 대로 올린다", "덤으로 조금 올랐다."],
     ["save", "유행 말고 내 색을 지킨다", "유행이 지나도 남을 팔로워가 늘었다."],
   ] },
-  // ───── 웹소설 ─────
+   
   { id: "wn_algo", job: "webnovel", g: false, v: -0.2, m: [5, 8], n: "추천 알고리즘 개편", text: "플랫폼이 추천 방식을 바꿨다. 신작·대형 작품 위주로 노출되고, 연재 중인 중간 작품은 첫 화면에서 사라졌다.", ch: [
     ["price", "무료 회차를 크게 늘린다", "새 독자는 왔다. 유료 전환은 늦다."],
     ["switch", "다른 플랫폼에 동시 연재한다", ["다른 곳에서 독자가 새로 붙었다.", "두 곳 관리하느라 둘 다 엉성해졌다."], "write"],
@@ -171,7 +171,7 @@ export const MK_EV = [
     ["price", "후원·굿즈로 빈 곳을 메운다", "열성 독자들이 후원해 줬다. 반쯤 메웠다."],
     ["hold", "그냥 쓴다", "다들 똑같다. 쓰는 수밖에."],
   ] },
-  // ───── 컨설팅 ─────
+   
   { id: "cs_ads", job: "cs", g: false, v: -0.18, m: [6, 10], n: "검색 광고 단가 폭등", text: "취업 시즌을 앞두고 검색 광고 단가가 두 배가 됐다. 광고 한 번 클릭에 만 원. 같은 돈으로 오던 문의가 반이다.", ch: [
     ["spend", "광고비를 더 넣어 자리를 지킨다", "문의는 지켰다. 남는 건 줄었다.", null, 50],
     ["switch", "블로그·후기 같은 공짜 채널로 갈아탄다", ["검색 광고 없이도 후기 글로 문의가 왔다.", "글을 써도 아무도 안 봤다."], "write"],
@@ -182,13 +182,13 @@ export const MK_EV = [
     ["switch", "면접·전략 상담으로 무게를 옮긴다", ["AI가 못 하는 면접 코칭에 손님이 몰렸다.", "상품만 바꾸고 손님은 안 왔다."], "career"],
     ["hold", "품질로 버틴다", "AI 자소서에 떨어진 사람들이 돌아오기 시작했다. 반년쯤 걸렸다."],
   ] },
-  // ───── 화상과외 ─────
+   
   { id: "tu_low", job: "tutoring", g: false, v: -0.18, m: [4, 7], n: "학생이 줄고, 방학 비수기", text: "학령인구가 줄었다는 기사가 또 났다. 방학이 되니 학생들이 여행·특강으로 빠진다. 시간표에 빈칸이 늘었다.", ch: [
     ["price", "방학 특강을 싸게 연다", "빈칸은 채웠다. 시급은 내려갔다."],
     ["switch", "성인 대상(자격증·회화) 수업을 연다", ["직장인 수강생이 들어왔다. 방학이 없다.", "성인반은 모이지 않았다."], "career"],
     ["hold", "방학이 끝나길 기다린다", "개학하자 돌아왔다. 다 돌아오진 않았다."],
   ] },
-  // ───── 방문 펫시팅(11-26) ─────
+   
   { id: "w_petsit", job: "petsit", g: false, v: -0.2, m: [6, 10], need: (s) => s.era?.winter, n: "한파 여파 · 여행부터 줄인다", text: "회사마다 연봉 동결 소식이다. 동네 반려인 단톡방에 '올해 여름휴가는 집에서요' 글이 줄줄이 올라온다. 명절 예약 문의가 반으로 줄었다.", ch: [
     ["price", "방문비를 10% 내리고 단골을 붙잡는다", "\"먼저 말해 주셔서 고마워요.\" 단골은 남았다. 남는 건 줄었다."],
     ["switch", "출근하는 날 낮 방문(산책·놀이)으로 바꿔 판다", ["여행은 줄어도 출근은 한다. 낮 방문 단골이 생겼다.", "낮에는 내가 회사에 있었다. 시간을 맞출 수가 없었다."], "charm"],
@@ -209,7 +209,7 @@ export const MK_EV = [
     ["steady", "맡던 집만 챙긴다", "단골 집 예약이 저절로 늘었다."],
     ["save", "무리하지 않는다. 약속은 지킬 만큼만", "받은 집은 한 번도 안 늦었다. 그게 다음 연휴 예약이 됐다."],
   ] },
-  // 11-28 출장 세차
+   
   { id: "cw_rainy", job: "carwash", g: false, v: -0.12, m: [2, 4], n: "비 예보가 줄을 섰다", text: "주말마다 비 예보다. \"어차피 비 오는데 다음 주에 할게요.\" 미루는 문자가 하루에 세 통 온다. 지하 주차장인데도 그렇다.", ch: [
     ["price", "비 오는 주 할인을 건다", "빈 회차는 채웠다. 한 대에 남는 건 줄었다."],
     ["switch", "유리 발수 코팅을 '장마 준비'로 묶어 판다", ["\"비 올 때 와이퍼가 필요 없네요.\" 미루던 고객들이 먼저 연락했다.", "묶음 안내는 보냈는데 답이 없다. 다들 날씨 앱만 본다."], "mkt"],
@@ -225,7 +225,7 @@ export const MK_EV = [
     ["steady", "하던 대로 받는다", "문의가 조금 늘었다."],
     ["save", "불안을 팔지 않는다", "학부모들이 그 차분함을 믿었다."],
   ] },
-  // ───── 타로 ─────
+   
   { id: "ta_ai", job: "tarot", g: false, v: -0.18, m: [6, 10], w: (s) => (s.era?.ai ? 2 : 1), n: "AI 운세 앱이 떴다", text: "'AI 타로, 하루 한 번 무료' 앱이 순위 1위다. 손님이 물었다. \"앱이랑 뭐가 달라요?\"", ch: [
     ["price", "짧은 저가 상담을 만든다", "가볍게 오는 손님은 잡았다. 단가는 낮다."],
     ["switch", "AI가 못 하는 대면 '깊은 상담'으로 간다", ["눈을 보고 듣는 상담에 손님이 다시 왔다.", "깊은 상담은 비싸다는 말만 들었다."], "talk"],
@@ -241,7 +241,7 @@ export const MK_EV = [
     ["steady", "하던 대로 본다", "평소보다 잘 벌었다."],
     ["save", "무리하지 않는다", "새해를 건강하게 맞았다."],
   ] },
-  // ───── 바이브코딩 ─────
+   
   { id: "vb_ai", job: "vibe", g: false, v: -0.2, m: [8, 12], w: (s) => (s.era?.ai ? 2 : 1), n: "AI 코딩 툴 대중화, 단가 하락", text: "새 AI 코딩 툴이 무료로 풀렸다. 고객사가 말한다. \"요즘 이 정도는 저희가 직접 해도 된다던데요?\" 견적이 30% 깎였다.", ch: [
     ["price", "단가를 내리고 건수로 버틴다", "건수는 늘었다. 몸이 힘들다."],
     ["switch", "툴을 먼저 익혀 '빠른 납품'으로 판다", ["사흘 걸리던 일을 하루에 끝냈다. 단가는 깎여도 시급은 올랐다.", "새 툴이 낯설어 오히려 늦었다."], "num"],
@@ -261,40 +261,40 @@ export const MK_EV = [
 const BY_ID = Object.fromEntries(MK_EV.map((e) => [e.id, e]));
 
 function st(s) { if (!s.mk) s.mk = { evT: -99, seen: {}, list: [] }; return s.mk; }
-// 그 투잡의 지금 시장 배수 합(음수 = 손해)
+ 
 export function netOf(s, job) { const V = s.mk; if (!V) return 0; let n = 0; for (const x of V.list) if (x.job === job && x.until > s.t) n += x.v; return clamp(n, MK_BAL.lo, MK_BAL.hi); }
 export function activeOf(s, job) { return (s.mk?.list || []).filter((x) => x.job === job && x.until > s.t); }
 const jobsOf = (e) => (Array.isArray(e.job) ? e.job : [e.job]);
 function okEv(s, e, job) {
   if (!isOn(s, job)) return false;
-  if (!e.g && hitByEra(s, job)) return false; // 시대 사건이 이미 깎는 중
-  if (activeOf(s, job).length) return false; // 한 투잡에 한 번에 하나
+  if (!e.g && hitByEra(s, job)) return false;  
+  if (activeOf(s, job).length) return false;  
   if (st(s).seen[e.id] !== undefined && s.t - st(s).seen[e.id] < MK_BAL.again) return false;
-  const P = s.sj?.rp?.[job]; if (!P || P.t0 === undefined || s.t - P.t0 < 3) return false; // 영업 시작 석 달 뒤부터
+  const P = s.sj?.rp?.[job]; if (!P || P.t0 === undefined || s.t - P.t0 < 3) return false;  
   return !e.need || e.need(s);
 }
 
-// ── 매달 ──
+ 
 export function marketMonth(s, r, notes, scenes) {
   const V = st(s);
-  // 1) 지금 걸린 충격을 돈으로
-  try { FP.month(s, notes, scenes); LS.month(s); } catch (e) { console.warn(e); } // 12-06 본업이 된 달 준비도·평일 수요 · 끝난 시너지 효과 정리
-  s.mk.nj = {}; // 12-23 투잡마다 이번 달 남은 돈(영수증 줄)
+   
+  try { FP.month(s, notes, scenes); LS.month(s); } catch (e) { console.warn(e); }  
+  s.mk.nj = {};  
   for (const job of s.sj?.active || []) {
     const p0 = profitOf(s, job), h0 = s.rv?.hit?.[job], c0 = s.cash, put = () => { s.mk.nj[job] = p0 + (h0 && h0.t === s.t && p0 > 0 ? Math.round(p0 * (h0.net || 0)) : 0) + s.cash - c0; };
-    const mk = netOf(s, job), cut = sideCut(s, job), scAmt = SC.charge(s, job, SC.scOn(job) && D.SIDECOST_MODE === "disc" && !(job === "airbnb" && D.AB_SEAS2_ON) /* 12-16 저녁: 에어씨앤씨는 덜 떼는 대신 박을 더 채운다(abnb.js regF) */ ? cutLess(s, job) : 0); // 12-16 항목별 부대비용은 이익이 없는 달에도 낸다
+    const mk = netOf(s, job), cut = sideCut(s, job), scAmt = SC.charge(s, job, SC.scOn(job) && D.SIDECOST_MODE === "disc" && !(job === "airbnb" && D.AB_SEAS2_ON)   ? cutLess(s, job) : 0);  
     const prof = profitOf(s, job); if (!(prof > 0)) { if (s.fp?.loss) s.fp.loss[job] = 0; put(); continue; }
     const h = s.rv?.hit?.[job], rv = h && h.t === s.t ? h.net || 0 : 0;
     const amt = Math.round(prof * (1 + rv) * Math.abs(mk));
     if (amt > 0) { if (mk < 0) { s.cash -= amt; addMoney(s, "exp", MK_LABEL, amt); } else { s.cash += amt; addMoney(s, "inc", MK_LABEL, amt); } }
-    // 투잡 부대비용(defs SIDE_CUT): 라이벌·시장까지 반영한 남은 이익에 곱한다(곱셈으로 이어져 겹치지 않음)
+     
     const c2 = Math.round(prof * (1 + rv) * (1 + mk) * cut);
     if (c2 > 0) { s.cash -= c2; addMoney(s, "exp", CUT_LABEL, c2); } else if (c2 < 0) { s.cash -= c2; addMoney(s, "inc", CRUISE_LABEL, -c2); }
-    const rem = prof * (1 + rv) * (1 + mk) * (1 - cut) - scAmt, fl = FP.settle(s, job, rem); // 12-06 평일 손님 부족(본업 초반) → 남은 이익에 연인·배우자 시너지
+    const rem = prof * (1 + rv) * (1 + mk) * (1 - cut) - scAmt, fl = FP.settle(s, job, rem);  
     LS.settle(s, job, rem - fl); put();
   }
-  SC.equipMonth(s, r, scenes); // 12-16 장비 교체 장면(스위치 SIDECOST)
-  // 2) 끝난 충격 정리 · 버틴 사람은 반등
+  SC.equipMonth(s, r, scenes);  
+   
   const done = V.list.filter((x) => x.until <= s.t && !x.over);
   for (const x of done) {
     x.over = true;
@@ -303,9 +303,9 @@ export function marketMonth(s, r, notes, scenes) {
     else if (!x.rb) notes.push(`시장: ${nm} '${x.n}' 영향이 끝났다`);
   }
   V.list = V.list.filter((x) => x.until > s.t - 1 || !x.over).slice(-12);
-  // 3) 새 충격(한 달 최대 1개, 다른 사건과 안 겹치게)
+   
   if (scenes.some((x) => x.kind === "event")) return;
-  if (V.yh && V.yh.t <= s.t) { // 12-02 김윤후가 예고한 충격이 온다(그달에 다른 큰 장면이 있으면 한 달 늦게)
+  if (V.yh && V.yh.t <= s.t) {  
     const Y = V.yh; delete V.yh; const e = BY_ID[Y.id];
     if (e && isOn(s, Y.job)) { V.evT = s.t; const sc = evScene(s, r, e, Y.job); sc.text = `김윤후가 말한 그대로다.\n` + sc.text + `\n(미리 들은 덕분에 피해 −${pct(1 - YH_CUT)})`; sc.yh = 1; scenes.push(sc); return; }
     notes.push(`김윤후가 예고한 ${jo(`'${e?.n || "시장 충격"}'`, "은", "는")} 그 투잡을 접어서 비켜 갔다`);
@@ -317,16 +317,16 @@ export function marketMonth(s, r, notes, scenes) {
   const tot = pool.reduce((a, x) => a + x.w, 0); let v = r.next() * tot, pk = pool[0];
   for (const x of pool) { v -= x.w; if (v <= 0) { pk = x; break; } }
   V.evT = s.t; V.seen[pk.e.id] = s.t;
-  if (!pk.e.g && yhOk(s)) { // 12-02 김윤후(c142, 원형 '회귀자'): 나쁜 충격은 세 번에 두 번 한 달 먼저 까톡으로 알려 준다. 틀린 달엔 그도 모르는 일
+  if (!pk.e.g && yhOk(s)) {  
     const nm = D.SIDEJOBS[pk.job]?.n || pk.job;
     if (r.chance(YH_HIT)) { V.yh = { id: pk.e.id, job: pk.job, t: s.t + 1 }; notes.push(`까톡 · 김윤후: "곧 ${nm} 쪽으로 '${pk.e.n}' 와요. 이번엔 다르게 해 봐요."`); log(s, `[예고] 김윤후: ${pk.e.n} (${nm})`, "work"); return; }
     const sc = evScene(s, r, pk.e, pk.job); sc.text += `\n김윤후에게서 까톡이 온다. "…어? 이건 처음 보는데."`; scenes.push(sc); return;
   }
   scenes.push(evScene(s, r, pk.e, pk.job));
 }
-// ── 12-02 김윤후의 예고: 아는 사이(호감 30 이상)이거나 연인·배우자면 나쁜 시장 충격 셋에 둘을 한 달 먼저 알려 준다. 미리 들은 충격은 피해 ×YH_CUT
+ 
 const YH = "c142", YH_HIT = 2 / 3, YH_CUT = 0.85;
-export function yhOk(s) { const x = s.rel?.[YH]; return !!CHAR[YH] && !!x && (s.cast || []).includes(YH) && (!!x.lover || !!x.spouse || (x.aff >= 30 && x.exT == null)); } // 헤어진 뒤에는 예고하지 않는다
+export function yhOk(s) { const x = s.rel?.[YH]; return !!CHAR[YH] && !!x && (s.cast || []).includes(YH) && (!!x.lover || !!x.spouse || (x.aff >= 30 && x.exT == null)); }  
 
 function evScene(s, r, e, job) {
   const mo = r.int(e.m[0], e.m[1]), nm = D.SIDEJOBS[job]?.n || job;
@@ -339,16 +339,16 @@ function evScene(s, r, e, job) {
 }
 
 export const MK_CHOOSE = {
-  ...SC.SC_CHOOSE, // 12-16 mk_equip
+  ...SC.SC_CHOOSE,  
   mk_ev(s, r, i, okv, sc) {
     const e = BY_ID[sc?.mk]; if (!e) return [];
     const c = e.ch[i]; if (!c) return [];
     const k = c[0], V = st(s), job = sc.mkJob || jobsOf(e)[0];
     let f = F[k] ?? 1, mo = sc.mkMo || e.m[0];
     if (k === "switch") { if (okv) { f = 0.4; mo = Math.max(1, Math.round(mo * 0.7)); } else f = 1.15; }
-    if (sc.yh && e.v < 0) f *= YH_CUT; // 12-02 김윤후가 미리 알려 준 충격
+    if (sc.yh && e.v < 0) f *= YH_CUT;  
     const v = Math.round(e.v * f * 1000) / 1000;
-    V.list.push({ id: e.id, job, v, until: s.t + mo, n: e.n, hold: k === "hold" }); // 고르는 달부터 mo달
+    V.list.push({ id: e.id, job, v, until: s.t + mo, n: e.n, hold: k === "hold" });  
     const out = [`${D.SIDEJOBS[job]?.n || job} 이익 ${sgn(v)}${pct(v)} · ${mo}개월`];
     if (e.era) for (const [ek, em] of Object.entries(e.era)) { if (!s.era[ek]) { s.era[ek] = em; if (ek === "rate") out.push(`금리 시대 ${em}개월(대출 이자 +2%p)`); } }
     if (k === "hold" && v < 0) out.push("버티면 끝난 뒤 반등");
@@ -357,13 +357,13 @@ export const MK_CHOOSE = {
   },
 };
 
-// 보드 칸용: 지금 걸린 충격 목록
+ 
 export function boardInfo(s, job) {
   const L = activeOf(s, job); if (!L.length) return null;
   return { net: netOf(s, job), list: L.map((x) => ({ n: x.n, v: x.v, left: x.until - s.t })) };
 }
-// 시험용: 그 투잡에 충격을 바로 건다
+ 
 export function marketDemo(s, job, id) { const e = id ? BY_ID[id] : MK_EV.find((x) => jobsOf(x).includes(job) && !x.g); if (!e) return; st(s).list.push({ id: e.id, job, v: e.v * 0.55, until: s.t + 6, n: e.n }); }
 void jo;
-// 시험용: 장면을 바로 만든다(조건 무시)
+ 
 export function mkScene(s, r, id, job) { const e = BY_ID[id]; return e ? evScene(s, r, e, job || jobsOf(e)[0]) : null; }

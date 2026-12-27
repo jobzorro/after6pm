@@ -1,11 +1,11 @@
-// 출장 세차 화면(11-27, 1단계): 거점 지도(깃발) · 이번 달 네 주의 날씨 · 거점별 회차 · 봐 둔 건물 · 본업화 관문 넷 · 차량 관리 회사
-// 2단계(11-27): 용품 가방 · 처방 카드 · 차 도감 · 처방 노트(창 하나에 탭 넷). 자료는 engine/jobs/carwash_data.js
+ 
+ 
 import * as X from "../engine/jobs/carwash.js";
-import { loanText, bigAsk, needAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
-import * as UNDC from "../engine/und.js"; // 11-28 업의 이해도: 등급 · 업계 상위 % 는 공통 계산을 쓴다
-import { undCard as undCardC } from "../und_ui.js"; // 11-28 업의 이해도 공통 카드
+import { loanText, bigAsk, needAsk } from "../ask_ui.js";  
+import * as UNDC from "../engine/und.js";  
+import { undCard as undCardC } from "../und_ui.js";  
 import { CW_BAL, lvName, gateDone, man1, GATES, WX_N, wxOf, dryWeeks, season, isCo, gateStep, gateOpen, custAll, owedAll, backAll, careNeed, staffCap, baseMax, corpMax, carCap, runCap, perRun, needWaste, talkP, bidP, bldHelp, gating, ageK } from "../engine/jobs/carwash.js";
-// 12-12 보험·처리업체 단추 설명: 들 때와 끊을 때를 나눠 쓴다(전에는 둘 다, 들고 끊을 때 모두 같은 글)
+ 
 const dealD = (k, on) => (k === "ins" ? (on ? "보험료가 안 나가요. 대신 사고가 나면 물어낼 돈을 내가 다 내요" : "사고가 나면 물어낼 돈이 줄어요. 달마다 보험료가 나가요") : on ? "처리비가 안 나가요. 배수 시설이 없는 거점의 폐수는 다시 내가 치워야 해요" : "배수 시설이 없는 거점의 폐수를 맡겨요. 달마다 처리비가 나가요");
 
 function css() {
@@ -66,12 +66,12 @@ function css() {
 .cw-stg details.more{margin-top:6px}.cw-stg .acts{padding:0;margin-top:6px}`;
   document.head.appendChild(st);
 }
-function demo(S) { // 시험용 상태: 거점 둘(동선 안·밖)과 봐 둔 건물 하나
+function demo(S) {  
   const C = S.carwash; if (!C) return;
   C.bases = [{ id: "B" + (++C.seq), n: "내가 사는 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, x: 48, y: 46, cust: 4, owed: 8, back: 0, done: 0, sat: 60, since: S.t, hold: 0, night: 0 },
     { id: "B" + (++C.seq), n: "신축 아파트 단지 지하 주차장", zone: 1, cap: 12, drain: false, x: 86, y: 30, cust: 6, owed: 14, back: 2, done: 0, sat: 48, since: S.t, hold: 0, night: 0 }];
   C.leads = [{ id: "L" + (++C.seq), n: "주상복합 지하 주차장", zone: 0, cap: 9, drain: false, dc: 55, tries: 1, x: 36, y: 70 }]; C.lv = 2; C.mT = S.t; C.runs = 0; C.cars = 0;
-  // 2단계 시험: 중급 용품 몇 개, 고급 주상복합 한 곳(정기 둘 · 처방 대기 둘), 노트 두 장
+   
   C.washes = Math.max(C.washes || 0, 400); C.own = C.own || {}; for (const id of ["p_spray", "w_one", "h_left", "d_towel", "f_wax", "p_foam", "w_two", "h_clean", "d_big", "f_seal", "f_matte", "s_glass", "s_lens", "i_vac"]) C.own[id] = 1;
   C.bag = ["p_spray", "h_left", "p_foam", "w_two", "h_clean", "d_big", "f_seal", "f_matte", "s_glass", "s_lens"]; C.packT = -1; C.notes = {}; C.dex = {}; C.cdex = { kids: 1 }; C.warn = { "kronen.0": ["one"] };
   const pb = { id: "B" + (++C.seq), n: "강변 주상복합", tier: 1, zone: 0, cap: 6, drain: true, x: 60, y: 62, cust: 0, owed: 0, back: 0, done: 0, sat: 62, since: S.t, hold: 0, night: 0 }; C.bases.push(pb);
@@ -79,7 +79,7 @@ function demo(S) { // 시험용 상태: 거점 둘(동선 안·밖)과 봐 둔 �
   const a1 = mk("haeorum", "coat", "kids", "wait"), a2 = mk("kongal", "std", "photo", "wait"); C.vips = [a1, a2, mk("lumenx", "matte", "matteowner", "wait"), mk("kronen", "ppf", "mania", "wait")];
   X.adopt(C, a1, ["p_foam", "w_two", "h_clean", "d_big", "f_seal", "", "", "i_vac"], "S"); X.adopt(C, a2, ["p_foam", "w_two", "h_clean", "d_big", "f_seal", "s_tire", "", ""], "A"); pb.owed = pb.cust * 2;
 }
-// 11-30 보드 단계화 시험: 주소에 -cwst0 ~ -cwst4 를 붙이면 그 단계의 상태로 맞춘다(-cwul 을 더 붙이면 해금 장면부터). 스위치 CW_STAGE_ON 이 켜졌을 때만
+ 
 function demoStage(S, g) {
   const C = S.carwash; if (!C || !X.STG_ON) return;
   if (g === 0) { C.bases = []; C.vips = []; C.lv = 0; C.washes = 0; C.notes = {}; C.bag = ["p_spray", "w_one", "h_left", "d_towel", "f_wax"].filter((id) => C.own[id]); }
@@ -91,7 +91,7 @@ const WX_IC = { sun: "☀️", rain: "🌧️", ice: "🧊" };
 const tg = (t, k = "") => `<span class="cw-tg ${k}">${X.tagN(t)}</span>`, QQ = '<span class="cw-tg q">??? (아직 모름)</span>';
 function carTags(C, v) { const V = X.viewOf(C, v), one = (t, k, pre = "") => (V.hid.has(t) ? QQ : `<span class="cw-tg ${k}">${pre}${X.tagN(t)}</span>`); return { V, html: V.need.map((t) => one(t, "y")).join("") + V.fine.map((t) => one(t, "", "세부 · ")).join("") + V.ban.map((t) => one(t, "r", "금기 · ")).join("") }; }
 const itLine = (S, it) => `${it.min}분 · 재료 ${man1(it.mat * (S.pi || 1))} · 무게 ${it.wt}${it.tags.length ? " · " + it.tags.map((t) => X.tagN(t)).join("·") : ""}`;
-let RX = null; // 짜고 있는 처방(창을 다시 그려도 남게)
+let RX = null;  
 function rxWin(c, vid) {
   const v0 = c.S.carwash.vips.find((x) => x.id === vid && x.st === "wait"); if (!v0) return;
   if (!RX || RX.vid !== vid) { const ref = X.refNote(c.S.carwash, v0); RX = { vid, q: 1, sel: X.SLOTS.map((sl, i) => (ref && ref.rx[i] && X.inBag(c.S, ref.rx[i]) ? ref.rx[i] : "")), ref: ref?.kind || "" }; }
@@ -127,12 +127,12 @@ function rxWin(c, vid) {
   });
 }
 let TAB = "bag";
-// 12-05 QA 뒤 손질: 용품 사기 확인 창 글(값은 엔진 act 와 같은 itemCost). 가게 단추는 현금이 모자라면 눌리지 않아 대출 글은 없다
+ 
 function buyAsk(c, id) {
   const S = c.S, it = X.ITEM[id] || X.ITEM[X.buyPick(S)]; if (!it) return null;
   return { title: "용품을 살까요?", desc: `${it.n} · ${X.TIER_N[it.tier]}`, cost: X.itemCost(S, it), costNote: "용품값", yes: "사기" };
 }
-function kitWin(c, tab) { // 가방 · 가게 · 도감 · 노트
+function kitWin(c, tab) {  
   if (tab) TAB = tab;
   c.openWin(`<div id="cw-kw"></div>`, (w) => {
     const box = w.querySelector("#cw-kw"), win = w.querySelector(".win");
@@ -168,7 +168,7 @@ function kitWin(c, tab) { // 가방 · 가게 · 도감 · 노트
       box.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { c.closeWin(); c.render(); }));
       box.querySelectorAll("[data-cwtab]").forEach((b) => (b.onclick = () => { TAB = b.dataset.cwtab; paint(); if (win) win.scrollTop = 0; }));
       box.querySelectorAll("[data-cwpack]").forEach((b) => (b.onclick = () => act("cw_pack", b.dataset.cwpack)));
-      box.querySelectorAll("[data-cwbuy]").forEach((b) => (b.onclick = () => { // 12-05 QA 뒤 손질: 100만 이상 용품은 확인 창(ask_ui 규칙). 확인하면 사고 가게 탭을 다시 연다
+      box.querySelectorAll("[data-cwbuy]").forEach((b) => (b.onclick = () => {  
         const id = b.dataset.cwbuy, sp = buyAsk(c, id);
         if (!needAsk(sp)) return act("cw_buy", id);
         bigAsk(c, { ...sp, onYes: () => { const r = c.E.act(c.S, "cw_buy", id); if (!r.ok) c.toast([], r.msg); else { c.save(); if (r.lines?.length) c.toast(r.lines, r.msg); } kitWin(c, "shop"); } });
@@ -177,7 +177,7 @@ function kitWin(c, tab) { // 가방 · 가게 · 도감 · 노트
     paint();
   });
 }
-let PR = null; // 고르고 있는 단가(창을 다시 그려도 남게)
+let PR = null;  
 function priceWin(c, tier) {
   if (!PR || PR.tier !== tier) PR = { tier, pct: null };
   c.openWin(`<div id="cw-pw"></div>`, (w) => {
@@ -204,7 +204,7 @@ function priceWin(c, tier) {
   });
 }
 const coOn = (S) => isCo(S);
-let UL = null; // 시험 주소(-cwul)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
+let UL = null;  
 export default {
   key: "carwash",
   icons: { cw_price: "coin", cw_buy: "coin", cw_pack: "brief", cw_rx: "spark", cw_study: "book", cw_scout: "search", cw_talk: "msg", cw_wash: "spark", cw_gear: "wrench", cw_promo: "mega", cw_photo: "cam", cw_deal: "brief", cw_hire: "users", cw_care: "heart", cw_gate: "bld", cw_bid: "chart", cw_van: "door" },
@@ -213,10 +213,10 @@ export default {
   side: (S) => (coOn(S) ? `차량 관리 회사 · 직원 ${S.carwash.staff}명` : `출장 세차 · 거점 ${S.carwash.bases.length}곳`),
   quick: (S) => { const C = S.carwash; return C.staff && C.care < careNeed(C) ? "cw_care" : owedAll(C) > 0 && C.runs < runCap(S) && C.cars < carCap(S) ? "cw_wash" : C.leads.some((L) => L.talkT !== S.t) && C.bases.length < baseMax(S) ? "cw_talk" : C.bases.some((b) => b.cust < b.cap) ? "cw_promo" : "cw_scout"; },
   cine: { cw_first: ["apt", "출장 세차"], cw_three: ["apt", "출장 세차"], cw_company: ["apt", "출장 세차"], cw_end_co: ["apt", "출장 세차 엔딩"], cw_end_solo: ["apt", "출장 세차 엔딩"], cw_end_lost: ["apt", "출장 세차 엔딩"] },
-  auto(c) { demo(c.S); }, // #auto18-carwash-cwon 시험
+  auto(c) { demo(c.S); },  
   page(c) {
     css();
-    if (typeof location !== "undefined" && /^#auto\d+.*carwash/.test(location.hash || "") && c.S.carwash && !c.S.carwash.demoOff) { demo(c.S); c.S.carwash.demoOff = 1; const sm = X.STG_ON && /-cwst(\d)/.exec(location.hash || ""); if (sm) { demoStage(c.S, +sm[1]); UL = X.stageTest(c.S, +sm[1], /-cwul\b/.test(location.hash)); } } // 시험 주소: 자동 진행(18달) 동안 세차를 안 돌아 고객이 빠지므로, 보드를 처음 그릴 때 시험용 거점을 다시 깐다
+    if (typeof location !== "undefined" && /^#auto\d+.*carwash/.test(location.hash || "") && c.S.carwash && !c.S.carwash.demoOff) { demo(c.S); c.S.carwash.demoOff = 1; const sm = X.STG_ON && /-cwst(\d)/.exec(location.hash || ""); if (sm) { demoStage(c.S, +sm[1]); UL = X.stageTest(c.S, +sm[1], /-cwul\b/.test(location.hash)); } }  
     const { S, won, esc, actRow, meter, boardHead } = c, C = S.carwash, L = C.last, B = CW_BAL, co = isCo(S), P = S.pi || 1;
     const wx = wxOf(S), dry = dryWeeks(S), cap = carCap(S), rc = runCap(S), gs = gateStep(C), owed = owedAll(C), back = backAll(C), help = bldHelp(S);
     const flag = (b) => `<div class="cw-flag ${b.hold ? "hold" : b.owed > 0 ? "due" : ""}" style="left:${b.x}%;top:${b.y + 16}%"><b>🚩</b><i>${b.cust}명</i></div>`;
@@ -251,7 +251,7 @@ export default {
       ${C.corps.map((k) => `<div class="tiny" style="margin-top:4px">· ${esc(k.n)} <span class="muted">월 ${k.cars}대 · 재입찰까지 ${Math.max(0, (k.end ?? S.t) - S.t)}달</span></div>`).join("")}
       <div class="tiny muted" style="margin-top:6px">직원 한 명이 한 달 ${B.co.per}대쯤 맡아요(월급 ${won(Math.round(B.co.wage * P))}). 법인 일은 실내 작업이 섞여 날씨를 덜 타요. 약속한 대수를 못 채우면 계약이 끊겨요. 계약은 2년마다 다시 입찰해요.</div>
       <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_care", undefined, "사람 챙기기 · 한 번에 그달 몫 모두")}${actRow("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${actRow("cw_hire", undefined, "직원 채용")}${actRow("cw_van")}${C.staff ? actRow("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div></div>` : "";
-    const UI = UNDC.info(S, "carwash"), UD = { v: UI ? UI.v : X.understanding(S).v, stage: X.understanding(S).stage }; // 점수 · 등급 · 상위 % 는 공통 것(UI), 단계만 세차 것
+    const UI = UNDC.info(S, "carwash"), UD = { v: UI ? UI.v : X.understanding(S).v, stage: X.understanding(S).stage };  
     const undTop = undCardC(S, "carwash", { foot: X.STAGE_N[UD.stage], how: undHow(), extra: undExtra(S, UD) });
     const ak = ageK(S), W = X.waits(C), wn = X.wxNeed(S), top = X.tierTop(S), bagL = X.kit(S), nN = X.noteN(C), nextT = X.TIERS[top + 1];
     const rxSec = W.length ? `<div class="sec">처방 대기 <span class="bad small">· ${W.length}대</span> <span class="muted small">· 처음 보는 차·새 고객만 짜요</span></div><div class="cw-list">${W.map(V1).join("")}</div>` : "";
@@ -266,16 +266,16 @@ export default {
         <div><span class="cw-tg">시세 ${man1(V.mkWon * P)}</span><span class="cw-tg ${V.ratio > 110 ? "y" : ""}">시세의 ${V.ratio}%</span><span class="cw-tg ${V.ask === "많음" ? "g" : V.ask === "보통" ? "" : V.ask === "드묾" ? "y" : "r"}">문의 ${V.ask}</span></div>
         <div class="tiny muted" style="margin-top:3px">${V.auto ? `오토가 잡은 값 ${man1(V.won * P)}(시세의 ${V.ratio}%) · 보수적으로 잡아요` : `오토라면 ${man1(V.autoWon * P)}`}${V.why.length ? ` · ${esc(V.why[0])}` : ""}</div></div>`; }).join("")}
       <div class="tiny muted" style="margin-top:5px">값은 거점이 아니라 차와 상품에 따라 받아요. 위는 ${X.priceSvcs(S).length > 1 ? "기본은 일반차, 나머지는 국산 준대형 세단 기준이에요" : "일반차 기준이에요"}. 큰 차·손이 가는 차는 기준가가 높아요(도감). 고급 거점일수록 높은 상품을 찾아요. 법인 계약은 입찰가로 따로 정해져요.</div></div>`;
-    if (X.STG_ON) { // ── 11-30 보드 단계화: 단계가 오르면 그제서야 칸이 나온다(끈 상태는 아래 예전 보드 그대로) ──
-      const N = X.stageNext(S), g = N.g, NX = N.next, hiOn = top > 0 || C.bases.some((b) => b.tier) || C.leads.some((l) => l.tier) || (C.vips || []).length > 0 || nN > 0; // 고급 거점을 이미 쓰는 판
+    if (X.STG_ON) {  
+      const N = X.stageNext(S), g = N.g, NX = N.next, hiOn = top > 0 || C.bases.some((b) => b.tier) || C.leads.some((l) => l.tier) || (C.vips || []).length > 0 || nN > 0;  
       const nw = (k) => (N.nw[k] ? ` <span class="cw-new">새로</span>` : ""), at = (k) => (N.nw[k] ? ` data-cwnew="${k}"` : "");
       const more = (sum, body) => (body ? `<details class="more"><summary>${sum} ▾</summary><div class="more-b tiny muted">${body}</div></details>` : "");
-      const lockOf = (id, arg) => { try { return c.E.canAct({ ...S, ap: 999, hp: 9999, cash: 1e15, pending: null, sceneQ: [] }, id, arg); } catch (e) { return null; } }; // 행동력·돈 · 장면 대기 같은 '지금만' 이유는 뺀 잠금 이유(11-30 QA: sceneQ)
-      const A = (id, arg, label, desc) => { const why = lockOf(id, arg); return why ? `<div class="cw-one">${esc(label || c.D.ACTIONS[id].n)}: ${esc(String(why))}</div>` : actRow(id, arg, label, desc); }; // 잠긴 행동은 흐린 버튼 대신 한 줄
+      const lockOf = (id, arg) => { try { return c.E.canAct({ ...S, ap: 999, hp: 9999, cash: 1e15, pending: null, sceneQ: [] }, id, arg); } catch (e) { return null; } };  
+      const A = (id, arg, label, desc) => { const why = lockOf(id, arg); return why ? `<div class="cw-one">${esc(label || c.D.ACTIONS[id].n)}: ${esc(String(why))}</div>` : actRow(id, arg, label, desc); };  
       const mapS = `<div class="cw-map"><span class="cw-road"></span><span class="cw-road v"></span><span class="cw-road v2"></span><span class="cw-ring"></span><span class="cw-ringn">내 동선(집 ↔ 회사)</span>${C.leads.map(lflag).join("")}${C.bases.map(flag).join("")}</div>`;
       const mapHow = `🚩 내 거점(정기 고객 수) · 🏢 봐 둔 건물. 점선 안은 한 번에 ${B.perRun}대, 밖은 ${B.perRunOut}대를 닦아요. 같은 건물에 세 대가 모이면 행동력 1에 세 대예요.`;
       const leadsS = `<div class="cw-list">${C.leads.map(lead).join("") || `<div class="cw-one">봐 둔 건물이 없어요. 거점 찾기로 건물을 돌아봐요.</div>`}</div><div class="acts">${A("cw_scout")}${top ? A("cw_scout", "hi", `고급 거점 찾기(${X.TIERS[top].short || X.TIERS[top].n}까지)`) : ""}</div>`;
-      // 1) 오늘 할 일
+       
       const main = g === 0 ? `<div class="card cw-stg"><h3>오늘 할 일 · 거점 구하기 <small>${lvName(C)}</small></h3>
           <div class="cw-one">차보다 <b class="gold">장소</b>가 먼저예요. 건물을 봐 두고 관리사무소 승인을 받아요.</div>${mapS}${leadsS}${more("지도 보는 법", mapHow)}</div>`
         : `<div class="card cw-stg"${at("main")}><h3>이번 달 세차${nw("main")} <small>${lvName(C)}</small></h3>
@@ -286,34 +286,34 @@ export default {
         ${rxSec}
         <div class="sec">내 거점${g >= 3 ? ` <span class="muted small">· 정기 ${custAll(C)}명</span>` : ""}</div>
         <div class="cw-list">${C.bases.length ? C.bases.slice().sort((a, b) => (b.hold ? -1 : b.owed) - (a.hold ? -1 : a.owed)).map(base).join("") : `<div class="cw-one">지금은 승인받은 건물이 없어요. 아래 봐 둔 건물의 관리사무소부터 가 봐요.</div>`}</div>`;
-      // 2) 거점 늘리기(지도 · 봐 둔 건물 · 거점 찾기)
+       
       const grow = g === 0 ? "" : `<div class="card cw-stg" style="margin-top:10px"><h3>거점 늘리기 <small>거점 ${C.bases.length}/${baseMax(S)}곳 · 봐 둔 건물 ${C.leads.length}/${B.lead.max}</small></h3>${mapS}${help ? `<div class="cw-one">관리 쪽에 아는 사람이 있어 승인이 쉬워요.</div>` : ""}${leadsS}${more("지도 보는 법", mapHow)}</div>`;
-      // 3) 차량 관리 회사(끝 단계)
+       
       const corpS = co ? `<div class="card cw-stg" style="margin-top:10px"${at("corp")}><h3>법인 계약과 직원${nw("corp")} <small>차량 ${C.vans}대 · 직원 ${C.staff}/${staffCap(S)}명</small></h3>
           <div class="kv"><div><div class="k">법인 계약</div><div class="v">${C.corps.length}/${corpMax(S)}건</div></div><div><div class="k">지난달 법인</div><div class="v ${L && L.corpDone < L.corpDem * 0.9 ? "bad" : ""}">${L?.corpDone ?? 0}/${L?.corpDem ?? 0}대</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C) ? "good" : "bad"}">${C.care}/${careNeed(C)}</div></div></div>
           ${C.corps.map((k) => `<div class="tiny" style="margin-top:4px">· ${esc(k.n)} <span class="muted">월 ${k.cars}대 · 재입찰까지 ${Math.max(0, (k.end ?? S.t) - S.t)}달</span></div>`).join("")}
           <div class="cw-one">약속한 대수를 못 채우면 계약이 끊겨요.</div>
           <div class="acts">${A("cw_care", undefined, "사람 챙기기 · 한 번에 그달 몫 모두")}${A("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${A("cw_hire", undefined, "직원 채용")}${A("cw_van")}${C.staff ? A("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div>
           ${more("직원과 계약은 어떻게 도나", `직원 한 명이 한 달 ${B.co.per}대쯤 맡아요(월급 ${won(Math.round(B.co.wage * P))}). 법인 일은 실내 작업이 섞여 날씨를 덜 타요. 계약은 2년마다 다시 입찰해요.`)}</div>` : "";
-      // 4) 같이 도는 사람(2단계부터)
+       
       const crewS = !co && (g >= 2 || C.staff) ? `<div class="card cw-stg" style="margin-top:10px"${at("crew")}><h3>같이 도는 사람${nw("crew")} <small>주말 알바 ${C.staff}/${staffCap(S)}명</small></h3>
           ${C.staff ? `<div class="kv"><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C) ? "good" : "bad"}">${C.care}/${careNeed(C)}</div></div><div><div class="k">지난달 대신 돈 대수</div><div class="v">${L?.staffCars ?? 0}대</div></div></div>` : ""}
           <div class="cw-one">내가 못 돈 회차를 대신 돌고, 한 명마다 거점을 한 곳 더 맡아요.</div>
           <div class="acts">${C.staff ? A("cw_care") : ""}${A("cw_hire", undefined, "주말 알바 구하기")}${C.staff ? A("cw_hire", "out", "한 명 내보내기") : ""}</div>
           ${more("돈과 챙기기", `한 명에 한 달 ${B.crew.per}대까지, 한 대에 ${man1(B.crew.pay * P)}을 줘요. 두 명에 한 번은 챙겨야 해요. 안 챙기면 그만두거나 사고가 나요.`)}</div>` : "";
-      // 5) 본업화 관문(3단계부터)
+       
       const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" data-aim="gate" style="margin-top:10px"${at("gate")}><h3>전업 준비 네 가지${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
           <div class="cw-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
           ${gateOpen(C) ? (gs >= 0 ? `<div class="cw-one"><b>${GATES[gs][1]}</b>${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts">${A("cw_gate", undefined, `${GATES[gs][1]} 준비하기`)}</div>` : "")
             : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">${C.washes >= B.gate.washes ? `누적 대수는 채웠어요. 이번 달 거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명을 다시 채우면 풀 수 있어요(지금 ${C.bases.length}곳·${C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0)}명).` : "누적 대수를 채우면 첫 준비를 시작할 수 있어요. 법인 입찰은 실적이 있어야 해요."}</div>`}
           ${more("다 마치면", `혼자 닦는 대수에는 한계가 있어요. 네 가지를 다 마치면 차량 관리 회사가 돼요(법인 계약 · 직원 · 작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.${gs >= 0 ? ` 지금 할 것: ${esc(GATES[gs][2])}.` : ""}`)}</div>` : "";
-      // 6) 단가표(2단계부터. 이미 직접 정하던 판 · 고급 거점이 있는 판은 그대로 보인다)
+       
       const priceS = !X.priceLock(S) ? `<div class="card cw-stg" style="margin-top:10px"${at("price")}><h3>단가표${nw("price")} <small>상품마다 내 값</small></h3>
           ${X.priceSvcs(S).map((t) => { const V = X.priceView(S, t); return `<div class="cw-b" style="margin-top:6px"><div class="cw-prow"><div class="cw-nm">${esc(X.SVC[t].n)} <b class="gold">${man1(V.won * P)}</b></div><button class="btn sm" data-cwprice="${t}">${V.auto ? "오토" : "직접"} · 바꾸기</button></div>
             <div><span class="cw-tg ${V.ratio > 110 ? "y" : ""}">시세의 ${V.ratio}%</span><span class="cw-tg ${V.ask === "많음" ? "g" : V.ask === "보통" ? "" : V.ask === "드묾" ? "y" : "r"}">문의 ${V.ask}</span>${V.why.length ? `<span class="cw-tg" style="white-space:normal">${esc(V.why[0])}</span>` : ""}</div></div>`; }).join("")}
           <div class="cw-one">값은 거점이 아니라 차와 상품에 따라 받아요.</div>
           ${more("기준가와 법인 값", `위는 ${X.priceSvcs(S).length > 1 ? "기본은 일반차, 나머지는 국산 준대형 세단 기준이에요" : "일반차 기준이에요"}. 큰 차·손이 가는 차는 기준가가 높아요(도감). 고급 거점일수록 높은 상품을 찾아요. 법인 계약은 입찰가로 따로 정해져요. 오토는 시세보다 조금 낮게 보수적으로 잡아요.`)}</div>` : "";
-      // 7) 용품 가방 + 업의 이해도(2단계부터. 고급 거점을 이미 쓰는 판은 그대로 보인다)
+       
       const kitOn = g >= 2 || hiOn;
       const bagS = kitOn ? `<div class="card cw-stg" style="margin-top:10px"${at("bag")}><h3>용품 가방${nw("bag")} <small>${X.bagFree(S) ? "작업 차량에 전부 실림" : `무게 ${X.bagWt(C)}/${B.rx.wt}`} · 노트 ${nN}장</small></h3>
           ${X.bagFree(S) ? "" : `<div class="row"><span class="tiny muted">가방</span><div class="grow">${meter(X.bagWt(C), B.rx.wt, X.bagWt(C) > B.rx.wt * 0.9 ? "var(--red)" : "var(--gold)")}</div></div>`}
@@ -321,13 +321,13 @@ export default {
           <div class="cw-one">가방에 든 것으로만 처방을 짜요.${X.bagFree(S) ? "" : " 한 번 메고 나가면 그달은 못 바꿔요."}${X.keeperOn(C) ? ' <b class="gold">전속 관리인</b>' : ""}</div>
           <div class="cw-btns"><button class="btn sm gold" data-cwwin="bag">가방 싸기</button><button class="btn sm" data-cwwin="shop">용품 가게</button><button class="btn sm" data-cwwin="dex">차 도감</button><button class="btn sm" data-cwwin="note">처방 노트</button></div>
           ${more("가방에 든 것 · 다음 등급 거점", `${X.SLOTS.filter((sl) => !sl.of).map((sl) => { const L2 = bagL.filter((x) => x.slot === sl.id); return L2.length ? `${sl.n.replace(" ①", "")}: ${L2.map((x) => esc(x.n)).join(", ")}` : sl.need ? `<span class="bad">${sl.n} 없음</span>` : ""; }).filter(Boolean).join("<br>")}<br>${nextT ? `${nextT.n}: 업의 이해도 ${X.tierUnd(S, top + 1)}점${X.refuseOn(S) && top + 1 >= 2 ? "(거절 장부로 낮아짐)" : ""}·손재주 ${nextT.need.hands}·누적 ${nextT.need.washes}대부터(지금 ${UD.v}점·${Math.round(S.st.hands || 0)}·${C.washes}대)` : "모든 등급의 거점이 열렸어요"}`)}</div>` : "";
-      // 8) 장비와 계약(1단계부터. 0단계라도 매달 돈이 나가는 계약 · 사진이 있으면 보인다, 11-30 QA). 처리업체는 물 회수 거점이 생기거나 2단계부터
+       
       const wasteOn = g >= 2 || C.waste || C.dump || needWaste(C) || C.g.site;
       const gearS = g >= 1 || C.ins || C.waste || C.dump || C.photo ? `<div class="card cw-stg" style="margin-top:10px"${at("gear")}><h3>장비와 계약${nw("gear")}</h3>
           <div class="row"><span class="tiny muted">약품·타월 상태 ${Math.round(C.gear)}</span><div class="grow">${meter(C.gear, 100, C.gear < B.gear.low ? "var(--red)" : "var(--green)")}</div></div>
           <div style="margin-top:4px"><span class="cw-tg ${C.photo ? "g" : ""}">작업 전 사진 ${C.photo ? "찍는 중" : "안 찍음"}</span><span class="cw-tg ${C.ins ? "g" : ""}">배상 보험 ${C.ins === 2 ? "한도 올림" : C.ins ? `가입 · 월 ${won(Math.round(B.ins[1] * P))}` : "없음"}</span>${wasteOn ? `<span class="cw-tg ${C.waste ? "g" : needWaste(C) ? "r" : ""}">처리업체 ${C.waste ? `계약 · 월 ${won(Math.round(B.waste * P))}` : needWaste(C) ? "없음(물 회수 거점 있음)" : "없음"}</span>` : ""}${C.dump && !C.waste ? '<span class="cw-tg r">집에서 버리는 중</span>' : ""}</div>
           <div class="acts">${C.gear >= 90 ? "" : A("cw_gear")}${A("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : A("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기", dealD("ins", C.ins))}${!wasteOn || (C.g.site && C.waste) ? "" : A("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약", dealD("waste", C.waste))}</div></div>` : "";
-      // 9) 다음 단계까지(맨 아래 고정)
+       
       const nextS = `<div class="card cw-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
           ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="cw-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>` : `<div class="cw-one">열 수 있는 것은 다 열었어요.</div>`}</div>`;
       return `${boardHead("carwash")}${main}${corpS}${grow}${crewS}${gateS}${priceS}${kitOn ? undTop : ""}${bagS}${gearS}${nextS}`;
@@ -350,7 +350,7 @@ export default {
       <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gear")}${actRow("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : actRow("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기", dealD("ins", C.ins))}${C.g.site && C.waste ? "" : actRow("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약", dealD("waste", C.waste))}</div></div>
     ${crew}${gates}${corp}`;
   },
-  // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 사업장·차량·채용처럼 100만 이상이 한 번에 나가는 일과, 직원을 내보내는 일(되돌릴 수 없음). 금액은 엔진 act 와 같은 식(모자라면 사업자대출)
+   
   ask(c, id, arg) {
     const { S, won } = c, C = S.carwash, B = CW_BAL, G = B.gate, P = S.pi || 1, co = isCo(S), wage = Math.round(B.co.wage * P);
     if (id === "cw_gate") { const k = GATES[gateStep(C)]?.[0];
@@ -358,8 +358,8 @@ export default {
       if (k === "crew") { const add = Math.max(0, 2 - C.staff), tot = Math.round((G.van + G.hire * add) * P); return { title: "작업 차량을 들이고 직원을 뽑을까요?", cost: tot, costNote: `작업 차량 ${won(Math.round(G.van * P))}${add ? ` · 채용 ${add}명 ${won(tot - Math.round(G.van * P))}` : ""}`, monthly: `월급 ${won(wage)}(1인)`, loan: loanText(c, tot), yes: "들이기" }; }
       return null; }
     if (id === "cw_van") { const need = Math.round(G.van * P); return { title: `작업 차량 ${C.vans + 1}호를 들일까요?`, cost: need, costNote: "차량값", loan: loanText(c, need), yes: "들이기" }; }
-    if (id === "cw_hire" && arg === "out") return co ? { title: "직원 한 명을 내보낼까요?", cost: wage, costNote: "마지막 월급", lose: `직원 1명(남는 사람 ${Math.max(0, C.staff - 1)}명)`, note: C.corps?.length ? "법인 대수를 못 채우면 계약이 끊길 수 있어요." : "", irreversible: true, danger: true, yes: "내보낸다" } : null; // 주말 알바는 돈이 안 들고 다시 구하면 된다 → 창 없음
-    if (id === "cw_buy") return buyAsk(c, arg); // 12-05 QA 뒤 손질
+    if (id === "cw_hire" && arg === "out") return co ? { title: "직원 한 명을 내보낼까요?", cost: wage, costNote: "마지막 월급", lose: `직원 1명(남는 사람 ${Math.max(0, C.staff - 1)}명)`, note: C.corps?.length ? "법인 대수를 못 채우면 계약이 끊길 수 있어요." : "", irreversible: true, danger: true, yes: "내보낸다" } : null;  
+    if (id === "cw_buy") return buyAsk(c, arg);  
     if (id === "cw_hire") { const cst = Math.round((co ? G.hire : B.crew.hire) * P); return { title: co ? "직원을 채용할까요?" : "주말 알바를 구할까요?", cost: cst, costNote: "채용비", monthly: co ? `월급 ${won(wage)}(1인)` : "", yes: "채용하기" }; }
     return null;
   },
@@ -367,15 +367,15 @@ export default {
     c.q("[data-cwrx]", (el) => rxWin(c, el.dataset.cwrx));
     c.q("[data-cwwin]", (el) => kitWin(c, el.dataset.cwwin));
     c.q("[data-cwprice]", (el) => priceWin(c, +el.dataset.cwprice));
-    if (X.STG_ON && typeof document !== "undefined") { // 11-30 '새로' 표시: 그 칸을 누르면 사라진다
+    if (X.STG_ON && typeof document !== "undefined") {  
       document.querySelectorAll("[data-cwnew]").forEach((el) => el.addEventListener("pointerdown", () => { X.stageSeen(c.S, el.dataset.cwnew); el.querySelector(".cw-new")?.remove(); c.save(); }, { once: true }));
-      if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -cwul: 해금 장면
+      if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); }  
     }
-    if (typeof location !== "undefined") { const m = /-cw(rx|bag|shop|dex|note|price)\b/.exec(location.hash || ""); if (m && !c.S.carwash._shown) { c.S.carwash._shown = 1; if (m[1] === "rx") { const v = X.waits(c.S.carwash).find((x) => x.c === "matteowner") || X.waits(c.S.carwash)[0]; if (v) rxWin(c, v.id); } else if (m[1] === "price") priceWin(c, 0); else kitWin(c, m[1]); } } // 시험 주소: …-cwrx · -cwbag · -cwshop · -cwdex · -cwnote · -cwprice 로 창을 바로 연다
+    if (typeof location !== "undefined") { const m = /-cw(rx|bag|shop|dex|note|price)\b/.exec(location.hash || ""); if (m && !c.S.carwash._shown) { c.S.carwash._shown = 1; if (m[1] === "rx") { const v = X.waits(c.S.carwash).find((x) => x.c === "matteowner") || X.waits(c.S.carwash)[0]; if (v) rxWin(c, v.id); } else if (m[1] === "price") priceWin(c, 0); else kitWin(c, m[1]); } }  
   },
 };
 
-// ── 업의 이해도 공통 카드에 넣는 세차 글(11-28) ── 숫자는 자료(UND)에서 읽는다. 눈금(scale)이 바뀌면 글도 같이 바뀐다
+ 
 function undHow() {
   const U = X.UND, k = U.scale || 1, r1 = (v) => Math.round(v * k * 10) / 10;
   return `맞춘 처방이 처방 노트로 남을 때 쌓여요. 노트 한 장은 기본 +${r1(10)}에 숙제 하나마다 +${r1(6)}, 금기 · 세부 숙제 하나마다 +${r1(4)}, 차 기준가가 높을수록 조금 더(+${r1(7)}~${r1(11)}), 프리미엄이면 +${r1(6)}, 기본 세차면 −${r1(4)}. S 처방이면 +${r1(8)}에 고객 요구 하나마다 +${r1(3)}. 노트가 쌓일수록 새 한 장의 몫은 줄어요(${U.slow}장째는 절반). 일한 달마다 +${r1(U.month)}(${U.monthMax}달까지). 신형이 나오면 구형 노트의 몫은 ${Math.round(U.stale * 100)}%로 줄어요. 세차에서는 ${U.stage[0]}점부터 중반, ${U.stage[1]}점부터 후반이에요.`;

@@ -1,17 +1,17 @@
-// 한방 전략(v4.27). 투잡을 1년 넘게 한 사람에게 가끔 '큰 판' 제안이 온다. 도전하면 돈·행동력·몇 달이 들고, 끝나는 달에 결과가 온다.
-// 대상: cs(취업컨설팅) · tarot(타로) · webnovel(웹소설). 웹소설은 '잘 되는 이벤트'(좋은 일)도 따로 있다.
-// core.js endMonth 에서 marketMonth 바로 뒤에 jackpotMonth(s, r, notes, scenes) 를 부른다. onChoose 이름은 "jp_" 로 시작(JP_CHOOSE).
-//
-// 장면과 선택 규칙(시뮬 봇용):
-//   - 제안 장면 onChoose "jp_offer": 0번 = 도전(본판, 판정 있음) · 1번 = 다른 방식 도전(작게/직접/판권만) · 마지막 번 = 거절.
-//   - 결과 장면: 고를 게 없으면 kind "story"(계속 하나). 고를 게 있으면 onChoose "jp_ask": 0번 = 받는다/올린다(공격), 1번 = 안 받는다/그대로.
-//   - 좋은 일 장면 onChoose "jp_good": 0번 = 올라탄다(효과 120%, 체력 −) · 1번 = 평소대로(100%).
-// 결과 갈래: big(대박) · meh(대박인데 생각보다 별로) · mid(중박) · small(소소) · bust(쪽박).
-//   확률: 판정 성공 [대박 15, 중박 33, 소소 32, 쪽박 20] · 판정 실패 [8, 22, 37, 33] · 판정 없음 [12, 28, 35, 25]. 대박 중 meh 비율은 전략마다.
-// 돈(만원, 물가 SYN.pi 반영)은 장부 "한방 전략"(수입/지출). 효과 세 종류:
-//   lump 일시금 · mon {v, m} 매달 고정 수입 m개월 · mult {v, m} 그 투잡 이번 달 이익 profitOf × v 를 m개월(음수면 지출).
-// 균형: 전략별 돈 기대값(투자금 대비)은 약 1.2~1.45배(행동력·체력·몇 달을 빼면 '약간 이득'). 대박 본판은 3~5억(30억 목표의 10~17%).
-// 상태: s.jp = { since:{job}, offT:{job}, offN:{job}, goodT:{job}, goodN:{job}, evT, runs:[], flows:[], folQ:[], seen:{}, stat:{} }. 난수는 r 만.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import { addMoney, log, won, giveBrk, gainStat } from "./core.js";
@@ -19,23 +19,23 @@ import { profitOf } from "./rival.js";
 
 export const JP_LABEL = "한방 전략";
 export const JP_BAL = {
-  offChance: 0.032, offGap: 36, offMax: 4, // 투잡당 제안: 한 판(약 23년)에 2~4번
-  goodChance: 0.042, goodGap: 40, goodMax: 3, // 좋은 일: 2~3번
-  start: 12, // 투잡 시작 후 1년부터
+  offChance: 0.032, offGap: 36, offMax: 4,  
+  goodChance: 0.042, goodGap: 40, goodMax: 3,  
+  start: 12,  
   P: { ok: [0.15, 0.33, 0.32, 0.2], ng: [0.08, 0.22, 0.37, 0.33], none: [0.12, 0.28, 0.35, 0.25] },
 };
 const JOBS = ["cs", "tarot", "webnovel"];
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const M = (s, x) => Math.round(x * SYN.pi(s) / 10) * 10; // 만원, 물가 반영
+const M = (s, x) => Math.round(x * SYN.pi(s) / 10) * 10;  
 const isOn = (s, job) => (s.sj?.active || []).includes(job);
 const nm = (job) => D.SIDEJOBS[job]?.n || job;
 const TIER_N = { big: "대박", meh: "대박…인데", mid: "중박", small: "소소", bust: "쪽박" };
 
-// ───────── 전략 정의 ─────────
-// ch: 도전 방식 [{ t, cost(일시 투자, 만원), mcost(매달 비용), ap(진행 중 매달 행동력 −), hp, mo(걸리는 달), stat, dc, k(결과 크기 배율) }]
-// out: 갈래별 { text, lump, mon, mult, fame, eye, mental, eff(플러그인 효과 키), ask(결과 장면에서 고를 것), fol(나중에 올 후속) }
+ 
+ 
+ 
 export const JP_DEF = [
-  // ───── 취업컨설팅 ─────
+   
   { id: "cs_tv", job: "cs", n: "방송 출연 제안", meh: 0.35,
     cond: (s) => (s.cs?.lv || 0) >= 3 || (s.fame || 0) >= 35,
     text: () => "교양 프로그램 '취업 전쟁' 작가에게서 전화가 왔다. \"현직자 출신 컨설턴트로 패널 출연 가능하실까요?\" 방송 한 번이면 문의가 쏟아진다는데, 받을 그릇이 없으면 다 흘러간다. 판을 키우려면 상담 코치·사무실·광고가 필요하다.",
@@ -78,7 +78,7 @@ export const JP_DEF = [
       small: { text: "초판 2,000부가 겨우 나갔다. 엄마가 열 권 샀다.", lump: 500, mult: { v: 0.15, m: 4 } },
       bust: { text: "반품 재고가 창고에 쌓였다. 마케팅비는 돌아오지 않는다.", mental: -6 },
     } },
-  // ───── 타로 ─────
+   
   { id: "tr_app", job: "tarot", n: "AI 타로 앱 만들기", meh: 0.45,
     cond: (s) => (s.tarot?.lv || 0) >= 4,
     text: (s) => `단골이 말했다. "선생님 해석 방식을 앱으로 만들면 대박일 것 같아요." 내 리딩 문장 3천 개를 AI에 가르치면 된다. 외주 개발사 견적은 ${won(M(s, 2000))}. 직접 배워서 만들면 싸지만 반년은 밤을 새야 한다.`,
@@ -107,7 +107,7 @@ export const JP_DEF = [
       small: { text: "예약이 반짝 늘었다가 제자리로 돌아왔다.", mon: { v: 120, m: 4 } },
       bust: { text: "'하나도 안 맞던데요' 글이 더 크게 퍼졌다. 상담실 보증금만 묶였다.", mult: { v: -0.3, m: 4 }, mental: -6, eff: { tr_rep: -6 } },
     } },
-  // ───── 웹소설 ─────
+   
   { id: "wn_factory", job: "webnovel", n: "웹소설 공장", meh: 0.3,
     cond: (s) => (s.webnovel?.lv || 0) >= 3,
     text: (s) => `매니지먼트 대표가 말했다. "작가님 세계관으로 외전·스핀오프를 동시에 돌리면 어때요? 보조 작가를 붙여 드릴게요." 한 명당 월 ${won(M(s, 180))}. 1년 동안 내가 플롯과 감수를 맡는다. 품질이 무너지면 본편 별점까지 같이 무너진다.`,
@@ -153,7 +153,7 @@ export const JP_DEF = [
 ];
 const DEF_BY = Object.fromEntries(JP_DEF.map((d) => [d.id, d]));
 
-// 웹소설 '잘 되는 이벤트'(좋은 일). lump [최소, 최대] · mult 이익 배율 · eff 플러그인 효과
+ 
 export const JP_GOOD = [
   { id: "g_contest", job: "webnovel", t: "공모전 대상", cond: (s) => (s.webnovel?.lv || 0) >= 2 && !!s.webnovel?.work, x: "지하철에서 메일 알림. '노블리 공모전 대상 수상을 축하드립니다.' 화면을 세 번 껐다 켰다.", lump: [1500, 3000], mult: { v: 0.4, m: 6 }, eff: { wn_fans: 10, brk: "write", stat: { charm: 2 } } },
   { id: "g_abroad", job: "webnovel", t: "해외 플랫폼 역주행", cond: (s) => (s.webnovel?.done || 0) >= 1, x: "2년 전 번역해 둔 완결작이 해외 플랫폼에서 갑자기 순위를 탔다. 외국어 댓글이 하루 수백 개.", lump: [600, 1200], mult: { v: 0.6, m: 8 } },
@@ -164,9 +164,9 @@ export const JP_GOOD = [
 ];
 const GOOD_BY = Object.fromEntries(JP_GOOD.map((g) => [g.id, g]));
 
-// 후속 장면(결과 뒤 따로 오는 선택)
+ 
 const FOL = {
-  // 타로 앱 대박 1년 뒤: 인수 제안(반은 소문으로 끝)
+   
   tr_buy(s, r, f) {
     if (!r.chance(0.5)) { addFlow(s, "tarot", "mon", 350, 12, f.k || 1, "tr_app"); return { kind: "story", tag: "한방", title: "인수 소문", text: `"큰 회사가 앱을 사려고 한대요." 소문만 무성하다 끝났다. 앱은 계속 내 것이다(앱 수입 월 ${won(M(s, 350 * (f.k || 1)))} · 12개월 더).`, choices: [{ t: "계속", eff: {}, text: "" }] }; }
     const price = M(s, r.range(30000, 60000) * (f.k || 1));
@@ -175,22 +175,22 @@ const FOL = {
   },
 };
 
-// ───────── 상태 ─────────
+ 
 function st(s) {
   if (!s.jp) s.jp = { since: {}, offT: {}, offN: {}, goodT: {}, goodN: {}, evT: -99, runs: [], flows: [], folQ: [], seen: {}, stat: { off: 0, go: 0, tier: {}, inc: 0, exp: 0 } };
   return s.jp;
 }
-function book(s, amt) { // 장부 + 통계
+function book(s, amt) {  
   const V = st(s), a = Math.round(amt); if (!a) return;
   if (a > 0) { s.cash += a; addMoney(s, "inc", JP_LABEL, a); V.stat.inc += a; } else { s.cash += a; addMoney(s, "exp", JP_LABEL, -a); V.stat.exp -= a; }
 }
 function addFlow(s, job, kind, v, m, k = 1, src = "") { const V = st(s); V.flows.push({ job, kind, src, v: kind === "mon" ? M(s, v * k) : +(v * k).toFixed(3), from: s.t + 1, until: s.t + 1 + m }); }
 export const runsOf = (s, job) => (s.jp?.runs || []).filter((x) => x.job === job);
 
-// ───────── 매달 ─────────
+ 
 export function jackpotMonth(s, r, notes, scenes) {
   const V = st(s);
-  // 1) 흐름(고정 수입·이익 배율·진행 중 비용)
+   
   for (const f of V.flows) {
     if (s.t < f.from || s.t >= f.until) continue;
     if (f.kind === "mon") book(s, f.v);
@@ -198,17 +198,17 @@ export function jackpotMonth(s, r, notes, scenes) {
   }
   V.flows = V.flows.filter((f) => f.until > s.t);
   for (const x of V.runs) {
-    if (x.end <= s.t || !isOn(s, x.job)) continue; // 투잡을 접으면 진행 비용·행동력도 멈춘다
+    if (x.end <= s.t || !isOn(s, x.job)) continue;  
     if (x.mcost) book(s, -M(s, x.mcost));
     if (x.ap) s.apNext = (s.apNext || 0) - x.ap;
   }
-  // 2) 끝난 도전 → 결과 장면
+   
   for (const x of V.runs.filter((y) => y.end <= s.t)) scenes.push(resolve(s, r, x));
   V.runs = V.runs.filter((y) => y.end > s.t);
-  // 3) 후속(인수 제안 등)
+   
   for (const f of V.folQ.filter((y) => y.t <= s.t)) { const sc = FOL[f.id]?.(s, r, f); if (sc) scenes.push(sc); }
   V.folQ = V.folQ.filter((y) => y.t > s.t);
-  // 4) 새 제안·좋은 일(한 달 최대 하나, 다른 사건과 안 겹치게)
+   
   for (const job of JOBS) if (isOn(s, job)) V.since[job] ??= s.t;
   if (scenes.some((x) => x.kind === "event")) return;
   const offers = [], goods = [];
@@ -235,7 +235,7 @@ export function jackpotMonth(s, r, notes, scenes) {
   }
 }
 
-// ───────── 장면 ─────────
+ 
 function costLine(s, c) {
   const a = [];
   if (c.cost) a.push(won(M(s, c.cost)));
@@ -265,14 +265,14 @@ function goodScene(s, r, g) {
     choices: [{ t: "이 기세에 올라탄다(주말 반납)", eff: { hp: -5 }, text: "외전을 연달아 풀고 독자 이벤트를 열었다. 기세가 더 커졌다." }, { t: "평소대로 간다", eff: { mental: 2 }, text: "들뜨지 않고 하던 대로 썼다. 좋은 일은 좋은 일대로." }] };
 }
 
-// 결과 갈래 뽑기
+ 
 function rollTier(r, ok, meh) {
   const P = ok === true ? JP_BAL.P.ok : ok === false ? JP_BAL.P.ng : JP_BAL.P.none;
   let v = r.next(), i = 0; for (; i < 3; i++) { v -= P[i]; if (v <= 0) break; }
   const t = ["big", "mid", "small", "bust"][i];
   return t === "big" && r.chance(meh) ? "meh" : t;
 }
-// 갈래 효과 적용 → 결과 줄
+ 
 function applyOut(s, r, job, o, k, src) {
   const L = [];
   if (o.lump) { const base = Array.isArray(o.lump) ? r.range(o.lump[0], o.lump[1]) : o.lump; const a = M(s, base * k); if (a) { book(s, a); L.push(`일시금 +${won(a)}`); } }
@@ -288,8 +288,8 @@ function resolve(s, r, x) {
   const tier = x.force || rollTier(r, x.ok, d.meh), o = d.out[tier];
   V.stat.tier[tier] = (V.stat.tier[tier] || 0) + 1;
   (V.hist = V.hist || []).push({ id: d.id, t: s.t, tier, k: x.k }); if (V.hist.length > 40) V.hist.shift();
-  const L = applyOut(s, r, d.job, o, x.k, d.id); if ((d.id === "wn_drama" || d.id === "wn_toon") && tier !== "bust" && s.webnovel) s.webnovel.ipDrama = (s.webnovel.ipDrama || 0) + 1; // 히든 길 '2차 판권 1번'(엎어진 계약은 안 센다)
-  if (tier === "big") { const bk = D.STAT_BRK.jp[d.job]; if (bk) L.push(giveBrk(s, bk, "대박")); L.push(`매력 +${gainStat(s, "charm", 2, "jp").toFixed(1)}`); } // v4.28 큰 성공의 자신감·돌파 계기
+  const L = applyOut(s, r, d.job, o, x.k, d.id); if ((d.id === "wn_drama" || d.id === "wn_toon") && tier !== "bust" && s.webnovel) s.webnovel.ipDrama = (s.webnovel.ipDrama || 0) + 1;  
+  if (tier === "big") { const bk = D.STAT_BRK.jp[d.job]; if (bk) L.push(giveBrk(s, bk, "대박")); L.push(`매력 +${gainStat(s, "charm", 2, "jp").toFixed(1)}`); }  
   if (o.fol) V.folQ.push({ id: o.fol.id, t: s.t + o.fol.after, k: x.k });
   log(s, `[한방] ${d.n} · ${TIER_N[tier]}`, "work");
   const title = `한방 결과 · ${d.n} · ${TIER_N[tier]}`;
@@ -302,14 +302,14 @@ function resolve(s, r, x) {
   return { kind: "story", tag: "한방", title, text, choices: [{ t: "계속", eff: o.eff || {}, text: "" }] };
 }
 
-// ───────── 선택 처리(core.js SCENE_FN 에 등록) ─────────
+ 
 export const JP_CHOOSE = {
   jp_offer(s, r, i, okv, sc) {
     const d = DEF_BY[sc?.jp?.id]; if (!d) return [];
-    const c = d.ch[i]; if (!c) return []; // 거절
+    const c = d.ch[i]; if (!c) return [];  
     const V = st(s);
-    if (c.safe) { // 판권만 판다: 계약금만 확정
-      const a = M(s, r.range(1500, 2500)); book(s, a); log(s, `[한방] ${d.n} · 판권만 팔았다`, "work"); if (d.job === "webnovel" && s.webnovel) s.webnovel.ipDrama = (s.webnovel.ipDrama || 0) + 1; // 히든 길 '2차 판권 1번'
+    if (c.safe) {  
+      const a = M(s, r.range(1500, 2500)); book(s, a); log(s, `[한방] ${d.n} · 판권만 팔았다`, "work"); if (d.job === "webnovel" && s.webnovel) s.webnovel.ipDrama = (s.webnovel.ipDrama || 0) + 1;  
       return [`계약금 +${won(a)}`];
     }
     if (c.cost) book(s, -M(s, c.cost));
@@ -326,7 +326,7 @@ export const JP_CHOOSE = {
     const q = sc?.jp; if (!q) return [];
     if (q.ask === "buy") {
       if (i === 0) { st(s).flows = st(s).flows.filter((f) => f.src !== "tr_app"); book(s, q.price); log(s, `[한방] AI 타로 앱을 팔았다`, "money"); return [`인수가 +${won(q.price)}`, "앱 수입 끝"]; }
-      // 안 판다: 앱 수입 24개월 더. 넷에 하나는 경쟁 앱에 밀려 6개월 만에 끝
+       
       const m = r.chance(0.25) ? 6 : 24; addFlow(s, q.job, "mon", 350, m, q.k || 1, "tr_app");
       return [`앱 수입 월 ${won(M(s, 350 * (q.k || 1)))} · ${m}개월 더${m === 6 ? "(경쟁 앱이 쏟아졌다)" : ""}`];
     }
@@ -347,11 +347,11 @@ export const JP_CHOOSE = {
   },
 };
 
-// ───────── 시험용 ─────────
-// 제안 장면을 바로 만든다(조건 무시). force 를 주면 결과 갈래를 고정
+ 
+ 
 export function jpScene(s, id, force) { const d = DEF_BY[id]; if (!d) return null; st(s); const sc = offerScene(s, d); if (force) sc.jp.force = force; return sc; }
 export function jpGoodScene(s, r, id) { const g = GOOD_BY[id]; return g ? goodScene(s, r, g) : null; }
-// 진행 중 도전·후속을 바로 다음 달에 끝나게 당긴다
+ 
 export function jpRush(s) { const V = st(s); for (const x of V.runs) x.end = Math.min(x.end, s.t); for (const f of V.folQ) f.t = Math.min(f.t, s.t); }
-// 보드 칸용
+ 
 export function jpInfo(s, job) { const V = s.jp; if (!V) return null; const R = V.runs.filter((x) => x.job === job); if (!R.length) return null; return R.map((x) => ({ n: DEF_BY[x.id]?.n, left: x.end - s.t })); }

@@ -1,15 +1,15 @@
-// 미니게임(club2) "얼굴과 이름": 취미 모임이 정기 모임 단계가 된 뒤, 큰 모임 날에 나오는 기억 판(12-19 미니게임 페이즈 21번. 규칙 engine/mg_phase.js).
-// 새 회원 다섯 명이 한 명씩 인사한다(이름 · 하는 일 · 좋아하는 것). 뒤풀이에서 얼굴이 다시 나오면 이름을 넷 중에, 좋아하는 것을 셋 중에 고른다.
-// 보기: 이름 = 정답 + 다른 새 회원 둘 + 단골 한 명(성이나 이름이 같은 사람). 좋아하는 것 = 정답 + 다른 새 회원 것 + 아무도 말하지 않은 것.
-// 점수: 이름 하나 0.11 · 좋아하는 것 하나 0.09 (열 문제 = 1.0)에 남은 시간 0.96~1.0 을 곱한다. 아홉 개 이상이어야 0.85 를 넘는다. opts.ctx 는 쓰지 않는다.
-// 시간: 인사 2.2초 × 5 + 뒤풀이 30초. 자동 조작 window.__mgdbg.club2 = "good"(다 맞힘) · "bad"(다 틀림) · "half"(이름만 맞힘).
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
-// 이름: 성 + 두 글자. 실제 유명인과 겹치는 조합은 BAN 으로 뺀다(성과 이름 첫 글자가 같은 조합도 뺀다)
+ 
 const SUR = ["강", "권", "남", "문", "배", "서", "손", "신", "안", "양", "엄", "오", "유", "윤", "임", "장", "전", "정", "조", "주", "차", "최", "하", "한", "허", "홍", "황"];
 const GIV = ["다온", "해솔", "하람", "시우", "현서", "영서", "도경", "서율", "라온", "새봄", "채운", "단비", "누리", "다래", "여울", "은솔", "세온", "서담", "윤슬", "채이", "유담", "하진"];
-const BAN = ["홍라온", "배누리", "정다래", "허세온", "양다래", "배채운", "안채운", "안새봄", "전단비"]; /* 유명인과 겹치거나 다른 낱말로 읽히는 조합 */
+const BAN = ["홍라온", "배누리", "정다래", "허세온", "양다래", "배채운", "안채운", "안새봄", "전단비"];  
 const FIX = [["한", "다온"], ["오", "해솔"], ["문", "시우"], ["권", "영서"], ["장", "누리"]];
 const JOBS = ["은행 창구 직원", "초등학교 선생님", "동네 빵집 사장", "병원 간호사", "앱 개발자", "웹툰 작가", "택배 기사", "헬스 트레이너", "동네 약사", "세무 사무소 직원", "꽃집 사장", "시내버스 기사", "대학원생", "카페 매니저", "구청 공무원", "인테리어 기사", "동물병원 수의사", "사진관 사장", "출판 번역가", "한식당 요리사", "보험 설계사", "학원 강사"];
 const LIKES = [["🏕️", "캠핑"], ["🧗", "클라이밍"], ["🎲", "보드게임"], ["☕", "드립 커피"], ["🍜", "라멘 맛집"], ["🎸", "기타 연주"], ["🐈", "고양이"], ["🪴", "식물 키우기"], ["🎬", "옛날 영화"], ["🧶", "뜨개질"], ["🚲", "자전거"], ["🍞", "빵 굽기"], ["🎣", "낚시"], ["📷", "필름 사진"], ["🏊", "수영"], ["🧩", "퍼즐"], ["🎤", "노래방"], ["⛰️", "등산"]];
@@ -19,15 +19,15 @@ const GREET = ["안녕하세요, 처음 왔어요!", "반갑습니다!", "잘 �
 const ASK = ["저 기억하세요?", "아까 인사드렸죠!", "한 잔 받으세요!", "제 이름 뭐였게요?", "옆자리 앉아도 돼요?"];
 const N_OK = ["제 이름을 기억하시네요!", "와, 벌써 외우셨어요?", "맞아요! 기억해 주셨네요."];
 const L_OK = ["그것도 기억하세요? 다음에 같이 해요!", "맞아요! 얘기가 통하네요.", "와, 그걸 들어 주셨네요!"];
-const N = 5, SEC = 30, T_IN = 2200; /* 뒤풀이 시간(초) · 한 명 인사(밀리초) */
+const N = 5, SEC = 30, T_IN = 2200;  
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
-// 얼굴만 크게: 그림 한 장(가로 3칸 × 세로 2줄)을 칸 폭의 420% 로 키워 머리 쪽만 보이게 한다(칸은 1 : 1.15)
+ 
 const fpos = (ex) => { const i = EXI[ex] || 0; return `${[6.25, 50, 93.75][i % 3]}% ${i >= 3 ? 61.17 : 0}%`; };
 const hasB = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 > 0; };
 const ie = (w) => w + (hasB(w) ? "이에요" : "예요");
 const okName = (s, g) => s !== g[0] && !BAN.includes(s + g);
 
-// 한 판: 새 회원 다섯(성 · 이름 첫 글자 · 끝 글자가 서로 다르다)과 보기
+ 
 function deal() {
   let P = null;
   for (let t = 0; t < 60 && !P; t++) {
@@ -104,7 +104,7 @@ export const GAME = {
     const F = frame(host, "club2", "얼굴과 이름");
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6fn in"><div class="a6fn-dots">${P.map(() => "<i></i>").join("")}</div><div class="a6fn-card"><div class="a6fn-f"></div><div class="a6fn-w"></div></div><div class="a6fn-q"></div><div class="a6fn-op"></div></div>`);
     const IN = F.stage.querySelector(".a6fn"), dots = [...IN.querySelectorAll(".a6fn-dots i")], card = IN.querySelector(".a6fn-card"), fEl = IN.querySelector(".a6fn-f"), W = IN.querySelector(".a6fn-w"), Q = IN.querySelector(".a6fn-q"), OP = IN.querySelector(".a6fn-op");
-    const res = P.map(() => ({ n: null, l: null })); /* 고른 이름 · 고른 좋아하는 것(안 물었으면 null) */
+    const res = P.map(() => ({ n: null, l: null }));  
     let qi = -1, cur = null, phase = "in", done = false, over = false, tm = null;
     const later = (fn, ms) => setTimeout(() => { if (!done && !over && host.isConnected) fn(); }, ms);
     const url = (p) => `url(img/body/${p.face}.webp)`;
@@ -113,7 +113,7 @@ export const GAME = {
     const mark = (i) => dots.forEach((d, k) => d.classList.toggle("now", k === i));
     P.forEach((p) => { try { const im = new Image(); im.src = `img/body/${p.face}.webp`; } catch (e) {} });
 
-    // 1) 인사: 한 명씩
+     
     const intro = (k) => {
       if (k >= N) return party();
       const p = P[k]; card.style.visibility = ""; pop(); face(p, "smile"); mark(k);
@@ -122,7 +122,7 @@ export const GAME = {
       Q.textContent = "얼굴 · 이름 · 좋아하는 것을 외워요"; F.sc.textContent = `인사 ${k + 1}/${N}`; SFX.pop();
       later(() => intro(k + 1), tIn);
     };
-    // 2) 뒤풀이: 얼굴이 다시 나온다
+     
     const party = () => {
       phase = "lock"; mark(-1); dots.forEach((d) => (d.style.borderColor = "")); IN.classList.remove("in"); card.style.visibility = "hidden"; Q.textContent = "뒤풀이 시작! 이름을 불러 줘요"; F.sc.textContent = `0/${N}명`; SFX.go();
       later(() => { card.style.visibility = ""; tm = timer(sec, F.bar, () => end(true)); next(); }, 650);

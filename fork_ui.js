@@ -1,9 +1,9 @@
-// 갈림길 화면(11-26 대표 결정 · 12-03 3년으로). 첫 판 결산(새 게임 3년·30세, 예전 저장 만 5년)에서 멈춘 첫 인생이 여기로 온다.
-// 12-03 3년 결산: 역량·자산·인연 막대(상위 n%) → 종합 "기준 인생 100개 중 상위 n%"(12-24: 봇 100판이 기준이라 사실대로) → 등급(순위를 먼저, 등급은 뒤에). 다시 살기(돌아간다)는 계정당 한 번(store.js restartUsed · markRestart).
-// - 이어 간다: 특성 하나 고르기(4장 · 다시 돌리기 1 · 되돌리기 1 · 투잡별 영향 전부 공개) → 자물쇠 해금 연출 → 같은 인생으로 50세까지
-// - 돌아간다: 보상 하나 + 기억 하나 고르기 → 결말 화면 → 2회차(시작할 때 해금 연출)
-// 규칙은 engine/round.js · engine/core.js(forkContinue·forkBack·addTrait). 여기는 화면만 그린다. 클래스 이름은 fk- 로 시작(사이트 공통 CSS와 안 겹치게)
-let st = null; // { step: "ask" | "trait" | "back", ... }
+ 
+ 
+ 
+ 
+ 
+let st = null;  
 const CSS = `
 .fk{min-height:100vh;min-height:100dvh;background:radial-gradient(120% 80% at 50% 0%,#1b2440 0%,#0a0d18 70%);color:#eef1f8;padding:28px 16px 40px;display:flex;flex-direction:column;gap:14px;animation:fkIn .9s ease both}
 @keyframes fkIn{from{opacity:0}to{opacity:1}}
@@ -91,25 +91,25 @@ const CSS = `
 `;
 function css() { if (document.getElementById("fk-css")) return; const e = document.createElement("style"); e.id = "fk-css"; e.textContent = CSS; document.head.appendChild(e); }
 const domN = (c, d) => (d === "co" ? "회사" : c.D.SIDEJOBS[d]?.n || d);
-const yrsOf = (S) => (S?.ob ? 3 : 5); // 첫 판 결산 햇수(예전 저장 5년)
-// 등급: 새 게임은 3년 결산 순위(S.rk), 예전 저장은 순자산 등급. S등급 보상 받기(gradeUp)면 S
-function rankOf(c, S) { if (!S.ob || !c.E.rankNow) return null; if (!S.rk) { S.rk = c.E.rankNow(S); S.grade = S.rk.g; } return S.rk; } // 12-01 시험 주소(-fork)처럼 결산 기록 없이 온 판은 지금 값으로 매긴다
+const yrsOf = (S) => (S?.ob ? 3 : 5);  
+ 
+function rankOf(c, S) { if (!S.ob || !c.E.rankNow) return null; if (!S.rk) { S.rk = c.E.rankNow(S); S.grade = S.rk.g; } return S.rk; }  
 function gOf(c, S) { const rk = rankOf(c, S); return S.gradeUp ? "S" : rk ? rk.g : (S.grade || c.RD.gradeOf(Math.round(c.E.netWorth(S)))); }
-// 다시 살기를 이미 썼나(계정 · 로그인 안 했으면 이 기기). 시험 주소에 rsfree 가 있으면 풀어 준다
+ 
 const backLocked = (c) => { try { return !!c.ST?.restartUsed?.() && !/rsfree/.test(location.hash || ""); } catch (e) { return false; } };
 const isNeg = (t) => /[−-]\s?\d|빠진다|이탈 \+|피해 \+|떨어진다/.test(t);
 
-// ── 자물쇠 해금 연출(이어 가기 직후 · 2회차 첫 화면). done(): 닫힌 뒤 ──
-// 11-26 대표: 아이콘을 새로 그리고, 아이콘이 사슬과 자물쇠에 묶여 있다가 자물쇠가 산산이 부서지며 파편이 사방으로 날아간다.
-// 아이콘·사슬·자물쇠는 전부 코드 그림(SVG), 파편은 화면 전체 캔버스에 그린다.
+ 
+ 
+ 
 const ICON = {
-  // 하트: 유리처럼 빛나는 붉은 하트
+   
   heart: (u) => `<defs><radialGradient id="${u}a" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#ffb3c6"/><stop offset=".38" stop-color="#ff4d7a"/><stop offset="1" stop-color="#a80f3d"/></radialGradient><linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
     <path d="M52 90C22 68 10 52 10 36 10 23 20 14 32 14c8 0 15 4 20 12 5-8 12-12 20-12 12 0 22 9 22 22 0 16-12 32-42 54z" fill="#5a0822" transform="translate(0 3)" opacity=".55"/>
     <path d="M52 88C22 66 10 50 10 34 10 21 20 12 32 12c8 0 15 4 20 12 5-8 12-12 20-12 12 0 22 9 22 22 0 16-12 32-42 54z" fill="url(#${u}a)" stroke="#ffd0dc" stroke-width="1.5"/>
     <path d="M20 32c0-9 7-15 14-15 6 0 10 3 13 8-9-2-19 3-23 14-3-2-4-4-4-7z" fill="url(#${u}b)"/>
     <circle cx="74" cy="26" r="3.2" fill="#fff" opacity=".8"/>`,
-  // 반지: 금 밴드와 깎인 보석
+   
   ring: (u) => `<defs><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".35" stop-color="#f2c14e"/><stop offset=".7" stop-color="#b9801a"/><stop offset="1" stop-color="#ffe08a"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9fbff"/><stop offset=".5" stop-color="#7fd6ff"/><stop offset="1" stop-color="#2a7fd0"/></linearGradient></defs>
     <ellipse cx="52" cy="64" rx="27" ry="25" fill="none" stroke="#5c3d06" stroke-width="11" opacity=".5" transform="translate(0 3)"/>
     <ellipse cx="52" cy="64" rx="27" ry="25" fill="none" stroke="url(#${u}a)" stroke-width="10"/>
@@ -118,14 +118,14 @@ const ICON = {
     <path d="M34 22l8-12h20l8 12-18 20z" fill="url(#${u}b)" stroke="#f3fdff" stroke-width="1.4" stroke-linejoin="round"/>
     <path d="M34 22h36M42 10l4 12 6 20 6-20 4-12M46 22l6-12 6 12" fill="none" stroke="#fff" stroke-width="1" opacity=".75" stroke-linejoin="round"/>
     <path d="M78 8l1.6 4.4L84 14l-4.4 1.6L78 20l-1.6-4.4L72 14l4.4-1.6z" fill="#fff"/>`,
-  // 번개: 속이 흰 금빛 번개
+   
   bolt: (u) => `<defs><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".45" stop-color="#ffc928"/><stop offset="1" stop-color="#ff7a18"/></linearGradient></defs>
     <path d="M60 6L22 56h22l-8 42 46-58H58z" fill="#7a3200" opacity=".55" transform="translate(2 3)"/>
     <path d="M60 6L22 56h22l-8 42 46-58H58z" fill="url(#${u}a)" stroke="#fff2a8" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M56 18L32 50h18l-6 28 26-34H52z" fill="#fffbe0" opacity=".8"/>
     <path d="M86 20l5-3M90 30h6M14 70l-6 2M18 82l-4 5" stroke="#ffe46b" stroke-width="2.4" stroke-linecap="round"/>`,
 };
-// 사슬 두 줄(X자)과 가운데 자물쇠. 금 간 선(crk)은 부서지기 직전에 보인다
+ 
 const bindSvg = (u) => `<svg class="bind" viewBox="0 0 104 104"><defs><linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f6fb"/><stop offset=".45" stop-color="#9aa6ba"/><stop offset="1" stop-color="#4d576b"/></linearGradient><linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#e2a52a"/><stop offset="1" stop-color="#8a5a0c"/></linearGradient></defs>
   ${[["M4 14L100 92", 0], ["M100 14L4 92", 1]].map(([d]) => `<path d="${d}" stroke="#0b0e16" stroke-width="13" stroke-linecap="round" opacity=".55"/><path d="${d}" stroke="url(#${u}s)" stroke-width="10" stroke-linecap="round" stroke-dasharray="11 6"/><path d="${d}" stroke="#1a2030" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="5 12" stroke-dashoffset="-3"/>`).join("")}
   <path d="M40 50v-9a12 12 0 0 1 24 0v9" fill="none" stroke="#0b0e16" stroke-width="9" opacity=".5"/>
@@ -136,7 +136,7 @@ const bindSvg = (u) => `<svg class="bind" viewBox="0 0 104 104"><defs><linearGra
   <circle cx="52" cy="62" r="4.6" fill="#2a1a02"/><path d="M49.6 63h4.8l1.6 11h-8z" fill="#2a1a02"/>
   <path class="crk" d="M52 48l-4 9 7 5-6 8 5 5-3 7M48 57l-11 4M55 62l13-3M49 70l-12 6M54 75l12 4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 
-// 파편: 자물쇠 조각(금·강철 삼각형), 사슬 고리, 불꽃. 화면 끝까지 날아가며 돌고 떨어진다
+ 
 function burst(P, x, y, col, big) {
   const R = (a, b) => a + Math.random() * (b - a);
   for (let i = 0; i < (big ? 46 : 34); i++) { const a = R(0, Math.PI * 2), v = R(260, 1050); P.push({ k: "tri", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, g: 1500, r: R(0, 6.3), vr: R(-14, 14), s: R(5, 17), c: ["#ffe9a3", "#e2a52a", "#b9801a", "#f3f6fb", "#9aa6ba", "#6b768a"][i % 6], life: R(0.9, 1.7), t: 0, sh: [R(-1, -0.3), R(0.3, 1), R(-0.2, 0.8)] }); }
@@ -173,7 +173,7 @@ export function unlock(c, o = {}) {
     if (!calm) burst(P, b.left - o0.left + b.width / 2, b.top - o0.top + b.height * 0.6, L[i][2], i === L.length - 1);
     if (!quiet) { c.FX.play("shatter"); flash.classList.remove("on"); void flash.offsetWidth; flash.classList.add("on"); el.classList.remove("quake"); void el.offsetWidth; el.classList.add("quake"); } };
   const fin = () => { T.forEach(clearTimeout); T.length = 0; el.classList.add("end"); };
-  const STEP = 2350; // 흔들흔들(쉬이잉) 1.05초 → 금이 번짐(바사삭) 0.5초 → 깨지며 빛(파앙)
+  const STEP = 2350;  
   its.forEach((it, i) => { const t0 = 600 + i * STEP;
     T.push(setTimeout(() => { it.classList.add("shake"); c.FX.play("whoosh"); }, t0));
     T.push(setTimeout(() => { it.classList.remove("shake"); it.classList.add("crack"); c.FX.play("crack"); }, t0 + 1050));
@@ -181,7 +181,7 @@ export function unlock(c, o = {}) {
   T.push(setTimeout(() => { c.FX.play("bell3"); fin(); }, 600 + its.length * STEP + 250));
   el.onclick = (e) => {
     if (e.target.closest("button") && el.classList.contains("end")) { alive = false; cancelAnimationFrame(raf); el.remove(); return o.done?.(); }
-    if (!el.classList.contains("end") && !el.dataset.fast) { // 화면을 누르면 빨리 넘어가되, 남은 자물쇠는 하나씩 차례로 부서진다(대표: 한 방에 깨지지 않게)
+    if (!el.classList.contains("end") && !el.dataset.fast) {  
       el.dataset.fast = "1"; T.forEach(clearTimeout); T.length = 0;
       const left = its.map((it, i) => [it, i]).filter(([it]) => !it.classList.contains("open"));
       left.forEach(([it, i], k) => T.push(setTimeout(() => { it.classList.remove("shake"); it.classList.add("crack"); c.FX.play("crack"); }, k * 620), setTimeout(() => smash(it, i), k * 620 + 300)));
@@ -190,10 +190,10 @@ export function unlock(c, o = {}) {
   };
 }
 
-// ── 특성 하나 고르기 ── ok(id)
+ 
 function traitPick(c, o) {
   const S = c.S(), own = S.me.traits || [], all = c.D.TRAITS.map((t) => t.id).filter((x) => !own.includes(x));
-  const K = o.key || "c"; S.fkT = S.fkT || {}; const fresh = !S.fkT[K]; const T = S.fkT[K] = S.fkT[K] || { hand: c.shuffle(all).slice(0, 4), prev: null, re: 1, un: 1, sel: null }; if (fresh) c.save(); // 뽑은 패는 저장에 남긴다(뒤로 갔다 와도 다시 돌리기 횟수가 늘지 않게)
+  const K = o.key || "c"; S.fkT = S.fkT || {}; const fresh = !S.fkT[K]; const T = S.fkT[K] = S.fkT[K] || { hand: c.shuffle(all).slice(0, 4), prev: null, re: 1, un: 1, sel: null }; if (fresh) c.save();  
   const mine = (d) => d === "co" || S.sj.active.includes(d);
   const card = (id) => { const t = c.D.TRAITS.find((x) => x.id === id); return `<button class="fk-c ${T.sel === id ? "on" : ""}" data-t="${id}"><b>${c.esc(t.n)}</b><i>“${c.esc(t.line)}”</i><span class="pro">＋ ${c.esc(t.pro)}</span>${t.con ? `<span class="con">− ${c.esc(t.con)}</span>` : ""}<span class="jobs">${(t.hid || []).slice().sort((a, b) => mine(b.d) - mine(a.d)).map((h) => `<span class="${mine(h.d) ? "mine" : ""} ${isNeg(h.t) ? "neg" : ""}">${mine(h.d) ? "★ " : ""}${c.esc(domN(c, h.d))} · ${c.esc(h.t)}</span>`).join("")}</span></button>`; };
   const jobs = S.sj.active.map((k) => c.D.SIDEJOBS[k]?.n).filter(Boolean).join(" · ") || "아직 없음";
@@ -211,7 +211,7 @@ function traitPick(c, o) {
   const bk = $("[data-bk]"); if (bk) bk.onclick = () => o.back();
 }
 
-// ── 돌아갈 때: 보상 하나, 기억 하나 ──
+ 
 function backPick(c) {
   const S = c.S(), g = gOf(c, S), pk = c.RD.pickOf(g), Y = yrsOf(S), B = st.bp = st.bp || { r: null, m: null, trait: null };
   const top3 = Object.entries(S.st).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
@@ -232,12 +232,12 @@ function backPick(c) {
   c.$app.querySelector("[data-ok]").onclick = () => {
     const pick = { grade: g, reward: B.r, statKeys: B.r === "stat" ? top3 : null, trait: B.r === "trait" ? B.trait : null, memP: B.m?.startsWith("p:") ? B.m.slice(2) : null, memJ: B.m?.startsWith("j:") ? B.m.slice(2) : null };
     if (backLocked(c)) { st = { step: "ask" }; return render(c); }
-    if (!c.E.forkBack(S, pick)) return; try { c.ST?.markRestart?.({ g, round: S.ng?.n || 1, seed: S.seed }); } catch (e) { console.warn(e); } // 12-03 다시 살기는 계정당 한 번: 여기서 썼다고 적는다
+    if (!c.E.forkBack(S, pick)) return; try { c.ST?.markRestart?.({ g, round: S.ng?.n || 1, seed: S.seed }); } catch (e) { console.warn(e); }  
     st = null; c.save(true); c.render();
   };
 }
 
-// ── 갈림길 ──
+ 
 export function render(c) {
   css(); const S = c.S(); st = st || { step: "ask" };
   if (st.step === "back" && backLocked(c)) st = { step: "ask" };
@@ -247,7 +247,7 @@ export function render(c) {
     unlock(c, { btn: "이 인생을 이어 간다", line: `잠겨 있던 것들이 열렸습니다.${cr ? `<br><b style="color:#f6cf6b">${c.esc(c.E.CHAR[cr].name)}</b>에게 하지 못한 말이 있다.` : ""}`, done: () => c.render() });
     c.$app.innerHTML = `<div class="fk"></div>`;
   } });
-  const rk = rankOf(c, S), nw = Math.round(rk?.raw?.nw ?? c.E.netWorth(S)) /* 12-19 위 순위 줄과 같은 숫자 */, g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
+  const rk = rankOf(c, S), nw = Math.round(rk?.raw?.nw ?? c.E.netWorth(S))  , g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c);  
   const AX = [["cap", "역량", (v) => `능력치 높은 셋의 합 ${v}`], ["nw", "자산", (v) => `순자산 ${c.won(v)}`], ["ppl", "인연", (v) => `호감 10 이상 ${v}명`]];
   const board = rk ? `<div class="fk-rank">${AX.map(([k, n, f], i) => `<div class="fk-rk"><span class="k">${n}</span><div class="bar"><i style="width:${Math.max(3, rk.sc[k])}%;animation-delay:${0.15 + i * 0.2}s"></i></div><b>상위 ${rk.top[k]}%</b><span class="raw">${c.esc(f(rk.raw[k]))}</span></div>`).join("")}
       <div class="fk-tot">기준 인생 100개 중<br><b>상위 ${rk.top.tot}%</b></div>
@@ -265,7 +265,7 @@ export function render(c) {
   c.$app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { if (b.disabled) return; st = { step: b.dataset.go === "cont" ? "trait" : "back" }; render(c); });
   slotNote(c);
 }
-// 고르기 직전 상태를 다른 칸에 남긴다(대표 결정: 남김. 빈 칸이 없으면 묻는다)
+ 
 async function slotNote(c) {
   const S = c.S(), box = () => c.$app.querySelector("[data-slot]"), put = (h) => { const b = box(); if (b) b.innerHTML = h; };
   if (S.forkCopy) return put("이 칸은 갈림길 시점을 남겨 둔 칸이에요. 여기서는 다른 길을 골라 볼 수 있어요.");

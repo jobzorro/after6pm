@@ -1,26 +1,26 @@
-// After 6PM 상점 화면(12-03 온보딩 재설계, 시안 9번). 상품 목록은 bm.js(BM.slots)에 있고 이 파일은 그리기만 한다.
-// - shopWin(ctx): 상점. 묶음(sec)별로 그린다. 결제·광고 모듈 전이라 QA 모드(#qa) 밖에서는 "준비 중"
-// - apWin(ctx): 행동력 채우기(광고 +1 달 1번 · 에너지 드링크 +2 달 1개). 1회차 첫 3년(rankLock)에는 막는다
-// 12-05 광고 1단계: 광고 자리(행동력 +1)는 ads.js rewarded() 로 받는다. 첫 3년 잠금은 bm.js rankLocked()(미니게임 건너뛰기권·만점 보장권·광고 다시 도전도)
-// ctx = { S, esc, toast, openWin, closeWin, save, render, renderTitle, openBag, who }
-// CSS 는 style.css 의 shop- 접두어 칸.
+ 
+ 
+ 
+ 
+ 
+ 
 import * as BMX from "./bm.js";
 import * as ST from "./store.js";
 import * as RD from "./engine/round.js";
-import * as ADS from "./ads.js"; // 12-05 보상형 광고
+import * as ADS from "./ads.js";  
 
 const X = BMX.BM.slots;
-// 1회차 첫 3년(순위 판)인가. 엔진(round.js)의 rankLock 을 그대로 쓴다
+ 
 export const apLocked = (S) => !!S && typeof RD.rankLock === "function" && !!RD.rankLock(S);
-export const LOCK_MSG = BMX.LOCK_MSG; // "1회차 첫 3년에는 쓸 수 없어요"
+export const LOCK_MSG = BMX.LOCK_MSG;  
 const keys = (sec) => Object.keys(X).filter((k) => X[k].sec === sec);
 
-// 사기 단추 글자와 상태
+ 
 function buyOf(k, S) {
   const x = X[k], qa = BMX.qaOn();
   if (x.sec === "round") return { t: x.where || "쓰는 곳에서", off: false, cls: "shop-out" };
   if (x.how === "ad") {
-    if (x.rankLock && S && apLocked(S)) return { t: BMX.LOCK_BTN, off: true, cls: "shop-out" }; // 12-05 광고 다시 도전도
+    if (x.rankLock && S && apLocked(S)) return { t: BMX.LOCK_BTN, off: true, cls: "shop-out" };  
     if (k === "apAd" && S && S.bmApT === S.t) return { t: "이번 달 씀", off: true, cls: "shop-out" };
     return { t: ADS.btnText(k), off: false, cls: "shop-out" };
   }
@@ -69,13 +69,13 @@ export function shopWin(ctx) {
       if (k === "mgRetry") return toast([], `${x.n}: ${x.where}`);
       if (k === "freePack") { if (!S || !ctx.openBag) return toast([], "게임 안 가방 → 카드팩에서 받아요"); closeWin(); return ctx.openBag(); }
       const pr = await BMX.pay(k, { stock: x.how === "item" }); toast([], pr.msg);
-      if (pr.ok) { if (k === "saveSlot" && !S) ctx.renderTitle?.(); const y = w.querySelector(".win")?.scrollTop || 0; shopWin(ctx); const nw = w.querySelector(".win"); if (nw) nw.scrollTop = y; } // 다시 그려도 보던 자리 그대로
+      if (pr.ok) { if (k === "saveSlot" && !S) ctx.renderTitle?.(); const y = w.querySelector(".win")?.scrollTop || 0; shopWin(ctx); const nw = w.querySelector(".win"); if (nw) nw.scrollTop = y; }  
     });
     w.querySelector("[data-shoplogin]").onclick = () => { if (loggedIn || !ST.hasApi()) return closeWin(); loginWin(ctx); };
     w.querySelectorAll("[data-shopx]").forEach((b) => b.onclick = () => toast([], b.dataset.shopx === "restore" ? "구매 복원은 결제가 연결되면 열려요" : "이용약관은 출시 전에 올려요"));
   });
 }
-// 로그인 안내(게임 안에 로그인 화면은 없다. 사이트 로그인을 그대로 쓴다)
+ 
 export function loginWin(ctx) {
   const { openWin } = ctx, u = ctx.who && ctx.who();
   openWin(`<h2>로그인 · 저장 지키기 <button class="x" data-close>✕</button></h2>
@@ -83,7 +83,7 @@ export function loginWin(ctx) {
     <button class="btn gold" style="width:100%;margin-top:12px" data-close>알겠어요</button>`, null, false, true);
 }
 
-// 행동력 채우기: 광고 +1(달 1번) · 에너지 드링크 +2(달 1개). 1회차 첫 3년에는 둘 다 막는다
+ 
 export function apWin(ctx) {
   const { S, esc, openWin, closeWin, toast, save, render } = ctx; if (!S) return;
   const lock = apLocked(S), adUsed = S.bmApT === S.t, itUsed = S.bmItT === S.t;
@@ -95,8 +95,8 @@ export function apWin(ctx) {
   openWin(`<h2>행동력 채우기 <button class="x" data-close>✕</button></h2><div class="small muted">이번 달에 할 일이 남았는데 행동력이 모자랄 때 써요. 지금 ${S.ap}/${S.apMax}.</div>${body}`, (w) => w.querySelectorAll("[data-bma]").forEach((b) => b.onclick = async () => {
     const k = b.dataset.bma; if (apLocked(S)) return toast([], LOCK_MSG);
     if (k === "apAd" && S.bmApT === S.t) return; if (k === "apItem" && S.bmItT === S.t) return toast([], "에너지 드링크는 한 달에 1개까지예요");
-    const pr = k === "apAd" ? await ADS.rewarded("apAd") : await BMX.pay(k, { S }); if (!pr.ok) return pr.msg && toast([], pr.msg); // 12-05 광고는 ads.js
-    if (k === "apAd" && S.bmApT === S.t) return; // 광고를 보는 사이 두 번 눌린 경우
+    const pr = k === "apAd" ? await ADS.rewarded("apAd") : await BMX.pay(k, { S }); if (!pr.ok) return pr.msg && toast([], pr.msg);  
+    if (k === "apAd" && S.bmApT === S.t) return;  
     const n = X[k].ap; S.ap += n; if (k === "apAd") S.bmApT = S.t; else S.bmItT = S.t; S.bmApN = (S.bmApN || 0) + n;
     closeWin(); toast([`행동력 +${n}`], pr.msg); save(); render();
   }), false, true);

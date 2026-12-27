@@ -1,16 +1,16 @@
-// 12-11 피날레(엔딩)와 칭호 도감. 설계안 docs/design/finale_v2 (대표 OK "그거 하고 나서 진행해 줘")
-// 1막 마지막 장(이번 판 화보로 다시 보는 5~7컷) → 2막 엔딩 대형 화보 → 3막 엔딩 크레딧(결산) → 4막 여운 · 칭호 수여 · 다음 인생 초대
-// 1회차 3년 결산(갈림길)은 짧은 판: 3컷 → 대형 화보 → 짧은 크레딧 → 갈림길 화면.
-// ui.js 가 재료(c)를 넘긴다. 저장 형식은 읽기만 하고, 칭호 기록은 ui.js 가 engine/titles.js 로 한다.
-// 클래스는 모두 a6f- 로 시작(사이트 공통 CSS 와 겹치지 않게). CSS 도 이 파일이 넣는다.
-import * as P5 from "./engine/jobs/pioneer5.js"; // 12-26 취미 개척 길별 글
+ 
+ 
+ 
+ 
+ 
+import * as P5 from "./engine/jobs/pioneer5.js";  
 import * as GEN from "./gen/data.js";
 import * as TT from "./engine/titles.js";
 
 const F = () => GEN.FINALE || {};
-export const endOrder = () => (F().ends || []).map((e) => e.k); // 인생 엔딩 우선순위(대형 화보는 이 순서로 하나)
+export const endOrder = () => (F().ends || []).map((e) => e.k);  
 const pick = (a, seed) => (a && a.length ? a[Math.abs(seed | 0) % a.length] : "");
-const fill = (s, o) => String(s || "").replace(/\{(\w+)(와|과|은|는|이|가|을|를)?\}/g, (_, k, p) => (p ? TT.josa(o[k] ?? "", { 와: "과", 과: "과", 은: "은", 는: "은", 이: "이", 가: "이", 을: "을", 를: "을" }[p], { 와: "와", 과: "와", 은: "는", 는: "는", 이: "가", 가: "가", 을: "를", 를: "를" }[p]) : o[k] ?? "")); // {p와} → 받침에 맞게
+const fill = (s, o) => String(s || "").replace(/\{(\w+)(와|과|은|는|이|가|을|를)?\}/g, (_, k, p) => (p ? TT.josa(o[k] ?? "", { 와: "과", 과: "과", 은: "은", 는: "은", 이: "이", 가: "이", 을: "을", 를: "을" }[p], { 와: "와", 과: "와", 은: "는", 는: "는", 이: "가", 가: "가", 을: "를", 를: "를" }[p]) : o[k] ?? ""));  
 
 function css() {
   if (document.getElementById("a6fcss")) return;
@@ -96,8 +96,8 @@ function css() {
 const RCOL = ["", "#9ca3af", "#3b82f6", "#a855f7", "#f4b400"];
 const RGLOW = ["", "#2b2d31", "#0f2350", "#2c1248", "#4a3a0a"];
 
-// ── 이번 판 기록에서 장면 고르기 ──
-function momentJob(c) { // 마일스톤 키 → [투잡, 그 투잡 목록에서 몇 번째]
+ 
+function momentJob(c) {  
   const M = {};
   for (const P of c.REG.JOBS || []) (P.milestones || []).forEach((m, i) => { M[m.key] = [P.key, i]; });
   for (const X of c.REG.STORY || []) (X.milestones || []).forEach((m, i) => { M[m.key] = [X.key, i]; });
@@ -126,22 +126,22 @@ export function beats(c, short) {
     if (full) out.push({ img: full.img, when: full.when, title: full.title, line: pick(B.peak, sd) });
     else if (rest[0]) out.push({ img: imgOf(c, rest[0].k, albRun), when: `${ageAt(c, rest[0].t)}세 · ${c.D.SIDEJOBS[rest[0].job]?.n || ""}`, title: rest[0].title, line: pick(B.peak, sd + 1) });
   }
-  // 사람
+   
   const sp = S.fam?.spouse && c.E.CHAR[S.fam.spouse], kids = (S.fam?.kids || []).length;
   if (sp) {
     const img = (c.cutList(S.fam.spouse) || []).includes("wed") ? c.cutSrc(S.fam.spouse, "wed") : imgOf(c, "wedding", albRun);
     out.push({ img, when: S.fam.marriedT != null ? `${ageAt(c, S.fam.marriedT)}세` : "", title: kids ? "우리" : "둘이서", line: fill(pick(B.spouse, sd), { p: sp.name }) + (kids ? fill(pick(B.kids, sd), { n: kids }) : "") });
   } else {
-    const now = Object.entries(S.rel || {}).find(([, x]) => x.lover), lv = now || Object.entries(S.rel || {}).filter(([id, x]) => x.exT != null && c.E.CHAR[id]).sort((a, b) => a[1].exT - b[1].exT).slice(-1)[0]; // 12-12 헤어진 달은 rel.exT(전에는 없는 칸 exLover 를 찾아 헤어진 연인이 늘 빠졌다). 가장 나중에 헤어진 사람
+    const now = Object.entries(S.rel || {}).find(([, x]) => x.lover), lv = now || Object.entries(S.rel || {}).filter(([id, x]) => x.exT != null && c.E.CHAR[id]).sort((a, b) => a[1].exT - b[1].exT).slice(-1)[0];  
     if (lv && c.E.CHAR[lv[0]]) out.push({ img: imgOf(c, "lover", albRun), when: "", title: now ? "이 계절" : "그 계절", line: fill(pick(now ? B.loverNow || B.lover : B.lover, sd), { p: c.E.CHAR[lv[0]].name }) });
-    else out.push({ img: c.bgUrl("pub") || c.bgUrl("street"), when: "", title: "오래 볼 사람들", line: pick(B.alone, sd) }); // 12-11 QA: 짧은 피날레도 3컷
+    else out.push({ img: c.bgUrl("pub") || c.bgUrl("street"), when: "", title: "오래 볼 사람들", line: pick(B.alone, sd) });  
   }
   if (!short) {
-    // 넘어진 날(있을 때만)
+     
     const bad = (c.jobEnds || []).find((e) => e.kind === "bad");
     const fall = S.co?.fired ? { k: "fired", title: "회사를 나와야 했던 날" } : (S.burnouts || 0) > 0 ? { k: "burnout", title: "쓰러진 날" } : bad ? { k: bad.key, title: bad.title } : albRun.find((a) => a.k === "breakup") ? { k: "breakup", title: "이별" } : null;
     if (fall) out.push({ img: imgOf(c, fall.k, albRun), when: "", title: fall.title, line: pick(B.fall, sd) });
-    // 투잡 결말(좋은 것 둘까지)
+     
     for (const e of (c.jobEnds || []).filter((x) => x.kind !== "bad").slice(0, 2)) out.push({ img: imgOf(c, e.key, albRun), when: c.D.SIDEJOBS[e.job]?.n || "", title: e.title, line: e.epi || "" });
   }
   return short ? out.slice(0, 3) : out.slice(0, 7);
@@ -151,7 +151,7 @@ const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
 function creditsHtml(c, short) {
   const S = c.S, esc = c.esc, f = c.fi, B = F().beats || {}, startY = (S.year || 2027) - Math.floor(((S.t || 0) + ((S.cal0 ?? 3) - 1)) / 12);
   const rows = (L) => L.filter(Boolean).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("");
-  // 연표
+   
   const tl = [[ageAt(c, 0), `${S.co?.name || "회사"} 입사`]];
   for (const j of c.jobs) { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; if (t0 != null) tl.push([ageAt(c, t0), `${c.D.SIDEJOBS[j]?.n || j} 시작`]); }
   if (S.fam?.marriedT != null) tl.push([ageAt(c, S.fam.marriedT), `${S.fam.spouse && c.E.CHAR[S.fam.spouse] ? TT.josa(c.E.CHAR[S.fam.spouse].name, "과", "와") + " " : ""}결혼`]);
@@ -160,9 +160,9 @@ function creditsHtml(c, short) {
   if (S.moments?.quit != null) tl.push([ageAt(c, S.moments.quit), "사직서"]);
   if (S.fireAt) tl.push([S.fireAt, "파이어"]);
   tl.sort((a, b) => a[0] - b[0]);
-  while (tl.length > 14) { let k = -1; tl.forEach((x, i) => { if (/ 시작$/.test(x[1])) k = i; }); if (k < 0) break; tl.splice(k, 1); } // 12-12 앞에서부터 10줄만 남겨 마지막 "파이어"가 빠지던 것: 다 적고, 아주 길 때만 투잡 시작 줄을 뒤에서부터 뺀다
+  while (tl.length > 14) { let k = -1; tl.forEach((x, i) => { if (/ 시작$/.test(x[1])) k = i; }); if (k < 0) break; tl.splice(k, 1); }  
   const nums = [["마지막 순자산", c.wonS(f.nw)], ["산 날", `${Math.floor((S.t || 0) / 12)}년 ${(S.t || 0) % 12}달`], ["해 본 투잡", `${c.jobs.length}개`], ["만난 인연", `${Object.keys(S.rel || {}).length}명`], c.albumRun ? ["이번 생의 화보", `${c.albumRun}장`] : null, (c.jobEnds || []).length ? ["투잡 결말", `${c.jobEnds.length}개`] : null];
-  const jobsR = c.jobs.map((j) => { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; const JE = (c.jobEnds || []).filter((x) => x.job === j), e = JE.filter((x) => x.kind !== "bad").slice(-1)[0] || JE[0]; /* 12-12 좋은 결말이 있으면 그것(가장 나중에 받은 것), 없을 때만 쓴맛 */ return [`${c.END_JOB[j]?.n || c.D.SIDEJOBS[j]?.n || j}${t0 != null ? ` · ${ageAt(c, t0)}세~` : ""}`, e ? e.title : (c.END_JOB[j]?.kv?.() || "")]; });
+  const jobsR = c.jobs.map((j) => { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; const JE = (c.jobEnds || []).filter((x) => x.job === j), e = JE.filter((x) => x.kind !== "bad").slice(-1)[0] || JE[0];   return [`${c.END_JOB[j]?.n || c.D.SIDEJOBS[j]?.n || j}${t0 != null ? ` · ${ageAt(c, t0)}세~` : ""}`, e ? e.title : (c.END_JOB[j]?.kv?.() || "")]; });
   const ppl = Object.entries(S.rel || {}).filter(([id]) => c.E.CHAR[id]).sort((a, b) => (b[1].spouse ? 9999 : b[1].lover ? 999 : b[1].aff || 0) - (a[1].spouse ? 9999 : a[1].lover ? 999 : a[1].aff || 0)).slice(0, short ? 5 : 12)
     .map(([id, x]) => [x.spouse ? "배우자" : x.lover ? "연인" : (c.E.CHAR[id].role || c.E.CHAR[id].job || "인연"), c.E.CHAR[id].name]);
   const kidsR = (S.fam?.kids || []).map((k, i) => [NTH[i] || `${i + 1}째`, k.name || "우리 아이"]);
@@ -176,19 +176,19 @@ function creditsHtml(c, short) {
     <div class="last">${esc(fill(B.credEnd, { name: S.me.name }))}</div></div>`;
 }
 
-// ── 재생 ──
+ 
 export function play(c, opt = {}) {
   css();
   const short = !!opt.short, S = c.S;
-  document.querySelectorAll(".a6f").forEach((x) => x.remove()); // 한 번에 하나만
+  document.querySelectorAll(".a6f").forEach((x) => x.remove());  
   const root = document.createElement("div"); root.className = "a6f"; root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "피날레");
   document.body.appendChild(root);
   const steps = [];
-  // 다시 보기(인생 앨범)는 그때 만든 조각(snap)을 그대로 쓴다. 처음 볼 때 조각을 만들어 opt.onSnap 으로 넘긴다
+   
   let snap = opt.snap;
   if (!snap) {
-    const e = short ? F().r1 || {} : ((x) => (x.kid && (S.fam?.kids || []).length ? { ...x, ...x.kid } : x))((F().ends || []).find((x) => x.k === c.mainEnd) || {}); // kid: 아이가 있는 판의 이름·글
-    // 12-11 대표: 가족 화보는 내 가족 모양에 맞는 그림 — 아이 1~3명 <img>_k1·k2·k3, 결혼했고 아이 없음 _k0, 미혼 _s. 없으면 원래 그림 → 가까운 것
+    const e = short ? F().r1 || {} : ((x) => (x.kid && (S.fam?.kids || []).length ? { ...x, ...x.kid } : x))((F().ends || []).find((x) => x.k === c.mainEnd) || {});  
+     
     const nk = (S.fam?.kids || []).length, fk = nk ? `k${Math.min(3, nk)}` : S.fam?.spouse ? "k0" : "s";
     const ik = [`${e.img}_${fk}`, e.img, ...["k2", "k1", "k3", "k0", "s"].map((x) => `${e.img}_${x}`)].find((k) => (c.CG[k] || []).length) || e.img;
     const L = c.cgFor ? c.cgFor(c.CG[ik] || []) : c.CG[ik] || [];
@@ -254,7 +254,7 @@ export function play(c, opt = {}) {
   go(0);
 }
 
-// ── 칭호 도감(인생 앨범 탭) ──
+ 
 export function dexHtml(c) {
   css();
   const m = c.meta(), tt = m.titles || { got: {}, eq: {} }, got = tt.got || {}, eq = tt.eq || {}, A = TT.all(), esc = c.esc, fresh = new Set(tt.last?.fresh || []);
@@ -280,7 +280,7 @@ export function dexBind(c, el, reopen) {
   }));
   const sh = el.querySelector("[data-tshare]"); if (sh) sh.onclick = () => shareCard(c);
 }
-// 칭호 카드 그림(세로 1080×1350) 내려받기
+ 
 export function shareCard(c) {
   const m = c.meta(), eq = m.titles?.eq || {}, em = TT.byId(eq.mod), en = TT.byId(eq.noun), ef = TT.byId(eq.feat), r = Math.max(em?.rar || 1, en?.rar || 1);
   const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350; const g = cv.getContext("2d");

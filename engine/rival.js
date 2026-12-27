@@ -1,46 +1,46 @@
-// 라이벌 제도(v4.25). 투잡을 시작하고 몇 달 뒤, 같은 동네·같은 판에 경쟁자가 나타난다(안 나올 수도 있다).
-// core.js endMonth 에서 투잡 월 처리 뒤 rivalMonth(s, r, notes, scenes) 를 부른다. onChoose 이름은 "rv_" 로 시작(RV_CHOOSE).
-// 압박: 그 투잡의 이번 달 이익 × (라이벌 압박 합 − 반사이익) → 장부 "라이벌 경쟁"(지출) / "라이벌 반사이익"(수입). 순 −33% ~ +15%(v4.25b 1.5배).
-// 상태: s.rv = { since, ema, cap, lastT, evT, seen, mod, hit, list:[{ id, job, n, d, kind, sk, pc, p, st, t, rel, fr, war }] }
-//   kind "price"(가격형: 가격 경쟁) | "skill"(실력형: 손님을 뺏는다), st "on"(경쟁 중) | "ally"(협업) | "gone"(떠남), fr 친구
-// 난수는 r 만. 화보는 gen/cg.js 에 그림이 있을 때만(sc.cine).
+ 
+ 
+ 
+ 
+ 
+ 
 import * as D from "./defs.js";
 import * as REG from "./reg.js";
 import * as SYN from "./syn.js";
 import { jo, won, addMoney, log, CHAR, ensureRel, helperPower } from "./core.js";
-const offCo = (s) => !!(s.co?.quit || s.co?.fired); // 12-05 회사를 나온 판(험담·저격 글에서 '회사 다니면서'를 뺀다)
-// 12-05 '사람을 빼 갔다'는 사람을 쓰는 판에서만: 판정을 모르는 투잡은 전처럼 둔다
+const offCo = (s) => !!(s.co?.quit || s.co?.fired);  
+ 
 const hasStaff = (s, job) => { try { return job === "pr" ? helperPower(s, "pr_clean") > 0 : job === "airbnb" ? !!(s.ab?.cohost || (s.ab?.clean && s.ab.clean !== "self")) : job === "ucafe" ? !!s.uc?.agent : job === "chicken" ? (s.chicken?.stores || []).length > 0 : job === "cs" ? helperPower(s, "cs_coach") > 0 : job === "tutoring" ? !!s.tutoring?.agent : job === "vibe" ? !!s.vibe?.agent : job === "petsit" ? (s.petsit?.staff || 0) > 0 : true; } catch (e) { return true; } };
-// v4.29 → 11-23 선배 = 라이벌 한 사람. 투잡마다 '찾아가는 선배'(sj.js ENTRY.who)가 몇 년 뒤 같은 판에 가게·계정을 내고 돌아온다(SENIOR_RIVAL 의 라이벌 칸).
-//   찾아간 적 있으면(선배 찾아가기 1번 이상) "내가 커피를 사며 배우던 선배", 없으면 "소문으로만 듣던 선배"로 글이 갈린다(RIVALS 항목의 sr.a / sr.b).
-//   찾아간 적 있으면 '선배에게 먼저 연락한다' 선택지가 생긴다(친구로 시작). 배우자·연인이면 후보에서 뺀다.
-//   in_cheap·uc_roast·ch_craft 는 선배가 아닌, 얼굴 있는 라이벌(아는 사이면 등장 글 한 줄이 달라진다).
+ 
+ 
+ 
+ 
 export const SENIOR_RIVAL = { pr: "pr_new", cs: "cs_hr", insta: "in_rise", airbnb: "ab_next", ucafe: "uc_cheap", chicken: "ch_other", tarot: "ta_saju", webnovel: "wn_rook", tutoring: "tu_elite", vibe: "vb_cheap", petsit: "ps_darae" };
 export const RIVAL_WHO = { pr_new: "c094", cs_hr: "c030", in_rise: "c071", in_cheap: "c076", ab_next: "c049", uc_cheap: "c081", uc_roast: "c014", ch_other: "c120", ch_craft: "c066", ta_saju: "c121", wn_rook: "c122", tu_elite: "c123", vb_cheap: "c064", cw_somi: "c135" };
-RIVAL_WHO.pr_seah = "c141"; RIVAL_WHO.uc_seah = "c141"; // 12-02 원형 인물 윤세아(금발 아가씨 라이벌): 파티룸·무인카페의 옆 가게. 한 판에 한 투잡에만 나온다(seahMonth)
-RIVAL_WHO.ps_darae = "c144"; // 12-05 펫시팅 라이벌 권다래에게 얼굴(c144, 연애 대상 아님 · 견소미 c135 와 같은 꼴). 선배(온다정 c125)가 아니라서 sr 글은 없다
-SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON)
-RIVAL_WHO.by_big = "c145"; // 12-08 중심 줄기: 구매대행 라이벌 석재겸에게 얼굴(data/saga/people.json c145 → CHAR). 인물이 없으면(whoOk) 예전처럼 얼굴 없이
-const BANMAL = new Set(["c094", "c049"]); // 반말하는 선배(석주원·예소라)
+RIVAL_WHO.pr_seah = "c141"; RIVAL_WHO.uc_seah = "c141";  
+RIVAL_WHO.ps_darae = "c144";  
+SENIOR_RIVAL.buying = "by_big";  
+RIVAL_WHO.by_big = "c145";  
+const BANMAL = new Set(["c094", "c049"]);  
 const whoOk = (s, w) => !!w && !!CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
 import { CG } from "../gen/cg.js";
-import { rivalReward } from "./cards.js"; // 라이벌 승부 보상 장비(v4.25 아이템)
+import { rivalReward } from "./cards.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const M = (s, x) => Math.max(1, Math.round(x * SYN.pi(s) / 5) * 5); // 만원, 물가 반영
+const M = (s, x) => Math.max(1, Math.round(x * SYN.pi(s) / 5) * 5);  
 const I = (w) => jo(w, "이", "가"), U = (w) => jo(w, "은", "는"), L = (w) => jo(w, "을", "를"), W_ = (w) => jo(w, "과", "와"), RO = (w) => jo(w, "으로", "로");
 const cine = (k) => (CG[k]?.length ? k : undefined);
 const pct = (x) => `${Math.round(x * 100)}%`;
-const P_QUIET = 0.3; // 이 확률로 그 투잡엔 라이벌이 안 나온다(조용한 상권)
-const AFTER = 4; // 시작하고 이만큼 지나야 나온다(달)
+const P_QUIET = 0.3;  
+const AFTER = 4;  
 const P_APPEAR = 0.05, GAP_APPEAR = 6;
-// v4.25b: 압박 1.5배(P_MUL, 1명당 압박 = 표의 p × 1.5), 한 달 하한 −22% → −33%, 이벤트로 바뀌는 압박 범위 2~14% → 3~21%
-export const P_MUL = 1.2; // v4.27 1.5 → 1.2
+ 
+export const P_MUL = 1.2;  
 const P_EV = 0.2, GAP_EV = 3, NET_LO = -0.27, NET_HI = 0.15, ALLY_BONUS = 0.03, P_MIN = 0.03, P_MAX = 0.21;
 
-// ── 투잡별 낱말: c 손님, i 상품, sh 가게, st 같이 일하는 사람, rv 후기, sup 거래처, acc 사고, fee 오르는 비용, q 품질 능력치 ──
-//   11-23: ow 라이벌을 부르는 말(사장님·코치님·작가님…), 온라인 투잡은 pl 그 판(소문이 도는 곳), gone 접었을 때 보이는 것, sale 값 내릴 때 쓰는 말
-export const ONLINE = (job) => !D.SJ_SPACE.includes(job); // 가게 없이 하는 투잡: 라이벌 사건을 그 판의 일(순위·저격·덤핑·베끼기·메인 노출)로 바꿔 보여 준다
+ 
+ 
+export const ONLINE = (job) => !D.SJ_SPACE.includes(job);  
 export const WORDS = {
   pr: { c: "손님", i: "대관", sh: "파티룸", st: "청소 매니저", rv: "후기", sup: "청소 업체", acc: "위생 민원", fee: "건물 관리비", q: "sense", ow: "사장님" },
   cs: { c: "고객", i: "첨삭", sh: "컨설팅", st: "공동 코치", rv: "후기", sup: "강의 의뢰처", acc: "환불 대란", fee: "플랫폼 수수료", q: "write", ow: "코치님", pl: "취준 커뮤니티", gone: "판매 페이지에 '판매 중지'가 떴다", sale: "시즌 할인" },
@@ -51,21 +51,21 @@ export const WORDS = {
   tutoring: { c: "학생", i: "수업", sh: "과외", st: "보조 강사", rv: "후기", sup: "교재 업체", acc: "환불 분쟁", fee: "중개 수수료", q: "career", ow: "선생님", pl: "학부모 단톡방", gone: "프로필이 '모집 마감'으로 바뀐 채 내려갔다", sale: "모집 기간" },
   buying: { c: "고객", i: "주문 대행", sh: "상점", st: "응대 직원", rv: "후기", sup: "해외 판매자", acc: "통관 사고", fee: "마켓 수수료", q: "num", ow: "대표님", pl: "직구 커뮤니티", gone: "상점에 '휴업' 공지가 걸렸다", sale: "수수료 할인 행사" },
   petsit: { c: "보호자", i: "돌봄", sh: "펫시팅", st: "보조 시터", rv: "후기", sup: "용품 업체", acc: "돌봄 사고", fee: "돌봄 앱 수수료", q: "sense", ow: "시터님", pl: "동네 반려인 단톡방", gone: "돌봄 앱 프로필이 '예약 마감'으로 바뀐 채 내려갔다", sale: "첫 방문 할인" },
-  carwash: { c: "고객", i: "세차", sh: "출장 세차", st: "세차 알바", rv: "후기", sup: "약품 거래처", acc: "흠집 사고", fee: "예약 앱 수수료", q: "hands", ow: "사장님", pl: "입주민 단톡방", gone: "쪽 담당 구역이 '서비스 종료 지역'으로 바뀌었다", sale: "첫 세차 할인" }, // 11-28 출장 세차
+  carwash: { c: "고객", i: "세차", sh: "출장 세차", st: "세차 알바", rv: "후기", sup: "약품 거래처", acc: "흠집 사고", fee: "예약 앱 수수료", q: "hands", ow: "사장님", pl: "입주민 단톡방", gone: "쪽 담당 구역이 '서비스 종료 지역'으로 바뀌었다", sale: "첫 세차 할인" },  
   tarot: { c: "손님", i: "상담", sh: "상담 페이지", st: "보조 리더", rv: "후기", sup: "행사 대행사", acc: "과장 광고 신고", fee: "크멍 수수료", q: "talk", ow: "선생님", pl: "상담 후기 게시판", gone: "상담 페이지가 '휴업'으로 바뀌었다", sale: "할인 이벤트" },
   webnovel: { c: "독자", i: "연재", sh: "작품", st: "표지 작가", rv: "댓글", sup: "담당 편집자", acc: "표절 논란", fee: "플랫폼 수수료", q: "write", ow: "작가님", pl: "독자 게시판", gone: "작품에 '연재 중단' 공지가 올라왔다", sale: "기획전" },
   vibe: { c: "고객사", i: "외주", sh: "포트폴리오", st: "하청 개발자", rv: "평가", sup: "외주 중개 담당자", acc: "납기 사고", fee: "중개 수수료", q: "num", ow: "대표님", pl: "사장님 카페", gone: "프로필에 '의뢰 받지 않음'이 떴다", sale: "프로모션" },
 };
 
-// ── 투잡별 라이벌 후보: n 이름, d 한 줄 소개, kind, sk 실력 범위, pc 가격(내 가격 = 100), p 압박, intro 첫 등장 ──
-//   11-23: sr 선배가 이 라이벌로 돌아올 때 글(n·d 덮어쓰기, a 찾아간 적 있음 / b 소문으로만 들음, say 선배의 한마디), ow 호칭 덮어쓰기(""면 이름만), bot 사람이 아닌 서비스(술 한잔·새벽 같은 사건 제외)
+ 
+ 
 export const RIVALS = {
   pr: { max: 3, list: [
     { id: "pr_2f", n: "별빛살롱", d: "같은 건물 2층 파티룸", kind: "price", sk: [35, 50], pc: 75, p: 0.09, intro: "같은 건물 2층에 파티룸이 생겼다. 엘리베이터 거울에 전단이 붙었다. '오픈 기념 25% 할인'. 내 손님이 그 전단을 사진으로 찍어 갔다." },
     { id: "pr_new", n: "스튜디오 오늘", d: "5분 거리 신축 파티룸", kind: "skill", sk: [50, 65], pc: 120, p: 0.08, intro: "5분 거리에 신축 파티룸이 문을 열었다. 통창, 대형 빔, 포토존 세 개. 사진만 봐도 손님들 눈이 돌아간다.",
       sr: { d: "선배의 네 번째 파티룸", a: "석주원 선배의 네 번째 방이 내 가게에서 5분 거리에 문을 열었다. 통창, 대형 빔, 포토존 세 개. 내가 커피를 사며 받아 적은 그 체크리스트 그대로다. 문자가 왔다. \"자리가 나서 들어왔어. 미안하단 말은 안 할게.\"", c: "토요일 하루 같이 소파를 밀었던 석주원 사장님이 네 번째 방을 냈다. 하필 내 가게에서 5분 거리다. 통창, 대형 빔, 포토존 세 개. 문자가 왔다. \"자리가 나서 들어왔어. 미안하단 말은 안 할게.\"", b: "파티룸 세 곳을 돌린다고 소문으로만 듣던 석주원. 그 사람이 네 번째 방을 냈다. 내 가게에서 5분 거리다. 통창, 대형 빔, 포토존 세 개. 사진만 봐도 손님들 눈이 돌아간다." } },
     { id: "pr_big", n: "파티팩토리", d: "역 앞 대형 파티룸", kind: "price", sk: [40, 55], pc: 70, p: 0.1, intro: "역 앞에 방이 열두 개인 대형 파티룸이 들어왔다. 평일 1시간 9,900원. 그 가격이 어떻게 나오는지 계산이 안 된다." },
-    { id: "pr_seah", n: "쇼룸 라운지 세아", d: "옆 건물 쇼룸 파티룸", kind: "skill", sk: [46, 60], pc: 150, p: 0.08, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "옆 건물 2층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "옆 건물 2층으로 화환이 줄지어 올라간다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 포토월이 세 개다. 흰 코트의 사장이 금발을 넘기며 내 파티룸 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" }, // 12-02 윤세아(c141). seahMonth 가 따로 부른다
+    { id: "pr_seah", n: "쇼룸 라운지 세아", d: "옆 건물 쇼룸 파티룸", kind: "skill", sk: [46, 60], pc: 150, p: 0.08, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "옆 건물 2층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "옆 건물 2층으로 화환이 줄지어 올라간다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 포토월이 세 개다. 흰 코트의 사장이 금발을 넘기며 내 파티룸 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" },  
   ] },
   cs: { max: 3, list: [
     { id: "cs_fac", n: "오만원 첨삭소", d: "저가 첨삭 공장", ow: "대표", kind: "price", sk: [30, 45], pc: 50, p: 0.09, intro: "'자소서 첨삭 5만 원, 24시간 완료' 광고가 내 광고 바로 위에 떴다. 첨삭하는 사람이 열 명, 후기가 천 개다." },
@@ -87,7 +87,7 @@ export const RIVALS = {
     { id: "uc_cheap", n: "천원커피", d: "맞은편 저가 커피", kind: "price", sk: [35, 50], pc: 60, p: 0.1, intro: "맞은편에 저가 커피가 생겼다. 아메리카노 천오백 원. 출근길 줄이 그쪽으로 섰다.",
       sr: { d: "선배의 무인카페 3호점", a: "염동규 선배가 무인카페 3호점을 냈다. 하필 내 매장 맞은편이다. 편의점 물류에 얹어 원가를 깎았다며 아메리카노가 천오백 원. 커피를 사며 손익분기 숫자까지 받아 적던 그 선배다. 출근길 줄이 그쪽으로 섰다.", b: "편의점을 하면서 무인카페 두 곳을 돌린다던 염동규. 말로만 듣던 그 사람이 3호점을 내 매장 맞은편에 냈다. 편의점 물류에 얹어 아메리카노가 천오백 원. 출근길 줄이 그쪽으로 섰다." } },
     { id: "uc_roast", n: "로스터리 숨", d: "골목 개인 로스터리", kind: "skill", sk: [50, 66], pc: 140, p: 0.07, intro: "골목 안쪽에 개인 로스터리 카페가 열었다. 원두 볶는 냄새가 큰길까지 나온다. 커피 좀 아는 손님들이 그쪽으로 간다." },
-    { id: "uc_seah", n: "쇼룸 카페 세아", d: "맞은편 1층 쇼룸 카페", kind: "skill", sk: [44, 58], pc: 160, p: 0.07, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "맞은편 1층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "맞은편 1층 빈 점포로 화환이 줄지어 들어온다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 원두 대신 꽃 냄새가 난다. 흰 코트의 사장이 금발을 넘기며 내 매장 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" }, // 12-02 윤세아(c141). seahMonth 가 따로 부른다
+    { id: "uc_seah", n: "쇼룸 카페 세아", d: "맞은편 1층 쇼룸 카페", kind: "skill", sk: [44, 58], pc: 160, p: 0.07, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "맞은편 1층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "맞은편 1층 빈 점포로 화환이 줄지어 들어온다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 원두 대신 꽃 냄새가 난다. 흰 코트의 사장이 금발을 넘기며 내 매장 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" },  
   ] },
   chicken: { max: 2, list: [
     { id: "ch_other", n: "바삭왕 치킨", d: "길 건너 다른 브랜드", kind: "price", sk: [40, 55], pc: 85, p: 0.1, intro: "길 건너에 다른 브랜드 치킨집이 오픈했다. '오픈 기념 한 마리 값에 두 마리'. 배달 앱 순위가 하룻밤 새 밀렸다.",
@@ -104,11 +104,11 @@ export const RIVALS = {
     { id: "by_zero", n: "별사탕직구", d: "수수료 0원 직구 앱", ow: "운영사", bot: true, kind: "price", sk: [28, 42], pc: 50, p: 0.06, intro: "'수수료 0원, 결제하면 통관까지 자동' 광고가 지하철에 붙었다. 규격 설명은 없다. 번역기가 돌린 상세 설명뿐이다. 고객 하나가 물었다. \"여기는 수수료가 없던데요?\"" },
   ] },
   petsit: { max: 2, list: [
-    { id: "ps_darae", n: "권다래", d: "돌봄 앱 인기 1위 전업 시터", ow: "", kind: "skill", sk: [50, 66], pc: 80, p: 0.08, intro: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래, 전업 시터. 후기 812개, 사진은 늘 정면 각도. 한 주치 방문이 나보다 2만 원 싸다. 단골 보호자가 그 프로필을 캡처해 보냈다. \"이분 사진 진짜 잘 찍으시네요.\"", wl: (w, met) => (met ? "휴대폰 알림에 아는 얼굴이 떴다." : "휴대폰 알림에 처음 보는 얼굴이 떴다."), introMet: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래. 처음 만난 날 고양이 사진 각도를 자랑하던 그 다래다. 후기 812개, 한 주치 방문이 나보다 2만 원 싸다. 같은 날 까톡이 왔다. \"순위 봤어요? 미리 말하는 거예요. 몰래 하면 치사하잖아요.\"" }, // 12-05 얼굴: 권다래(c144, RIVAL_WHO)
+    { id: "ps_darae", n: "권다래", d: "돌봄 앱 인기 1위 전업 시터", ow: "", kind: "skill", sk: [50, 66], pc: 80, p: 0.08, intro: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래, 전업 시터. 후기 812개, 사진은 늘 정면 각도. 한 주치 방문이 나보다 2만 원 싸다. 단골 보호자가 그 프로필을 캡처해 보냈다. \"이분 사진 진짜 잘 찍으시네요.\"", wl: (w, met) => (met ? "휴대폰 알림에 아는 얼굴이 떴다." : "휴대폰 알림에 처음 보는 얼굴이 떴다."), introMet: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래. 처음 만난 날 고양이 사진 각도를 자랑하던 그 다래다. 후기 812개, 한 주치 방문이 나보다 2만 원 싸다. 같은 날 까톡이 왔다. \"순위 봤어요? 미리 말하는 거예요. 몰래 하면 치사하잖아요.\"" },  
     { id: "ps_app", n: "바로돌봄", d: "반값 방문 돌봄 앱", ow: "운영사", bot: true, kind: "price", sk: [28, 42], pc: 55, p: 0.06, intro: "'첫 방문 0원, 시터 30분 안에 배정' 광고가 엘리베이터에 붙었다. 사전 만남은 없다. 비밀번호만 넣으면 된다. 보호자 하나가 물었다. \"이게 더 편하던데요?\"" },
   ] },
-  carwash: { max: 2, list: [ // 11-28 출장 세차: 견소미(예약 앱 업체 지역 매니저 · 판 변화 '단지 통계약'의 얼굴) + 매장을 둔 광택 집
-    { id: "cw_somi", n: "반짝콜", d: "아파트 단지와 통째로 계약하는 세차 예약 앱", ow: "", kind: "price", sk: [40, 56], pc: 70, p: 0.07, wl: (w, met) => `'반짝콜'의 이 지역 매니저는 ${w}. ${met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}`, intro: "관리사무소에서 나오는 사람과 마주쳤다. 세차 예약 앱 '반짝콜'의 명함을 내밀고, 웃으면서 계약서 봉투를 흔든다. \"소장님이 방금 도장 찍어 주셨어요. 다음 달부터 이 단지는 앱으로 불러요.\" 한 대 값은 내 값의 7할이다." }, // 11-28 얼굴 있는 라이벌: 견소미(c135, RIVAL_WHO). wl = 인물 소개 줄(없으면 '가게의 주인은 누구' 기본 글)
+  carwash: { max: 2, list: [  
+    { id: "cw_somi", n: "반짝콜", d: "아파트 단지와 통째로 계약하는 세차 예약 앱", ow: "", kind: "price", sk: [40, 56], pc: 70, p: 0.07, wl: (w, met) => `'반짝콜'의 이 지역 매니저는 ${w}. ${met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}`, intro: "관리사무소에서 나오는 사람과 마주쳤다. 세차 예약 앱 '반짝콜'의 명함을 내밀고, 웃으면서 계약서 봉투를 흔든다. \"소장님이 방금 도장 찍어 주셨어요. 다음 달부터 이 단지는 앱으로 불러요.\" 한 대 값은 내 값의 7할이다." },  
     { id: "cw_gloss", n: "결 광택", d: "매장을 둔 광택·코팅 전문점", ow: "사장님", kind: "skill", sk: [55, 72], pc: 160, p: 0.06, intro: "큰길에 광택 전문점이 문을 열었다. 유리벽 안에서 조명을 켜고 닦는다. 내 고급 거점 고객 하나가 사진을 보냈다. \"여기는 차를 가져가서 하루 맡기는 데래요. 값은 두 배인데 줄을 서네요.\"" },
   ] },
   tarot: { max: 2, list: [
@@ -130,19 +130,19 @@ export const RIVALS = {
 export const KIND_N = { price: "가격형", skill: "실력형" };
 export const ST_N = { on: "경쟁 중", ally: "협업", gone: "떠남" };
 
-// ── 상태 ──
+ 
 function st(s) { if (!s.rv) s.rv = { since: {}, ema: {}, cap: {}, lastT: {}, evT: -99, seen: {}, mod: {}, hit: {}, list: [] }; return s.rv; }
-const isOn = (s, job) => !!s.sj?.active?.includes(job) && !(job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length); // 12-23 매장 0곳이면 라이벌도 쉰다
+const isOn = (s, job) => !!s.sj?.active?.includes(job) && !(job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length);  
 const here = (s, x) => x.st !== "gone" && isOn(s, x.job);
 export function rivalsOf(s, job) { return (s.rv?.list || []).filter((x) => x.job === job); }
-// 그 투잡의 이번 달 순 압박(음수 = 손해, 양수 = 반사이익)
+ 
 export function netOf(s, job) {
   const V = st(s); let n = 0;
   for (const x of V.list) if (x.job === job) { if (x.st === "on") n -= x.fr ? x.p / 2 : x.p; else if (x.st === "ally") n += ALLY_BONUS; }
   for (const m of V.mod[job] || []) if (m.until > s.t) n += m.v;
   return clamp(n, NET_LO, NET_HI);
 }
-// 이번 달 그 투잡 이익(장부에서)
+ 
 const OLD = { pr: [["파티룸 매출"], ["파티룸 비용"]], cs: [["컨설팅", "VOD·전자책", "강의료"], ["컨설팅 광고·수수료", "광고비", "광고 대행 수수료"]], insta: [["인별 수익"], []], airbnb: [["에어씨앤씨 매출"], ["에어씨앤씨 비용"]], ucafe: [["무인카페 매출"], ["무인카페 비용"]] };
 export function profitOf(s, job) {
   const Mo = s.month, sum = (o, ks) => ks.reduce((a, k) => a + (o[k] || 0), 0);
@@ -151,7 +151,7 @@ export function profitOf(s, job) {
 }
 const story = (title, text, ck) => ({ kind: "story", tag: "라이벌", title, text, cine: ck, choices: [{ t: "계속", eff: {}, text: "" }] });
 
-// ── 매달 ──
+ 
 export function rivalMonth(s, r, notes, scenes) {
   const V = st(s);
   let busy = scenes.some((x) => x.kind === "event");
@@ -160,35 +160,35 @@ export function rivalMonth(s, r, notes, scenes) {
     if (V.since[job] === undefined) { V.since[job] = s.t; V.cap[job] = r.chance(P_QUIET) ? 0 : r.int(1, RIVALS[job].max); V.lastT[job] = -99; }
     const prof = profitOf(s, job);
     V.ema[job] = Math.round((V.ema[job] ?? prof) * 0.7 + prof * 0.3);
-    // 12-05 연인·배우자가 된 라이벌은 더는 손님을 뺏지 않는다(윤세아는 seahCard 가 따로 맡는다)
+     
     for (const x of V.list) if (x.job === job && x.st === "on" && x.who && x.who !== SEAH_ID) { const R = s.rel?.[x.who]; if (R?.lover || R?.spouse) { x.st = "ally"; notes.push(`${jo(x.n, "과", "와")} 이제 경쟁하지 않는다. ${R.spouse ? "부부" : "연인"}끼리 손님을 뺏을 수는 없다(협업 · 반사이익 +${pct(ALLY_BONUS)})`); log(s, `라이벌 ${x.n}: ${R.spouse ? "부부" : "연인"}가 되어 협업`, "work"); } }
-    // 압박·반사이익
+     
     const net = netOf(s, job);
     if (net && prof > 0) {
       const amt = Math.round(prof * Math.abs(net));
       if (amt > 0) { if (net < 0) { s.cash -= amt; addMoney(s, "exp", "라이벌 경쟁", amt); } else { s.cash += amt; addMoney(s, "inc", "라이벌 반사이익", amt); } }
       V.hit[job] = { t: s.t, net, amt };
     } else V.hit[job] = { t: s.t, net, amt: 0 };
-    for (const x of V.list) if (x.job === job) befriend(s, x, notes, (sc) => scenes.push(sc)); // 12-24
-    // 실력은 해마다 조금씩 오른다
+    for (const x of V.list) if (x.job === job) befriend(s, x, notes, (sc) => scenes.push(sc));  
+     
     if (s.cal === 12) for (const x of V.list) if (x.job === job && x.st !== "gone") x.sk = clamp(x.sk + r.int(1, 3), 0, 130);
-    // 자연스레 떠나는 라이벌
+     
     for (const x of V.list) if (x.job === job && x.st === "on" && s.t - x.t >= 12 && r.chance(x.kind === "price" ? 0.008 : 0.005)) {
       x.st = "gone"; addMod(s, job, 0.06, 4); notes.push(`라이벌 ${U(x.n)} 조용히 ${ONLINE(job) ? "판을 떠났다" : "문을 닫았다"}(반사이익 +6% · 4개월)`); log(s, `라이벌 ${x.n} ${ONLINE(job) ? "떠남" : "폐업"}`, "work");
     }
-    // 12-02 윤세아: 옆 가게 성적표(경쟁 중일 때 매달 한 줄) · 등장(조용한 상권이어도 들어온다)
+     
     seahCard(s, job, prof, notes);
     if (!busy && SEAH[job] && !V.list.some((x) => x.who === SEAH_ID) && whoOk(s, SEAH_ID) && s.t - V.since[job] >= AFTER && (V.ema[job] || 0) >= 30 && r.chance(SEAH_P)) {
       const x = spawn(s, r, job, RIVALS[job].list.find((d) => d.id === SEAH[job])); x.win = 0; V.lastT[job] = s.t; scenes.push(meetScene(s, x)); busy = true;
     }
-    // 등장
+     
     const used = V.list.filter((x) => x.job === job).length;
     if (!busy && used < V.cap[job] && s.t - V.since[job] >= AFTER && (V.ema[job] || 0) >= 30 && s.t - V.lastT[job] >= GAP_APPEAR && r.chance(P_APPEAR)) {
       const cands = RIVALS[job].list.filter((d) => !SEAH_IDS.has(d.id) && !V.list.some((x) => x.id === d.id) && !(RIVAL_WHO[d.id] && !whoOk(s, RIVAL_WHO[d.id])));
       if (cands.length) { const d = r.pick(cands); const x = spawn(s, r, job, d); V.lastT[job] = s.t; scenes.push(meetScene(s, x)); busy = true; }
     }
   }
-  // 이벤트(한 달 최대 1개)
+   
   if (busy || s.t - V.evT < GAP_EV) return;
   const pool = V.list.filter((x) => here(s, x));
   if (!pool.length || !r.chance(P_EV)) return;
@@ -200,12 +200,12 @@ export function rivalMonth(s, r, notes, scenes) {
   V.evT = s.t; V.seen[e.id] = s.t;
   scenes.push(evScene(s, e, x));
 }
-// ── 12-02 윤세아(c141, 원형 인물 '금발 아가씨 라이벌') ──
-//   파티룸·무인카페를 하면 시작 4달 뒤부터 달마다 SEAH_P 확률로 옆 가게를 낸다(한 판에 한 번, 먼저 걸린 투잡 하나). 라이벌 수 제한(cap)과 조용한 상권에 안 묶인다.
-//   경쟁 중이면 매달 '옆 가게 성적표' 한 줄: 내 이번 달 이익 vs 세아 가게 어림(세아 실력 ÷ 내 품질 능력치로 0.6~1.3배). 내가 석 달 내리 이기면 화환이 하나 더 늘어난다(글만).
+ 
+ 
+ 
 const SEAH_ID = "c141", SEAH = { pr: "pr_seah", ucafe: "uc_seah" }, SEAH_IDS = new Set(Object.values(SEAH)), SEAH_P = 0.12;
-export function seahGuess(s, x, prof) { const q = s.st?.[wordsOf(x).q] || 40; return Math.round(prof * clamp(0.35 + 0.45 * (x.sk / Math.max(30, q)), 0.55, 1.15)); } // 손님은 세아가 많아도 장부를 못 봐서 이익은 대개 내가 앞선다(내 능력치가 세아 실력의 70%를 넘으면 내가 이긴다)
-// 12-02 석 달 연속 이긴 달 화환 줄(세아 말투: 존댓말, 도도하지만 지는 건 인정 못 하는 아가씨). 차례로 돌려 쓴다
+export function seahGuess(s, x, prof) { const q = s.st?.[wordsOf(x).q] || 40; return Math.round(prof * clamp(0.35 + 0.45 * (x.sk / Math.max(30, q)), 0.55, 1.15)); }  
+ 
 const SEAH_WREATH = [
   `세아 가게 앞 화환이 하나 늘었다. "우연이에요. 꽃집 사장님이 주소를 헷갈리셨대요."`,
   `세아 가게 앞에 화환이 또 섰다. "제가 주문한 거 아니에요. 정말이에요. 진짜로요."`,
@@ -216,12 +216,12 @@ const SEAH_WREATH = [
 ];
 function seahCard(s, job, prof, notes) {
   const x = (st(s).list || []).find((q) => q.who === SEAH_ID && q.job === job && q.st === "on"); if (!x) return;
-  const R = s.rel?.[SEAH_ID]; if (R?.lover || R?.spouse) { x.st = "ally"; notes.push(`${x.n}와 이제 경쟁하지 않는다. 세아가 성적표 대신 손님 명단을 나눠 쓰자고 했다(협업 · 반사이익 +${pct(ALLY_BONUS)})`); log(s, `라이벌 ${x.n}: 연인이 되어 협업`, "work"); return; } // QA 12-02: 연인·배우자가 되면 옆 가게 경쟁을 끝낸다
+  const R = s.rel?.[SEAH_ID]; if (R?.lover || R?.spouse) { x.st = "ally"; notes.push(`${x.n}와 이제 경쟁하지 않는다. 세아가 성적표 대신 손님 명단을 나눠 쓰자고 했다(협업 · 반사이익 +${pct(ALLY_BONUS)})`); log(s, `라이벌 ${x.n}: 연인이 되어 협업`, "work"); return; }  
   if (!(prof > 0)) return;
   const her = seahGuess(s, x, prof), win = prof >= her;
   x.win = win ? (x.win || 0) + 1 : 0;
-  // 12-02 성적표 줄은 승패가 바뀐 달·3달마다·화환 달에만(전에는 달마다). 화환 줄은 SEAH_WREATH 를 차례로 돌린다(같은 문구 연속 없음).
-  //   저장 칸(라이벌 줄): lw = 지난달 이겼나(0/1) · cT = 마지막으로 성적표 줄을 띄운 달 · wr = 마지막 화환 문구 번호. 없으면 이번 달에 띄운다
+   
+   
   const wreath = win && x.win >= 3, flip = x.lw == null || !!x.lw !== win, due = s.t - (x.cT ?? -99) >= 3;
   x.lw = win ? 1 : 0;
   if (wreath || flip || due) {
@@ -236,7 +236,7 @@ function spawn(s, r, job, d) {
   const yrs = Math.max(0, (s.t - (st(s).since[job] ?? s.t)) / 12);
   const x = { id: d.id, job, n: d.n, d: d.d, kind: d.kind, sk: Math.round(r.int(d.sk[0], d.sk[1]) + yrs * 2), pc: d.pc, p: +(d.p * P_MUL).toFixed(3), st: "on", t: s.t, rel: 0, fr: false, war: false };
   const w = RIVAL_WHO[d.id];
-  if (whoOk(s, w)) { // 11-23 선배 = 라이벌: 선배 찾아가기를 한 번이라도 했으면 knew(내가 커피를 사며 배우던 선배), 아니면 소문으로만 듣던 선배
+  if (whoOk(s, w)) {  
     x.who = w; x.met = !!s.rel[w];
     if (SENIOR_RIVAL[job] === d.id) { x.sen = true; x.knew = (s.sj?.rp?.[job]?.sen || 0) > 0; if (d.sr?.n) x.n = d.sr.n; if (d.sr?.d) x.d = d.sr.d; }
     if (!s.cast.includes(w)) s.cast.push(w); const q = ensureRel(s, w); q.rival = true;
@@ -246,9 +246,9 @@ function spawn(s, r, job, d) {
 }
 function addMod(s, job, v, m) { const V = st(s); (V.mod[job] = (V.mod[job] || []).filter((x) => x.until > s.t)).push({ v, until: s.t + m }); }
 const defOf = (x) => RIVALS[x.job]?.list.find((q) => q.id === x.id) || {};
-// 라이벌을 부르는 말: 인물이 있으면 이름, 없으면 '가게·계정 이름 + 호칭'(사장님·코치님·작가님…)
+ 
 export function callOf(x) { if (x.who && CHAR[x.who]) return CHAR[x.who].name; const ow = defOf(x).ow ?? WORDS[x.job]?.ow ?? ""; return ow ? `${x.n} ${ow}` : x.n; }
-const HUMAN = new Set(["drink", "tired", "respect", "bench", "tip", "move", "united"]); // 사람이 아닌 서비스(bot)에는 안 나오는 사건
+const HUMAN = new Set(["drink", "tired", "respect", "bench", "tip", "move", "united"]);  
 function okEv(s, e, x) {
   if (HUMAN.has(e.id) && defOf(x).bot) return false;
   if (e.need === "on" && x.st !== "on") return false;
@@ -257,22 +257,22 @@ function okEv(s, e, x) {
   return !e.ok || e.ok(s, x);
 }
 
-// ── 장면 ──
+ 
 const C = (t, eff, text, x) => ({ t, eff, text, ...(x ? { x } : {}) });
-const K = (t, stat, dd, ok, ng) => ({ t, check: { stat, dd }, ok, ng }); // dd: 라이벌 실력에 더할 값(장면 만들 때 dc 로 바뀜)
+const K = (t, stat, dd, ok, ng) => ({ t, check: { stat, dd }, ok, ng });  
 const O = (text, eff, x) => ({ text, eff, ...(x ? { x } : {}) });
 function fixChecks(choices, x) { return choices.map((c) => c.check ? { ...c, check: { stat: c.check.stat, dc: Math.round(x.sk + (c.check.dd || 0)) } } : c); }
-// 11-28 라이벌별 낱말: 같은 투잡이라도 라이벌 성격이 다르면 낱말을 덮어쓴다(글만. 수치와 무관)
+ 
 const WR = {
-  cw_somi: { fee: "단지 주차장 사용료" }, // 예약 앱 업체 지역 매니저
-  cw_gloss: { gone: "유리벽에 '임대 문의' 종이가 붙었다", sale: "코팅 할인 행사", fee: "약품 도매가" }, // 광택 전문점 사장
+  cw_somi: { fee: "단지 주차장 사용료" },  
+  cw_gloss: { gone: "유리벽에 '임대 문의' 종이가 붙었다", sale: "코팅 할인 행사", fee: "약품 도매가" },  
 };
 const wordsOf = (x) => (WR[x.id] ? { ...WORDS[x.job], ...WR[x.id] } : WORDS[x.job]);
 function meetScene(s, x) {
   const d = defOf(x), Wd = wordsOf(x), on = ONLINE(x.job), h = callOf(x);
   const wn = x.who && CHAR[x.who]?.name, sr = x.sen && d.sr, knew = !!(sr && x.knew), ban = BANMAL.has(x.who);
-  // 글: 선배 라이벌(찾아간 적 있음 / 소문으로만) · 얼굴 있는 라이벌(아는 사이 / 처음) · 이름 없는 라이벌
-  const intro = sr ? (knew ? sr.a : s.tst?.j === x.job && sr.c ? sr.c : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro); // 12-02 introMet: 이미 아는 사이일 때의 등장 글(윤세아)
+   
+  const intro = sr ? (knew ? sr.a : s.tst?.j === x.job && sr.c ? sr.c : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro);  
   const spy = on ? { cs: "취준생인 척 상담을 넣어 본다", insta: "부계정으로 조용히 지켜본다", tarot: "손님인 척 상담을 받아 본다", webnovel: "1화부터 정주행해 본다", tutoring: "학부모인 척 문의해 본다", petsit: "보호자인 척 예약 문의를 넣어 본다", carwash: "고객인 척 예약을 넣어 본다", buying: "고객인 척 견적을 받아 본다", vibe: "고객인 척 견적을 넣어 본다" }[x.job] : "손님인 척 정찰을 간다";
   return { kind: "event", tag: "라이벌", title: `라이벌 등장 · ${x.n}`, ...(x.who ? { who: x.who, expr: "smile" } : {}), text: `${intro}\n(${KIND_N[x.kind]} · 실력 ${x.sk} · 가격 내 ${x.pc}% · ${D.SIDEJOBS[x.job].n} 이익 −${pct(x.p)} 압박)`, onChoose: "rv_meet", rv: x.id, cine: cine("rival_appear"),
     choices: fixChecks([
@@ -287,14 +287,14 @@ function meetScene(s, x) {
 function evScene(s, e, x) {
   const Wd = wordsOf(x), h = callOf(x);
   let sc = e.mk(s, x, Wd, h);
-  const ov = (ONLINE(x.job) ? ONL[e.id] : SPC[e.id]?.[x.job]); if (ov) sc = overlay(sc, ov(s, x, Wd, h)); // 온라인 투잡은 그 판의 일로, 공간형은 업종에 안 맞는 글만 바꾼다(효과·판정은 그대로)
+  const ov = (ONLINE(x.job) ? ONL[e.id] : SPC[e.id]?.[x.job]); if (ov) sc = overlay(sc, ov(s, x, Wd, h));  
   return { kind: "event", tag: "라이벌", title: sc.title, ...(x.who && CHAR[x.who] ? { who: x.who } : {}), text: sc.text + `\n(라이벌 ${x.n}${x.who && CHAR[x.who] ? ` · ${CHAR[x.who].name}` : ""} · ${KIND_N[x.kind]} · 실력 ${x.sk})`, onChoose: "rv_ev", rv: x.id, ev: e.id, cine: e.cine ? cine(e.cine) : undefined, choices: fixChecks(sc.choices, x) };
 }
 
-// ── 이벤트 목록 ── g: 좋은 일(true)/나쁜 일(false), need: "on"(경쟁 중)|"ally"(협업·친구)|없음(아무 때나), kind: 성향 제한
-// x: p 라이벌 압박 ±, pc 라이벌 가격 ±, sk 라이벌 실력 ±, mod [v, 달] 내 이익 ±(기간), st "on"/"ally"/"gone", rel 사이 ±, war 가격 전쟁, end 화보 키(결과 화면 뒤)
+ 
+ 
 export const EVS = [
-  // ───── 나쁜 일 ─────
+   
   { id: "cut", g: false, need: "on", kind: "price", w: 1.4, cine: "rival_war", mk: (s, x, w, h) => ({ title: "가격 후려치기", text: `${I(x.n)} ${w.i} 가격을 또 내렸다. 현수막: '오픈 기념 반값 연장'. ${w.c} 문의가 뚝 끊겼다.`, choices: [
     C("가격 맞불을 놓는다 (6개월 이익 −6%)", { mental: -1 }, "우리도 내렸다. 손님은 돌아왔는데 남는 게 없다. 이게 맞나?", { mod: [-0.06, 6], p: -0.04, pc: -5, war: true }),
     K(`가격 대신 ${w.i} 품질로 승부한다`, w.q, 0, O(`"비싸도 여기가 낫네요." ${w.c} 몇 명이 돌아왔다.`, { mental: 3 }, { p: -0.03 }), O("품질을 올렸는데 아무도 몰라준다. 가격표만 본다.", { mental: -3 }, { p: 0.01 })),
@@ -384,7 +384,7 @@ export const EVS = [
     C("그 자리에서 깎아 준다", { cash: -M(s, 5) }, "소문이 났다. '말하면 깎아 주는 집'.", { mod: [-0.03, 3] }),
     C(`"그럼 거기 가셔도 돼요" 웃으며 말한다`, { mental: 2 }, "그 손님은 갔다. 묘하게 속이 시원하다.", { p: 0.01 }),
   ] }) },
-  // ───── 좋은 일 ─────
+   
   { id: "close", g: true, need: "on", w: 1.2, ok: (s, x) => s.t - x.t >= 8, cine: "rival_close", mk: (s, x, w, h) => ({ title: "라이벌 폐업", text: `${x.n} 문 앞에 '그동안 감사했습니다'가 붙었다. 오래 버틴 쪽이 이겼다. 기쁜데, 마냥 기쁘진 않다.`, choices: [
     C("넘어올 손님 맞을 준비를 한다", { hp: -4, mental: 3 }, `${x.n}의 ${w.c}들이 하나둘 넘어왔다.`, { st: "gone", mod: [0.1, 6] }),
     C("집기·명단을 싸게 넘겨받는다", { cash: -M(s, 80) }, `${I(h)} 웃었다. "잘 써 주세요." 손님 명단이 꽤 두꺼웠다.`, { st: "gone", mod: [0.12, 9] }),
@@ -467,10 +467,10 @@ export const EVS = [
   ] }) },
 ];
 
-// ── 온라인 투잡용 글(11-23) ── 사건 id 별로 글만 덮어쓴다. 효과·판정·확률은 EVS 원본 그대로.
-//   돌려주는 값: { title?, text?, c: [선택지 순서대로 [선택지 글, 결과 글] 또는 판정이면 [선택지 글, 성공 글, 실패 글]. null·빠진 칸은 원본 유지] }
-//   j(x, {cs, insta, tarot, webnovel, tutoring, vibe}): 투잡마다 다른 문장. n = 라이벌 이름, h = 부르는 말(인물 이름 또는 '이름 + 코치님·작가님…')
-const j = (x, m, def = "") => m[x.id] ?? m[x.job] ?? def; // 11-28 라이벌 id 글이 먼저(같은 투잡 안에서 성격이 다른 라이벌), 없으면 투잡 글
+ 
+ 
+ 
+const j = (x, m, def = "") => m[x.id] ?? m[x.job] ?? def;  
 function overlay(sc, o) {
   if (!o) return sc;
   return { ...sc, title: o.title || sc.title, text: o.text || sc.text, choices: sc.choices.map((c, i) => {
@@ -676,7 +676,7 @@ const ONL = {
   move: (s, x, w, h) => ({ title: "라이벌의 이적", text: `${j(x, { cw_somi: I(h), cw_gloss: I(h) }, I(x.n))} ${j(x, { cs: "기업 교육 쪽으로", insta: "다른 플랫폼으로", tarot: "오프라인 상담실로", webnovel: "다른 플랫폼 독점 연재로", tutoring: "대형 학원 전임으로", petsit: "큰 돌봄 회사 팀장 자리로", carwash: "큰 세차 업체 본사 자리로", cw_somi: "본사 운영팀으로", cw_gloss: "큰 광택 업체 기술 책임자 자리로", buying: "큰 수입 회사 구매 담당 자리로", vibe: "한 회사 전속 계약으로" })} 옮긴다고 한다. "여기선 그쪽을 못 이기겠더라고요. 농담이에요. 반은."`,
     c: [["축하 선물을 보낸다", `"거기 가서 그쪽 얘기 많이 할게요." 진짜 ${w.c} 몇을 소개해 줬다.`], [null, `다음 날 ${x.n} ${w.gone}.`]] }),
 };
-// 공간형인데 업종에 안 맞는 글만(투잡별)
+ 
 const SPC = {
   noshow: {
     chicken: (s, x) => ({ title: "수상한 단체 주문", text: `같은 번호로 단체 주문 세 건. 배달을 가 보니 받는 사람이 없다. 하필 제일 바쁜 금요일이었다. 묘하게 ${x.n} 행사 날짜와 겹친다.`, c: [["선결제만 받기로 한다", "단체 주문은 조금 줄었지만 헛걸음은 사라졌다."], null, [null, "식은 치킨 여섯 마리를 알바들과 나눠 먹었다."]] }),
@@ -687,7 +687,7 @@ const SPC = {
   street: { airbnb: (s, x, w, h) => ({ text: `${I(h)} '골목 지도'를 같이 만들자고 한다. 숙소 다섯 곳이 모여 동네 맛집·산책길을 한 장에 담는다.`, c: [["내 숙소 추천 코스까지 싣는다", "지도를 들고 다니는 게스트가 늘었다. 경쟁이 아니라 판이 커졌다."], [null, "지도 구석에 내 숙소 이름이 있다."], [null, "지도에 내 숙소만 없다."]] }) },
 };
 
-// ── 선택 처리 ──
+ 
 function applyX(s, x, X, out) {
   if (!X) return;
   const w = WORDS[x.job];
@@ -705,7 +705,7 @@ function applyX(s, x, X, out) {
   befriend(s, x, out, (sc) => s.sceneQ.unshift(sc));
   if (X.end) { const ck = cine(X.end); if (ck) s.sceneQ.unshift(story(END_T[X.end] || "라이벌", `${x.n} · ${w.sh}`, ck)); }
 }
-// 12-24 친구가 되는 것은 라이벌이 나온 지 여섯 달 뒤부터(전에는 '라이벌 등장'과 같은 달에 '친구가 되다'가 붙었다). 그 전에 가까워졌으면 rivalMonth 가 때가 된 달에 낸다
+ 
 function befriend(s, x, out, put) {
   if (!(x.st === "on" && !x.fr && x.rel >= 50 && s.t - (x.t ?? -99) >= 6)) return;
   x.fr = true; out.push(`${U(x.n)} 이제 친구 같은 라이벌 (압박 절반)`); log(s, `라이벌 ${W_(x.n)} 친구가 됐다.`, "love");
@@ -717,13 +717,13 @@ export const RV_CHOOSE = {
   rv_meet(s, r, i, okv, sc) { const x = (s.rv?.list || []).find((q) => q.id === sc?.rv); if (!x) return []; const out = []; applyX(s, x, pickX(sc, i, okv), out); if (!out.length) out.push(`라이벌 ${x.n}: ${KIND_N[x.kind]} · 압박 −${pct(x.p)}`); return out; },
   rv_ev(s, r, i, okv, sc) { const x = (s.rv?.list || []).find((q) => q.id === sc?.rv); if (!x) return []; const out = []; const X = pickX(sc, i, okv); applyX(s, x, X, out); if (X?.end === "rival_win" || X?.end === "rival_close") { try { out.push(...rivalReward(s, r, x.job)); } catch (e) { console.warn(e); } } return out; },
 };
-// 화면용 요약: 그 투잡 라이벌 목록 + 이번 달 순 압박
+ 
 export function boardInfo(s, job) {
   const list = rivalsOf(s, job); if (!list.length) return null;
   return { net: netOf(s, job), hit: s.rv?.hit?.[job] || null, list: list.map((x) => ({ n: x.n, who: x.who, d: x.d, kind: KIND_N[x.kind], sk: x.sk, pc: x.pc, st: x.st, stN: x.st === "on" && x.fr ? "친구" : ST_N[x.st], press: x.st === "on" ? -(x.fr ? x.p / 2 : x.p) : x.st === "ally" ? ALLY_BONUS : 0 })) };
 }
-export const __test = { spawn, meetScene, evScene, okEv }; // 글 점검 스크립트용(게임은 쓰지 않는다)
-// 시험용(#...-rvtest): 그 투잡에 라이벌을 바로 세운다(경쟁 중 1 + 협업·친구 1, 압박 기록)
+export const __test = { spawn, meetScene, evScene, okEv };  
+ 
 export function rivalDemo(s, job) {
   const V = st(s), R = RIVALS[job]; if (!R || V.list.some((x) => x.job === job)) return;
   V.since[job] = s.t - 12; V.cap[job] = R.max;

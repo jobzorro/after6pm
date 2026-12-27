@@ -1,7 +1,7 @@
-// 미니게임(cs4) "면접 버릇 교정술": 면접 코칭 1탄(11-24). 포지션이 '면접 코칭'이면 첫 번째로 나온다(mg_pick.js).
-// 멘티가 모의면접 답을 한 마디씩 한다. 나쁜 버릇(군말·남 탓·숫자 없는 말·외운 티·딴소리·말끝 흐리기)이 나오는 순간 호루라기를 분다.
-// 조작: 타이밍 맞춰 톡 한 번(호루라기 버튼 또는 말풍선). 멀쩡한 말에 불면 감점, 버릇을 그냥 보내면 놓침.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
 const HABIT = {
@@ -12,7 +12,7 @@ const HABIT = {
   off: { tag: "딴소리", tip: "질문에 닿는 말만" },
   fade: { tag: "말끝 흐리기", tip: "끝까지 또렷하게" },
 };
-// 문항: q 질문, f [[말] 또는 [말, 버릇, 고친 말]…]. 첫 마디는 늘 멀쩡한 말
+ 
 const QS = [
   { q: "1분 자기소개 해 보세요.", f: [
     ["숫자로 문제를 찾는 지원자입니다."],
@@ -63,7 +63,7 @@ const QS = [
     ["앞 지원자분들보다는 제가 낫습니다.", "blame", "남과 견주지 말고 내 강점만"],
     ["긴 시간 들어 주셔서 고맙습니다."]] },
 ];
-// 멘티 그림(3x2 표정 시트: 무표정·웃음·슬픔 / 화남·수줍음·놀람). 면접관 독심술(cs2)과 같은 사람들
+ 
 const MENTEE = ["c037", "c045", "c077", "c039", "c033"];
 const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
@@ -99,7 +99,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.a6i1-me.talk{animation:none}}
 `;
 
-// 한 판에 쓸 문항 만들기: 버릇 하나를 빼기도 하고(늘 번갈아 나오지 않게), 가운데 멀쩡한 말 하나를 빼기도 한다
+ 
 function buildQ(q) {
   let fr = q.f.map(([t, h, fix]) => ({ t, h: h || null, fix: fix || "" }));
   if (rnd() < 0.6) { const b = pick(fr.filter((x) => x.h)); fr = fr.filter((x) => x !== b); }
@@ -143,7 +143,7 @@ export const GAME = {
       tone(480 + (fi % 3) * 60, 0.04, "triangle", 0.05);
       if (auto) { if (auto === "bad" || (f.h && (auto === "good" || (auto === "mix" && fi % 4)))) later(buzz, 420); }
     };
-    // 말 한 마디가 지나감(안 불었음)
+     
     const expire = () => {
       const c = cur; c.judged = true; doneN++; me.classList.remove("talk");
       if (c.f.h) {
@@ -152,7 +152,7 @@ export const GAME = {
       } else later(nextF, 150);
       hud();
     };
-    // 호루라기
+     
     const buzz = () => {
       const c = cur; if (over || !c || c.judged) return;
       c.judged = true; doneN++; me.classList.remove("talk"); whistle();
@@ -171,7 +171,7 @@ export const GAME = {
     let lastDown = 0;
     const down = (e) => { if (e && e.cancelable) e.preventDefault(); const now = performance.now(); if (now - lastDown < 120) return; lastDown = now; buzz(); };
     bz.addEventListener("pointerdown", down); bub.addEventListener("pointerdown", down);
-    bz.addEventListener("click", (e) => { if (performance.now() - lastDown > 400) down(e); }); // 포인터 이벤트가 없는 기기
+    bz.addEventListener("click", (e) => { if (performance.now() - lastDown > 400) down(e); });  
 
     const loop = (now) => {
       if (over || !host.isConnected) return;

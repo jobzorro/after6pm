@@ -1,11 +1,11 @@
-// 미니게임(buying3) "언제 결제해요?": 구매대행 환율이 크게 뛴 달의 사건 판(12-20 미니게임 페이즈 · 재미 재검토 5번 ②. 규칙은 engine/jobs/buying.js 의 reg("buying3")).
-// 해외 매입 결제 네 건을 이번 주 안에 치러야 한다. 환율은 뛴 채로 한 주가 시작해 조금씩 제자리로 돌아오려 한다. 날마다 아침 뉴스가 오를지 내릴지 귀띔한다(열에 여덟은 맞다).
-// 조작: 누르기만. '지금 결제'를 누르면 마감이 가장 빠른 건이 지금 환율로 결제된다. 마감 날까지 안 누르면 마감에 몰려 급행 수수료를 문다.
-// 한 주 = 닷새 × 일곱 칸(한 칸 0.95초, ez 면 더 길게). 한 판 35~40초.
-// 점수: 건마다 '그 건 마감까지 가장 비쌀 때 ~ 가장 쌀 때' 사이 어디서 샀나(0~1)의 평균 q 로 (q − 0.35) / 0.55, 마감 급행 한 건에 −0.15(12-20 화면 시험: 아무것도 안 누르면 0.4 / 보통이라 0.1 → 0.15, 이제 0.2 / 아쉬움).
-//   모의 3천 판: 다 아는 사람 1 · 뉴스대로 내릴 날 끝에 사는 사람 0.6~0.7 · 아무 때나 0.35 · 시작하자마자 다 0.15 · 아무것도 안 누름 0.05 안팎.
-// opts.ctx: { job, fx(지금 환율 배율, 1 = 1,340원), up(이번 달 오른 %), items[이름] } 없어도 돈다. 자동 조작 window.__mgdbg.buying3 = "good" | "bad"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, SFX, tone, vib, rnd, pick, shuffle, clamp, RM } from "../mg.js";
 
 const DAYS = 5, TPD = 7, T = DAYS * TPD, TICK = 0.95, DL = [13, 20, 27, 34], FEE = 0.15;
@@ -51,7 +51,7 @@ const CSS = `
 @media (max-height:640px){.a6b3-ch svg{height:92px}.a6b3-nw{min-height:42px}}
 `;
 
-// 한 주 환율: 뛴 채로 시작해 제자리(m)로 돌아오려 하고, 날마다 흐름(tr)이 얹힌다. 뉴스는 열에 여덟 맞다
+ 
 function week(base, jump) {
   const m = base, x = [], news = []; let v = base + jump;
   for (let d = 0; d < DAYS; d++) {
@@ -107,7 +107,7 @@ export const GAME = {
     go.onclick = () => { if (phase !== "play" || !left()) return; pay(false); if (!left()) { go.disabled = true; later(() => end(), 700); } };
     const step = () => {
       if (phase === "end") return;
-      if (t >= 0) for (const o of ord) if (o.at < 0 && o.d === t) pay(true); /* 마감 칸이 지나면 급행 */
+      if (t >= 0) for (const o of ord) if (o.at < 0 && o.d === t) pay(true);  
       if (!left()) return end();
       t++; if (t >= T) return end();
       sum += x[t];

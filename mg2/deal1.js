@@ -1,12 +1,12 @@
-// 미니게임(deal1) "도장 찍기 전": 재계약 자리에 붙는 사건 판(12-19 미니게임 페이즈 36번. 규칙 engine/mg_phase.js).
-// 파티룸 · 무인카페 · 에어씨앤씨 월세 재계약과 치킨집 가맹 갱신이 한 틀을 쓴다. 이름과 패 글만 네 벌(opts.ctx.job).
-// 상대가 한마디 할 때마다 그 말에 맞는 패를 한 장 낸다. 통하면 숫자가 한 칸 내려가고 참을성이 한 칸 준다. 안 통하면 참을성만 두 칸 준다.
-// 참을성이 다 닳기 전에 '여기서 도장'. 다 닳으면 판이 깨져 처음 숫자로 돌아간다.
-// opts.ctx: { job, name, from, to, steps[4], bin, goal, n }  bin = 숫자 대신 '통했다 칸'만 보여 주는 자리(두 칸 이상이면 통함) · n = 이번이 몇 번째 판(12-20)
-// 12-20 고수 판(재미 재검토: 패가 대사 낱말과 바로 짝이 맞아 두 번째부터 쉽다)
-//   다섯 번째 판부터: [대사] 상대가 돌려 말한다(패 낱말이 대사에 안 나온다. 카드마다 q2) · [패] 미끼 패 한 장이 섞인다 · [규칙] 미끼 패를 내면 참을성이 세 칸 준다
-//   열 번째 판부터: 위에 더해 [대사] 여는 말이 "지난번에도 깎아 드렸죠" · [규칙] 참을성 다섯 칸 → 네 칸 · 시간 30초 → 25초
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
 
 const SETS = {
@@ -40,7 +40,7 @@ const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
 const exPos = (ex) => { const i = EXI[ex] || 0; return `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 const pc = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(1)}%`;
 const PAT = 5, NEED = 3;
-const PRO = { at: [5, 10], baitCost: 3, pat2: 4, sec2: 25, open2: { pr: "지난번에도 깎아 드렸죠. 이번엔 쉽지 않아요.", ucafe: "지난번에도 깎아 드렸죠. 이번엔 쉽지 않아요.", airbnb: "지난번에도 사정 봐 드렸잖아요. 이번엔 어려워요.", chicken: "지난번 조건이 특례였습니다. 이번엔 기준대로 갑니다." } }; // 12-20 고수 판(다섯 · 열 번째 판부터)
+const PRO = { at: [5, 10], baitCost: 3, pat2: 4, sec2: 25, open2: { pr: "지난번에도 깎아 드렸죠. 이번엔 쉽지 않아요.", ucafe: "지난번에도 깎아 드렸죠. 이번엔 쉽지 않아요.", airbnb: "지난번에도 사정 봐 드렸잖아요. 이번엔 어려워요.", chicken: "지난번 조건이 특례였습니다. 이번엔 기준대로 갑니다." } };  
 
 const CSS = `
 .a6dk{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;padding:8px;background:radial-gradient(ellipse at 50% 0%,#2b2a3c,#13151f 70%);overflow:auto}
@@ -79,7 +79,7 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.deal1;
     const X = (opts && opts.ctx) || {}, set = SETS[X.job] || SETS.pr, bin = !!X.bin;
-    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0, PATN = pro >= 2 ? PRO.pat2 : PAT; /* 12-20 고수 판 */
+    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0, PATN = pro >= 2 ? PRO.pat2 : PAT;  
     const from = Number.isFinite(+X.from) ? +X.from : 6, to = Number.isFinite(+X.to) ? +X.to : 3;
     const stp = Array.isArray(X.steps) && X.steps.length === NEED + 1 ? X.steps : [0, 1, 2, 3].map((k) => +(from - ((from - to) * k) / NEED).toFixed(1));
     const base = set.cards.map(([k, t, q, q2]) => ({ k, t, q: pro && q2 ? q2 : q })), asks = shuffle(base.map((c) => c.k)).slice(0, NEED);

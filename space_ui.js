@@ -1,5 +1,5 @@
-// v4.28 파티룸·에어씨앤씨 조작 패널: 동네 가격표·성수기 달력·가격 반응 / 후기 관리 / 명의 팀(에어)
-// ui.js 가 ctx = { S, esc, won, meter, actRow } 를 넘겨 부른다. 버튼 처리는 ui.js 의 q(...) 에 있다(data-revev·data-abpeak·data-abfee·data-abpay).
+ 
+ 
 import * as D from "./engine/defs.js";
 import * as PR from "./engine/pr.js";
 import * as AB from "./engine/abnb.js";
@@ -7,7 +7,7 @@ import * as UC from "./engine/ucafe.js";
 
 const pc = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x * 100))}%`;
 const elWord = (el) => (el <= 0.6 ? "아주 둔함" : el <= 0.9 ? "둔함" : el >= 1.4 ? "아주 민감" : el >= 1.2 ? "민감" : "보통");
-// 경쟁사 표 한 개: rows [{n, price, star, rev, cut, me}]
+ 
 function table(c, rows, unit) {
   return `<div style="display:flex;flex-direction:column;gap:2px;margin:6px 0">
     <div class="tiny muted" style="display:grid;grid-template-columns:1fr 54px 44px 52px;gap:4px;padding:0 6px"><span>가게</span><span style="text-align:right">${unit}</span><span style="text-align:right">별점</span><span style="text-align:right">후기</span></div>
@@ -18,7 +18,7 @@ function feelLine(f, el, seasonTxt) {
   const cls = f.occ >= 0.03 ? "good" : f.occ <= -0.03 ? "bad" : "";
   return `<div class="tiny">시세보다 <b>${pc(f.diff)}</b> → 예약 <b class="${cls}">${pc(f.occ)}</b> 예상 <span class="muted">(${seasonTxt} · 가격 민감도 ${elWord(el)} ×${el})</span></div>`;
 }
-// 12달 달력: kind(m) → "dec"|"peak"|"off"|"mid"
+ 
 function calendar(S, kind) {
   const col = { dec: "var(--red)", peak: "var(--gold)", mid: "var(--panel3)", off: "#3b5b7a" };
   return `<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin-top:6px">${Array.from({ length: 12 }, (_, i) => { const k = kind(i + 1); return `<div style="text-align:center;font-size:11px;padding:4px 0;border-radius:6px;background:${col[k]};color:${k === "mid" ? "var(--muted)" : "#fff"};${i + 1 === S.cal ? "outline:2px solid #fff" : ""}">${i + 1}</div>`; }).join("")}</div>
@@ -29,9 +29,9 @@ function revSeg(S, job) {
   return `<div class="seg" style="flex-wrap:wrap">${Object.entries(E).map(([k, v]) => `<button style="min-width:calc(50% - 3px);padding:8px" class="${cur === k ? "on" : ""}" data-revev="${job}:${k}">${v.n}</button>`).join("")}</div><div class="tiny muted" style="margin-top:4px">${E[cur].desc}. 비용은 장부 '후기 페이백'.</div>`;
 }
 
-// ───────── 파티룸 ─────────
-// 12-13 낮의 일 한 줄(engine/pr.js DAYPR): 회사를 다니면 못 간 낮·놓친 돈, 나왔으면 낮에 다녀온 일·본업 길. 빈 글이면 안 보인다
-// 시험 주소: -prday(평일 낮 장면) · -prdayask(못 간 낮) · -prdayroad(나온 뒤 본업 길 첫 장면)
+ 
+ 
+ 
 function prDay(c) {
   const S = c.S, D0 = PR.DAYPR, h = typeof location !== "undefined" ? location.hash : "", m = h.match(/-prday(ask|road)?\b/);
   if (m && !S._prDayT && S.pr.rooms.some((x) => x.status === "open")) { S._prDayT = 1; const k = m[1] || "day";
@@ -65,7 +65,7 @@ export function prPanels(c) {
       ${c.meter(Math.min(rm.reviews, RK.top.n), RK.top.n, top ? "var(--gold)" : "var(--pink)")}
       <div class="row" style="margin-top:4px"><span class="tiny ${(rm.unrep || 0) > RK.unrep.max ? "bad" : "muted"}">밀린 답글 ${Math.round(rm.unrep || 0)}개${(rm.unrep || 0) > RK.unrep.max ? " · 별점 깎이는 중" : ""}</span><span class="grow"></span><button class="btn sm" data-act="pr_reply" data-arg="${rm.id}" ${(rm.unrep || 0) >= 1 ? "" : "disabled"}>답글 달기 ⚡1</button></div></div>`;
   }).join("");
-  const pk0 = PR.peakSel(S), pkAuto = S.pr.peak == null; // 성수기 가격(옛 성수기 카드)을 이 카드 하나로 합침(v4.27)
+  const pk0 = PR.peakSel(S), pkAuto = S.pr.peak == null;  
   return `${day}<div class="card"><h3>동네 가격표 <small>${seasonTxt} · ${pkAuto ? "동네 시세 따라감" : `12월 ${pk0 === 1 ? "그대로" : `+${Math.round((pk0 - 1) * 100)}%`}`}</small></h3>${calendar(S, kind)}
     <div class="tiny muted" style="margin-top:8px">12월에 올려 받을 값 <span class="gold">(안 누르면 동네처럼 +${Math.round((D.PR_DEC.def - 1) * 100)}%)</span></div>
     <div class="seg" style="margin-top:4px">${D.PR_PEAK.map((v) => `<button class="${!pkAuto && pk0 === v ? "on" : ""}" data-peak="${v}">${v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`}</button>`).join("")}</div>${market}
@@ -75,7 +75,7 @@ export function prPanels(c) {
   ${prRules(c)}`;
 }
 
-// ───────── 에어씨앤씨 ─────────
+ 
 export function abPanels(c) {
   f30Test(c, AB, ["clean", "race", "long", "nb"]);
   const S = c.S, A = S.ab, U = A.units; if (!U.length) return "";
@@ -100,17 +100,17 @@ export function abPanels(c) {
     <div style="margin-top:6px">${revSeg(S, "ab")}</div></div>
   ${abF30(c)}`;
 }
-// 화면 정리(v4.31): 명의 팀은 법 개정 사건 때만 뜨는 급한 칸이라 '운영 설정' 접기 밖에 둔다
+ 
 export function abLaw(c) { return c.S.ab.units.length ? lawCard(c) : ""; }
-// '운영 설정' 접힌 줄에 보이는 지금 값 한 줄
+ 
 const revN = (S, job) => D.PR_REVIEW.ev[(job === "pr" ? S.pr.revEv : S.ab.revEv) || "none"].n;
-const upN = (v) => v == null ? "동네 시세 따라감" /* 12-12 안 골랐으면 엔진이 동네 시세만큼 올려 받는다 */ : (v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`);
+const upN = (v) => v == null ? "동네 시세 따라감"   : (v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`);
 export function prOpsSum(c) { const S = c.S, P = S.pr; if (!P.rooms.some((x) => x.status === "open")) return `성수기 가격 <b>${upN(P.peak)}</b> · 문을 열면 가격표·후기 관리가 생겨요`; return `성수기 가격 <b>${upN(P.peak)}</b> · 후기 이벤트 <b>${c.esc(revN(S, "pr"))}</b>`; }
 export function abOpsSum(c) { const S = c.S, A = S.ab, K = AB.AB_F30, nb = AB.nbGet(S); return `성수기 1박 <b>${upN(AB.peakAuto(S) ? null : A.peak || 1)}</b> · 청소 <b>${A.cohost ? "코호스트" : { self: "내가", gig: "건당 대행", team: "청소팀" }[A.clean || "self"]}</b> · 이웃 인심 <b class="${nb < K.nb.low ? "bad" : ""}">${nb}</b>`; }
 export function ucOpsSum(c) { const U = c.S.uc, nt = U.stores.filter((x) => x.night === false).length; return `${nt ? (nt === U.stores.length ? "밤엔 닫기" : `밤엔 닫기 ${nt}곳`) : "24시간"} · 원두 재고 <b>${{ small: "조금씩", mid: "보통", bulk: "많이" }[U.stock || "mid"]}</b>`; }
 function lawCard(c) {
   const S = c.S, A = S.ab, L = A.law, K = D.AB_NAME;
-  if (!L || L.phase === 0) return ""; // 정리(v4.27): 법 개정 예고(1단계) 전에는 숨김
+  if (!L || L.phase === 0) return "";  
   const slots = AB.legalSlots(S), legal = AB.legalCount(S), n = A.units.length, names = A.names || [];
   const head = L.phase === 1 ? `법 시행까지 <b class="bad">${L.deadline - S.t}달</b>` : "새 법 시행 중";
   const path = { team: "동료 모으기", parents: "부모님 주소", shrink: "줄이기", hold: "버티기", me: "내 명의" }[L.path] || "고르는 중";
@@ -127,8 +127,8 @@ function lawCard(c) {
     ${cands.length && slots < n ? `<div class="sec" style="margin-top:8px">명의 부탁하기</div><div style="display:flex;flex-direction:column;gap:6px">${cands.slice(0, 4).map((x) => `<div class="row" style="background:var(--panel2);border-radius:10px;padding:6px 10px"><div class="grow"><b class="small">${c.esc(x.id === "broker" ? "명의 브로커" : (c.E.CHAR[x.id]?.name || "?"))}</b> <span class="tag">${K.kinds[x.kind].n}</span><div class="tiny muted">${x.kind === "broker" ? "확실하지만 비싸고 위험" : `호감 ${Math.round(x.aff)}`} · 성공 ${Math.round(AB.askP(S, x, false) * 100)}% · 월 ${c.won(Math.round(K.kinds[x.kind].fee * (S.pi || 1)))}~</div></div><button class="btn sm" data-act="ab_ask" data-arg="${x.id}">부탁 ⚡1</button></div>`).join("")}</div>` : ""}</div>`;
 }
 
-// ───────── v4.29 특이 요소 패널(파티룸 운영 규칙 · 에어 청소·손님·이웃 · 무인카페 영업 방식) ─────────
-// 버튼은 data-sp="job:key:arg" 하나로 받는다(ui.js 가 spAct 를 부른다)
+ 
+ 
 const segRow = (label, opts, cur, key, extra = "") => `<div class="row" style="margin-top:6px;gap:6px"><span class="small" style="flex:0 0 auto;min-width:84px">${label}</span><div class="seg grow">${opts.map(([v, n]) => `<button style="padding:6px 2px" class="${String(cur) === String(v) ? "on" : ""}" data-sp="${key}:${v}">${n}</button>`).join("")}</div>${extra}</div>`;
 const more = (html) => `<details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer;list-style:none">자세히 ▾</summary><div class="tiny muted" style="margin-top:4px;line-height:1.5">${html}</div></details>`;
 const showAll = () => typeof location !== "undefined" && /-f30show/.test(location.hash);
@@ -141,15 +141,15 @@ function prRules(c) {
   const pol = Object.values(K.dec.pol).map((x) => `${x.n}: 12월 예약 ${x.occ >= 1 ? "+" : "−"}${Math.abs(Math.round((x.occ - 1) * 100))}% · 노쇼 ${Math.round(x.noshow * 100)}%${x.keep ? ` · 위약금 ${Math.round(x.keep * 100)}%` : ""}`).join("<br>");
   return `<div class="card"><h3>운영 규칙</h3>${rows.join("")}${more(`매년 9월에 12월 예약을 열어요. 연말 한 달이 1년을 좌우해요.<br>${pol}<br>보증금을 받으면 예약이 ${Math.round((1 - K.depo.occ) * 100)}% 줄고 파손 손해가 ${Math.round((1 - K.depo.dmg) * 100)}% 줄어요. 돌려줄 때 얼룩 분쟁이 생길 수 있어요.<br>신분증을 확인하면 단체 예약이 조금 줄지만, 미성년자 출입으로 영업정지 ${K.minor.ban}달을 맞을 일이 없어요.`)}</div>`;
 }
-// 12-05 1단계 보드용: 장면에서 고른 규칙(보증금 · 신분증 확인 · 12월 취소)이 있으면 '운영 규칙' 칸만 따로 내준다(2단계 전에도 되돌릴 수 있게)
-export function prRulesS1(c) { const P = c.S.pr, day = prDay(c); return day + (P.depoAsk != null || P.depo || P.minorT != null || P.idCheck || P.decY != null ? prRules(c) : ""); } // 12-13 1단계 보드에도 낮의 일 한 줄
+ 
+export function prRulesS1(c) { const P = c.S.pr, day = prDay(c); return day + (P.depoAsk != null || P.depo || P.minorT != null || P.idCheck || P.decY != null ? prRules(c) : ""); }  
 function abF30(c) {
   const S = c.S, A = S.ab, K = AB.AB_F30, cur = A.clean || "self", nb = AB.nbGet(S);
   const units = A.units.map((u) => segRow(c.esc(u.name.replace(/^(\d+호) (\S+).*/, "$1 $2")), [[0, "단기만"], [0.3, "장기 30%"], [0.6, "장기 60%"]], u.longR || 0, `ab:long:${u.id}`)).join("");
   const nbCls = nb >= 55 ? "good" : nb < K.nb.low ? "bad" : "";
   return `<div class="card"><h3>청소·손님·이웃</h3>
     ${A.cohost ? '<div class="tiny muted">코호스트가 청소까지 맡고 있어요.</div>' : segRow("청소", [["self", "내가"], ["gig", "건당 대행"], ["team", "청소팀"]], cur, "ab:clean") + `<div class="tiny muted" style="margin-top:2px">${K.clean[cur].desc}${cur === "team" ? ` · 월 ${c.won(AB.teamFee(S))}` : cur === "gig" ? ` · 1건 ${K.clean.gig.per}만` : ""}</div>`}
-    <div class="sec" style="margin-top:8px">한 달 살기${AB.undPro(S) ? ` <span class="tag gold">업의 이해도 덕분 · 채움률 +${Math.round(AB.AB_UND.longOcc * 100)}%p</span>` : "" /* 11-28 전문(600)부터 */}</div>${units}
+    <div class="sec" style="margin-top:8px">한 달 살기${AB.undPro(S) ? ` <span class="tag gold">업의 이해도 덕분 · 채움률 +${Math.round(AB.AB_UND.longOcc * 100)}%p</span>` : ""  }</div>${units}
     <div class="row" style="margin-top:8px"><span class="small">이웃 인심 <b class="${nbCls}">${nb}</b></span><span class="grow"></span><button class="btn sm" data-sp="ab:gift" ${A.giftT === S.t ? "disabled" : ""}>관리실에 음료 ${c.won(Math.round(K.nb.gift * (S.pi || 1)))}</button></div>
     ${c.meter(nb, 100, nb < K.nb.low ? "var(--red)" : "var(--green)")}
     ${more(`체크아웃 11시~체크인 3시 사이에 청소를 끝내야 해요. 건당 대행은 손님 1팀마다 ${Math.round(K.clean.gig.punk * 100)}% 확률로 펑크가 나요. 청소팀은 숙소 ${K.clean.team.per3}채마다 월 ${K.clean.team.fix}만, 분리수거까지 해서 이웃 인심이 올라요.<br>한 달 살기는 1박 값이 ${Math.round(K.long.price * 100)}%쯤이지만 계절과 상관없이 차고, 손님이 덜 바뀌어 청소·후기·민원이 줄어요. 미등록 숙소 단속 위험도 줄어요.<br>이웃 인심은 단기 손님이 많을수록 내려가요. 낮으면 관리사무소 호출이 오고, 미등록 숙소는 이웃 신고로 단속될 확률이 최대 ${Math.round((AB.nbF({ sx: null, ab: { nb: 0 } }) - 1) * 100)}% 올라가요.`)}</div>`;
@@ -170,10 +170,10 @@ export function spAct(S, key) {
   if (j === "uc") return k === "night" ? UC.setNight(S, a, b === "1") : k === "stock" ? UC.setStock(S, a) : { ok: false };
   return { ok: false };
 }
-// 시험(#autoN-<보드>-f30<장면>): 장면을 바로 띄운다. 예) #auto6-rooms-pr-f30dec · #auto6-abnb-airbnb-f30race · #auto6-ucf-ucafe-f30chain · -f30show(패널 줄 다 보이기)
+ 
 function f30Test(c, M, keys) {
   const h = typeof location !== "undefined" ? location.hash : "", m = h.match(/-f30([a-z]+)/);
-  if (m && m[1] === "show" && !c.S["_f30S" + M.f30Scene.name + keys[0]]) { const S = c.S; S["_f30S" + M.f30Scene.name + keys[0]] = 1; // 패널 시험용 상태(밤 닫음·체인·청소팀·장기)
+  if (m && m[1] === "show" && !c.S["_f30S" + M.f30Scene.name + keys[0]]) { const S = c.S; S["_f30S" + M.f30Scene.name + keys[0]] = 1;  
     if (M === UC && S.uc.stores[0]) { S.uc.stores[0].night = false; S.uc.stores[0].lock = true; S.uc.stores.forEach((x, i) => { if (i) x.chain = 1; }); S.uc.stock = "bulk"; }
     if (M === AB && S.ab.units[0]) { S.ab.clean = "team"; S.ab.units[0].longR = 0.3; }
     if (M === PR) { S.pr.decPol = "none"; S.pr.depo = true; } }

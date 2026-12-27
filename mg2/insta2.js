@@ -1,10 +1,10 @@
-// 미니게임 2탄(insta2) "이건 라방 떡상 각": 인별그램 첫 라이브. 도트 방 앞에서 내가 말하고 손 흔든다.
-// 채팅이 아래에서 위로 쏟아진다. 좋은 질문·칭찬은 톡(답하기), 악플·도배는 오른쪽 [가리기] 버튼(옆으로 밀어도 된다), 금색 협찬·후원은 큰 보너스.
-// 중간에 "링크 주세요!" 몰림(공구 링크 버튼 타이밍)과 "떡상 구간"(시청자 폭증)이 있다. 30초. 점수 = 최고 시청자 + 분위기.
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec } from "../mg.js";
 
-// 닉네임은 지어낸 말 조합(실제 사람 이름 금지)
+ 
 const NICK_A = ["졸린", "배고픈", "퇴근한", "야근", "새벽", "주말", "말랑", "반짝", "작은", "용감한", "월요병", "출근길", "통통", "꿈꾸는", "느긋한", "수줍은"];
 const NICK_B = ["감자", "고양이", "판다", "두부", "만두", "곰돌", "펭귄", "라떼", "토끼", "도토리", "치즈", "별빛", "호떡", "붕어빵", "단무지", "고구마"];
 const GOOD = [
@@ -28,11 +28,11 @@ const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 const HCOL = ["#ff4f8b", "#ff7eb6", "#ff3b5c", "#ffd166", "#c77dff", "#7fe0c0"];
 const NEON = ["..XX...XX..", ".X..X.X..X.", "X....X....X", "X.........X", ".X.......X.", "..X.....X..", "...X...X...", "....X.X....", ".....X....."];
 
-// 색 밝기 바꾸기(f<1 어둡게, f>1 밝게)
+ 
 const tint = (c, f) => { const n = parseInt(c.slice(1), 16); return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * f)).toString(16).padStart(2, "0")).join(""); };
 const fmt = (n) => Math.round(n).toLocaleString();
 const nick = (r) => r(NICK_A) + r(NICK_B) + (Math.random() < 0.45 ? "_" + (10 + Math.floor(Math.random() * 89)) : "");
-// 어두운 1픽셀 테두리
+ 
 function outline(c) {
   const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height), a = d.data, W = c.width, H = c.height, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 200;
   const add = [];
@@ -41,20 +41,20 @@ function outline(c) {
   g.putImageData(d, 0, 0);
 }
 
-// ── 나(상반신 크게) ── o: { eye: n|blink|happy|shock, mouth: smile|open|o|flat, arm: rest|wave|up2|hold, w: 흔들기 0/1 }
+ 
 function paintMe(g, s, cx, y0, deskY, o) {
   const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const sk = s.skin, skD = tint(sk, 0.86), hc = s.hair, hcL = tint(hc, 1.45), hcD = tint(hc, 0.72);
   const s1 = s.shirt, s2 = tint(s1, 0.78), s3 = tint(s1, 1.18), st = s.style, yS = y0 + 20, D = "#2a1e2e";
-  // 뒤쪽 머리
+   
   if (st === "long") P(cx - 10, y0 + 4, 20, 27, hcD); else if (st === "bob") P(cx - 10, y0 + 4, 20, 15, hcD);
-  // 몸통
+   
   const bh = deskY - yS + 2;
   P(cx - 13, yS, 26, 2, s1); P(cx - 15, yS + 2, 30, bh - 2, s1); P(cx - 15, yS + 2, 3, bh - 2, s2); P(cx + 12, yS + 2, 3, bh - 2, s2); P(cx - 13, yS, 26, 1, s3);
   P(cx - 3, yS, 6, 2, sk); P(cx - 2, yS + 2, 4, 1, sk); P(cx - 1, yS + 3, 2, 1, sk); P(cx - 4, yS, 1, 3, s3); P(cx + 3, yS, 1, 3, s3);
-  P(cx - 1, yS + 4, 2, 1, "#ffe9a8"); // 목걸이
-  P(cx + 5, yS + 9, 4, 3, s3); P(cx + 6, yS + 10, 2, 1, "#ff7eb6"); // 가슴 하트 자수
-  // 팔
+  P(cx - 1, yS + 4, 2, 1, "#ffe9a8");  
+  P(cx + 5, yS + 9, 4, 3, s3); P(cx + 6, yS + 10, 2, 1, "#ff7eb6");  
+   
   const w = o.w ? 2 : 0;
   const upR = (dx) => { P(cx + 13, yS + 1, 3, 4, s2); P(cx + 15, yS - 4, 3, 6, s2); P(cx + 16 + dx, yS - 10, 3, 7, sk); P(cx + 15 + dx, yS - 15, 5, 5, sk); P(cx + 15 + dx, yS - 16, 1, 1, sk); P(cx + 17 + dx, yS - 16, 1, 1, sk); P(cx + 19 + dx, yS - 15, 1, 1, sk); P(cx + 15 + dx, yS - 11, 5, 1, skD); };
   const upL = (dx) => { P(cx - 16, yS + 1, 3, 4, s2); P(cx - 18, yS - 4, 3, 6, s2); P(cx - 19 - dx, yS - 10, 3, 7, sk); P(cx - 20 - dx, yS - 15, 5, 5, sk); P(cx - 16 - dx, yS - 16, 1, 1, sk); P(cx - 18 - dx, yS - 16, 1, 1, sk); P(cx - 20 - dx, yS - 15, 1, 1, sk); P(cx - 20 - dx, yS - 11, 5, 1, skD); };
@@ -67,12 +67,12 @@ function paintMe(g, s, cx, y0, deskY, o) {
     P(cx + 12, by, 12, 11, "#ff7eb6"); P(cx + 12, by, 12, 2, "#ffa8d0"); P(cx + 17, by, 2, 11, "#fff3b0"); P(cx + 12, by + 5, 12, 1, "#fff3b0"); P(cx + 15, by - 2, 2, 2, "#fff3b0"); P(cx + 19, by - 2, 2, 2, "#fff3b0");
     P(cx + 14, by + 9, 7, 3, sk);
   } else { downL(); downR(); }
-  // 목·머리
+   
   P(cx - 3, y0 + 17, 6, 4, skD);
   P(cx - 7, y0 + 3, 14, 15, sk); P(cx - 8, y0 + 5, 16, 11, sk); P(cx - 6, y0 + 18, 12, 1, sk);
-  P(cx - 9, y0 + 9, 1, 3, sk); P(cx + 8, y0 + 9, 1, 3, sk); P(cx + 8, y0 + 12, 1, 1, "#ffd166"); // 귀걸이
+  P(cx - 9, y0 + 9, 1, 3, sk); P(cx + 8, y0 + 9, 1, 3, sk); P(cx + 8, y0 + 12, 1, 1, "#ffd166");  
   P(cx - 7, y0 + 5, 14, 1, skD);
-  // 얼굴
+   
   const ey = y0 + 10, ex = [cx - 5, cx + 2], my = y0 + 15;
   if (o.eye === "blink") ex.forEach((x) => P(x, ey + 1, 3, 1, D));
   else if (o.eye === "happy") ex.forEach((x) => { P(x, ey + 1, 1, 1, D); P(x + 1, ey, 1, 1, D); P(x + 2, ey + 1, 1, 1, D); });
@@ -86,7 +86,7 @@ function paintMe(g, s, cx, y0, deskY, o) {
   else if (o.mouth === "flat") { P(cx - 1, my + 1, 3, 1, M); }
   else { P(cx - 2, my, 1, 1, M); P(cx - 1, my + 1, 3, 1, M); P(cx + 2, my, 1, 1, M); }
   if (s.glasses) { const G = "#3a2a3a"; for (const x of [cx - 6, cx + 1]) { P(x, ey - 1, 5, 1, G); P(x, ey + 3, 5, 1, G); P(x, ey - 1, 1, 5, G); P(x + 4, ey - 1, 1, 5, G); } P(cx - 1, ey, 2, 1, G); }
-  // 앞머리
+   
   if (st === "buzz") { P(cx - 8, y0 + 2, 16, 3, hc); P(cx - 7, y0 + 1, 14, 1, hc); P(cx - 4, y0 + 2, 4, 1, hcL); }
   else {
     P(cx - 6, y0 - 1, 12, 1, hc); P(cx - 8, y0, 16, 2, hc); P(cx - 9, y0 + 2, 18, 3, hc);
@@ -100,7 +100,7 @@ function paintMe(g, s, cx, y0, deskY, o) {
     if (s.clip) { P(cx + 4, y0 + 3, 3, 2, s.clip); P(cx + 5, y0 + 3, 1, 1, "#fff"); }
   }
 }
-// 내 겉모습: uSpec 에서 머리·피부·옷 색을 받아 쓰고, 방송용으로 조금 화사하게
+ 
 function meSpec() {
   const s = uSpec(pick(["plain", "student", "worker", "teen"]));
   s.shirt = pick(["#ff8fc8", "#7fc8ff", "#ffd166", "#b89cff", "#7fe0a8", "#f2f2f2", "#ff9f7a"]);
@@ -108,14 +108,14 @@ function meSpec() {
   return s;
 }
 
-// 도트 손가락(리허설 안내). X 테두리, o 살
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function fingerURL() {
   const c = document.createElement("canvas"); c.width = 13; c.height = 13; const g = c.getContext("2d");
   FINGER.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = ch === "X" ? "#2a1e2e" : x <= 4 && y < 6 ? "#fff" : "#ffe6d6"; g.fillRect(x, 12 - y, 1, 1); }));
   return c.toDataURL();
 }
-// 방법 화면 그림(작은 도트 3장)
+ 
 function stepPics() {
   const mk = (fn) => { const c = document.createElement("canvas"); c.width = 40; c.height = 40; const g = c.getContext("2d"); fn(g, (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }); outline(c); return c.toDataURL(); };
   const heart = (P, x, y, col) => HEART.forEach((r, j) => [...r].forEach((ch, i) => ch === "X" && P(x + i, y + j, 1, 1, col)));
@@ -276,7 +276,7 @@ export const GAME = {
     const $ = (s) => st.querySelector(s);
     const vwEl = $(".lv-vw em"), moodEl = $(".lv-mood"), moodBar = $(".lv-mood em"), sayEl = $(".lv-say"), chat = $(".lv-chat"), linkBtn = $(".lv-link"), ban = $(".lv-ban"), con = $(".lv-con");
     const tutEl = $(".lv-tut"), tutP = $(".lv-tc p"), tutB = $(".lv-tb"), hand = $(".lv-hand"), lhEl = $(".lv-lh"), meEl = $(".lv-me");
-    // 크기: 논리 폭 110~130칸 안팎을 정수배로
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 560;
     const K = Math.max(2, Math.round(sw / 118)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     for (const c of [cv, cvF]) { c.width = LW; c.height = LH; c.style.width = LW * K + "px"; c.style.height = LH * K + "px"; }
@@ -284,7 +284,7 @@ export const GAME = {
     const rx = Math.max(16, cx - 37), ry = y0 + 17, RR = 11;
     const ME = meSpec();
     sayEl.style.top = (y0 - 9) * K + "px";
-    // 내 캐릭터 그림(몸 그림 시트 3x2 = 표정 6개). 칸 240x540 중 위쪽 312만 쓴다. 못 불러오면 도트로.
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false, artFail = false;
     {
@@ -298,7 +298,7 @@ export const GAME = {
     const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
     let meX = "", meT = "";
 
-    // ── 배경(한 번만) ──
+     
     const BG = document.createElement("canvas"); BG.width = LW; BG.height = LH;
     const wins = [], bulbs = [];
     const shX = cx + 23, shW = Math.max(20, LW - shX - 3);
@@ -307,18 +307,18 @@ export const GAME = {
       for (let y = 0; y < deskY; y++) { const t = y / deskY; P(0, y, LW, 1, `rgb(${Math.round(30 + t * 26)},${Math.round(22 + t * 18)},${Math.round(50 + t * 30)})`); }
       for (let x = 2; x < LW; x += 6) P(x, 0, 1, deskY, "#ffffff07");
       for (let y = 4; y < deskY; y += 8) for (let x = (y / 8) % 2 ? 5 : 2; x < LW; x += 6) P(x, y, 1, 1, "#ffffff10");
-      // 창문(밤 도시)
+       
       const wx = Math.max(3, rx - 13), wy = 13, ww = 26, wh = 26;
       P(wx - 2, wy - 2, ww + 4, wh + 4, "#b8a488"); P(wx - 1, wy - 1, ww + 2, wh + 2, "#8a7660");
       for (let y = 0; y < wh; y++) { const t = y / wh; P(wx, wy + y, ww, 1, `rgb(${Math.round(14 + t * 40)},${Math.round(20 + t * 22)},${Math.round(58 + t * 30)})`); }
-      P(wx + 18, wy + 3, 5, 5, "#ffe9a8"); P(wx + 20, wy + 3, 3, 3, `rgb(16,22,60)`); // 초승달
+      P(wx + 18, wy + 3, 5, 5, "#ffe9a8"); P(wx + 20, wy + 3, 3, 3, `rgb(16,22,60)`);  
       for (const [x, y] of [[3, 4], [9, 2], [13, 7], [6, 10]]) P(wx + x, wy + y, 1, 1, "#fff8");
       let bx = wx; while (bx < wx + ww) { const bw = 3 + rint(4), bh2 = 6 + rint(11); P(bx, wy + wh - bh2, Math.min(bw, wx + ww - bx), bh2, "#151a33"); for (let yy = wy + wh - bh2 + 2; yy < wy + wh - 1; yy += 3) for (let xx = bx + 1; xx < Math.min(bx + bw, wx + ww) - 1; xx += 2) if (rnd() < 0.5) wins.push([xx, yy]); bx += bw + (rnd() < 0.3 ? 1 : 0); }
       P(wx + ww / 2 - 1, wy, 1, wh, "#8a7660"); P(wx, wy + wh / 2, ww, 1, "#8a766088");
       P(wx - 4, wy - 3, 5, wh + 10, "#e88fb0aa"); P(wx + ww - 1, wy - 3, 5, wh + 10, "#e88fb0aa"); P(wx - 4, wy - 4, ww + 8, 2, "#c9a0b8");
-      // 링라이트 스탠드
+       
       P(rx, ry + RR, 1, deskY - ry - RR, "#4a4656"); P(rx - 1, ry + RR, 3, 2, "#5a5666");
-      // 선반(오른쪽)
+       
       for (const [k, sy] of [[0, y0 + 6], [1, y0 + 27]]) {
         P(shX, sy, shW, 2, "#b0805a"); P(shX, sy + 2, shW, 1, "#6a4a32"); P(shX + 1, sy + 3, 1, 3, "#5a3a26"); P(shX + shW - 2, sy + 3, 1, 3, "#5a3a26");
         if (k === 0) { let x = shX + 1; const cols = ["#ff7eb6", "#7fc8ff", "#ffd166", "#b89cff", "#7fe0a8", "#ff9f7a", "#e6e6e6"]; for (let i = 0; i < 5 && x < shX + shW - 9; i++) { const h = 7 + rint(4), w2 = 2 + rint(2), c = pick(cols); P(x, sy - h, w2, h, c); P(x, sy - h, w2, 1, tint(c, 1.25)); P(x, sy - h + 2, w2, 1, tint(c, 0.7)); x += w2; }
@@ -327,15 +327,15 @@ export const GAME = {
           const cx2 = shX + shW - 7; P(cx2, sy - 3, 5, 3, "#d9c4a3"); P(cx2 + 1, sy - 9, 3, 6, "#4fae5a"); P(cx2, sy - 7, 1, 2, "#4fae5a"); P(cx2 + 4, sy - 8, 1, 2, "#4fae5a"); P(cx2 + 2, sy - 10, 1, 1, "#ff7eb6");
           P(fx + 12, sy - 5, 4, 5, "#ffd166"); P(fx + 13, sy - 7, 2, 2, "#ffd166"); P(fx + 12, sy - 1, 4, 1, "#c9961c"); }
       }
-      // 반짝이 전구 줄
+       
       for (let x = 0; x < LW; x++) { const y = 5 + Math.round(Math.abs(Math.sin((x / LW) * Math.PI * 3)) * 4); P(x, y, 1, 1, "#4a3a3a"); if (x % 7 === 3) bulbs.push([x, y + 1]); }
     }
-    // 가장자리 어둡게(한 번만)
+     
     const VG = document.createElement("canvas"); VG.width = LW; VG.height = LH;
     { const v = VG.getContext("2d"), rg = v.createRadialGradient(cx, LH * 0.32, LW * 0.25, cx, LH * 0.45, LH * 0.75); rg.addColorStop(0, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(8,2,18,.55)"); v.fillStyle = rg; v.fillRect(0, 0, LW, LH); }
     const ring = []; for (let y = -RR - 1; y <= RR + 1; y++) for (let x = -RR - 1; x <= RR + 1; x++) { const d = Math.hypot(x, y); if (d <= RR + 0.4 && d >= RR - 2.3) ring.push([x, y, d > RR - 1 ? 1 : 0]); }
 
-    // ── 상태 ──  tut: 0 리허설 전 / 1 좋은 댓글 톡 / 2 악플 가리기 / 3 안내 카드 / -1 방송 중
+     
     let tut = 0, tutM = null, tutT = 0;
     let over = false, done = false, raf = 0, t0 = 0, last = 0, el = 0;
     let viewers = 3, peak = 3, mood = 62, moodSum = 0, moodT = 0, likes = 0, fol = 0, folF = 0, combo = 0;
@@ -350,29 +350,29 @@ export const GAME = {
     const surge = { on: false, done: false, t: 0 };
     const LINK_AT = 10.4, SURGE_AT = 19, SURGE_LEN = 6.5;
 
-    // ── 소리 ──
+     
     const coinSnd = () => { [1318, 1760, 2093].forEach((f, i) => tone(f, 0.09, "square", 0.07, 0, i * 0.06)); };
     const regSnd = () => { tone(1568, 0.08, "square", 0.08); tone(2093, 0.16, "triangle", 0.1, 0, 0.07); noise(0.12, 5000, 0.08, 0.02, 2); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.1, "triangle", 0.08, 0, 0.15 + i * 0.06)); };
     const surgeSnd = () => { tone(300, 0.7, "sawtooth", 0.06, 900); [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.12, "square", 0.06, 0, 0.3 + i * 0.07)); };
     const pling = () => tone(1760 + rnd() * 400, 0.04, "sine", 0.03);
 
-    // ── 화면 글자 ──
+     
     let moodLb = ""; const moodUpd = () => { mood = clamp(mood, 0, 100); moodBar.style.setProperty("--m", mood.toFixed(1) + "%"); moodEl.classList.toggle("low", mood < 35); const lb = mood >= 75 ? "분위기 최고" : mood >= 50 ? "분위기 좋음" : mood >= 35 ? "분위기 보통" : "분위기 싸함"; if (lb !== moodLb) moodEl.firstChild.textContent = moodLb = lb; };
     const say = (text, cls = "", sec = 1.4) => { sayEl.textContent = text; sayEl.className = "lv-say " + cls; void sayEl.offsetWidth; sayEl.classList.add("on"); sayT = sec; lastSay = el; cs.talk = Math.min(sec, 1.3); };
     const banner = (html, cls = "") => { ban.innerHTML = html; ban.className = "lv-ban " + cls; void ban.offsetWidth; ban.classList.add("on"); };
     const addV = (n) => { viewers = Math.max(1, viewers + n); if (n > 0) folF += n * 0.07; };
     const xyOf = (lx, ly) => [lx * K, ly * K];
-    // 하트·동전·색종이
+     
     const heartUp = (n, fromTop = false) => { if (RM()) n = Math.min(n, 3); for (let i = 0; i < n; i++) { hearts.push(fromTop ? { x: 4 + rnd() * (LW - 12), y: -6 - rnd() * 20, vy: 18 + rnd() * 14, ph: rnd() * 6, c: pick(HCOL), life: 3, down: true } : { x: LW - 11 + (rnd() - 0.5) * 6, y: LH * 0.9 + rnd() * 8, vy: -(16 + rnd() * 14), ph: rnd() * 6, c: pick(HCOL), life: 2.6 + rnd() * 0.6, delay: i * 0.07 }); likes += 1 + Math.floor(viewers / 25); } };
     const coinRain = (n) => { if (RM()) n = Math.min(n, 5); for (let i = 0; i < n; i++) coins.push({ x: 4 + rnd() * (LW - 8), y: -4 - rnd() * 30, vy: 10 + rnd() * 20, vx: (rnd() - 0.5) * 8, sp: rnd() * 6 }); };
 
-    // ── 채팅 ──
+     
     const relayout = () => {
       const H = chat.clientHeight || 220; let off = 0; const ex = [];
       for (let i = msgs.length - 1; i >= 0; i--) { const m = msgs[i]; m.off = off; m.el.style.setProperty("--oy", -off + "px"); off += m.h + 7; if (m.off + m.h > H + 6) ex.push(m); m.el.classList.toggle("warn", m.type === "bad" && m.off > H * 0.45); }
       ex.forEach(expire);
     };
-    // 말풍선 오른쪽 할 일 표시(처음 10초와 리허설엔 다 보이고, 뒤에는 위로 밀려 올라간 악플만)
+     
     const TAG = { good: "톡", gold: "톡!", link: "버튼 →" };
     const drop = (m, cls, ms = 340) => { m.gone = true; const i = msgs.indexOf(m); if (i >= 0) msgs.splice(i, 1); m.el.classList.remove("drag"); m.el.classList.add(cls); setTimeout(() => m.el.remove(), ms); relayout(); };
     const addMsg = (type, data) => {
@@ -380,7 +380,7 @@ export const GAME = {
       if (type === "gold") e.innerHTML = `<i>${data[0]}</i><b>${nick(pick)}</b>${data[1]}`;
       else e.innerHTML = `<b>${nick(pick)}</b>${type === "good" ? data[0] : data}`;
       if (TAG[type]) e.insertAdjacentHTML("beforeend", `<u class="tg">${TAG[type]}</u>`);
-      // 가리기 버튼: 좋은 말·악플에 똑같이 달려 있어 읽고 골라야 한다(금색·링크 말에는 없다)
+       
       if (type === "good" || type === "bad") e.insertAdjacentHTML("beforeend", `<span class="lv-hide" role="button" style="left:${chat.clientWidth - 54}px">가리기</span>`);
       chat.appendChild(e);
       const m = { el: e, type, data, h: e.offsetHeight || 26, off: 0, gone: false, born: el };
@@ -432,10 +432,10 @@ export const GAME = {
       moodUpd(); drop(m, "hid", 380);
       if (tut === 2 && m === tutM) tutNext(3);
     };
-    // 톡 / 가리기 버튼 / 옆으로 밀기
+     
     let drag = null;
     chat.addEventListener("pointerdown", (e) => { let t = e.target.closest(".lv-m");
-      // 말풍선·가리기 버튼 사이 좁은 틈을 눌러도 가까운 줄로 친다
+       
       if (!t && !over) { const m = msgs.find((q) => { const r = q.el.getBoundingClientRect(); return !q.gone && e.clientY > r.top - 4 && e.clientY < r.bottom + 4; }); if (m) { const hb = m.el.querySelector(".lv-hide"), r = m.el.getBoundingClientRect(); if (hb && e.clientX > hb.getBoundingClientRect().left - 6) { e.preventDefault(); return hideMsg(m, 1); } if (e.clientX < r.right + 16) t = m.el; } }
       if (!t || !t._m || t._m.gone || over) return; e.preventDefault(); if (e.target.closest(".lv-hide")) return hideMsg(t._m, 1); drag = { m: t._m, x: e.clientX, y: e.clientY, dx: 0 }; try { chat.setPointerCapture(e.pointerId); } catch (er) {} t.classList.add("drag"); });
     chat.addEventListener("pointermove", (e) => {
@@ -452,7 +452,7 @@ export const GAME = {
     };
     chat.addEventListener("pointerup", up); chat.addEventListener("pointercancel", () => { if (drag) { drag.m.el.classList.remove("drag"); drag.m.el.style.setProperty("--sx", "0px"); drag.m.el.style.opacity = ""; drag = null; } });
 
-    // ── 공구 링크 ──
+     
     const pressLink = () => {
       if (!link.on || link.done || over) return;
       link.done = true; link.q = link.dem; const q = link.q;
@@ -476,7 +476,7 @@ export const GAME = {
       F.sc.textContent = `최고 ${fmt(peak)}명`;
     };
 
-    // ── 그리기 ──
+     
     let g = gB; const P = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const drawHeart = (x, y, c, a = 1) => { g.globalAlpha = a; const hl = tint(c, 1.35), dk = tint(c, 0.7); HEART.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === "X") P(x + i, y + j, 1, 1, j === 1 && i === 1 ? "#fff" : j >= 3 ? dk : j === 1 && i === 2 ? hl : c); }); g.globalAlpha = 1; };
     const drawGraph = (ctx, X, Y, W, H, glow, all) => {
@@ -495,55 +495,55 @@ export const GAME = {
       }
       if (glow && py !== null) { ctx.fillStyle = "#fff"; ctx.fillRect(X + Math.min(W - 1, Math.floor((hist.length - 1) / total * (W - 1))), py - 1, 1, 3); }
     };
-    // 책상 윗면(안쪽으로 깊이) + 앞 소품: 화장품, 대본 노트, 노트북 뒷면, 곰 인형
+     
     const DT = 19;
     const drawDesk = (tm) => {
       P(0, deskY, LW, DT, "#c48a5c"); P(0, deskY, LW, 1, "#a8744c"); for (let y = deskY + 3; y < deskY + DT; y += 4) for (let x = (y * 7) % 11; x < LW; x += 17) P(x, y, 6, 1, "#b98052");
       P(0, deskY + DT, LW, 2, "#e0a874"); P(0, deskY + DT + 2, LW, 1, "#6a3e26"); P(0, deskY + DT + 3, LW, LH - deskY - DT - 3, "#5a3826");
       for (let x = 10; x < LW; x += 26) P(x, deskY + DT + 3, 1, LH - deskY - DT - 3, "#4a2c1c");
       P(cx - 8, deskY + DT + 9, 16, 2, "#3a2216"); P(cx - 8, deskY + DT + 9, 16, 1, "#c9a050");
-      // 화장품(왼쪽 앞)
+       
       const kx = 5, ky = deskY + DT - 3; P(kx - 1, ky + 1, 24, 2, "#0003");
       P(kx, ky - 9, 4, 10, "#ff9ec8"); P(kx, ky - 9, 4, 1, "#ffd0e4"); P(kx + 1, ky - 12, 2, 3, "#2a1e2e");
       P(kx + 5, ky - 6, 5, 7, "#f2f2f6"); P(kx + 5, ky - 6, 5, 1, "#fff"); P(kx + 6, ky - 4, 3, 2, "#7fc8ff");
       P(kx + 11, ky - 8, 3, 9, "#2a1e2e"); P(kx + 11, ky - 11, 3, 3, "#e0304a"); P(kx + 11, ky - 11, 1, 3, "#ff6a7a");
       P(kx + 15, ky - 3, 8, 4, "#e8d0b8"); P(kx + 16, ky - 2, 2, 2, "#d88a6a"); P(kx + 19, ky - 2, 2, 2, "#f0b0a0");
-      // 대본 노트 + 펜
+       
       const nx = cx - 33, ny = deskY + 8; P(nx, ny, 20, 9, "#ff8fc0"); P(nx, ny, 20, 1, "#ffc0dc"); P(nx + 2, ny + 2, 16, 6, "#fff8f0"); for (let k = 0; k < 3; k++) P(nx + 4, ny + 3 + k * 2, 10 - k * 3, 1, "#c8b8c8"); P(nx - 1, ny + 9, 22, 1, "#0003");
       for (let k = 0; k < 9; k++) P(nx + 10 + k, ny + 7 - Math.round(k * 0.5), 1, 1, k < 2 ? "#2a1e2e" : "#ffd166");
-      // 노트북 뒷면(하트 스티커)
+       
       const lx = cx + 15, ly = deskY + 1; P(lx, ly, 26, 15, "#c8ccd8"); P(lx, ly, 26, 1, "#e8ecf4"); P(lx + 25, ly, 1, 15, "#9aa0b0"); P(lx - 1, ly + 15, 28, 2, "#8a90a0"); P(lx - 1, ly + 17, 28, 1, "#0003");
       HEART.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === "X") P(lx + 10 + i, ly + 4 + j, 1, 1, "#ff7eb6"); })); P(lx + 4, ly + 10, 4, 3, "#7fe0c0"); P(lx + 18, ly + 3, 4, 4, "#ffd166"); P(lx + 19, ly + 4, 2, 2, "#fff3b0");
-      // 곰 인형(오른쪽 끝)
+       
       const bx = LW - 13, by = deskY + 3; P(bx, by + 1, 3, 3, "#c08a5a"); P(bx + 8, by + 1, 3, 3, "#c08a5a"); P(bx + 1, by + 2, 9, 7, "#d8a070"); P(bx + 2, by + 9, 7, 6, "#d8a070"); P(bx + 3, by + 5, 1, 1, "#2a1e2e"); P(bx + 7, by + 5, 1, 1, "#2a1e2e"); P(bx + 4, by + 6, 3, 2, "#f2d8b8"); P(bx + 5, by + 6, 1, 1, "#2a1e2e"); P(bx + 3, by + 9, 5, 1, "#ff7eb6"); P(bx + 1, by + 15, 9, 1, "#0003");
       if (Math.floor(tm * 0.5) % 4 === 0) P(bx + 7, by + 5, 1, 1, "#d8a070");
     };
     const render = (tm) => {
       g = gB;
       g.drawImage(BG, 0, 0);
-      // 창문 불빛·전구 반짝
+       
       for (let i = 0; i < wins.length; i++) { const on = Math.sin(tm * 0.7 + i * 2.3) > -0.6; if (on) P(wins[i][0], wins[i][1], 1, 1, i % 3 ? "#ffd56a" : "#ffeebb"); }
       bulbs.forEach(([x, y], i) => { const on = Math.floor(tm * 3 + i) % 3 !== 0; const c = ["#ffd166", "#ff7eb6", "#7fe0c0", "#b89cff"][i % 4]; P(x, y, 1, 2, on ? c : tint(c, 0.45)); if (on) { g.globalAlpha = 0.25; P(x - 1, y, 3, 3, c); g.globalAlpha = 1; } });
-      // 네온 하트
+       
       const nx = shX + Math.max(0, Math.floor((shW - 11) / 2)), ny = Math.max(22, y0 - 20), flick = Math.sin(tm * 23) > 0.93 ? 0.4 : 1;
       const nc = surge.on ? `hsl(${(tm * 240) % 360},100%,70%)` : "#ff5fa8";
       g.globalAlpha = 0.22 * flick; NEON.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === "X") P(nx + i - 1, ny + j - 1, 3, 3, nc); })); g.globalAlpha = flick;
       NEON.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === "X") P(nx + i, ny + j, 1, 1, i === 2 && j === 1 ? "#fff" : nc); })); g.globalAlpha = 1;
-      // 링라이트
+       
       const rc = surge.on ? `hsl(${(tm * 300) % 360},100%,80%)` : "#fff6e0";
       g.globalCompositeOperation = "lighter"; const rg = g.createRadialGradient(rx, ry, 2, rx, ry, RR + 12); rg.addColorStop(0, "rgba(255,240,210,.05)"); rg.addColorStop(0.55, `rgba(255,236,200,${0.22 + (surge.on ? 0.15 * Math.sin(tm * 12) : 0)})`); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(rx - RR - 13, ry - RR - 13, (RR + 13) * 2, (RR + 13) * 2); g.globalCompositeOperation = "source-over";
       ring.forEach(([x, y, o]) => P(rx + x, ry + y, 1, 1, o ? rc : "#d8d0c0")); P(rx - 1, ry - 1, 3, 3, "#2a2a34"); P(rx, ry, 1, 1, "#7fc8ff");
       g = gF; g.clearRect(0, 0, LW, LH);
-      // 나: 몸 그림이 있으면 그 칸(표정), 없으면 도트
+       
       const eye = cs.shock > 0 ? "shock" : cs.happy > 0 ? "happy" : cs.blink < 0.12 ? "blink" : "n";
       const mouth = cs.shock > 0 ? "o" : cs.talk > 0 && Math.floor(tm * 9) % 2 ? "open" : cs.happy > 0 ? "open" : mood < 30 ? "flat" : "smile";
       const arm = cs.hold > 0 ? "hold" : cs.up > 0 ? "up2" : cs.wave > 0 ? "wave" : "rest";
       const bob = (cs.talk > 0 || cs.up > 0) && Math.floor(tm * 5) % 2 ? -1 : 0;
       if (art) {
-        // 표정: 놀람 > 속상(악플에 답함·분위기 바닥) > 수줍(금색) > 웃음(답·인사) > 기본
+         
         const ex = cs.shock > 0 ? (cs.sad > 0 ? "sad" : "surprised") : cs.blush > 0 ? "blush" : cs.happy > 0 || cs.wave > 0 || cs.up > 0 ? "smile" : mood < 28 ? "sad" : cs.talk > 0 ? "smile" : "neutral";
         if (ex !== meX) { meX = ex; const i = EXI[ex]; meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; }
-        // 몸짓: 말할 때 들썩, 손 흔들 땐 좌우로, 신나면 폴짝, 놀라면 부르르
+         
         let tf = "";
         if (cs.shock > 0) tf = `translateX(${Math.floor(tm * 30) % 2 ? 2 : -2}px)`;
         else if (cs.up > 0) tf = `translateY(${-4 - Math.round(Math.abs(Math.sin(tm * 9)) * 6)}px) scale(1.03)`;
@@ -552,13 +552,13 @@ export const GAME = {
         else tf = `translateY(${(Math.sin(tm * 1.6) * 1.2).toFixed(1)}px)`;
         if (tf !== meT) { meT = tf; meEl.style.transform = tf; }
         meEl.classList.toggle("glow", surge.on);
-        // 공구템 들기: 오른쪽 어깨 옆에 상자를 띄운다
+         
         if (cs.hold > 0) { const by = deskY - 24 + (Math.floor(tm * 4) % 2 ? -1 : 0), bx0 = cx + 18; P(bx0, by, 14, 12, "#ff7eb6"); P(bx0, by, 14, 2, "#ffa8d0"); P(bx0 + 6, by, 2, 12, "#fff3b0"); P(bx0, by + 5, 14, 1, "#fff3b0"); P(bx0 + 4, by - 3, 3, 3, "#fff3b0"); P(bx0 + 8, by - 3, 3, 3, "#fff3b0"); P(bx0 + 12, by, 2, 12, "#d85a94"); for (const [a, b] of [[-3, 2], [16, 4], [-2, 10]]) if (Math.floor(tm * 6 + a) % 2) P(bx0 + a, by + b, 1, 1, "#fff"); }
       } else if (artFail) paintMe(g, ME, cx, y0 + bob, deskY, { eye, mouth, arm, w: Math.floor(tm * 7) % 2 });
-      // 마이크(붐 암)
+       
       P(cx - 26, y0 + 12, 1, 1, "#3a3644"); for (let i = 0; i < 12; i++) P(cx - 26 + i, y0 + 12 + Math.round(i * 0.6), 1, 1, "#3a3644");
       P(cx - 15, y0 + 16, 4, 8, "#2b2834"); P(cx - 15, y0 + 16, 4, 1, "#4a4656"); for (let k = 0; k < 3; k++) P(cx - 14, y0 + 18 + k * 2, 2, 1, "#55506a"); P(cx - 16, y0 + 19, 1, 3, "#222");
-      // 책상과 소품
+       
       drawDesk(tm);
       if (artFail) { if (cs.hold <= 0 && cs.up <= 0) { P(cx - 15, deskY - 2, 5, 3, ME.skin); P(cx + 10, deskY - 2, 5, 3, ME.skin); } else if (cs.hold > 0) P(cx - 15, deskY - 2, 5, 3, ME.skin); }
       const mx = cx + 18; P(mx, deskY - 7, 6, 7, "#f2e6d8"); P(mx, deskY - 7, 6, 1, "#fff"); P(mx + 6, deskY - 5, 2, 1, "#f2e6d8"); P(mx + 7, deskY - 5, 1, 3, "#f2e6d8"); P(mx + 6, deskY - 3, 2, 1, "#f2e6d8"); P(mx + 2, deskY - 5, 2, 2, "#ff6fa8");
@@ -567,22 +567,22 @@ export const GAME = {
       if (glow) { g.globalAlpha = 0.35 + 0.25 * Math.sin(tm * 14); P(bx - 2, deskY - 13, 12, 14, "#ffd166"); g.globalAlpha = 1; }
       P(bx, deskY - 10, 8, 10, "#7fe0c0"); P(bx, deskY - 10, 8, 1, "#b0f0dc"); P(bx + 3, deskY - 10, 2, 10, "#fff"); P(bx + 1, deskY - 14, 5, 4, "#ffd166"); P(bx + 1, deskY - 14, 5, 1, "#fff3b0");
       const px = Math.max(3, cx - 34); P(px, deskY - 5, 6, 5, "#e0e0e8"); P(px, deskY - 5, 6, 1, "#fff"); P(px - 1, deskY - 10, 8, 5, "#4fae5a"); P(px + 1, deskY - 12, 4, 2, "#6fce7a"); P(px + 2, deskY - 9, 1, 1, "#ff7eb6");
-      // 링라이트가 비추는 빛
+       
       g.globalCompositeOperation = "lighter"; const lg = g.createRadialGradient(cx - 4, y0 + 12, 2, cx, y0 + 18, 34); lg.addColorStop(0, "rgba(255,230,200,.13)"); lg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = lg; g.fillRect(cx - 40, y0 - 22, 80, 80); g.globalCompositeOperation = "source-over";
       g.drawImage(VG, 0, 0);
-      // 떡상 색종이
+       
       confetti.forEach((c) => P(Math.round(c.x), Math.round(c.y), 1, c.t % 2 ? 2 : 1, c.c));
-      // 하트
+       
       hearts.forEach((h) => { if (h.delay > 0) return; const a = h.down ? clamp(h.life, 0, 1) : clamp(h.life / 0.8, 0, 1); drawHeart(Math.round(h.x + Math.sin(h.ph) * 2.5) - 3, Math.round(h.y), h.c, a); });
-      // 동전
+       
       coins.forEach((c) => { const w = [5, 3, 1, 3][Math.floor(c.sp) % 4], x = Math.round(c.x - w / 2), y = Math.round(c.y); P(x, y, w, 5, "#c9961c"); if (w > 1) P(x + 1, y + 1, w - 2, 3, "#ffd166"); if (w === 5) P(x + 1, y + 1, 1, 2, "#fff3b0"); });
-      // 시청자 그래프(오른쪽 위)
+       
       const GW = Math.min(40, Math.floor(LW * 0.34)), GH = 15, GX = LW - GW - 3, GY = 3;
       drawGraph(g, GX, GY, GW, GH, true, false);
       if (surge.on) { g.fillStyle = Math.floor(tm * 8) % 2 ? "#ffd166" : "#ff5f9e"; g.fillRect(GX - 1, GY - 1, GW + 2, 1); g.fillRect(GX - 1, GY + GH, GW + 2, 1); g.fillRect(GX - 1, GY, 1, GH); g.fillRect(GX + GW, GY, 1, GH); }
     };
 
-    // ── 흐름 ──
+     
     const spawn = () => {
       const prog = el / T;
       if (goldIdx < goldAt.length && el >= goldAt[goldIdx]) { goldIdx++; addMsg("gold", take("o")); return; }
@@ -590,7 +590,7 @@ export const GAME = {
       if (rnd() < badP) addMsg("bad", take("b"));
       else if (surge.on && rnd() < 0.08) addMsg("gold", take("o"));
       else addMsg("good", take("g"));
-      // 도배: 가끔 같은 악플이 두 줄 연달아
+       
       if (prog > 0.3 && rnd() < 0.12) { const t = take("b"); addMsg("bad", t); setTimeout(() => { if (!over) addMsg("bad", t); }, 260); }
     };
     const startLink = () => {
@@ -605,12 +605,12 @@ export const GAME = {
       if (e < 3.6 && e >= link.nextMsg) { link.nextMsg = e + 0.3; addMsg("link", pick(LINKS)); }
       if (e > 4.8 || link.done) {
         link.on = false; if (!link.done) { link.done = true; link.q = 0; mood -= 10; F.miss(null); F.msg("링크 타이밍을 놓쳤어요… 다들 나가요"); addV(-(viewers * 0.15)); say("아앗, 링크…!", "bad", 1.2); cs.shock = 1; linkBtn.classList.remove("on", "ready"); linkBtn.classList.add("out"); setTimeout(() => linkBtn.classList.remove("out"), 420); moodUpd(); }
-        // 남은 링크 요청 말은 걷어 낸다
+         
         msgs.filter((m) => m.type === "link").forEach((m) => drop(m, "exp"));
       }
     };
     const startSurge = () => { surge.on = true; surge.t = 0; st.classList.add("surge"); banner("떡상 구간!<small>시청자가 몰려와요</small>", "rb"); surgeSnd(); vib([30, 30, 30, 30, 60]); cs.up = 1.6; say("헉 사람 왜 이렇게 많아요?!", "gold", 1.5); heartUp(12, true); };
-    // ── 리허설: 좋은 댓글 톡 → 악플 가리기 → 금색·링크 안내 → 방송 시작 ──
+     
     const handAt = (elm, mode) => {
       if (!elm) { hand.className = "lv-hand"; return; }
       const r = elm.getBoundingClientRect(), s = st.getBoundingClientRect();
@@ -647,7 +647,7 @@ export const GAME = {
     const loop = (now) => {
       if (done) return;
       if (!last) last = now;
-      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now; // 처음 두 번은 방송 시계가 천천히 흐른다
+      const dt = Math.min(0.05, (now - last) / 1000) / (tut < 0 && !over ? slow : 1); last = now;  
       if (tut >= 0) {
         tutT += dt;
         if (tut === 0 && (opts.retry || tutT > 0.5)) { if (opts.retry) startLive(); else tutNext(1); }
@@ -669,7 +669,7 @@ export const GAME = {
           if (!link.on) spawn();
           const prog = el / T; nextAt = el + (1.2 - 0.42 * prog) * ez * (surge.on ? 0.55 : 1) * (0.8 + rnd() * 0.4) * (link.on ? 2.5 : 1);
         }
-        // 시청자 흐름: 분위기가 좋으면 늘고, 싸하면 빠진다
+         
         if (el > 1.3) {
           const r = ((mood - 50) / 50) * (1 + Math.sqrt(viewers) * 0.6) * (surge.on ? 2 : 1); mood -= dt * 1.3; moodUpd();
           addV(r * dt);
@@ -691,7 +691,7 @@ export const GAME = {
       render(tut >= 0 ? now / 1000 : el);
       raf = requestAnimationFrame(loop);
     };
-    // 방송 종료 연출 → 집계 → 결과
+     
     const end = () => {
       if (over) return; over = true; drag = null;
       linkBtn.classList.remove("on", "ready");

@@ -1,22 +1,22 @@
-// After 6PM 공간 꾸미기(deco) v0.2 (11-26 개편: 가구 그림·매끈한 바닥·평수별 평면)
-// 쿼터뷰 방에 가구를 끌어 놓고, 감성 점수·별점·가격·월 수익을 본다.
-// openDeco(host, opts) → { getLayout, setLayout, getStats, setSpace, guestView, close, dbg }
-// opts: { space: SPACES 열쇠, spaces:[...], budget, size(평), layout, view(보기 전용), onEdit, onChange(stats, layout), onDone(result), sound:true }
-// 가구 그림: img/deco/<종류>.webp (+ index.json). 그림이 없거나 못 받으면 코드로 그린 가구를 쓴다.
-// 방은 화면 해상도(기기 배율 포함)로 그린다. 이모지 없음.
+ 
+ 
+ 
+ 
+ 
+ 
 
-const U = 8, WH = 40, PWH = 13; // 칸 = 8단위, 벽 높이, 칸막이 높이
+const U = 8, WH = 40, PWH = 13;  
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const rnd = Math.random, pick = (a) => a[Math.floor(rnd() * a.length)];
 const hsh = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-// ───────── 색 ─────────
+ 
 function hex(c) { const n = c.replace("#", ""); return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16), n.length > 6 ? parseInt(n.slice(6, 8), 16) : 255]; }
 function rgb(r, g, b, a = 255) { const h = (v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0"); return "#" + h(r) + h(g) + h(b) + (a < 255 ? h(a) : ""); }
 function shade(c, f) { const [r, g, b, a] = hex(c); return f <= 1 ? rgb(r * f, g * f, b * f, a) : rgb(r + (255 - r) * (f - 1), g + (255 - g) * (f - 1), b + (255 - b) * (f - 1), a); }
 function mix(c1, c2, t) { const a = hex(c1), b = hex(c2); return rgb(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); }
 
-// ───────── 스타일·분류 ─────────
+ 
 export const STYLES = [
   { k: "mo", n: "모던", sw: ["#ececf0", "#3a3d45"], pm: 1 },
   { k: "no", n: "북유럽", sw: ["#e3c79a", "#a9c4a8"], pm: 1.05 },
@@ -37,11 +37,11 @@ export const CATS = [
   { k: "bath", n: "욕실" }, { k: "light", n: "조명" }, { k: "deco", n: "소품" }, { k: "party", n: "파티" },
 ];
 
-// ───────── 공간 ─────────
-// zone: h 홀·거실, k 주방, b 화장실, r 침실 / seg: 칸막이(ax 축 at 위치, a~b 칸, door 비운 칸) / ent: 입구 칸 / keep: 비워 둘 칸(문 앞)
-// py: 평수(1칸 ≈ 0.16평 · 17평 = 12×9칸). 평수가 크면 칸이 늘고 방·창고가 더 생긴다. tag: 고르기 단추 이름
-// 파티룸: pr10(8~13평) · pr(14~20평, 예전 평면 그대로) · pr24(21~29평) · pr35(30~42평) · pr50(43평~) — 고르는 곳은 engine/decofx.js prSpace
-// 숙소: ab1 원룸·오피스텔 · ab2 투룸·한옥 · ab3 독채
+ 
+ 
+ 
+ 
+ 
 export const SPACES = {
   pr10: { n: "파티룸", tag: "10평", py: 10, sub: "홀 + 미니 주방 + 화장실", GW: 9, GH: 7, budget: 950, rent: 120, kind: "pr",
     zone: (i, j) => (i < 3 && j < 2 ? "k" : i >= 6 && j < 3 ? "b" : "h"),
@@ -84,7 +84,7 @@ export const SPACES = {
     ent: [12, 6], keep: [[1, 3], [10, 4], [3, 5], [3, 6], [12, 6]] },
 };
 
-// ───────── 바닥·벽 재질 ─────────
+ 
 const FLOORS = [
   { id: "base", n: "기본 바닥", st: "", rate: 0 },
   { id: "oak", n: "밝은 원목 마루", st: "no", rate: 0.8 },
@@ -108,7 +108,7 @@ const WALLS = [
 ];
 const WALLMID = { base: "#ebe9e4", beige: "#e4d2b4", sage: "#adc0a6", navy: "#334061", gray: "#8c8f95", panel: "#94643c", hanji: "#f0e3c2", brick: "#a5523b", cwall: "#aeada8" };
 const WALLCAP = { hanji: "#6e4426", panel: "#5a3620", brick: "#8a8378" };
-// 바닥·벽은 벡터로 그린다(도트 아님). 좌표: 바닥 = 월드 (x, y) 단위, 벽 = (u 벽 따라, z 높이). 호출하는 쪽이 변환을 걸어 준다
+ 
 const FLOORC = { base: "#c4beb2", oak: "#d9b688", walnut: "#7b5338", parquet: "#b9824e", tile: "#efeeea", checker: "#efe6d2", jang: "#dcb35a", conc: "#a6a59f", bath: "#d8e4e9" };
 function paintFloor(c, id, x0, y0, x1, y1) {
   const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
@@ -217,11 +217,11 @@ function paintWall(c, id, L) {
   const gr = c.createLinearGradient(0, 0, 0, WH);
   gr.addColorStop(0, "rgba(0,0,0,0.12)"); gr.addColorStop(0.3, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(255,255,255,0.10)");
   R(0, 0, L, WH, gr);
-  const cg = c.createLinearGradient(0, 0, 10, 0); cg.addColorStop(0, "rgba(0,0,0,0.16)"); cg.addColorStop(1, "rgba(0,0,0,0)"); R(0, 0, 10, WH, cg); // 구석 그늘
+  const cg = c.createLinearGradient(0, 0, 10, 0); cg.addColorStop(0, "rgba(0,0,0,0.16)"); cg.addColorStop(1, "rgba(0,0,0,0)"); R(0, 0, 10, WH, cg);  
 }
 
-// ───────── 가구 ─────────
-// 빌더 (B 상자, C 원기둥, L 공, p 팔레트, s 스타일, W·D 너비·깊이(단위)). 앞면은 v = D 쪽.
+ 
+ 
 const legs = (B, x0, y0, x1, y1, h, c, t = 1.5) => { B(x0, y0, 0, x0 + t, y0 + t, h, c); B(x1 - t, y0, 0, x1, y0 + t, h, c); B(x0, y1 - t, 0, x0 + t, y1, h, c); B(x1 - t, y1 - t, 0, x1, y1, h, c); };
 function bed(B, C, L, p, s, W, D) {
   const pil = (z) => { const n = W >= 16 ? 2 : 1, pw = (W - 2) / n; for (let k = 0; k < n; k++) B(1.5 + k * pw, 3, z, 1 + (k + 1) * pw - 0.5, 6.5, z + 2.5, s === "ha" ? p.f2 : "#fbfbf8"); };
@@ -254,7 +254,7 @@ function nightstand(B, C, L, p, s, W, D) {
   const z0 = s === "no" || s === "in" ? 3 : 0; B(1, 1, z0, W - 1, D - 1, 10, c); B(1, 1, 10, W - 1, D - 1, 11, s === "in" ? "#94704a" : shade(c, 1.1));
   B(2, D - 1, z0 + 3.5, W - 2, D - 0.6, z0 + 4, shade(c, 0.7)); B(W / 2 - 1, D - 1, z0 + 5, W / 2 + 1, D - 0.2, z0 + 6, s === "ha" ? "#c9a245" : "#888");
   if (s === "ha") { B(1, 1, 0, W - 1, D - 1, 1.2, p.w2); }
-  C(5.5, 3.5, 1.6, 11, 13, s === "vi" ? "#3f6b4f" : "#e8e4dc"); // 작은 화병
+  C(5.5, 3.5, 1.6, 11, 13, s === "vi" ? "#3f6b4f" : "#e8e4dc");  
 }
 function sofa(B, C, L, p, s, W, D) {
   const seg = (z, c) => { const n = Math.max(1, Math.round(W / 8)), w = W / n; for (let k = 0; k < n; k++) B(k * w + (k ? 0.4 : 1.6), 2.6, z, (k + 1) * w - (k < n - 1 ? 0.4 : 1.6), D - 0.6, z + 1.6, c); };
@@ -356,7 +356,7 @@ function washer(B, C, L, p, s, W, D) {
   B(0.5, 0.5, 0, W - 0.5, D - 0.5, 14, c); B(0.5, 0.5, 14, W - 0.5, D - 0.5, 14.5, shade(c, 0.9)); B(1, D - 0.5, 11.5, W - 1, D - 0.3, 13.5, shade(c, 0.85));
   B(2, D - 0.5, 2.5, W - 2, D - 0.2, 9.5, "#4a4f58"); B(2.6, D - 0.2, 3.2, W - 2.6, D - 0.1, 8.8, "#8fb4d6"); B(3, D - 0.1, 6.5, 4.5, D, 8, "#d5e6f4");
   B(W - 3, D - 0.3, 12, W - 1.8, D + 0.2, 13, "#5a5d62");
-  if (s === "ha" || s === "vi") B(0.5, 0.5, 14.5, W - 0.5, D - 0.5, 16, s === "ha" ? p.w : p.w); // 위 원목 상판
+  if (s === "ha" || s === "vi") B(0.5, 0.5, 14.5, W - 0.5, D - 0.5, 16, s === "ha" ? p.w : p.w);  
 }
 function aircon(B, C, L, p, s, W, D) {
   const c = { mo: "#f2f2f3", no: "#f0ede6", vi: "#e9dcc0", ha: "#efe4c6", in: "#4a4d52" }[s];
@@ -390,7 +390,7 @@ function tub(B, C, L, p, s, W, D) {
   else if (s === "in") B(0, 0, 0, W, D, 9, "#a9a8a3");
   else B(0, 0, 0, W, D, 9, s === "no" ? "#f6f5f0" : "#f8f8f8");
   B(1.2, 1.2, 9, W - 1.2, D - 1.2, 9.2, "#9fd3e6"); B(2, 1.6, 9.2, 6, 2.6, 9.3, "#d6f1fa"); B(W - 3.5, 0.6, 9, W - 2.5, 1.4, 13, "#b8bcc2");
-  C(W - 5, 4, 1, 9.2, 10.4, "#ffe08a"); // 고무 오리 대신 노란 입욕제
+  C(W - 5, 4, 1, 9.2, 10.4, "#ffe08a");  
 }
 function shower(B, C, L, p, s, W, D) {
   B(0, 0, 0, W, D, 1.5, s === "ha" ? p.w : "#e9eef0"); B(1, 1, 1.5, W - 1, D - 1, 1.7, "#c9d6dc");
@@ -417,7 +417,7 @@ function tlamp(B, C, L, p, s, W, D) {
   const cx = 4, cy = 4, sh = { mo: "#ececec", no: p.f, vi: p.f2, ha: "#fff1cf", in: p.m }[s];
   C(cx, cy, 1.3, 11, 12, s === "vi" ? p.m : "#5a5d62"); B(cx - 0.3, cy - 0.3, 12, cx + 0.3, cy + 0.3, 15, s === "vi" ? p.m : "#5a5d62"); C(cx, cy, 2.2, 15, 18.5, sh);
 }
-function wlamp(B, C, L, p, s, W, D) { // 벽 조명: u 벽 따라, v 벽에서 나옴, z 높이
+function wlamp(B, C, L, p, s, W, D) {  
   const m = s === "vi" ? p.m : s === "no" ? p.w2 : s === "ha" ? p.w2 : p.m;
   B(3, 0, 20, 5, 0.8, 24, m); B(3.6, 0.8, 22, 4.4, 3.2, 22.8, m);
   if (s === "ha") { B(2.2, 2.2, 17, 5.8, 5.2, 23, "#fff1cf"); B(2.1, 2.1, 22.4, 5.9, 5.3, 23.2, p.w2); B(2.1, 2.1, 17, 5.9, 5.3, 17.6, p.w2); }
@@ -502,7 +502,7 @@ function mball(B, C, L, p, s, W, D) {
 function neon(B, C, L, p, s, W, D) {
   const c1 = s === "ha" ? "#ffb35a" : s === "vi" ? "#ff8a5c" : s === "in" ? "#ffd166" : "#ff4fd8", c2 = s === "no" || s === "mo" ? "#5ff0ff" : "#ff5f7a";
   B(1, 0, 18, W - 1, 0.5, 30, s === "in" ? "#2a2a2e" : "#1a1a2a88");
-  // 하트 + 물결 글자 느낌
+   
   const hz = 22.5; [[3, hz + 4], [4, hz + 5], [5, hz + 4], [6, hz + 5], [7, hz + 4], [2.5, hz + 3], [7.5, hz + 3], [3, hz + 2], [7, hz + 2], [4, hz + 1], [6, hz + 1], [5, hz]].forEach(([u, z]) => B(u, 0.5, z, u + 0.9, 1, z + 0.9, c1));
   for (let u = 9.5; u < W - 2; u += 0.8) { const z = 24 + Math.round(Math.sin(u * 1.4) * 1.3); B(u, 0.5, z, u + 0.8, 1, z + 0.8, c2); }
 }
@@ -512,7 +512,7 @@ function bench(B, C, L, p, s, W, D) {
   if (s !== "ha") { const cu = { mo: "#555c6a", no: "#9fbaa0", vi: "#3f6b4f", in: "#7c4628" }[s]; for (let k = 0; k < 3; k++) B(k * W / 3 + 0.6, 1.4, 7.5, (k + 1) * W / 3 - 0.6, D - 1.4, 8.8, cu); }
   else B(1, 1.5, 7.5, W - 1, D - 1.5, 8.2, p.f2);
 }
-// 11-26 새 가구(그림이 없을 때 쓰는 코드 그림)
+ 
 function futon(B, C, L, p, s, W, D) {
   B(0.5, 0.5, 0, W - 0.5, D - 0.5, 2.2, s === "ha" ? "#f6eed8" : p.bed); B(0.8, D * 0.4, 2.2, W - 0.8, D - 0.8, 3.2, s === "ha" ? p.f2 : p.bl);
   B(1.5, 1.2, 2.2, W - 1.5, 4.8, 3.6, "#fbfbf8");
@@ -530,9 +530,9 @@ function tvsmall(B, C, L, p, s, W, D) {
   B(W / 2 - 1, 3.5, 7, W / 2 + 1, 4.5, 8, "#222"); B(0.3, 3.4, 8, W - 0.3, 4.3, 14, "#17181c"); B(0.8, 4.3, 8.4, W - 0.8, 4.4, 13.6, "#25344e");
 }
 
-// 종류 표: fw·fd 칸, pr 기본가(만원), gr 고급, wall 벽걸이, any 화장실에도 둘 수 있음, tags 점수용
+ 
 const TYPES = [
-  // realBed: 진짜 침대(파티룸엔 2개까지, 파티룸 점검 사건이 본다). fbed: 바닥 침구(파티룸에도 됨, 숙소에선 잘 자리로 친다)
+   
   { id: "bed1", cat: "bed", n: "싱글 침대", fw: 1, fd: 2, pr: 25, realBed: 1, tags: { bed: 1 }, nm: { ha: "요 이불 1인" }, f: bed },
   { id: "bed2", cat: "bed", n: "더블 침대", fw: 2, fd: 3, pr: 48, realBed: 1, tags: { bed: 2 }, nm: { ha: "요 이불 2인" }, f: bed },
   { id: "bedK", cat: "bed", n: "호텔 킹 침대", fw: 3, fd: 3, pr: 115, gr: 1, realBed: 1, tags: { bed: 2, lux: 1 }, nm: { ha: "병풍 원목 요 세트" }, f: bed },
@@ -582,8 +582,8 @@ const TYPES = [
   { id: "neon", cat: "party", n: "네온사인", fw: 2, fd: 1, pr: 15, wall: 1, any: 1, tags: { party: 1, light: 1, deco: 1 }, glow: [8, 1, 24], f: neon },
   { id: "bench", cat: "party", n: "긴 벤치", fw: 3, fd: 1, pr: 18, tags: { seat: 3 }, nm: { ha: "대청 마루 평상" }, f: bench },
 ];
-// 알아서 꾸미기 기본 구성(앞에서부터 예산 되는 만큼)
-const AUTO = { // 업체 기본: 필수품 + 조명 하나. 소품·조명·스타일 맞추기는 직접 해야 점수가 오른다
+ 
+const AUTO = {  
   pr10: ["toilet", "basin", "counter", "sofa2", "ctable", "ptable", "bench", "tv32", "flamp"],
   pr: ["toilet", "basin", "counter", "fridge", "sofa3", "ctable", "ptable", "bench", "bench", "tv", "flamp"],
   pr24: ["toilet", "basin", "counter", "fridge", "sofa3", "ctable", "ptable", "bench", "bench", "tv", "flamp", "sofa2", "dtable", "futon", "flamp"],
@@ -599,8 +599,8 @@ for (const t of TYPES) for (const st of STYLES) {
   DEFS[id] = { ...t, id, tid: t.id, st: st.k, n: (t.nm && t.nm[st.k]) || t.n, n0: t.n, price: Math.max(2, Math.round(t.pr * st.pm)) };
 }
 
-// ───────── 렌더러 ─────────
-// 다각형: 매끈한 경로로 칠한다(같은 색 얇은 선으로 면 사이 틈을 막는다)
+ 
+ 
 function fillPoly(g, pts, col, ol, lw) {
   g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.closePath();
   g.fillStyle = col; g.fill(); g.strokeStyle = ol || col; g.lineWidth = lw || 0.3; g.lineJoin = "round"; g.stroke();
@@ -619,7 +619,7 @@ function topo(list) {
   for (let i = 0; i < n; i++) if (!st[i]) visit(i);
   return out;
 }
-// 프리미티브 → 바운드
+ 
 function pbound(q) {
   if (q.t === "b") return q;
   if (q.t === "c") return { x0: q.cx - q.r, x1: q.cx + q.r, y0: q.cy - q.r, y1: q.cy + q.r, z0: q.z0, z1: q.z1 };
@@ -647,7 +647,7 @@ function drawPrim(g, q, ax, ay) {
     }
     return;
   }
-  // 공
+   
   const [sx, sy] = P(q.cx, q.cy, q.z), a = q.r * 1.3, b = q.r * 1.15;
   for (let py = Math.floor(sy - b); py < Math.ceil(sy + b); py++) for (let px = Math.floor(sx - a); px < Math.ceil(sx + a); px++) {
     const dx = (px + 0.5 - sx) / a, dy = (py + 0.5 - sy) / b, d = dx * dx + dy * dy; if (d >= 1) continue;
@@ -667,10 +667,10 @@ function outline(cv, col) {
   g.putImageData(id, 0, 0);
   return mask;
 }
-// 화면 배율(논리 1단위 = RS 픽셀). openDeco 의 fit 이 정하고, 그림 캐시 열쇠에 들어간다
+ 
 let RS = 2;
 const codeSS = () => clamp(Math.ceil(RS), 2, 4);
-// 코드 그림: 논리 크기 w·h, 픽셀은 ss 배
+ 
 function renderPrims(prims, oc = "#1a1524", ss = 2) {
   let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
   for (const q of prims) { const b = pbound(q); for (const x of [b.x0, b.x1]) for (const y of [b.y0, b.y1]) for (const z of [b.z0, b.z1]) { const sx = x - y, sy = (x + y) / 2 - z; if (sx < mnx) mnx = sx; if (sx > mxx) mxx = sx; if (sy < mny) mny = sy; if (sy > mxy) mxy = sy; } }
@@ -683,7 +683,7 @@ function renderPrims(prims, oc = "#1a1524", ss = 2) {
   let mask = null; for (let k = 0; k < Math.max(1, Math.round(ss / 2)); k++) mask = outline(cv, oc);
   return { cv, ax, ay, w, h, mask, ms: ss, mw: cv.width, mh: cv.height };
 }
-// 가구 정의 + 방향 → 월드(아이템 원점 기준) 프리미티브
+ 
 function buildPrims(def, r) {
   const W = def.fw * U, D = def.fd * U, out = [];
   let tx;
@@ -696,9 +696,9 @@ function buildPrims(def, r) {
   return out;
 }
 
-// ───────── 가구 그림(img/deco/<종류>.webp) ─────────
-// 그림은 방향 0(앞이 왼쪽 아래)·왼쪽 벽 기준. 홀수 방향·오른쪽 벽은 좌우로 뒤집는다.
-// 크기는 원본 픽셀이 아니라 바닥 칸(마름모 너비)과 코드 그림 높이로 맞춘다(그림마다 배율이 달라서).
+ 
+ 
+ 
 const ART = { base: "", img: {}, ref: {}, subs: new Set(), asked: false };
 let ART_ON = true, artT = 0;
 function artInit(base) {
@@ -711,13 +711,13 @@ function artInit(base) {
       if (!TYPES.some((t) => t.id === id)) continue;
       const im = new Image(); im.decoding = "async";
       im.onload = () => { ART.img[id] = im; clearTimeout(artT); artT = setTimeout(() => { SPR.clear(); for (const f of ART.subs) f(); }, 80); };
-      im.onerror = () => { delete ART.img[id]; }; // 못 받은 그림은 코드 그림으로
+      im.onerror = () => { delete ART.img[id]; };  
       im.src = ART.base + id + ".webp";
     }
   }).catch(() => { ART.img = {}; });
 }
 const artOf = (def) => (ART_ON && ART.img[def.tid]) || null;
-const dName = (def) => (artOf(def) ? def.n0 : def.n); // 그림은 스타일 공통이라 그림이 있으면 기본 이름(예: 한옥 '요 이불' → 싱글 침대)
+const dName = (def) => (artOf(def) ? def.n0 : def.n);  
 function artRef(def) { let b = ART.ref[def.tid]; if (!b) { b = bounds(buildPrims(DEFS[def.tid + "_mo"] || def, def.wall ? 1 : 0)); ART.ref[def.tid] = b; } return b; }
 function artSprite(def, r, im) {
   const ps = RS, P = 1.5, iw = im.naturalWidth || 1, ih = im.naturalHeight || 1, rb = artRef(def);
@@ -737,13 +737,13 @@ function artSprite(def, r, im) {
   const g = cv.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
   if (flip) { g.translate(cv.width, 0); g.scale(-1, 1); }
   g.drawImage(im, P * ps, P * ps, W * ps, H * ps);
-  // 누르기 판정용 마스크(논리 1단위)
+   
   const mw = Math.ceil(w2), mh = Math.ceil(h2), mc = document.createElement("canvas"); mc.width = mw; mc.height = mh;
   const mg = mc.getContext("2d"); mg.drawImage(cv, 0, 0, mw, mh);
   const md = mg.getImageData(0, 0, mw, mh).data, mask = new Uint8Array(mw * mh); for (let i = 0; i < mask.length; i++) mask[i] = md[i * 4 + 3] > 40 ? 1 : 0;
   return { cv, ax: ax + P, ay: ay + P, w: w2, h: h2, mask, ms: 1, mw, mh, art: 1 };
 }
-// 고른 가구(금색 테두리)·못 놓는 자리(빨강)
+ 
 function tintSpr(b, mode) {
   const c = document.createElement("canvas"); c.width = b.cv.width; c.height = b.cv.height; const g = c.getContext("2d");
   if (mode === "red") { g.drawImage(b.cv, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "#ff3d5a88"; g.fillRect(0, 0, c.width, c.height); }
@@ -765,7 +765,7 @@ function sprite(def, r, mode = "") {
 }
 function bounds(prims) { let b = { x0: 1e9, y0: 1e9, z0: 1e9, x1: -1e9, y1: -1e9, z1: -1e9 }; for (const q of prims) { const p = pbound(q); for (const k of ["x0", "y0", "z0"]) b[k] = Math.min(b[k], p[k]); for (const k of ["x1", "y1", "z1"]) b[k] = Math.max(b[k], p[k]); } return b; }
 
-// ───────── 소리 ─────────
+ 
 let AC = null;
 function ac() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); return AC; } catch { return null; } }
 function tone(f, d = 0.08, type = "square", v = 0.1, slide = 0, at = 0) {
@@ -791,7 +791,7 @@ const SND = {
   pop: () => tone(1046, 0.05, "sine", 0.06, 400),
 };
 
-// ───────── 점수 ─────────
+ 
 function essList(kind) {
   return kind === "pr"
     ? [
@@ -826,35 +826,35 @@ export function scoreLayout(sp, items, floor, wall) {
     for (const [k, v] of Object.entries(d.tags)) if (k in tg) tg[k] += v;
     if (d.tags.kitchen && z === "k") tg.kitchenK++;
     if (d.tags.sofa) sofaN++;
-    if (d.realBed) beds++; // 진짜 침대 수(바닥 침구·매트 빼고)
+    if (d.realBed) beds++;  
     if (!d.wall && !d.rug && z !== "b") occ += d.fw * d.fd;
     stc[d.st] = (stc[d.st] || 0) + (d.rug || d.wall ? 0.6 : 1); nSt += d.rug || d.wall ? 0.6 : 1;
   }
   const F = FLOORS.find((f) => f.id === floor), Wl = WALLS.find((w) => w.id === wall);
-  // 1) 스타일 통일도 (바닥·벽도 1표씩)
+   
   for (const m of [F, Wl]) if (m && m.st) { stc[m.st] = (stc[m.st] || 0) + 1.5; nSt += 1.5; } else if (m) nSt += 0.75;
   const domE = Object.entries(stc).sort((a, b) => b[1] - a[1])[0], dom = domE ? domE[0] : "", domN = domE ? domE[1] : 0;
   const nItems = items.filter((x) => DEFS[x.t]).length;
   const unify = nItems ? (domN / Math.max(1, nSt)) * Math.min(1, nItems / 8) : 0;
-  // 2) 밀도
+   
   const dens = occ / Math.max(1, area);
   const lo = kind === "pr" ? 0.2 : 0.24, hi = kind === "pr" ? 0.4 : 0.48;
   const densS = dens < lo ? dens / lo : dens > hi ? Math.max(0, 1 - (dens - hi) / 0.22) : 1;
-  // 3) 조명
+   
   const lights = tg.light + tg.win * 0.5, lightT = Math.max(2, Math.round(area / (kind === "pr" ? 22 : 14)));
   const lightS = Math.min(1, lights / lightT);
-  // 4) 필수품
+   
   const ess = essList(kind), have = {
     seat: tg.seat >= 4, table: tg.table >= 1, light2: tg.light >= 2, light1: tg.light >= 1, toilet: tg.toilet >= 1, sink: tg.sink >= 1, kitchenK: tg.kitchenK >= 1,
     party: tg.party >= 1, bed: tg.bed + tg.fbed >= 1, seat1: tg.seat >= 1, shower: tg.shower >= 1, kitchen: tg.kitchen >= 1,
   };
   const essOk = ess.filter((e) => have[e.k]), essMiss = ess.filter((e) => !have[e.k]);
   const essS = essOk.length / ess.length;
-  // 5) 소품
+   
   const decoS = Math.min(1, tg.deco / (kind === "pr" ? 7 : 5));
   const lux = Math.min(5, tg.lux * 1.5);
   const score = clamp(Math.round(30 * unify + 20 * densS + 15 * lightS + 25 * essS + 10 * decoS + lux), 0, 100);
-  // 결과 숫자
+   
   const star = clamp(Math.round((3.0 + (score / 100) * 1.95) * 10) / 10, 3, 4.9);
   let cap;
   if (kind === "pr") cap = Math.min(tg.seat + tg.table * 2, Math.floor(area / 3));
@@ -873,7 +873,7 @@ export function scoreLayout(sp, items, floor, wall) {
   return { score, star, cap, wd, we, rev, month: rev - cost, cost, parts: { unify, dens, densS, lightS, lights, lightT, essS, decoS, lux }, dom, essOk, essMiss, ess, tg, area, occ, beds };
 }
 
-// ───────── CSS ─────────
+ 
 const CSS = `
 .dc{--b:#12142a;--p:#1b1f3b;--p2:#252a4d;--l:#323862;--f:#f2f1fb;--m:#9ea3c0;--g:#f5c04e;--gr:#4fe39a;--r:#ff6b7f;position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--b);color:var(--f);user-select:none;-webkit-user-select:none;overflow:hidden;font-size:14px;line-height:1.3}
 .dc *{box-sizing:border-box}
@@ -975,7 +975,7 @@ const CSS = `
 `;
 function inject() { if (document.getElementById("decocss")) return; const s = document.createElement("style"); s.id = "decocss"; s.textContent = CSS; document.head.appendChild(s); }
 
-// 재질 썸네일
+ 
 function matThumb(kind, id) {
   const c = document.createElement("canvas"), k = 3; c.width = 44 * k; c.height = 34 * k; const g = c.getContext("2d");
   const T = (a, b, cc, d, e, f) => { g.setTransform(k, 0, 0, k, 0, 0); g.transform(a, b, cc, d, e, f); };
@@ -992,18 +992,18 @@ function matThumb(kind, id) {
   return c.toDataURL();
 }
 
-// ───────── 본체 ─────────
+ 
 export function openDeco(host, opts = {}) {
   inject();
   ART_ON = opts.art !== false; if (ART_ON) artInit(opts.artBase); SPR.clear();
-  const VIEW = !!opts.view; // 보기 전용: 사고팔기·옮기기 없음
-  // 12-14 opts.owned: 가방에 이미 있는 가구 종류(tid, 예: 파티룸 장비 '노래방 기계' → karaoke). 그 종류 첫 한 대는 값 0('가진 것')
+  const VIEW = !!opts.view;  
+   
   const OWN = new Set(opts.owned || []);
   const nOf = (tid) => items.filter((x) => DEFS[x.t] && DEFS[x.t].tid === tid).length;
   const costOf = (d) => (OWN.has(d.tid) && nOf(d.tid) === 0 ? 0 : d.price);
   const spaces = opts.spaces || [opts.space || "pr"];
   let sp = SPACES[opts.space] ? opts.space : spaces.find((k) => SPACES[k]) || "pr";
-  const mem = {}; // 공간별 저장
+  const mem = {};  
   host.innerHTML = "";
   const root = document.createElement("div"); root.className = "dc" + (VIEW ? " view" : ""); host.appendChild(root);
   const segName = (k) => SPACES[k].n + (SPACES[k].tag ? " " + SPACES[k].tag : "");
@@ -1023,14 +1023,14 @@ export function openDeco(host, opts = {}) {
   <div class="dc-bot"><div class="dc-tabs">${CATS.map((c) => `<button data-cat="${c.k}">${c.n}</button>`).join("")}</div><div class="dc-chips">${STYLES.map((s) => `<button data-st="${s.k}"><i style="background:linear-gradient(135deg,${s.sw[0]} 50%,${s.sw[1]} 50%)"></i>${s.n}</button>`).join("")}</div><div class="dc-cards"></div></div>`;
   const $ = (s) => root.querySelector(s);
   const stage = $(".dc-stage"), wrap = $(".dc-wrap"), cv = wrap.querySelector("canvas"), lay = $(".dc-lay"), g = cv.getContext("2d"), msgEl = $(".dc-msg"), cards = $(".dc-cards");
-  // K: 논리 1단위 = CSS K픽셀, R: 캔버스 픽셀 배율(기기 배율 포함, 폰에서 너무 크지 않게)
+   
   let K = 2, R = 2, CW = 180, CH = 220, OX = 0, OY = 0, zoom = 1, tx = 0, ty = 0;
   let S = SPACES[sp], items = [], floor = "base", wall = "base", cash = 0, budget = 0, cat = "liv", style = "mo", sel = null, moveMode = null;
   let bg = null, grid = null, parts = [], stats = null, shown = null;
   const pts = [], guests = []; let guestOn = false, revEl = null, tt = 0, raf = 0, alive = true, drag = null, hintEl = null;
   let seq = 0;
 
-  // ── 공간 ──
+   
   function partPieces() {
     parts = [];
     const col = WALLMID[wall] || "#ebe9e4", cap = WALLCAP[wall] || "#f3f1ec";
@@ -1042,7 +1042,7 @@ export function openDeco(host, opts = {}) {
   }
   const zoneOf = (i, j) => S.zone(i, j);
   const isKeep = (i, j) => S.keep.some(([a, b]) => a === i && b === j);
-  function blockedEdge(i, j, ni, nj) { // 칸막이로 막힌 이동?
+  function blockedEdge(i, j, ni, nj) {  
     for (const sg of S.seg) {
       if (sg.ax === "x" && j === nj && Math.max(i, ni) === sg.at && Math.min(i, ni) === sg.at - 1 && j >= sg.a && j < sg.b && !sg.door.includes(j)) return true;
       if (sg.ax === "y" && i === ni && Math.max(j, nj) === sg.at && Math.min(j, nj) === sg.at - 1 && i >= sg.a && i < sg.b && !sg.door.includes(i)) return true;
@@ -1050,7 +1050,7 @@ export function openDeco(host, opts = {}) {
     return false;
   }
   const fp = (it) => { const d = DEFS[it.t]; return it.r % 2 ? [d.fd, d.fw] : [d.fw, d.fd]; };
-  // 파티룸 진짜 침대는 2개까지(바닥 침구·매트·매트장은 괜찮다)
+   
   const BED_MAX = 2;
   function bedBlock(def, ignore) {
     if (S.kind !== "pr" || !def.realBed) return null;
@@ -1082,13 +1082,13 @@ export function openDeco(host, opts = {}) {
     return null;
   }
 
-  // ── 화면 크기 ──
+   
   function fit() {
     const sw = stage.clientWidth, sh = stage.clientHeight; if (!sw || !sh) return;
     const rw = (S.GW + S.GH) * 8, rh = (S.GW + S.GH) * 4 + WH;
     K = clamp(Math.min(sw / (rw + 16), sh / (rh + 40)), 0.8, 4); CW = sw / K; CH = sh / K;
     const dpr = clamp((typeof devicePixelRatio === "number" && devicePixelRatio) || 1, 1, 3);
-    R = K * dpr; const maxPx = 2.6e6; if (sw * sh * dpr * dpr > maxPx) R = K * Math.sqrt(maxPx / (sw * sh)); // 큰 화면·고배율 폰은 픽셀 수를 줄인다
+    R = K * dpr; const maxPx = 2.6e6; if (sw * sh * dpr * dpr > maxPx) R = K * Math.sqrt(maxPx / (sw * sh));  
     RS = Math.max(1, Math.ceil(R * 2) / 2);
     cv.width = Math.round(sw * R / K); cv.height = Math.round(sh * R / K); wrap.style.width = sw + "px"; wrap.style.height = sh + "px";
     g.setTransform(R, 0, 0, R, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
@@ -1103,46 +1103,46 @@ export function openDeco(host, opts = {}) {
     wrap.style.transform = `translate(${tx}px,${ty}px) scale(${zoom})`;
     if (sel) showMenu();
   }
-  // 바닥·벽 미리 그리기(벡터: 바닥 재질 무늬, 벽 그늘)
+   
   function buildBg() {
     bg = document.createElement("canvas"); bg.width = cv.width; bg.height = cv.height; const b = bg.getContext("2d");
     const GWu = S.GW * U, GHu = S.GH * U;
     const T = (a, bb, c, d, e, f) => { b.setTransform(R, 0, 0, R, 0, 0); b.transform(a, bb, c, d, e, f); };
-    // 벽: 오른쪽 위(y=0) · 왼쪽 위(x=0)
+     
     for (const [side, L, dark] of [[1, GWu, 0.03], [-1, GHu, 0.17]]) {
       T(side, 0.5, 0, -1, OX, OY); b.save(); b.beginPath(); b.rect(0, 0, L, WH); b.clip(); paintWall(b, wall, L);
       b.fillStyle = `rgba(0,0,0,${dark})`; b.fillRect(0, 0, L, WH); b.restore();
     }
-    // 바닥
+     
     T(1, 0.5, -1, 0.5, OX, OY);
     b.save(); b.beginPath(); b.rect(0, 0, GWu, GHu); b.clip(); paintFloor(b, floor, 0, 0, GWu, GHu); b.restore();
     const bath = []; for (let i = 0; i < S.GW; i++) for (let j = 0; j < S.GH; j++) if (zoneOf(i, j) === "b") bath.push([i, j]);
     if (bath.length) { b.save(); b.beginPath(); for (const [i, j] of bath) b.rect(i * U, j * U, U, U); b.clip(); paintFloor(b, "bath", 0, 0, GWu, GHu); b.restore(); }
-    // 빛·벽 밑 그늘
+     
     let gr = b.createLinearGradient(0, 0, GWu, GHu); gr.addColorStop(0, "rgba(255,250,235,0.10)"); gr.addColorStop(1, "rgba(0,0,0,0.10)"); b.fillStyle = gr; b.fillRect(0, 0, GWu, GHu);
     gr = b.createLinearGradient(0, 0, 0, 5); gr.addColorStop(0, "rgba(0,0,0,0.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = gr; b.fillRect(0, 0, GWu, 5);
     gr = b.createLinearGradient(0, 0, 5, 0); gr.addColorStop(0, "rgba(0,0,0,0.22)"); gr.addColorStop(1, "rgba(0,0,0,0)"); b.fillStyle = gr; b.fillRect(0, 0, 5, GHu);
-    // 입구 매트 + 문 앞 표시
+     
     const [ei, ej] = S.ent;
     b.fillStyle = "#6a4a3a"; b.fillRect(ei * U + 1.2, ej * U + 1.2, 5.6, 5.6); b.fillStyle = "#8a6a4a"; b.fillRect(ei * U + 2.2, ej * U + 2.2, 3.6, 3.6);
     b.fillStyle = "rgba(0,0,0,0.10)"; for (const [a, c] of S.keep) { if (a === ei && c === ej) continue; for (let k = 0; k < 3; k++) { b.beginPath(); b.arc(a * U + 2 + k * 2, c * U + 4, 0.45, 0, 7); b.fill(); } }
     b.setTransform(R, 0, 0, R, 0, 0);
     const P = (x, y, z) => [OX + x - y, OY + (x + y) / 2 - z];
     const cap = WALLCAP[wall] || "#f3f1ec", mid = WALLMID[wall] || "#ebe9e4", ol = "rgba(30,24,40,0.55)";
-    // 벽 위 두께·끝면
+     
     fillPoly(b, [P(-2, -2, WH), P(GWu, -2, WH), P(GWu, 0, WH), P(-2, 0, WH)], cap); fillPoly(b, [P(-2, -2, WH), P(0, -2, WH), P(0, GHu, WH), P(-2, GHu, WH)], cap);
     fillPoly(b, [P(GWu, -2, WH), P(GWu, 0, WH), P(GWu, 0, 0), P(GWu, -2, 0)], shade(mid, 0.7));
     fillPoly(b, [P(-2, GHu, WH), P(0, GHu, WH), P(0, GHu, 0), P(-2, GHu, 0)], shade(mid, 0.85));
-    // 바닥 두께(앞)
+     
     fillPoly(b, [P(-2, GHu, 0), P(GWu, GHu, 0), P(GWu, GHu, -5), P(-2, GHu, -5)], "#d8d2c6");
     fillPoly(b, [P(GWu, -2, 0), P(GWu, GHu, 0), P(GWu, GHu, -5), P(GWu, -2, -5)], "#a8a196");
     fillPoly(b, [P(-2, GHu, -4), P(GWu, GHu, -4), P(GWu, GHu, -5), P(-2, GHu, -5)], "#8f897e");
     fillPoly(b, [P(GWu, -2, -4), P(GWu, GHu, -4), P(GWu, GHu, -5), P(GWu, -2, -5)], "#6f695f");
-    // 테두리 선(또렷하게)
+     
     b.strokeStyle = ol; b.lineWidth = 0.35; b.lineJoin = "round"; b.beginPath();
     for (const q of [[P(-2, GHu, WH), P(-2, -2, WH), P(GWu, -2, WH), P(GWu, -2, -5)], [P(-2, GHu, WH), P(-2, GHu, -5), P(GWu, GHu, -5), P(GWu, -2, -5)], [P(0, GHu, 0), P(0, 0, 0), P(GWu, 0, 0)], [P(-2, GHu, 0), P(GWu, GHu, 0), P(GWu, -2, 0)]]) { b.moveTo(q[0][0], q[0][1]); for (const p of q.slice(1)) b.lineTo(p[0], p[1]); }
     b.stroke();
-    // 격자(끌 때만)
+     
     grid = document.createElement("canvas"); grid.width = cv.width; grid.height = cv.height; const gg = grid.getContext("2d");
     gg.setTransform(R, 0, 0, R, 0, 0); gg.transform(1, 0.5, -1, 0.5, OX, OY); gg.strokeStyle = "rgba(255,255,255,0.35)"; gg.lineWidth = 0.25; gg.setLineDash([1.2, 1.2]); gg.beginPath();
     for (let i = 0; i <= S.GW; i++) { gg.moveTo(i * U, 0); gg.lineTo(i * U, GHu); }
@@ -1151,7 +1151,7 @@ export function openDeco(host, opts = {}) {
     partPieces();
   }
 
-  // ── 좌표 ──
+   
   const toL = (cx, cy) => { const r = cv.getBoundingClientRect(); return [((cx - r.left) / r.width) * CW, ((cy - r.top) / r.height) * CH]; };
   const toClient = (lx, ly) => { const r = cv.getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left + (lx / CW) * r.width, r.top - s.top + (ly / CH) * r.height]; };
   const W2S = (x, y, z = 0) => [OX + x - y, OY + (x + y) / 2 - z];
@@ -1166,14 +1166,14 @@ export function openDeco(host, opts = {}) {
     const [x, y] = S2F(lx, ly), [w, d] = r % 2 ? [def.fd, def.fw] : [def.fw, def.fd];
     return { i: Math.round(x / U - w / 2), j: Math.round(y / U - d / 2), r };
   }
-  // 아이템 월드 원점/바운드
+   
   function itemBox(it) {
     const d = DEFS[it.t];
     if (d.wall) { const b = bounds(buildPrims(d, it.r)); const ox = it.r % 2 ? 0 : it.i * U, oy = it.r % 2 ? it.j * U : 0; return { x0: ox + b.x0, x1: ox + b.x1, y0: oy + b.y0, y1: oy + b.y1, z0: b.z0, z1: b.z1, ox, oy }; }
     const [w, dd] = fp(it); return { x0: it.i * U, y0: it.j * U, x1: (it.i + w) * U, y1: (it.j + dd) * U, z0: 0, z1: 30, ox: it.i * U, oy: it.j * U };
   }
 
-  // ── 그리기 ──
+   
   function drawSpr(s, ox, oy, lift = 0, sq = 1, alpha = 1) {
     const [sx, sy] = W2S(ox, oy, lift), x = sx - s.ax, y = sy - s.ay;
     if (alpha < 1) g.globalAlpha = alpha;
@@ -1181,7 +1181,7 @@ export function openDeco(host, opts = {}) {
     else g.drawImage(s.cv, x, y, s.w, s.h);
     g.globalAlpha = 1;
   }
-  function drawPart(o) { // 칸막이: 벡터 상자 + 윗면 테두리
+  function drawPart(o) {  
     for (const q of o.prims) drawPrim(g, q, OX, OY);
     const q = o.prims[1], z = q.z1; fillPoly(g, [W2S(q.x0, q.y0, z), W2S(q.x1, q.y0, z), W2S(q.x1, q.y1, z), W2S(q.x0, q.y1, z)], q.c, "rgba(30,24,40,0.45)", 0.25);
   }
@@ -1197,15 +1197,15 @@ export function openDeco(host, opts = {}) {
     g.drawImage(bg, 0, 0, CW, CH);
     const dragging = drag && (drag.kind === "new" || drag.kind === "move");
     if (dragging && drag.cand && !DEFS[drag.def.id].wall) g.drawImage(grid, 0, 0, CW, CH);
-    // 창문 빛
+     
     for (const it of items) { const d = DEFS[it.t]; if (d.tid !== "window") continue; const b = itemBox(it); g.globalAlpha = 0.16; g.fillStyle = "#fff6d8"; if (it.r % 2 === 0) fillPoly(g, [W2S(b.x0 + 2, 0), W2S(b.x1 - 2, 0), W2S(b.x1 + 6, 22), W2S(b.x0 + 10, 22)], "#fff6d8"); else fillPoly(g, [W2S(0, b.y0 + 2), W2S(0, b.y1 - 2), W2S(22, b.y1 + 6), W2S(22, b.y0 + 10)], "#fff6d8"); g.globalAlpha = 1; }
-    // 벽걸이
+     
     for (const it of items) { const d = DEFS[it.t]; if (!d.wall || (drag && drag.item === it)) continue; const b = itemBox(it), [lift, sq] = animOf(it); drawSpr(sprite(d, it.r, sel === it ? "sel" : ""), b.ox, b.oy, lift * 0.3, sq); }
-    // 러그
+     
     for (const it of items) { const d = DEFS[it.t]; if (!d.rug || (drag && drag.item === it)) continue; const [lift, sq] = animOf(it); drawSpr(sprite(d, it.r, sel === it ? "sel" : ""), it.i * U, it.j * U, lift, sq); }
-    // 고른 가구 바닥 표시
+     
     if (sel && !DEFS[sel.t].wall && !(drag && drag.item === sel)) { const [w, d] = fp(sel); g.globalAlpha = 0.35 + 0.15 * Math.sin(tt * 6); footprint(sel.i, sel.j, w, d, "#ffd65c"); g.globalAlpha = 1; }
-    // 드래그 자리
+     
     let ghost = null;
     if (dragging && drag.cand) {
       const c = drag.cand, def = drag.def, bad = drag.bad;
@@ -1221,7 +1221,7 @@ export function openDeco(host, opts = {}) {
         ghost = { kind: "ghost", def, c, x0: c.i * U, y0: c.j * U, x1: (c.i + w) * U, y1: (c.j + d) * U, z0: 0, z1: 30, bad };
       }
     }
-    // 바닥 가구 + 칸막이 + 손님 정렬
+     
     const list = [];
     for (const it of items) { const d = DEFS[it.t]; if (d.wall || d.rug || (drag && drag.item === it)) continue; const [w, dd] = fp(it); list.push({ kind: "it", it, x0: it.i * U, y0: it.j * U, x1: (it.i + w) * U, y1: (it.j + dd) * U, z0: 0, z1: 30 }); }
     for (const p of parts) list.push(p);
@@ -1234,7 +1234,7 @@ export function openDeco(host, opts = {}) {
       else if (o.kind === "gu") drawGuest(o.gu);
       else if (o.kind === "ghost") drawSpr(sprite(o.def, o.c.r, o.bad ? "red" : ""), o.x0, o.y0, 3 + Math.sin(tt * 8) * 1, 1, 0.92);
     }
-    // 조명 빛
+     
     g.globalCompositeOperation = "lighter";
     for (const it of items) {
       const d = DEFS[it.t]; if (!d.glow) continue;
@@ -1245,7 +1245,7 @@ export function openDeco(host, opts = {}) {
       g.fillStyle = rg; g.fillRect(sx - 22, sy - 22, 44, 44);
     }
     g.globalCompositeOperation = "source-over";
-    // 입자
+     
     for (let k = pts.length - 1; k >= 0; k--) {
       const p = pts[k]; p.l -= 1 / 60; if (p.l <= 0) { pts.splice(k, 1); continue; }
       p.x += p.vx / 60; p.y += p.vy / 60; p.vy += (p.gv ?? 40) / 60; p.vx *= 0.97;
@@ -1262,7 +1262,7 @@ export function openDeco(host, opts = {}) {
   function sparkle(lx, ly, n = 10, sp = 20) { for (let k = 0; k < n; k++) { const l = 0.5 + rnd() * 0.4; pts.push({ x: lx + (rnd() - 0.5) * sp * 2, y: ly + (rnd() - 0.5) * sp, vx: 0, vy: -6, gv: 0, l, m: l, c: pick(["#fff3a0", "#ffffff", "#ffd166"]), star: 1 }); } }
   function floatText(lx, ly, txt, plus) { const e = document.createElement("div"); e.className = "dc-fl" + (plus ? " plus" : ""); e.textContent = txt; e.style.left = (lx / CW) * 100 + "%"; e.style.top = (ly / CH) * 100 + "%"; lay.appendChild(e); setTimeout(() => e.remove(), 1000); }
 
-  // ── 손님 ──
+   
   const HAIR = ["#2a1e1a", "#5a3a22", "#1a1a22", "#8a5a2a", "#d8b060", "#6a2a3a"], TOP = ["#ff6fa8", "#5fb8ff", "#5fe0a0", "#ffd166", "#c77dff", "#ff8a5c", "#f2f2f2"];
   function drawGuest(gu) {
     const [sx, sy] = W2S(gu.x, gu.y, 0), x = Math.round(sx), y = Math.round(sy), f = gu.dir < 0, st = Math.floor(gu.walk * 6) % 2, P = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(f ? x - a - w + 1 : x + a, y + b, w, h); };
@@ -1272,7 +1272,7 @@ export function openDeco(host, opts = {}) {
     P(-3, -10 + bob, 7, 6, gu.top); P(-3, -10 + bob, 7, 1, shade(gu.top, 1.2)); P(-4, -9 + bob, 1, 4, gu.top); P(4, -9 + bob, 1, 4, shade(gu.top, 0.8));
     P(-3, -16 + bob, 7, 6, "#f3c9a0"); P(-3, -17 + bob, 7, 3, gu.hair); P(-4, -16 + bob, 1, 4, gu.hair); if (gu.long) P(4, -16 + bob, 1, 6, gu.hair);
     P(1, -13 + bob, 1, 1, "#222"); P(3, -13 + bob, 1, 1, "#222"); P(2, -11 + bob, 1, 1, "#e88a8a");
-    g.fillStyle = "#1a1524"; // 외곽 살짝
+    g.fillStyle = "#1a1524";  
     if (gu.emo && tt - gu.emo.t < 1.1) { const e = gu.emo.k, ey = y - 22 - Math.min(3, (tt - gu.emo.t) * 10); const Q = (a, b, c) => { g.fillStyle = c; g.fillRect(x + a, ey + b, 1, 1); };
       if (e === "heart") { [[-2, 0], [-1, 0], [1, 0], [2, 0], [-3, 1], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2], [-1, 3], [0, 3], [1, 3], [0, 4]].forEach(([a, b]) => Q(a, b, "#ff5f8a")); Q(-2, 1, "#ffc2d4"); }
       else if (e === "star") { [[0, 0], [0, 1], [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2], [-1, 3], [0, 3], [1, 3], [-1, 4], [1, 4]].forEach(([a, b]) => Q(a, b, "#ffd166")); }
@@ -1354,7 +1354,7 @@ export function openDeco(host, opts = {}) {
   }
   function endGuests() { guestOn = false; guests.length = 0; lay.querySelectorAll(".dc-bub").forEach((e) => e.remove()); if (revEl) { revEl.remove(); revEl = null; } $(".dc-play").classList.remove("on"); }
 
-  // ── 메시지·메뉴 ──
+   
   let msgT = 0; function toast(t) { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.remove("on"), Math.min(3200, Math.max(1500, 400 + String(t).length * 110))); }
   let menuEl = null;
   function deselect() { sel = null; moveMode = null; if (menuEl) { menuEl.remove(); menuEl = null; } }
@@ -1377,12 +1377,12 @@ export function openDeco(host, opts = {}) {
       for (const k of [...Array(len).keys()].sort((a, b) => Math.abs(a - (len / 2 - 1)) - Math.abs(b - (len / 2 - 1)))) { const c = nr ? { i: 0, j: k } : { i: k, j: 0 }; if (!canPlace(d, c.i, c.j, nr, it)) { it.i = c.i; it.j = c.j; it.r = nr; it.at = tt; SND.rot(); changed(); showMenu(); return; } }
       SND.bad(); toast("반대쪽 벽에 자리가 없어요"); return;
     }
-    const nr = artOf(d) ? (it.r % 2 ? 0 : 3) : (it.r + 1) % 4; // 그림 가구는 앞을 보는 두 방향(0·3)만
+    const nr = artOf(d) ? (it.r % 2 ? 0 : 3) : (it.r + 1) % 4;  
     for (const [di, dj] of [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1], [-2, 0], [0, -2]]) if (!canPlace(d, it.i + di, it.j + dj, nr, it)) { it.i += di; it.j += dj; it.r = nr; it.at = tt; SND.rot(); changed(); showMenu(); return; }
     SND.bad(); toast("돌릴 자리가 없어요"); menuEl && menuEl.classList.add("dc-bump");
   }
   function sell(it) {
-    const d = DEFS[it.t], back = OWN.has(d.tid) && nOf(d.tid) <= 1 ? 0 : Math.round(d.price * 0.7), b = itemBox(it); ac(); // 12-14 가진 것 한 대는 0
+    const d = DEFS[it.t], back = OWN.has(d.tid) && nOf(d.tid) <= 1 ? 0 : Math.round(d.price * 0.7), b = itemBox(it); ac();  
     items = items.filter((x) => x !== it); cash += back; SND.sell(); dust(it);
     const [lx, ly] = W2S((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 12); floatText(lx, ly, `+${back}만`, true);
     deselect(); changed();
@@ -1401,13 +1401,13 @@ export function openDeco(host, opts = {}) {
     const bb = bedBlock(def); if (bb) { if (!quiet) { SND.bad(); toast(bb); } return null; }
     const cands = [], hasR = S.GW * S.GH > 0 && Array.from({ length: S.GW * S.GH }, (_, n) => zoneOf(n % S.GW, Math.floor(n / S.GW))).some((z) => z[0] === "r");
     if (def.wall) { for (const r of [0, 1]) { const len = r ? S.GH : S.GW; for (let k = 0; k <= len - def.fw; k++) cands.push({ i: r ? 0 : k, j: r ? k : 0, r, d: Math.abs(k - (len - def.fw) / 2) + r * 0.5 }); } }
-    else for (const r of [0, 3]) for (let i = 0; i < S.GW; i++) for (let j = 0; j < S.GH; j++) { const [w, dd] = r % 2 ? [def.fd, def.fw] : [def.fw, def.fd]; const ci = i + w / 2 - S.GW / 2, cj = j + dd / 2 - S.GH / 2; cands.push({ i, j, r, d: Math.hypot(ci, cj) + (r ? 0.3 : 0) + (def.tags.kitchen && S.kind === "pr" && zoneOf(i, j) !== "k" ? 50 : 0) + (def.cat === "bed" && hasR && zoneOf(i, j)[0] !== "r" ? 30 : 0) }); } // 파티룸 주방 설비는 주방 칸, 침구는 방 칸 먼저
+    else for (const r of [0, 3]) for (let i = 0; i < S.GW; i++) for (let j = 0; j < S.GH; j++) { const [w, dd] = r % 2 ? [def.fd, def.fw] : [def.fw, def.fd]; const ci = i + w / 2 - S.GW / 2, cj = j + dd / 2 - S.GH / 2; cands.push({ i, j, r, d: Math.hypot(ci, cj) + (r ? 0.3 : 0) + (def.tags.kitchen && S.kind === "pr" && zoneOf(i, j) !== "k" ? 50 : 0) + (def.cat === "bed" && hasR && zoneOf(i, j)[0] !== "r" ? 30 : 0) }); }  
     cands.sort((a, b) => a.d - b.d);
     for (const c of cands) if (!canPlace(def, c.i, c.j, c.r)) return place(def, c, quiet);
     if (!quiet) { SND.bad(); toast(def.cat === "bath" ? "화장실에 자리가 없어요" : "놓을 자리가 없어요"); } return null;
   }
-  // 알아서 꾸미기: 업체 기본 구성(필수품 먼저)을 예산 안에서 빈자리에 자동 배치.
-  // 업체 물건이라 스타일이 섞이고 바닥·벽은 기본 → 보통 수준(55~65). 스타일을 모으고 소품·조명을 손보면 직접 점수가 오른다
+   
+   
   function autoFill(st) {
     st = STYLES.some((x) => x.k === st) ? st : "mo"; deselect(); endGuests(); hideHint();
     items = []; cash = budget; floor = "base"; wall = "base";
@@ -1416,7 +1416,7 @@ export function openDeco(host, opts = {}) {
     buildBg(); changed(); renderCards(); return result();
   }
 
-  // ── 숫자 ──
+   
   function tween(el, from, to, fmt, k) {
     if (from === to) { el._tw = (el._tw || 0) + 1; el.textContent = fmt(to); return; }
     const t0 = performance.now(), dur = 420, my = (el._tw = (el._tw || 0) + 1); el.classList.remove("dc-bump"); void el.offsetWidth; el.classList.add("dc-bump");
@@ -1431,7 +1431,7 @@ export function openDeco(host, opts = {}) {
     tween($(".v-cap"), o.cap, st.cap, (v) => v + "인");
     const pe = $(".v-price"); pe.textContent = S.kind === "pr" ? `평일 ${st.wd}만 · 주말 ${st.we}만 (4시간)` : `평일 ${st.wd}만 · 주말 ${st.we}만 (1박)`; if (o.wd !== st.wd) { pe.classList.remove("dc-bump"); void pe.offsetWidth; pe.classList.add("dc-bump"); }
     const me = $(".v-month"); const OL = opts.lines ? (() => { try { return opts.lines(result()); } catch { return null; } })() : null;
-    if (OL) { pe.textContent = OL[0]; me.textContent = OL[1]; me._tw = (me._tw || 0) + 1; me.classList.toggle("neg", !!OL[2]); } // 게임: 실제 효과 문구
+    if (OL) { pe.textContent = OL[0]; me.textContent = OL[1]; me._tw = (me._tw || 0) + 1; me.classList.toggle("neg", !!OL[2]); }  
     else { me.classList.toggle("neg", st.month < 0); tween(me, o.month, st.month, (v) => `월 ${v >= 0 ? "+" : "−"}${fmtW(Math.abs(v))}`); }
     const ring = $(".dc-ring"), sc = $(".v-score"); ring.style.setProperty("--v", st.score); ring.style.setProperty("--c", st.score >= 75 ? "#4fe39a" : st.score >= 50 ? "#f5c04e" : "#ff8ac8"); tween(sc, o.score, st.score, (v) => String(v));
     const ce = $(".dc-cash span"); tween(ce, o.cash, cash, fmtW); $(".dc-cash").classList.toggle("neg", cash < 0);
@@ -1447,7 +1447,7 @@ export function openDeco(host, opts = {}) {
   }
   function result() { const s = stats; return { space: sp, score: s.score, star: s.star, cap: s.cap, wd: s.wd, we: s.we, rev: s.rev, month: s.month, spent: budget - cash, cash, budget, beds: s.beds, style: s.dom, parts: s.parts, missing: s.essMiss.map((e) => e.n) }; }
 
-  // ── 카탈로그 ──
+   
   const IMG = new Map();
   function cardImg(def) {
     const im = artOf(def), key = def.id + (im ? "|a" : ""); let u = IMG.get(key);
@@ -1484,10 +1484,10 @@ export function openDeco(host, opts = {}) {
     changed(); renderCards();
   }
 
-  // ── 입력 ──
+   
   const ptrs = new Map(); let pinch = null, press = null, pan = null;
   const hitItem = (lx, ly) => {
-    // 앞에서부터: 바닥 가구(정렬 역순) → 러그 → 벽걸이
+     
     const fl = topo(items.filter((it) => !DEFS[it.t].wall && !DEFS[it.t].rug).map((it) => { const [w, d] = fp(it); return { it, x0: it.i * U, y0: it.j * U, x1: (it.i + w) * U, y1: (it.j + d) * U, z0: 0, z1: 30 }; })).reverse().map((o) => o.it);
     const order = [...fl, ...items.filter((it) => DEFS[it.t].rug), ...items.filter((it) => DEFS[it.t].wall)];
     for (const it of order) {
@@ -1527,7 +1527,7 @@ export function openDeco(host, opts = {}) {
       pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), z0: zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, tx0: tx, ty0: ty }; return;
     }
     if (ptrs.size > 2 || drag) return;
-    if (VIEW) { press = null; pan = { x0: e.clientX, y0: e.clientY, tx0: tx, ty0: ty, moved: false }; return; } // 보기 전용: 끌어서 둘러보기만
+    if (VIEW) { press = null; pan = { x0: e.clientX, y0: e.clientY, tx0: tx, ty0: ty, moved: false }; return; }  
     const [lx, ly] = toL(e.clientX, e.clientY), hit = hitItem(lx, ly);
     if (moveMode && (!hit || hit === moveMode)) { const it = moveMode; drag = { kind: "move", item: it, def: DEFS[it.t], r: it.r, cand: null, bad: null }; SND.pick(); if (menuEl) { menuEl.remove(); menuEl = null; } updDrag(e); return; }
     press = { x0: e.clientX, y0: e.clientY, it: hit }; pan = { x0: e.clientX, y0: e.clientY, tx0: tx, ty0: ty, moved: false };
@@ -1565,7 +1565,7 @@ export function openDeco(host, opts = {}) {
   stage.addEventListener("wheel", (e) => { e.preventDefault(); const s = stage.getBoundingClientRect(), mx = e.clientX - s.left, my = e.clientY - s.top, cx = (mx - tx) / zoom, cy = (my - ty) / zoom; zoom = clamp(zoom * (e.deltaY < 0 ? 1.15 : 0.87), 1, 3.2); tx = mx - cx * zoom; ty = my - cy * zoom; applyZ(); }, { passive: false });
   root.querySelector(".dc-zoom").addEventListener("pointerdown", (e) => e.stopPropagation());
   root.querySelector(".dc-zoom").addEventListener("click", (e) => { const z = +e.target.dataset.z; if (!z) return; const sw = stage.clientWidth / 2, sh = stage.clientHeight / 2, cx = (sw - tx) / zoom, cy = (sh - ty) / zoom; zoom = clamp(z > 0 ? zoom * 1.5 : zoom / 1.5, 1, 3.2); tx = sw - cx * zoom; ty = sh - cy * zoom; applyZ(); SND.tab(); });
-  // 카드 끌기
+   
   let cpress = null;
   cards.addEventListener("pointerdown", (e) => { const b = e.target.closest(".dc-cd"); if (!b) return; ac(); cpress = { b, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), pt: e.pointerType }; });
   cards.addEventListener("pointermove", (e) => {
@@ -1597,9 +1597,9 @@ export function openDeco(host, opts = {}) {
   root.querySelectorAll(".dc-seg button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.sp !== sp) { setSpace(b.dataset.sp); SND.tab(); } }));
   function hideHint() { if (hintEl) { hintEl.remove(); hintEl = null; } }
 
-  // ── 저장 ──
+   
   function getLayout() { return { v: 1, space: sp, floor, wall, cash, budget, items: items.map((it) => ({ t: it.t, i: it.i, j: it.j, r: it.r })) }; }
-  // into: 다른 평면으로 옮겨 싣기(예전 저장이 옛 평면일 때). 안 맞는 가구는 값을 돌려준다
+   
   function setLayout(o, into) {
     if (!o || !SPACES[o.space]) return false;
     const tgt = into && SPACES[into] && SPACES[into].kind === SPACES[o.space].kind ? into : o.space, mig = tgt !== o.space;
@@ -1610,7 +1610,7 @@ export function openDeco(host, opts = {}) {
     for (const x of o.items || []) {
       const d = DEFS[x.t]; if (!d) continue;
       if (canPlace(d, x.i, x.j, x.r || 0, null, true)) { if (mig) { back += d.price; lost++; } continue; }
-      const cost = costOf(d); items.push({ t: x.t, i: x.i, j: x.j, r: x.r || 0, at: 0, id: ++seq }); spent += cost; // 12-14 가진 것 한 대는 0
+      const cost = costOf(d); items.push({ t: x.t, i: x.i, j: x.j, r: x.r || 0, at: 0, id: ++seq }); spent += cost;  
     }
     cash = typeof o.cash === "number" ? o.cash + (mig ? budget - (o.budget || SPACES[o.space].budget) + back : 0) : budget - spent;
     syncTitle(); fit(); changed(); renderCards();
@@ -1630,7 +1630,7 @@ export function openDeco(host, opts = {}) {
     if (S.kind === "ab" && cat === "party") cat = "bed"; if (S.kind === "pr" && cat === "bed") cat = "liv";
   }
 
-  // ── 루프 ──
+   
   let last = performance.now();
   function loop(now) {
     if (!alive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; tt += dt;
@@ -1638,10 +1638,10 @@ export function openDeco(host, opts = {}) {
   }
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null; if (ro) ro.observe(stage);
 
-  // 시작
+   
   S = SPACES[sp]; budget = opts.budget || S.budget; cash = budget;
   syncTitle(); fit(); cat = S.kind === "pr" ? "liv" : "bed";
-  if (opts.layout) setLayout(opts.layout, opts.space); else if (VIEW) autoFill(opts.autoStyle); else { changed(); renderCards(); } // 보기 전용 + 안 꾸민 방 = 업체 기본 구성으로 보여 준다
+  if (opts.layout) setLayout(opts.layout, opts.space); else if (VIEW) autoFill(opts.autoStyle); else { changed(); renderCards(); }  
   const onArt = () => { if (alive) renderCards(); }; ART.subs.add(onArt);
   if (!items.length && !VIEW) { hintEl = document.createElement("div"); hintEl.className = "dc-hint"; hintEl.textContent = "카드를 위로 끌어 방에 놓아요 (톡 하면 바로 놓기)"; stage.appendChild(hintEl); }
   raf = requestAnimationFrame(loop);

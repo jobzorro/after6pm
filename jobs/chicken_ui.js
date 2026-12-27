@@ -1,15 +1,15 @@
-// 프랜차이즈 치킨 보드: 매장 카드(배달퉁 별점·플레이스 순위·11% 막대·알바·점장), 창업 준비 체크리스트, 개인회생 위험 신호.
-import * as F4U from "../fun4_ui.js"; // 12-27 재미 4점
+ 
+import * as F4U from "../fun4_ui.js";  
 import * as CH from "../engine/jobs/chicken.js";
-import * as BZ2U from "./biz2_ui.js"; // 12-17 사업형 공통 카드(낡음·손보기·신메뉴 바꾸기·지금 넘기면 얼마, 스위치 BIZ2_ON)
-import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
-import * as BR from "../engine/jobs/chbrand.js"; // 브랜드(11-23)
-import * as CKTU from "./chicken_tree_ui.js"; // 12-23 스킬 트리(40세부터)
-import { tycoonScene } from "../tycoon_ui.js"; // 12-05 보드 외관: 매장마다 거리 판 하나(0곳도 판 하나)
-import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 커진 보드: 공통 '업의 이해도' 카드를 맨 위 요약 줄 아래(매장 카드 뒤)에
+import * as BZ2U from "./biz2_ui.js";  
+import { bigAsk } from "../ask_ui.js";  
+import * as BR from "../engine/jobs/chbrand.js";  
+import * as CKTU from "./chicken_tree_ui.js";  
+import { tycoonScene } from "../tycoon_ui.js";  
+import { boardCard as undBoardCard } from "../und_ui.js";  
 
 const pct = (v, t) => (t > 0 ? Math.round((v / t) * 100) : 0);
-// 11-30 커지면 보드 바꾸기(CH_STAGE_ON): 치킨 보드 전용 클래스는 chx- 로 시작(사이트 공통과 겹치지 않게)
+ 
 function chCss() {
   if (typeof document === "undefined" || document.getElementById("chx-css")) return;
   const st = document.createElement("style"); st.id = "chx-css";
@@ -22,15 +22,15 @@ function chCss() {
 .chx-stg details.more{margin-top:6px}.chx-stg .acts{padding:0;margin-top:6px}`;
   document.head.appendChild(st);
 }
-// 12-05 보드 외관: 위 거리 판 ↔ 매장 탭. 고른 매장 카드만 보인다(c.ui.chSel). 판을 먼저 만든다(시험 해시 tyc_ 가 매장을 만들 수 있어서)
+ 
 const chSel = (c) => c.S.chicken.stores.find((x) => x.id === c.ui.chSel) || c.S.chicken.stores[0];
 function chScene(c) {
   const html = tycoonScene(c.S, "chicken", { sel: chSel(c)?.id ?? null, onSel: (id) => { if (c.ui.chSel === id) return; c.ui.chSel = id; c.render(); } });
   c.ui.chSel = chSel(c)?.id ?? null; return html;
 }
 function chTabs(c) { const ss = c.S.chicken.stores, sl = chSel(c); return ss.length > 1 ? `<div class="prtabs" role="tablist" aria-label="매장">${ss.map((x, i) => `<button type="button" role="tab" class="${x === sl ? "on" : ""}" aria-selected="${x === sl}" data-chsel="${c.esc(x.id)}">${c.esc((String(x.name || "").match(/\d+호점$/) || [`${i + 1}호점`])[0])}</button>`).join("")}</div>` : ""; }
-let UL = null, ulDone = false; // 시험 주소(-chul)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
-// 커진 보드 맨 위 요약의 '주의할 것 한 가지'(먼저 걸리는 것 하나만)
+let UL = null, ulDone = false;  
+ 
 function attn(c) {
   const { S, won } = c, C = S.chicken, ss = C.stores, d = CH.danger(S), n = (st) => CH.needAp(S, st) + (C.selfFill && !st.mgr ? 1 : 0);
   if (ss.length && d.lv >= 2) return { t: `위험 신호 '${d.n}'`, k: "bad" };
@@ -44,10 +44,10 @@ function attn(c) {
   const q = BR.areaInfo(S); if (ss.length && q?.left != null && q.left <= 3) return { t: `가맹 계약 갱신 ${Math.max(0, q.left)}개월 전`, k: "gold" };
   return { t: ss.length ? "챙길 것 없음" : "매장이 없어요", k: ss.length ? "good" : "muted" };
 }
-// 매출 100원이 어디로 가나: 재료·배달수수료·인건비·임차료·기타·남는 돈
+ 
 function costBar(c, L) {
   const { esc } = c, t = Math.max(1, L.rev);
-  // 11-27 현실화: 재료비 안의 본사 물류 마진, 배달 수수료와 배달비(점주 부담)를 따로 보여 준다. 예전 저장(L.hq 없음)은 예전처럼 다섯 칸
+   
   const hq = L.hq || 0, rd = L.rider || 0, split = L.hq !== undefined;
   const parts = split ? [["재료 원가", L.mat - hq, "var(--orange)"], ["본사 물류", hq, "var(--gold)"], ["배달 수수료", L.fee - rd, "var(--pink)"], ["배달비", rd, "var(--red)"], ["인건", L.lab, "var(--blue)"], ["임차", L.rent, "var(--purple)"], ["기타", L.other, "var(--muted)"]].filter((x) => x[1] > 0)
     : [["재료", L.mat, "var(--orange)"], ["배달", L.fee, "var(--pink)"], ["인건", L.lab, "var(--blue)"], ["임차", L.rent, "var(--purple)"], ["기타", L.other, "var(--muted)"]];
@@ -58,21 +58,21 @@ function costBar(c, L) {
     <div class="tiny muted" style="display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px">${parts.map(([n, v]) => `<span>${esc(n)} ${pct(v, t)}%</span>`).join("")}<b class="${left >= 0 ? "good" : "bad"}">남는 돈 ${lp}%</b></div>`;
 }
 
-// 11-27 현실화: 손익 줄(본사 물류·배달 수수료·배달비·인건비를 돈으로) + 대출 원금을 낸 뒤 손에 남는 돈
+ 
 function plLines(c, st, big) {
   const { won } = c, L = st.last; if (!L || L.hq === undefined) return "";
   const prin = L.prin || 0, hand = L.profit - prin;
   const ex = [L.waste ? `초보 로스 ${won(L.waste)}` : "", L.promo ? `오픈 행사비 ${won(L.promo)}` : "", L.ad ? `광고 분담금 ${won(L.ad)}` : ""].filter(Boolean).join(" · ");
-  const und = L.und ? `<div class="tiny" style="margin-top:2px"><span class="tag gold">업의 이해도 덕분</span> 폐기·숨은 인건비 −${won(L.und)}</div>` : ""; /* 11-28 전문(600)부터 */
-  if (big) return { hand: prin ? `<div class="row small" style="margin-top:4px"><span>창업대출 원금 −${won(prin)}</span><span class="grow"></span><span>손에 남는 돈 <b class="${hand >= 0 ? "good" : "bad"}">${won(hand)}</b></span></div>` : "", more: `<div>본사 물류 ${won(L.hq)} · 배달 수수료 ${won(L.fee - (L.rider || 0))} · 배달비 ${won(L.rider || 0)} · 인건비 ${won(L.lab)}${ex ? ` · ${ex}` : ""}</div>`, und }; // 11-30 커진 보드: 순익은 위 칸 한 곳에만. 원금을 낸 뒤 남는 돈만 한 줄
+  const und = L.und ? `<div class="tiny" style="margin-top:2px"><span class="tag gold">업의 이해도 덕분</span> 폐기·숨은 인건비 −${won(L.und)}</div>` : "";  
+  if (big) return { hand: prin ? `<div class="row small" style="margin-top:4px"><span>창업대출 원금 −${won(prin)}</span><span class="grow"></span><span>손에 남는 돈 <b class="${hand >= 0 ? "good" : "bad"}">${won(hand)}</b></span></div>` : "", more: `<div>본사 물류 ${won(L.hq)} · 배달 수수료 ${won(L.fee - (L.rider || 0))} · 배달비 ${won(L.rider || 0)} · 인건비 ${won(L.lab)}${ex ? ` · ${ex}` : ""}</div>`, und };  
   return `<div class="tiny muted" style="margin-top:4px">본사 물류 ${won(L.hq)} · 배달 수수료 ${won(L.fee - (L.rider || 0))} · 배달비 ${won(L.rider || 0)} · 인건비 ${won(L.lab)}${ex ? ` · ${ex}` : ""}</div>${und}
     ${prin ? `<div class="row small" style="margin-top:2px"><span>순익 ${won(L.profit)} − 창업대출 원금 ${won(prin)}</span><span class="grow"></span><span>손에 남는 돈 <b class="${hand >= 0 ? "good" : "bad"}">${won(hand)}</b></span></div>` : ""}`;
 }
-// 11-27 현실화: 매장 나이 단계(오픈 효과 → 빠짐 → 자리 잡는 중 → 단골)와 자리 성적
+ 
 function ageLine(c, st) {
   const { esc } = c, A = CH.ageInfo(st), col = { open: "gold", dip: "red", reg: "green" }[A.k] || "";
   const lk = st.luck === undefined ? "" : st.months >= 6 ? ` · 자리 성적 <b class="${st.luck >= 1 ? "good" : "bad"}">동네 평균 ${st.luck >= 1 ? "+" : "−"}${Math.abs(Math.round((st.luck - 1) * 100))}%</b>` : " · 자리 성적은 여섯 달 장사해 봐야 알아요";
-  return `<div class="tiny" style="margin-top:6px"><span class="tag ${col}">${esc(A.n)}</span> <span class="muted">${esc(A.t)}</span>${lk}</div>${BZ2U.card(c, "chicken", st) /* 12-17 사업형 공통 카드(매장 카드 두 곳 모두 여기서) */}`;
+  return `<div class="tiny" style="margin-top:6px"><span class="tag ${col}">${esc(A.n)}</span> <span class="muted">${esc(A.t)}</span>${lk}</div>${BZ2U.card(c, "chicken", st)  }`;
 }
 function payLine(c, st) {
   const { S, won } = c, p = CH.payback(S, st);
@@ -90,13 +90,13 @@ function dangerCard(c) {
     : d.lv === 1 ? "아직 버틸 만해요. 그래도 창업대출 원금이 매달 나가요." : "현금 흐름이 플러스예요. 이 흐름을 지키세요.";
   return `<div class="card" data-aim="danger" style="border:1px solid var(--${col === "gold" ? "gold" : col})"><div class="row"><b>개인회생 위험 신호</b><span class="grow"></span><span class="tag ${col}">${d.n}</span></div>
     <div class="kv"><div><div class="k">한 달 현금 흐름</div><div class="v ${d.flow >= 0 ? "good" : "bad"}">${d.flow >= 0 ? "+" : ""}${won(d.flow)}</div></div>
-    <div><div class="k">버틸 수 있는 달</div><div class="v ${d.runway < 6 ? "bad" : ""}">${d.runway >= 99 ? (d.flow < 0 ? "99달+" : "∞") /* 12-05 돈이 줄고 있는데 ∞ 라고 쓰던 것 */ : `${Math.max(0, Math.round(d.runway))}달`}</div></div>
+    <div><div class="k">버틸 수 있는 달</div><div class="v ${d.runway < 6 ? "bad" : ""}">${d.runway >= 99 ? (d.flow < 0 ? "99달+" : "∞")   : `${Math.max(0, Math.round(d.runway))}달`}</div></div>
     <div><div class="k">창업대출 남음</div><div class="v">${won(d.loan)}</div></div><div><div class="k">카드값 연체</div><div class="v ${d.late ? "bad" : ""}">${d.late}/3달</div></div></div>
     <div class="tiny muted" style="margin-top:4px">월급+치킨 순익(3달 평균)−창업대출 원금 ${won(d.prin)}−생활비·이자. 빚 전체 ${won(d.debt)} · 남은 신용 한도 ${won(d.room)}${d.loss ? ` · 치킨 적자 ${d.loss}달째` : ""}${C.famDebt ? ` · 가족 빚 ${won(C.famDebt)}` : ""}</div>
     <div class="tiny ${d.lv >= 2 ? "bad" : "muted"}" style="margin-top:2px">${tip}</div></div>`;
 }
 
-// 상권 카드(11-23): 분석한 동네의 손님 구성·전망·브랜드 궁합, 계약 갱신까지 남은 달
+ 
 function areaCard(c, inner) {
   const { S, esc } = c, q = BR.areaInfo(S); if (!q) return "";
   const pc = (f) => `${f >= 1 ? "+" : "−"}${Math.abs(Math.round((f - 1) * 100))}%`;
@@ -104,7 +104,7 @@ function areaCard(c, inner) {
   const svT = (v) => v ? `${bar(v.mix)}<div class="tiny muted">${BR.SEGS.map((n, i) => `${n} ${Math.round(v.mix[i] * 100)}→${Math.round(v.next[i] * 100)}%`).join(" · ")} (지금→5년 뒤)</div>` : `<div class="tiny muted">상권 분석을 안 해서 손님 구성을 몰라요</div>`;
   const rows = (q.cands || []).map((x) => `<div style="margin-top:6px"><b class="small">${esc(x.n)}</b>${svT(x.sv)}</div>`).join("") + q.stores.map((x) => `<div style="margin-top:6px"><div class="row"><b class="small">${esc(x.name)} · ${esc(x.area)}</b><span class="grow"></span>${x.fit != null ? `<span class="tiny" style="color:${x.fit >= 1 ? "var(--green)" : "var(--red)"}">브랜드 궁합 ${pc(x.fit)}</span>` : ""}</div>${svT(x.sv)}</div>`).join("");
   if (!rows) return "";
-  if (inner) return `<div style="margin-top:8px"><b>상권</b>${q.left != null ? ` · 가맹 계약 갱신까지 ${Math.max(0, q.left)}개월` : ""}</div>${rows}`; // 11-30 커진 보드: 평소에는 맨 위 '자세히' 안에
+  if (inner) return `<div style="margin-top:8px"><b>상권</b>${q.left != null ? ` · 가맹 계약 갱신까지 ${Math.max(0, q.left)}개월` : ""}</div>${rows}`;  
   return `<div class="card"><div class="row"><b>상권</b><span class="grow"></span>${q.left != null ? `<span class="tiny ${q.left <= 3 ? "bad" : "muted"}">가맹 계약 갱신까지 ${Math.max(0, q.left)}개월</span>` : ""}</div>${rows}${q.open && S.chicken.stores.length ? `<div class="tiny bad" style="margin-top:6px">계약 갱신이 다가와요. 지금 상권 분석을 할 수 있어요.</div>` : ""}</div>`;
 }
 function prepCard(c) {
@@ -121,7 +121,7 @@ function prepCard(c) {
     ${areaCard(c)}<div class="acts" style="padding:0">${C.step === 0 && !C.brand ? actRow("ch_survey") : ""}${actRow("ch_prep", undefined, C.step === 0 && !C.pickA && !C.brand ? "부동산 발품 (자리 고르기)" : C.step === 0 && !C.brand ? "브랜드 고르기 (창업 박람회)" : ["가맹 상담 받기 (정보공개서)", "점주 교육 받기", "견적 받고 계약·오픈"][C.step])}</div>`;
 }
 
-// 12-27 바뀐 단추 이름 · 가게 살림 접힌 줄(켠 것만 이름으로)
+ 
 const fnm = (c, id, n) => c.esc(F4U.face(c.S, id) || n);
 function gage(c, st) {
   const C = c.S.chicken, onL = [st.app ? "자사 앱" : "", st.revEv ? "리뷰 이벤트" : "", st.inc ? "인센티브" : "", st.fam ? "가족 투입" : ""].filter(Boolean);
@@ -133,7 +133,7 @@ function storeCard(c, st) {
   const { S, esc, won, meter } = c, C = S.chicken, L = st.last, T = CH.TYPES[st.type], n = CH.needAp(S, st) + (C.selfFill && !st.mgr ? 1 : 0);
   const sp = CH.sellPrice(S, st), cc = CH.closeCost(S, st), pr = Math.round(2.4 * (S.pi || 1) * st.price * 10000 / 100) * 100;
   const tags = [`<span class="tag">${esc(T.n)}</span>`, st.mgr ? '<span class="tag blue">점장</span>' : "", st.fam ? '<span class="tag pink">가족</span>' : "", st.app ? '<span class="tag green">자사 앱</span>' : "", st.inc ? '<span class="tag gold">인센티브</span>' : "", st.months === 0 ? '<span class="tag gold">공사 중</span>' : "", st.revEv ? '<span class="tag pink">리뷰 이벤트</span>' : "", st.revOff > 0 ? `<span class="tag red">이벤트 끊은 여파 ${st.revOff}달</span>` : "", st.freshM > 0 ? `<span class="tag green">새 단장 ${st.freshM}달</span>` : "", st.old ? '<span class="tag red">리뉴얼 거부</span>' : ""].join("");
-  // 화면 정리(v4.31): 접힌 한 줄 = 치킨의 핵심(지난달 주문·배달퉁 별점). 매장이 1곳이면 처음부터 펼친다.
+   
   const lowAp = st.months >= 1 && st.ap < n, crewLow = st.crew < st.crewNeed;
   const sum = `<span class="tjx-s1"><b>${esc(st.name)}</b>${st.months === 0 ? '<span class="tag gold">공사 중</span>' : ""}${st.mgr ? '<span class="tag blue">점장</span>' : ""}</span><span class="tjx-s2">${L ? `지난달 주문 <b>${L.orders.toLocaleString()}건</b> · <span class="gold">배달퉁 ★${st.rating.toFixed(2)}</span> · <b class="${L.profit >= 0 ? "good" : "bad"}">${won(L.profit)}</b>` : "다음 정산부터 주문이 들어와요"}${lowAp ? ` · <b class="bad">근무 ${Math.round(st.ap * 10) / 10}/${n}</b>` : ""}${crewLow ? ` · <b class="bad">알바 ${st.crew}/${st.crewNeed}</b>` : ""}</span>`;
   return c.fold("ch-" + st.id, sum, `<div class="body">
@@ -150,19 +150,19 @@ function storeCard(c, st) {
     <div class="row wrap small" style="margin-top:6px"><span class="muted">한 마리</span><div class="stepper"><button data-chprice="${st.id}:-0.02">−</button><b>${pr.toLocaleString()}원</b><button data-chprice="${st.id}:0.02">+</button></div><span class="grow"></span>
       <button class="btn sm" data-act="ch_mgr" data-arg="${st.id}">${st.mgr ? "점장 해지" : "점장 고용"}</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">배달앱 깃발</span><div class="stepper"><button data-chflag="${st.id}:-1">−</button><b>${st.flags ?? 2}개</b><button data-chflag="${st.id}:1">+</button></div><span class="tiny ${(st.rv ?? 2) > (st.flags ?? 2) ? "bad" : "muted"}">옆 가게 ${st.rv ?? 2}개 · 주문 ×${CH.flagMul(st).toFixed(2)}</span><span class="grow"></span>
-      ${F4U.on() ? "" /* 12-27 '가게 살림' 안으로 */ : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
+      ${F4U.on() ? ""   : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
     ${F4U.on() ? gage(c, st) : `<div class="row wrap" style="margin-top:6px">
       ${C.lv >= 2 ? `<button class="btn sm" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>` : ""}
       ${C.lv >= 3 ? `<button class="btn sm" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button><button class="btn sm" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button>` : ""}</div>`}
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
-    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
+    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? ""   : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
   </div>`, S.chicken.stores.length <= 1, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button>` : "");
 }
 
-// ───────── 11-30 커지면 보드 바꾸기(CH_STAGE_ON) ─────────
-// 매장 카드(커진 보드): 접힌 한 줄 = 이름 · 순익(매장이 하나면 주문) · 별점. 펼친 본문에서 주문·별점·순익은 한 번씩만
+ 
+ 
 function storeCardBig(c, st, nwOn) {
   const { S, esc, won, meter } = c, C = S.chicken, L = st.last, T = CH.TYPES[st.type], n = CH.needAp(S, st) + (C.selfFill && !st.mgr ? 1 : 0);
   const sp = CH.sellPrice(S, st), cc = CH.closeCost(S, st), pr = Math.round(2.4 * (S.pi || 1) * st.price * 10000 / 100) * 100, one = C.stores.length <= 1;
@@ -174,7 +174,7 @@ function storeCardBig(c, st, nwOn) {
   const body = `<div class="body">
     <div class="row"><div class="grow"><div class="nm">${esc(st.name)}</div><div class="tiny muted">${esc(st.area)} · ${st.months}개월째</div><div class="tiny">${tags}</div></div>
       <div style="text-align:right"><div class="gold" style="font-weight:900">배달퉁 ★ ${st.rating.toFixed(2)}</div><div class="tiny">플레이스 <b class="${st.rank <= 5 ? "good" : st.rank >= 20 ? "bad" : ""}">${st.rank}위</b>/30</div></div></div>
-    ${L ? `<div class="kv"><div><div class="k">월매출</div><div class="v">${won(L.rev)}</div></div><div><div class="k">주문</div><div class="v">${L.orders.toLocaleString()}건</div></div>${one ? "" /* 매장이 하나면 순익은 맨 위 요약 한 곳에만 */ : `<div><div class="k">지난달 순익</div><div class="v ${L.profit >= 0 ? "good" : "bad"}">${won(L.profit)}</div></div>`}</div>${P.hand}${P.und}
+    ${L ? `<div class="kv"><div><div class="k">월매출</div><div class="v">${won(L.rev)}</div></div><div><div class="k">주문</div><div class="v">${L.orders.toLocaleString()}건</div></div>${one ? ""   : `<div><div class="k">지난달 순익</div><div class="v ${L.profit >= 0 ? "good" : "bad"}">${won(L.profit)}</div></div>`}</div>${P.hand}${P.und}
       <details class="more"><summary>매출 100원이 어디로 · 비용 자세히 ▾</summary><div class="more-b tiny muted">${costBar(c, L)}${P.more}</div></details>`
       : '<div class="chx-one">이번 달은 공사·오픈 준비. 다음 정산부터 주문이 들어와요(첫 달은 반달 영업).</div>'}
     ${ageLine(c, st)}
@@ -186,20 +186,20 @@ function storeCardBig(c, st, nwOn) {
     <div class="row wrap small" style="margin-top:6px"><span class="muted">한 마리</span><div class="stepper"><button data-chprice="${st.id}:-0.02">−</button><b>${pr.toLocaleString()}원</b><button data-chprice="${st.id}:0.02">+</button></div><span class="grow"></span>
       <button class="btn sm" data-act="ch_mgr" data-arg="${st.id}">${st.mgr ? "점장 해지" : "점장 고용"}</button></div>
     <div class="row wrap small" style="margin-top:6px"><span class="muted">배달앱 깃발</span><div class="stepper"><button data-chflag="${st.id}:-1">−</button><b>${st.flags ?? 2}개</b><button data-chflag="${st.id}:1">+</button></div><span class="tiny ${(st.rv ?? 2) > (st.flags ?? 2) ? "bad" : "muted"}">옆 가게 ${st.rv ?? 2}개 · 주문 ×${CH.flagMul(st).toFixed(2)}</span><span class="grow"></span>
-      ${F4U.on() ? "" /* 12-27 '가게 살림' 안으로 */ : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
+      ${F4U.on() ? ""   : `<button class="btn sm" data-chrev="${st.id}">${st.revEv ? "리뷰 이벤트 끄기" : "리뷰 이벤트 켜기"}</button>`}</div>
     ${F4U.on() ? gage(c, st) : C.lv >= 2 ? `<div class="row wrap" style="margin-top:6px"><button class="btn sm" data-chtg="${st.id}:app">${st.app ? "자사 앱 끄기" : "자사 앱 할인 켜기"}</button>
       ${C.lv >= 3 ? `<button class="btn sm" data-chtg="${st.id}:fam">${st.fam ? "가족 빼기" : "가족 투입"}</button><button class="btn sm" data-chtg="${st.id}:inc">${st.inc ? "인센티브 끄기" : "인센티브 켜기"}</button>` : ""}</div>` : ""}
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
-    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
+    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? ""   : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
   </div>`;
   const f = c.fold("ch-" + st.id, sum, body, false, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">${fnm(c, "ch_shift", "근무")} ⚡1</button>` : "");
   return nwOn ? f.replace("<details ", `<details data-chnew="store" `) : f;
 }
-// 12-13 낮의 일(engine/jobs/dayjob.js): 회사를 다니면 못 간 낮과 놓친 돈, 나왔으면 낮에 다녀온 일과 본업 길. 빈 글이면 안 그린다
+ 
 function dayLine(c) { const L = CH.DAYCH.lineText(c.S); if (!L) return ""; return `<div class="chx-one"><b>낮의 일</b> · ${c.esc(L)}</div>`; }
-// 시작 보드(매장 열기 전): 오늘 할 일 · (견적) · (상권) · (위험 신호) · 다음 단계까지
+ 
 function startPage(c) {
   const { S, won, actRow, esc, meter, boardHead } = c, C = S.chicken, N = CH.stageNext(S), NX = N.next;
   const steps = ["가맹 상담", "점주 교육", "견적·계약·오픈"];
@@ -218,14 +218,14 @@ function startPage(c) {
     <div class="chx-one">첫 매장을 여는 달에 보드가 커져요.</div></div>`;
   return `${boardHead("chicken")}${today}${C.step >= 2 ? row(CH.TYPES.deliv.n, qd) + row(CH.TYPES.hall.n, qh) : ""}${areaCard(c)}${danger}${next}`;
 }
-// 커진 보드(첫 매장부터): 요약 한 줄 · (위험 신호) · (상권: 분석이 열렸거나 갱신이 석 달 안) · 접힌 매장 카드 · (출점 · 법인 전환)
+ 
 function bigPage(c) {
   const { S, esc, won, boardHead, actRow, meter } = c, C = S.chicken, LV = CH.LV, lv = C.lv, last = C.hist.at(-1) || 0, N = CH.stageNext(S), nw = N.nw;
   const st1 = C.stores[0], sal15 = Math.round((c.E.salary ? c.E.salary(S) : 0) * 1.5); let prog = 0;
   if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / (CH.LV2_STAR - 4.4))) * 0.5) : 0;
   else if (lv === 2) prog = Math.min(1, (st1?.last?.rev || 0) / (CH.LV_K.r3 * (S.pi || 1)));
-  else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / Math.max(1, CH.bepNeedOf(S, st1) * CH.LV_K.bep)) : 0; // 12-05 단계 속도: 투자금 70%
-  else if (lv === 4) prog = Math.min(1, C.stores.length / 3) * 0.5 + (sal15 > 0 ? Math.min(1, Math.max(0, last) / sal15) : 0) * 0.5; // 12-05 매장 수만 세어 막대가 꽉 차던 것: 순이익 조건(월급의 1.5배)도 반을 센다
+  else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / Math.max(1, CH.bepNeedOf(S, st1) * CH.LV_K.bep)) : 0;  
+  else if (lv === 4) prog = Math.min(1, C.stores.length / 3) * 0.5 + (sal15 > 0 ? Math.min(1, Math.max(0, last) / sal15) : 0) * 0.5;  
   else prog = 1;
   const A = attn(c), q = BR.areaInfo(S), areaOn = BR.surveyOpen(S) || (q?.left != null && q.left <= 3);
   const brandL = C.brand || C.stores.length ? `${esc(BR.name(S))}: ${esc(BR.f(S).tag)} · 올해 주문 ${BR.dem(S) >= 1 ? "+" : "−"}${Math.abs(Math.round((BR.dem(S) - 1) * 100))}% · 재료비 ${Math.round(BR.f(S).mat * 100)}%${BR.f(S).ad ? ` · 광고 분담금 ${(BR.f(S).ad * 100).toFixed(1)}%` : ""} · 업계 ${BR.rank(S).findIndex((x) => x.k === BR.cur(S)) + 1}위<br><br>` : "";
@@ -241,16 +241,16 @@ function bigPage(c) {
   const grow = C.step >= 3 && !(C.stores.length && (lv < 4 || C.stores.length >= 3)) ? `<div class="acts" style="padding:0">${actRow("ch_prep", undefined, C.stores.length ? `${C.stores.length + 1}호점 출점 상담` : "다시 창업하기(견적·계약)")}</div>` : "";
   const corp = lv >= 5 && !C.corp ? `<div class="row" style="margin-top:6px"><span class="grow tiny muted">법인 전환: 세무 관리로 기타 비용이 줄어요</span><button class="btn sm gold" data-chcorp="1">법인 전환</button></div>` : "";
   const none = !C.stores.length ? `<div class="card tiny muted">매장이 없어요. 투잡 탐색에서 치킨을 접거나, 자금이 되면 다시 창업할 수 있어요.</div>` : "";
-  const prep = C.step < 3 ? prepCard(c) : ""; // 커진 뒤에 창업 준비가 남은 판(이론상 없음. 예전 저장 대비)
+  const prep = C.step < 3 ? prepCard(c) : "";  
   return `${boardHead("chicken", false, undefined, true)}${top}${treeCard(c)}${danger}${prep}${area}${stores}${undBoardCard(S, "chicken")}${grow}${corp}${none}`;
 }
-const treeCard = (c) => { const V = CH.treeView(c.S); if (!V) return ""; CKTU.css(); return CKTU.card(c, { tree: V }); }; // 12-23 갈래를 고른 뒤에만 보인다
-// 시험 주소: -chs0 시작 보드(창업 준비 0단계 그대로) · -chs0q 견적 단계 · -chn3 매장 셋 · -chul 해금 장면(-chmerge 를 붙이면 같은 달 화보에 합친 모습)
+const treeCard = (c) => { const V = CH.treeView(c.S); if (!V) return ""; CKTU.css(); return CKTU.card(c, { tree: V }); };  
+ 
 function demoHash() { return typeof location !== "undefined" ? location.hash || "" : ""; }
 
 export default {
   key: "chicken", ic: "coin", bg: "pub", sjBg: "pub",
-  scene: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 1 && !c.D.F4NODE_ON /* 12-27 칸 넷: 트리 대신 보통 장면 */ && CH.treeOn(c.S) && CKTU.dirScene(c, sc, done), // 12-23 갈래 고르기는 트리 위에서
+  scene: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 1 && !c.D.F4NODE_ON   && CH.treeOn(c.S) && CKTU.dirScene(c, sc, done),  
   sceneEnd: (c, sc, done) => sc.onChoose === "ch_cls" && sc.cls === 2 && !c.D.F4NODE_ON && CH.treeOn(c.S) && CKTU.open(c, { lit: "cls2", done }),
   icons: { ch_survey: "search", ch_prep: "brief", ch_shift: "wrench", ch_market: "mega", ch_crew: "users", ch_mgr: "users" },
   tile: (S) => (S.chicken.stores.length ? `${S.chicken.stores.length}곳 · ★${S.chicken.stores[0].rating.toFixed(1)}` : ["상담 전", "교육 전", "오픈 전"][S.chicken.step] || "준비 중"),
@@ -259,13 +259,13 @@ export default {
   defaultArg(S, id) { const ss = S.chicken.stores; if (!ss.length) return undefined; return [...ss].sort((a, b) => a.ap / CH.needAp(S, a) - b.ap / CH.needAp(S, b))[0].id; },
   fullBg: "pub",
   cine: { ch_sign: ["meeting", "가맹 계약"], ch_lv2: ["pub", "배달퉁 별점"], ch_lv3: ["dinner", "가족 경영"], ch_lv4: ["pub", "투자금 70% 회수"], ch_lv5: ["alley", "치킨 3형제"], ch_flag: ["alley", "깃발 전쟁"], ch_end_ceo: ["pub", "엔딩"], ch_end_hq: ["alley", "엔딩"], ch_end_exit: ["pub", "엔딩"] },
-  auto(c) { const S = c.S, C = S.chicken, h = demoHash(); CH.stageOf(S); // 11-30 단계 기록을 매장 열기 전에 잡아 둔다(켠 상태에서만 남는다)
-    if (/-chs0(?!q)/.test(h)) return; if (/-chs0q/.test(h)) { S.cash += 6000; C.step = 2; C.trained = true; return; } // 시작 보드 시험
-    if (/-chn3/.test(h)) setTimeout(() => { const s0 = c.S.chicken.stores[0]; if (!s0) return; const K = c.S.chicken; K.lv = Math.max(K.lv, 4); for (let i = K.stores.length; i < 3; i++) { const x = JSON.parse(JSON.stringify(s0)); x.id = "K" + (++K.seq); x.name = s0.name.replace(/\d+호점$/, `${i + 1}호점`); x.mgr = i === 1; x.rating = i === 2 ? 4.38 : 4.72; x.months = i === 2 ? 5 : 9; if (x.last) x.last = { ...x.last, profit: i === 2 ? -120 : Math.round(x.last.profit * 0.8), orders: Math.round(x.last.orders * (i === 2 ? 0.7 : 0.9)) }; K.stores.push(x); } c.save(); c.render(); }, 0); // 매장 셋 화면 시험(복사본. 숫자는 그림용)
+  auto(c) { const S = c.S, C = S.chicken, h = demoHash(); CH.stageOf(S);  
+    if (/-chs0(?!q)/.test(h)) return; if (/-chs0q/.test(h)) { S.cash += 6000; C.step = 2; C.trained = true; return; }  
+    if (/-chn3/.test(h)) setTimeout(() => { const s0 = c.S.chicken.stores[0]; if (!s0) return; const K = c.S.chicken; K.lv = Math.max(K.lv, 4); for (let i = K.stores.length; i < 3; i++) { const x = JSON.parse(JSON.stringify(s0)); x.id = "K" + (++K.seq); x.name = s0.name.replace(/\d+호점$/, `${i + 1}호점`); x.mgr = i === 1; x.rating = i === 2 ? 4.38 : 4.72; x.months = i === 2 ? 5 : 9; if (x.last) x.last = { ...x.last, profit: i === 2 ? -120 : Math.round(x.last.profit * 0.8), orders: Math.round(x.last.orders * (i === 2 ? 0.7 : 0.9)) }; K.stores.push(x); } c.save(); c.render(); }, 0);  
     S.cash += 6000; C.step = 2; C.trained = true; S.ap = Math.max(S.ap, 3); c.E.act(S, "ch_prep"); if (S.pending) c.E.choose(S, 1); const st = C.stores[0]; if (st) st.mgr = true;
-    const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = CH.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); }, // 11-22 특이 요소 장면 시험(#auto3-chicken-f30flag|f30renew|f30deny|f30rev|f30trap)
+    const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = CH.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); },  
   page(c) {
-    if (CH.STG_ON) { // 11-30 커지면 보드 바꾸기: 시작 보드 → 커진 보드(끈 상태는 아래 예전 보드 그대로)
+    if (CH.STG_ON) {  
       chCss(); const h = demoHash();
       if (/-chul\b/.test(h) && c.S.chicken.stores.length && !ulDone) { ulDone = true; UL = CH.stageTest(c.S, true); if (UL && /-chmerge/.test(h)) { const M = c.D.MOMENTS.find((m) => m.key === UL.mergeCine); if (M) { const sc = [UL, { kind: "story", title: M.title, text: M.lines[0], cine: M.key, choices: [{ t: "계속", eff: {}, text: "" }] }]; c.E.mergeUnlock(sc); UL = sc[0]; } } }
       const sc = chScene(c); return sc + (CH.stageOf(c.S) >= 1 ? bigPage(c) : startPage(c));
@@ -273,14 +273,14 @@ export default {
     const sc = chScene(c), { S, esc, won, boardHead, actRow, meter } = c, C = S.chicken, LV = CH.LV, lv = C.lv, last = C.hist.at(-1) || 0;
     const inv = C.stores.reduce((a, st) => a + st.invested, 0), cum = C.stores.reduce((a, st) => a + st.cum, 0);
     const nx = LV[Math.min(5, lv)];
-    // 다음 단계까지 진행도
+     
     const st1 = C.stores[0], sal15 = Math.round((c.E.salary ? c.E.salary(S) : 0) * 1.5);
     let prog = 0;
     if (lv === 0) prog = C.step / 3;
     else if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / (CH.LV2_STAR - 4.4))) * 0.5) : 0;
     else if (lv === 2) prog = Math.min(1, (st1?.last?.rev || 0) / (CH.LV_K.r3 * (S.pi || 1)));
-    else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / Math.max(1, CH.bepNeedOf(S, st1) * CH.LV_K.bep)) : 0; // 12-05 단계 속도: 투자금 70%
-    else if (lv === 4) prog = Math.min(1, C.stores.length / 3) * 0.5 + (sal15 > 0 ? Math.min(1, Math.max(0, last) / sal15) : 0) * 0.5; // 12-05 매장 수만 세어 막대가 꽉 차던 것: 순이익 조건(월급의 1.5배)도 반을 센다
+    else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / Math.max(1, CH.bepNeedOf(S, st1) * CH.LV_K.bep)) : 0;  
+    else if (lv === 4) prog = Math.min(1, C.stores.length / 3) * 0.5 + (sal15 > 0 ? Math.min(1, Math.max(0, last) / sal15) : 0) * 0.5;  
     else prog = 1;
     return `${sc}${boardHead("chicken")}${treeCard(c)}<div class="card"><h3>${esc(C.brand || C.stores.length || C.step ? BR.name(S) : "브랜드 미정")} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
       ${C.brand || C.stores.length ? `<div class="tiny muted" style="margin:-4px 0 6px">${esc(BR.f(S).tag)} · 올해 주문 ${BR.dem(S) >= 1 ? "+" : "−"}${Math.abs(Math.round((BR.dem(S) - 1) * 100))}% · 재료비 ${Math.round(BR.f(S).mat * 100)}%${BR.f(S).ad ? ` · 광고 분담금 ${(BR.f(S).ad * 100).toFixed(1)}%` : ""} · 업계 ${BR.rank(S).findIndex((x) => x.k === BR.cur(S)) + 1}위</div>` : ""}
@@ -300,21 +300,21 @@ export default {
   },
   bind(c) {
     const { q, save, render, toast, openWin, closeWin, won } = c;
-    q("[data-trtopen]", (el) => { if (el.dataset.trtopen === "chicken") CKTU.open(c); }); // 12-23 스킬 트리
+    q("[data-trtopen]", (el) => { if (el.dataset.trtopen === "chicken") CKTU.open(c); });  
     q("[data-chprice]", (el) => { const [id, d] = el.dataset.chprice.split(":"); CH.setPrice(c.S, id, +d); save(); render(); });
     q("[data-chflag]", (el) => { const [id, d] = el.dataset.chflag.split(":"); CH.setFlags(c.S, id, +d); save(); render(); });
     q("[data-chrev]", (el) => { const m = CH.toggleRev(c.S, el.dataset.chrev); save(); render(); if (m) toast([], m); });
     q("[data-chtg]", (el) => { const [id, k] = el.dataset.chtg.split(":"); CH.toggle(c.S, id, k); save(); render(); });
-    q("[data-f4gage] > summary", (el) => { const d = el.parentElement; setTimeout(() => { c.ui.f4gage = d.open; }, 0); }); // 12-27 살림 줄을 연 채로 둔다
-    q("[data-chsel]", (el) => { c.ui.chSel = el.dataset.chsel; render(); }); // 12-05 매장 탭 → 위 판도 그 매장으로
-    // 12-05 2차 확인 창 규칙: 법인 전환은 300만(물가 반영)이 한 번에 나가고 되돌릴 수 없다. 금액은 엔진 CH.corp 와 같은 식
+    q("[data-f4gage] > summary", (el) => { const d = el.parentElement; setTimeout(() => { c.ui.f4gage = d.open; }, 0); });  
+    q("[data-chsel]", (el) => { c.ui.chSel = el.dataset.chsel; render(); });  
+     
     q("[data-chcorp]", () => { const C = c.S.chicken, go2 = () => { const m = CH.corp(c.S); save(); render(); toast([], m); }; if (C.lv < 5 || C.corp) return go2();
       bigAsk(c, { title: "법인으로 전환할까요?", cost: Math.round(300 * (c.S.pi || 1)), costNote: "법인 전환 비용", note: "세무 관리로 기타 비용이 1.5%p 줄어요.", irreversible: true, yes: "전환하기", onYes: go2 }); });
-    if (CH.STG_ON && typeof document !== "undefined") { // 11-30 '새로' 표시: 그 칸을 누르면 사라진다
+    if (CH.STG_ON && typeof document !== "undefined") {  
       document.querySelectorAll("[data-chnew]").forEach((el) => el.addEventListener("pointerdown", () => { CH.stageSeen(c.S, el.dataset.chnew); el.querySelectorAll(".chx-new").forEach((x) => x.remove()); el.removeAttribute("data-chnew"); save(); }, { once: true }));
-      if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => render(), 0); } // 시험 주소 -chul: 해금 장면
+      if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => render(), 0); }  
     }
-    const askShut = () => { if (!c.S.pending && c.E.openScene && CH.shutDue(c.S)) c.E.openScene(c.S, CH.shutScene(c.S)); }; // 12-23 마지막 매장을 정리하면 투잡도 접을지 바로 묻는다
+    const askShut = () => { if (!c.S.pending && c.E.openScene && CH.shutDue(c.S)) c.E.openScene(c.S, CH.shutScene(c.S)); };  
     const confirm = (title, body, fn) => openWin(`<h2>${c.esc(title)}</h2><div class="small">${body}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-chyes>확인</button></div>`, (w) => { w.querySelector("[data-chyes]").onclick = () => { const lines = fn(); closeWin(); save(); render(); toast(lines, ""); }; });
     q("[data-chsell]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chsell); if (!st) return; const p = CH.sellPrice(c.S, st); confirm(`${st.name} 양수도`, `권리금 포함 약 <b class="gold">${won(p)}</b>에 넘겨요. 남은 창업대출 ${won(st.loan || 0)}은 바로 갚아요. 누적 순익 ${won(Math.round(st.cum))} + 양수도 ${won(p)} vs 투자 ${won(st.invested)}.`, () => { const L = CH.sellStore(c.S, st.id); askShut(); return L; }); });
     q("[data-chclose]", (el) => { const st = c.S.chicken.stores.find((x) => x.id === el.dataset.chclose); if (!st) return; const cc = CH.closeCost(c.S, st); confirm(`${st.name} 폐점`, `가맹 계약 5년 안 폐점은 위약금 <b class="bad">${won(cc.pen)}</b>. ${cc.back >= 0 ? `원상복구비를 빼고 보증금 ${won(cc.back)}을 돌려받아요.` : `원상복구비까지 빼면 보증금으로 모자라 <b class="bad">${won(-cc.back)}</b>을 더 내요.`}${(st.loan || 0) > 0 ? ` 남은 창업대출 ${won(st.loan)}은 바로 갚아야 해요.` : ""} 양수도보다 거의 항상 손해예요.`, () => { const L = CH.closeStore(c.S, st.id); askShut(); return L; }); });

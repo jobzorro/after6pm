@@ -1,10 +1,10 @@
-// 프랜차이즈 치킨 3탄: 치킨은 사람 장사 (바탕 근무표는 도트 캔버스 160x280~330, 카드·블록·얼굴은 고해상도 벡터 캔버스 + 캐릭터 그림)
-// 일요일 밤, 다음 주 근무표를 짠다. 위는 요일(화~일, 월 휴무) x 시간대(저녁 17~21 / 밤 21~01) 격자, 칸마다 자리 2개.
-// 금·토 저녁, 토 밤, 축구 경기 날(수 밤)은 '피크' — 두 명, 그중 튀김 1 + 배달 1 이 꼭 있어야 한다.
-// 아래 알바 카드(도트 얼굴)를 누르고 칸을 누르면 들어간다(여러 칸 이어 누르기). 끌어 놓아도 되고, 놓기 전에 옆으로 쓱 밀거나 블록 끝을 끌어 여러 날로 늘린다. 블록 톡 = 그 칸 빼기.
-// 인건비 막대가 예산(75만)을 넘으면 안 되고, 한 사람이 주 15시간을 넘기면 주휴수당이 붙어 비용이 확 뛴다.
-// 중간에 한 명이 "다음 주부터 못 나와요" 문자 → 그 사람 칸이 비고, 새 지원자 카드가 온다. 빈 자리는 사장(나)이 직접 들어간다(체력 감소).
-// 끝나면 다음 주가 빨리 감기로 지나가며 칸마다 가게가 돌아가는 모습, 빈 칸엔 사장이 튀김기 앞에서 땀 흘린다.
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSprite, uOutline } from "../mg.js";
 
 const W = 160, T = 36, EVT = 14;
@@ -18,7 +18,7 @@ const rowTop = (r) => GY + r * (2 * LH + RG);
 const GB = rowTop(1) + 2 * LH;
 const CX = [2, 55, 108], CWD = 50;
 
-// 알바 카드: 시급·숙련(F 튀김 P 포장 D 배달)·가능 시간(저녁/밤, 화~일)·성격 태그·도트 얼굴
+ 
 const PEOPLE = [
   { id: "A", ck: "c084", n: "휴학생", w: 11500, sk: "FP", av: ["111111", "000000"], tr: "튀김 에이스", pen: 0, col: "#ff8a3b", L: { skin: "#f2c8a0", hair: "#2a1c14", st: "band", shirt: "#ff9a3b" }, sp: { style: "short", shirt: "#ff9a3b", pants: "#3a3a42", hat: "#e0402a" }, bye: "복학 신청했어요… 다음 주부터 못 나와요ㅠ" },
   { id: "B", ck: "c016", n: "대학생", w: 10320, sk: "FP", av: ["000000", "110011"], tr: "목·금 시험", pen: 0, col: "#6f8fe0", L: { skin: "#f6d2b0", hair: "#5a3a22", st: "bob", shirt: "#3a4a8a" }, sp: { style: "bob", shirt: "#3a4a8a", pants: "#2c3550", glasses: true }, bye: "시험 망하면 큰일나서… 다음 주부터 못 나와요" },
@@ -33,13 +33,13 @@ const hx = (c) => { const n = parseInt(c.slice(1, 7), 16); return [(n >> 16) & 2
 const mix = (a, b, t) => { const A = hx(a), B = hx(b); t = c01(t); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const won = (n) => (n / 10000).toFixed(1).replace(/\.0$/, "") + "만";
 
-// 캔버스 한 장(둘레 1픽셀 자리 + 어두운 테두리)
+ 
 function mkC(w, h, fn, ol = true) {
   const c = document.createElement("canvas"); c.width = w + 2; c.height = h + 2; const g = c.getContext("2d");
   fn((x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(x + 1, y + 1, ww, hh); }, g);
   if (ol) uOutline(c); return c;
 }
-// 도트 얼굴 20x20. mood: 0 보통 1 웃음 2 미안(눈물) 3 놀람
+ 
 function faceArt(P, L, mood = 0) {
   const sk = L.skin, hr = L.hair, sh = L.shirt, dk = mix(sk, "#5a2a1a", 0.22);
   P(1, 16, 18, 4, sh); P(1, 16, 18, 1, mix(sh, "#ffffff", 0.3)); P(1, 19, 18, 1, mix(sh, "#000000", 0.2));
@@ -52,7 +52,7 @@ function faceArt(P, L, mood = 0) {
   else if (st === "part") { P(4, 2, 12, 3, hr); P(4, 5, 2, 3, hr); P(14, 5, 2, 2, hr); P(7, 2, 1, 2, mix(hr, "#ffffff", 0.3)); P(9, 16, 2, 4, "#2f4f9a"); P(9, 16, 2, 1, "#4a6ac0"); P(7, 16, 2, 1, "#ffffff"); P(11, 16, 2, 1, "#ffffff"); }
   else if (st === "messy") { P(4, 2, 12, 4, hr); P(4, 1, 2, 1, hr); P(8, 0, 2, 2, hr); P(13, 1, 2, 1, hr); P(11, 1, 1, 1, hr); P(4, 6, 1, 4, hr); P(15, 6, 1, 3, hr); P(6, 5, 2, 1, hr); P(7, 17, 1, 3, "#ffffff"); P(12, 17, 1, 3, "#ffffff"); P(3, 15, 14, 2, "#76768a"); }
   else if (st === "cap") { P(4, 2, 12, 4, "#ffb03b"); P(4, 2, 12, 1, "#ffd27a"); P(4, 6, 12, 1, "#c8801a"); P(9, 3, 2, 2, "#c0302a"); P(4, 7, 1, 3, hr); P(15, 7, 1, 3, hr); P(16, 8, 2, 6, hr); }
-  // 눈·입
+   
   const ey = 9, ec = "#2a1e1a";
   if (mood === 1) { P(6, ey + 1, 1, 1, ec); P(7, ey, 1, 1, ec); P(8, ey + 1, 1, 1, ec); P(11, ey + 1, 1, 1, ec); P(12, ey, 1, 1, ec); P(13, ey + 1, 1, 1, ec); P(8, 12, 4, 1, "#9a3a30"); P(9, 13, 2, 1, "#e06a6a"); P(5, 12, 2, 1, "#f4a0a0"); P(13, 12, 2, 1, "#f4a0a0"); }
   else if (mood === 2) { P(6, ey - 1, 2, 1, mix(hr, "#000000", 0.2)); P(12, ey - 1, 2, 1, mix(hr, "#000000", 0.2)); P(7, ey + 1, 1, 1, ec); P(12, ey + 1, 1, 1, ec); P(9, 12, 2, 1, "#9a3a30"); P(8, 13, 1, 1, "#9a3a30"); P(11, 13, 1, 1, "#9a3a30"); P(13, ey + 2, 1, 2, "#6ac0ff"); P(6, ey + 2, 1, 2, "#6ac0ff"); }
@@ -61,7 +61,7 @@ function faceArt(P, L, mood = 0) {
   if (st === "messy" && mood !== 1) { P(6, ey + 2, 2, 1, mix(sk, "#6a4a8a", 0.35)); P(11, ey + 2, 2, 1, mix(sk, "#6a4a8a", 0.35)); }
   if (st === "bob") { P(5, ey - 1, 4, 1, "#2a2a30"); P(11, ey - 1, 4, 1, "#2a2a30"); P(5, ey + 2, 4, 1, "#2a2a30"); P(11, ey + 2, 4, 1, "#2a2a30"); P(5, ey, 1, 2, "#2a2a30"); P(8, ey, 1, 2, "#2a2a30"); P(11, ey, 1, 2, "#2a2a30"); P(14, ey, 1, 2, "#2a2a30"); P(9, ey, 2, 1, "#2a2a30"); }
 }
-// 블록 위 작은 얼굴(7x7)
+ 
 function miniArt(P, L) {
   const sk = L.skin, hr = L.hair;
   P(0, 2, 7, 5, sk); P(0, 0, 7, 3, hr); P(0, 3, 1, 2, hr); P(6, 3, 1, 2, hr);
@@ -72,13 +72,13 @@ function miniArt(P, L) {
   P(2, 4, 1, 1, "#2a1e1a"); P(4, 4, 1, 1, "#2a1e1a");
   if (L.st === "bob") { P(1, 4, 2, 1, "#2a2a30"); P(4, 4, 2, 1, "#2a2a30"); }
 }
-// 숙련 아이콘(10x9): 튀김 바구니 / 포장 박스 / 배달 오토바이
+ 
 const ICO = {
   F: (P, x, y) => { P(x + 1, y + 3, 7, 5, "#8a929c"); P(x + 1, y + 3, 7, 1, "#c8ced6"); P(x + 2, y + 4, 5, 3, "#eaa83e"); P(x + 2, y + 4, 2, 1, "#f6d27e"); P(x + 5, y + 5, 1, 1, "#b8761e"); P(x + 3, y + 2, 2, 1, "#f2c060"); P(x + 8, y + 4, 2, 1, "#2a2a30"); P(x + 1, y + 7, 7, 1, "#5a626c"); },
   P: (P, x, y) => { P(x + 1, y + 3, 8, 6, "#d9a868"); P(x + 1, y + 3, 8, 1, "#f0c88a"); P(x + 2, y + 1, 6, 2, "#e8b878"); P(x + 2, y + 1, 6, 1, "#fadca8"); P(x + 4, y + 5, 2, 2, "#c0302a"); P(x + 8, y + 4, 1, 5, "#a8763e"); },
   D: (P, x, y) => { P(x, y + 2, 3, 3, "#ffb03b"); P(x, y + 2, 3, 1, "#ffd27a"); P(x + 2, y + 5, 6, 2, "#2f6fd0"); P(x + 3, y + 4, 3, 1, "#1a1a22"); P(x + 7, y + 2, 1, 4, "#5a626c"); P(x + 6, y + 2, 2, 1, "#2a2a30"); P(x + 1, y + 7, 2, 2, "#2a2a30"); P(x + 7, y + 7, 2, 2, "#2a2a30"); P(x + 1, y + 7, 1, 1, "#8a8a94"); P(x + 7, y + 7, 1, 1, "#8a8a94"); },
 };
-// 숙련 아이콘(벡터, 22x20)
+ 
 const ICOSVG = {
   F: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 20"><defs><linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#eaa83e"/><stop offset="1" stop-color="#b8661a"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e8ee"/><stop offset="1" stop-color="#7a828e"/></linearGradient></defs>
     <path d="M17 9.6h3.6" stroke="#2a2a30" stroke-width="2" stroke-linecap="round"/><ellipse cx="7" cy="8.2" rx="3.6" ry="2.9" fill="url(#o)" stroke="#8a4a10" stroke-width=".5"/><ellipse cx="12.4" cy="7.4" rx="3.9" ry="3" fill="url(#o)" stroke="#8a4a10" stroke-width=".5"/>
@@ -95,7 +95,7 @@ const ICOSVG = {
 const svgU = (t) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace(/\s*\n\s*/g, ""));
 const ICOIMG = {};
 const icoImg = (k) => { if (!ICOIMG[k]) { const im = new Image(); im.src = svgU(ICOSVG[k]); ICOIMG[k] = im; } return ICOIMG[k]; };
-// 방법 그림(벡터 80x68)
+ 
 function stepPics() {
   const inner = (t, n) => t.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "").replace(/id="(\w)"/g, `id="$1${n}"`).replace(/url\(#(\w)\)/g, `url(#$1${n})`);
   const ico = (k, x, y, sc, n) => `<g transform="translate(${x} ${y}) scale(${sc})">${inner(ICOSVG[k], n)}</g>`;
@@ -114,7 +114,7 @@ function stepPics() {
   return [[`<img src="${a}" alt="">`, "카드 톡, 칸 톡"], [`<img src="${b}" alt="">`, "피크는 튀김+배달"], [`<img src="${c}" alt="">`, "예산·15시간 주의"]];
 }
 const BALL = (P, x, y) => { P(x + 2, y, 3, 1, "#ffffff"); P(x + 1, y + 1, 5, 5, "#ffffff"); P(x, y + 2, 7, 3, "#ffffff"); P(x + 2, y + 6, 3, 1, "#ffffff"); P(x + 3, y + 2, 2, 2, "#1a1a22"); P(x + 1, y + 4, 1, 1, "#1a1a22"); P(x + 5, y + 4, 1, 1, "#1a1a22"); P(x + 3, y + 6, 1, 1, "#9aa0a8"); };
-// 도트 손가락(1탄과 같은 모양)
+ 
 const FINGER = ["....XX.......", "...XooX......", "...XooX......", "...XooXXX....", "...XooXooXXX.", ".XXXooXooXooX", "XooXooooooooX", "XoooooooooooX", ".XooooooooooX", "..XoooooooooX", "..XooooooooX.", "...XoooooooX.", "...XXXXXXXXX."];
 function fingerURL(down) {
   const c = document.createElement("canvas"); c.width = 13; c.height = 13; const g = c.getContext("2d");
@@ -214,7 +214,7 @@ export const GAME = {
 };
 
 function runGame(host, ez, finish, opts = {}) {
-  const slow = opts.slow || 1; // 12-23 처음 두 번은 시계가 천천히 간다(el 이 1/slow 로 흐른다)
+  const slow = opts.slow || 1;  
   const F = frame(host, "chicken3", "치킨은 사람 장사", "mg-c3st");
   F.stage.insertAdjacentHTML("beforeend", `<div class="c3w"><canvas></canvas><div class="c3me"></div><canvas class="c3fr"></canvas><canvas class="c3hi"></canvas><div class="mg-bubs"></div><div class="c3lb"></div><div class="c3av"></div><button class="c3ok" data-ok>근무표 확정</button><div class="c3go"><span></span><i></i></div><div class="c3tut off"><div class="c3tc"><em>리허설</em><p></p><div class="c3tb"></div></div></div><div class="c3dim"></div></div>`);
   const wrap = F.stage.querySelector(".c3w"), cv = wrap.querySelector("canvas"), g = cv.getContext("2d"), cvF = wrap.querySelector(".c3fr"), gF = cvF.getContext("2d");
@@ -235,24 +235,24 @@ function runGame(host, ez, finish, opts = {}) {
   const cmp = CH < 78;
   const LY = cmp ? { f: 4, i: 27, s: 36, a: 43, t: 17, h: 8 } : { f: 5, i: 29, s: 39, a: 48, t: 21, h: 10 };
 
-  // 내 캐릭터(몸 그림 시트 3x2 표정). 못 불러오면 도트 대체 없이 숨김
+   
   const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
   let art = false;
   { const im = new Image(); im.onload = () => { art = true; meEl.style.backgroundImage = avEl.style.backgroundImage = `url("${im.src}")`; avFace(1); }; im.onerror = () => { if (!/pF1\.webp$/.test(im.src)) im.src = "img/body/pF1.webp"; }; im.src = "img/body/" + AV + ".webp"; }
   const EXI = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
   let avX = -1;
-  const AVS = 13; // 얼굴 동그라미(논리 픽셀)
+  const AVS = 13;  
   const avFace = (e) => {
     if (e === avX) return; avX = e; const px = AVS * K, s = px / 116, c = e % 3, r = e >= 3 ? 1 : 0;
     Object.assign(avEl.style, { backgroundSize: `${720 * s}px ${1080 * s}px`, backgroundPosition: `${-(c * 240 + 62) * s}px ${-(r * 540 + 12) * s}px` });
   };
   const meExp = (e) => { meEl.style.backgroundPosition = `${(e % 3) * 50}% ${e >= 3 ? 70.3125 : 0}%`; };
 
-  // ── 상태 ──
+   
   const roster = PEOPLE.map((p, i) => ({ ...p, slot: i, dead: false, mood: 0, moodT: 0, hop: 0 }));
   const newbie = { ...NEWBIE, slot: 5, dead: false, mood: 0, moodT: 0, hop: 0, arrive: 0 };
   let slots = [...roster, null];
-  const asg = new Map(); // "r,d,lane" → person
+  const asg = new Map();  
   const key = (r, d, l) => `${r},${d},${l}`;
   const at = (r, d, l) => asg.get(key(r, d, l)) || null;
   const inCell = (r, d) => [at(r, d, 0), at(r, d, 1)].filter(Boolean);
@@ -264,7 +264,7 @@ function runGame(host, ez, finish, opts = {}) {
   const face = (p, m) => { const k = p.id + m; if (!FACE.has(k)) FACE.set(k, mkC(20, 20, (Q) => faceArt(Q, p.L, m))); return FACE.get(k); };
   const mini = (p) => { if (!MINI.has(p.id)) MINI.set(p.id, mkC(7, 7, (Q) => miniArt(Q, p.L))); return MINI.get(p.id); };
 
-  // ── 고해상도 위 캔버스: 카드·블록·얼굴은 벡터와 캐릭터 그림(도트 얼굴은 그림을 못 불러올 때만) ──
+   
   const cvH = wrap.querySelector(".c3hi"), gH = cvH.getContext("2d");
   const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
   let KS = K * DPR;
@@ -275,8 +275,8 @@ function runGame(host, ez, finish, opts = {}) {
   const artOf = (k) => { if (!ART[k]) { const r = { ok: false, im: new Image() }; r.im.onload = () => (r.ok = true); r.im.src = "img/body/" + k + ".webp"; ART[k] = r; } return ART[k]; };
   [...PEOPLE, NEWBIE].forEach((p) => artOf(p.ck));
   ["F", "P", "D"].forEach(icoImg);
-  const MEX = [0, 1, 2, 5]; // 기분(보통·웃음·미안·놀람) → 표정 칸
-  // 얼굴 자르기: 표정 칸 e, 여백 pad, 아래로 dy(그림 픽셀)
+  const MEX = [0, 1, 2, 5];  
+   
   const faceSrc = (e, pad = 0, dy = 0) => { const c = e % 3, r = e >= 3 ? 1 : 0; return [c * 240 + 62 - pad, r * 540 + 12 - pad + dy, 116 + pad * 2, 116 + pad * 2]; };
   const rr = (q, x, y, w, h, r) => { q.beginPath(); if (q.roundRect) q.roundRect(x, y, w, h, r); else q.rect(x, y, w, h); };
   const drawFace = (p, mood, x, y, s, round) => {
@@ -288,7 +288,7 @@ function runGame(host, ez, finish, opts = {}) {
     q.restore();
     rr(q, x, y, s, s, round ? s / 2 : 3.5); q.lineWidth = round ? 0.8 : 0.6; q.strokeStyle = round ? "#ffffff" : mix(p.col, "#000000", 0.25); q.stroke();
   };
-  // 문자 알림용 얼굴(미안한 표정)
+   
   const faceURL = (p, mood) => {
     const a = artOf(p.ck); if (!a.ok) return face(p, mood).toDataURL();
     const c = document.createElement("canvas"); c.width = c.height = 96; const q = c.getContext("2d");
@@ -296,7 +296,7 @@ function runGame(host, ez, finish, opts = {}) {
     const [sx, sy, sw, sh] = faceSrc(MEX[mood] || 0, 10, 8); q.drawImage(a.im, sx, sy, sw, sh, 0, 0, 96, 96);
     return c.toDataURL();
   };
-  // 빨리 감기 장면의 일하는 사람(캐릭터 그림 위쪽 240x312). clipY 아래는 가린다(튀김기·포장대 뒤)
+   
   const drawBody = (p, ex, cx, top, hh, clipY) => {
     const a = artOf(p.ck); if (!a.ok) return false;
     const ww = hh * 240 / 312, c = ex % 3, r = ex >= 3 ? 1 : 0, q = gH;
@@ -306,7 +306,7 @@ function runGame(host, ez, finish, opts = {}) {
     return true;
   };
 
-  // ── 계산 ──
+   
   const hours = (p) => { let n = 0; for (const v of asg.values()) if (v === p) n++; return n * HRS; };
   const people = () => slots.filter(Boolean);
   const costOf = (p) => { const h = hours(p); return h * p.w + (h >= JH ? Math.round((h / 40) * 8 * p.w) : 0); };
@@ -335,7 +335,7 @@ function runGame(host, ez, finish, opts = {}) {
   let ST = evalAll();
   const cellOf = (r, d) => ST.cells[r * 6 + d];
 
-  // ── 소리 ──
+   
   const S = {
     pick: () => { noise(0.06, 2800, 0.06, 0, 1.5); tone(700, 0.04, "square", 0.05); },
     tick: (n) => tone(600 + n * 90, 0.03, "square", 0.05),
@@ -353,23 +353,23 @@ function runGame(host, ez, finish, opts = {}) {
     huff: () => { noise(0.18, 700, 0.08, 0, 1); noise(0.18, 600, 0.07, 0.22, 1); },
   };
 
-  // ── 배경(정적): 뒷방 벽, 근무표 종이, 책상 ──
+   
   const BG = (() => {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const q = c.getContext("2d"), Q = PG(q);
     for (let y = 0; y < H; y++) Q(0, y, W, 1, mix("#3a2a1e", "#2a1d14", y / H));
     for (let y = 0; y < CY0 - 4; y += 6) for (let x = (y / 6) % 2 ? 0 : 3; x < W; x += 6) Q(x, y, 1, 1, "#ffffff08");
-    // 책상
+     
     Q(0, CY0 - 4, W, H - CY0 + 4, "#7a5a3e"); for (let y = CY0; y < H; y += 7) Q(0, y, W, 1, "#6e5036"); for (let k = 0; k < 30; k++) Q((k * 37) % W, CY0 + ((k * 23) % (H - CY0)), 3, 1, "#86664a");
     Q(0, CY0 - 4, W, 1, "#9a7a5a");
-    // 종이(근무표)
+     
     Q(2, 3, W - 3, CY0 - 9, "#00000040");
     Q(1, 2, W - 3, CY0 - 10, "#fffef6"); Q(1, 2, W - 3, 1, "#ffffff"); Q(W - 3, 3, 1, CY0 - 11, "#e8e0cc");
     for (let k = 0; k < 40; k++) Q(2 + ((k * 29) % (W - 6)), 3 + ((k * 13) % (CY0 - 13)), 1, 1, "#f4efe0");
-    // 집게
+     
     Q(68, 0, 24, 5, "#8a929c"); Q(68, 0, 24, 1, "#c8ced6"); Q(72, 4, 16, 2, "#5a626c"); Q(78, 1, 4, 2, "#3a3f4a");
-    // 머리줄
+     
     Q(GX - 1, GY - 1, 6 * CW + 1, 1, "#c8bca0");
-    // 격자: 칸 바탕(피크는 빨강)
+     
     for (let r = 0; r < 2; r++) for (let d = 0; d < 6; d++) {
       const x = GX + d * CW, y = rowTop(r), pk = PEAK[r + "," + d];
       if (pk) { Q(x, y, CW, 2 * LH, "#ffe1d8"); for (let k = 0; k < 2 * LH + CW; k += 4) for (let t = 0; t < 2 * LH; t++) { const xx = k - t; if (xx >= 0 && xx < CW && (t + k) % 4 === 0) Q(x + xx, y + t, 1, 1, "#ffd0c4"); } }
@@ -382,12 +382,12 @@ function runGame(host, ez, finish, opts = {}) {
       Q(2, y, GX - 4, 2 * LH, "#f4eee0");
     }
     for (const k in PEAK) { const [r, d] = k.split(",").map(Number), x = GX + d * CW - 1, y = rowTop(r) - 1; Q(x, y, CW + 1, 1, "#e0402a"); Q(x, y + 2 * LH + 1, CW + 1, 1, "#e0402a"); Q(x, y, 1, 2 * LH + 2, "#e0402a"); Q(x + CW, y, 1, 2 * LH + 2, "#e0402a"); }
-    // 비용·체력 칸
+     
     Q(2, GB + 2, W - 5, 1, "#e0d4bc");
     return c;
   })();
 
-  // ── 이름표(HTML) ──
+   
   const LB = {};
   const lab = (id, t, cls, x, y, w, h) => {
     let b = LB[id]; if (!b) { b = LB[id] = document.createElement("b"); lbEl.appendChild(b); }
@@ -410,8 +410,8 @@ function runGame(host, ez, finish, opts = {}) {
   const cellXY = (r, d) => [GX + d * CW + CW / 2, rowTop(r) + LH];
   const updSc = () => { F.sc.textContent = `피크 ${ST.pk}/4 · 빈자리 ${ST.boss}`; };
 
-  // ── 배치 ──
-  // 칸 변화 비교: 새로 채운 칸·피크 완성·주휴 넘김·예산 넘김을 알린다
+   
+   
   const afterChange = (quiet) => {
     const prev = ST; ST = evalAll(); updSc();
     if (quiet) return;
@@ -445,7 +445,7 @@ function runGame(host, ez, finish, opts = {}) {
     return n;
   };
   const runOf = (r, d, l) => { const p = at(r, d, l); if (!p) return null; let a = d, b = d; while (a > 0 && at(r, a - 1, l) === p) a--; while (b < 5 && at(r, b + 1, l) === p) b++; return [a, b]; };
-  // 앵커에서 cur 까지 이어진(그 사람이 올 수 있고 자리가 빈) 칸들
+   
   const spanFrom = (p, r, anchor, cur, l = -1) => {
     const dir = cur >= anchor ? 1 : -1, out = [anchor];
     for (let d = anchor + dir; dir > 0 ? d <= cur : d >= cur; d += dir) {
@@ -457,7 +457,7 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const cellOK = (p, r, d) => avail(p, r, d) && !inCell(r, d).includes(p) && inCell(r, d).length < 2;
 
-  // ── 사건: "다음 주부터 못 나와요" ──
+   
   let ntEl = null;
   const quitEvent = () => {
     if (evDone || over) return; evDone = true;
@@ -470,7 +470,7 @@ function runGame(host, ez, finish, opts = {}) {
     wrap.appendChild(ntEl);
     setTimeout(() => {
       if (!wrap.isConnected) return;
-      // 그 사람 칸이 깨져 떨어진다
+       
       for (const [k, v] of [...asg]) if (v === quitter) { const [r, d, l] = k.split(",").map(Number); asg.delete(k); const x = GX + d * CW + CW / 2, y = rowTop(r) + l * LH + LH / 2; for (let j = 0; j < 10; j++) fx.push({ x: x + rnd() * 16 - 8, y, vx: rnd() * 30 - 15, vy: -20 - rnd() * 20, t: 0.8, c: j % 3 ? quitter.col : "#2a1d14", g: 1 }); flashCell(r, d, "#e0402a"); }
       quitter.dead = true; quitter.mood = 2; S.crack(); F.miss(null); afterChange(true);
       F.msg(ST.boss ? "칸이 비었어요! 다시 메워요" : "다행히 빈 칸은 없어요");
@@ -484,7 +484,7 @@ function runGame(host, ez, finish, opts = {}) {
     }, 2300);
   };
 
-  // ── 리허설 ──
+   
   let tut = 0, tutT = 0;
   const SKIP = `<button class="c3skip" data-skip>건너뛰기</button>`;
   const tutPos = (y) => { tutEl.style.top = y * K + "px"; tutEl.style.bottom = "auto"; };
@@ -524,7 +524,7 @@ function runGame(host, ez, finish, opts = {}) {
     end();
   });
 
-  // ── 할 일 손가락 ──
+   
   const FUP = fingerURL(false), FDN = fingerURL(true);
   let goKey = "";
   const guide = (o) => {
@@ -539,7 +539,7 @@ function runGame(host, ez, finish, opts = {}) {
     goEl.className = "c3go on " + (up ? "up" : "dn") + (o.m === "dr" ? " dr" : "");
   };
   const cardMid = (p) => { const s = slots.indexOf(p); const sx = CX[s % 3], sy = cardY(Math.floor(s / 3)); return [sx + 12, sy + 12]; };
-  // 지금 가장 급한 빈자리 + 맞는 카드
+   
   const needs = () => {
     const out = [];
     for (const c of ST.cells) if (c.peak && !c.ok) out.push({ c, s: c.miss[0] || null, pr: 0 });
@@ -555,13 +555,13 @@ function runGame(host, ez, finish, opts = {}) {
       const extra = HRS * p.w + (juhu ? Math.round((h / 40) * 8 * p.w) : 0) + (h > JH && !juhu ? Math.round((HRS / 40) * 8 * p.w) : 0);
       if (strict && ST.cost + extra > BUDGET) continue;
       let v = extra + (c.peak ? p.pen * 60000 : 0) + (juhu ? 30000 : 0);
-      // 피크에 꼭 필요한 사람은 아껴 둔다(희소 숙련)
+       
       if (!c.peak) v += (p.sk.length - 1) * 4000 + (p.av[0].replace(/0/g, "").length + p.av[1].replace(/0/g, "").length) * -300;
       if (v < bv) { bv = v; best = p; }
     }
     return best;
   };
-  // 두 번 누르기 안내: 카드를 고르기 전에는 카드, 고른 뒤에는 칸을 짚는다
+   
   const twoTap = (p, r, d, t1, t2) => { const [x, y] = sel === p ? cellXY(r, d) : cardMid(p); return { x, y, t: sel === p ? t2 : t1, p }; };
   const taskNow = () => {
     if (drag) return null;
@@ -571,7 +571,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
 
-  // ── 입력 ──
+   
   const toL = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const gridAt = (x, y, slack = 0) => {
     const d = Math.floor((x - GX) / CW); if (d < 0 || d > 5) return null;
@@ -579,7 +579,7 @@ function runGame(host, ez, finish, opts = {}) {
     return null;
   };
   const cardAt = (x, y) => { for (let s = 0; s < 6; s++) { const sx = CX[s % 3], sy = cardY(Math.floor(s / 3)); if (x >= sx && x < sx + CWD && y >= sy && y < sy + CH) return s; } return -1; };
-  // 12-23 누르기: 카드를 누르면 고르고(빛 테두리 + 갈 수 있는 칸이 초록), 칸을 누르면 들어간다. 고른 채로 다른 날도 이어서 누를 수 있다
+   
   let sel = null;
   const placeMsg = (p, r, days) => { if (p.pen && days.some((dd) => PEAK[r + "," + dd])) F.msg(p.id === "E" ? "지각 잦은 친구를 피크에… 괜찮을까요?" : "첫 알바라 피크엔 손이 좀 느려요"); };
   const tapCell = (gc) => {
@@ -602,7 +602,7 @@ function runGame(host, ez, finish, opts = {}) {
     }
     const gc = gridAt(x, y);
     if (gc) {
-      if (!at(gc.r, gc.d, gc.l) && !sel && at(gc.r, gc.d, 1 - gc.l)) gc.l = 1 - gc.l; // 한 명만 있는 칸은 어디를 눌러도 그 블록
+      if (!at(gc.r, gc.d, gc.l) && !sel && at(gc.r, gc.d, 1 - gc.l)) gc.l = 1 - gc.l;  
       const p = at(gc.r, gc.d, gc.l);
       if (p) { const rr = runOf(gc.r, gc.d, gc.l), anchor = rr[0] === rr[1] ? gc.d : gc.d >= (rr[0] + rr[1]) / 2 ? rr[0] : rr[1]; drag = { k: "blk", p, r: gc.r, l: gc.l, run: rr, anchor, d0: gc.d, x, y, x0: x, y0: y, range: rr[0] === rr[1] ? [gc.d] : null, moved: false, rm: false }; SFX.tok(); return; }
       if (sel) { tapCell(gc); return; }
@@ -650,7 +650,7 @@ function runGame(host, ez, finish, opts = {}) {
   cv.addEventListener("pointerup", (e) => { if (drag) { const [x, y] = toL(e); move(x, y); } upE(); });
   cv.addEventListener("pointercancel", () => { drag = null; });
 
-  // ── 그리기: 근무표 ──
+   
   let costShake = 0, costShow = 0;
   const drawGhost = (r, d, l, s, tm) => {
     const x = GX + d * CW, y = rowTop(r) + l * LH, a = 0.28 + 0.12 * Math.sin(tm * 5);
@@ -667,7 +667,7 @@ function runGame(host, ez, finish, opts = {}) {
     rr(q, x, y, w, h, 3); const gr = q.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mix(p.col, "#ffffff", 0.4)); gr.addColorStop(0.45, p.col); gr.addColorStop(1, mix(p.col, "#000000", 0.22)); q.fillStyle = gr; q.fill(); q.restore();
     rr(q, x + 0.3, y + 0.3, w - 0.6, h - 0.6, 2.8); q.lineWidth = 0.6; q.strokeStyle = mix(p.col, "#000000", 0.5); q.stroke();
     q.fillStyle = "#ffffff55"; rr(q, x + 2, y + 0.9, w - 4, 1.1, 0.6); q.fill();
-    // 이음매(하루 경계)
+     
     q.strokeStyle = "#ffffff70"; q.lineWidth = 0.5; q.setLineDash([1, 1]);
     for (let k = a + 1; k <= b; k++) { q.beginPath(); q.moveTo(GX + k * CW, y + 2.2); q.lineTo(GX + k * CW, y + h - 2.2); q.stroke(); }
     q.setLineDash([]);
@@ -677,22 +677,22 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const renderPlan = (tm) => {
     g.drawImage(BG, 0, 0); hiBegin();
-    // 깜빡 칸
+     
     for (const f of flashes) { g.globalAlpha = c01(f.t * 2) * 0.6; P(GX + f.d * CW, rowTop(f.r), CW, 2 * LH, f.col); g.globalAlpha = 1; }
-    // 끌고 있는 사람의 가능/불가 표시
+     
     const cardOn = drag && drag.k === "card" && drag.moved, dp = (drag && (drag.k === "blk" || cardOn) && (drag.moved || !sel) ? drag.p : null) || sel;
     if (dp) for (let r = 0; r < 2; r++) for (let d = 0; d < 6; d++) {
       const x = GX + d * CW, y = rowTop(r);
       if (!avail(dp, r, d)) { g.fillStyle = "rgba(60,44,30,.38)"; g.fillRect(x, y, CW, 2 * LH); for (let k = 0; k < CW + 2 * LH; k += 5) for (let t = 0; t < 2 * LH; t++) { const xx = k - t; if (xx >= 0 && xx < CW) P(x + xx, y + t, 1, 1, "rgba(40,28,18,.35)"); } }
       else if ((cardOn || dp === sel) && cellOK(dp, r, d)) { g.fillStyle = `rgba(95,192,112,${0.16 + 0.08 * Math.sin(tm * 8)})`; g.fillRect(x, y, CW, 2 * LH); }
     }
-    // 빈자리 유령 아이콘
+     
     for (const c of ST.cells) {
       const free = [0, 1].filter((l) => !at(c.r, c.d, l));
       if (c.peak) { const need = c.miss.slice(); while (need.length < 2 - c.st.length) need.push("*"); free.forEach((l, i) => { if (need[i]) drawGhost(c.r, c.d, l, need[i], tm + i); }); }
       else if (!c.st.length) drawGhost(c.r, c.d, 0, "*", tm);
     }
-    // 블록
+     
     const skip = drag && drag.k === "blk" ? drag : null;
     for (let r = 0; r < 2; r++) for (let l = 0; l < 2; l++) {
       let d = 0;
@@ -703,22 +703,22 @@ function runGame(host, ez, finish, opts = {}) {
         d = b + 1;
       }
     }
-    // 끌어서 늘리는 중인 블록·놓기 미리보기
+     
     if (skip) { if (skip.rm) drawBar(skip.p, skip.r, skip.run[0], skip.run[1], skip.l, 0.35); else if (skip.range) drawBar(skip.p, skip.r, skip.range[0], skip.range[skip.range.length - 1], skip.l, 1, 1); }
     if (drag && drag.k === "card" && drag.range && drag.anchor) {
       const r = drag.anchor.r; for (const d of drag.range) { const l = !at(r, d, 0) ? 0 : 1; const x = GX + d * CW + 1, y = rowTop(r) + l * LH + 1; g.globalAlpha = 0.55 + 0.2 * Math.sin(tm * 10); P(x, y, CW - 2, LH - 2, dp.col); g.globalAlpha = 1; P(x, y, CW - 2, 1, "#ffffff"); P(x, y + LH - 3, CW - 2, 1, "#ffffff"); }
     }
     const q = gH;
-    // 축구공(축구 경기 날 표시)
+     
     { const bx = GX + CW + 18.5, by = 10.5; q.save(); q.shadowColor = "rgba(0,0,0,.35)"; q.shadowBlur = 1.5; q.beginPath(); q.arc(bx, by, 3.6, 0, 7); q.fillStyle = "#fff"; q.fill(); q.restore(); q.fillStyle = "#1a1a22"; q.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 1.2566; q.lineTo(bx + Math.cos(a) * 1.3, by + Math.sin(a) * 1.3); } q.fill(); q.strokeStyle = "#1a1a22"; q.lineWidth = 0.4; q.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k * 1.2566; q.moveTo(bx + Math.cos(a) * 1.3, by + Math.sin(a) * 1.3); q.lineTo(bx + Math.cos(a) * 3.5, by + Math.sin(a) * 3.5); } q.stroke(); q.beginPath(); q.arc(bx, by, 3.6, 0, 7); q.lineWidth = 0.5; q.stroke(); }
     if (drag && drag.bad) { const x = GX + drag.bad.d * CW + CW / 2, y = rowTop(drag.bad.r) + LH; q.lineCap = "round"; q.lineWidth = 2.4; q.strokeStyle = "#ffffff"; q.beginPath(); q.moveTo(x - 4.5, y - 4.5); q.lineTo(x + 4.5, y + 4.5); q.moveTo(x + 4.5, y - 4.5); q.lineTo(x - 4.5, y + 4.5); q.stroke(); q.lineWidth = 1.5; q.strokeStyle = "#e0402a"; q.stroke(); }
-    // 칸 상태 표시(오른쪽 위 동그라미)
+     
     for (const c of ST.cells) {
       const x = GX + c.d * CW + CW - 3, y = rowTop(c.r) + 2.4;
       if (c.ok) { q.beginPath(); q.arc(x, y, 2.3, 0, 7); q.fillStyle = "#3fae5a"; q.fill(); q.lineWidth = 0.5; q.strokeStyle = "#fff"; q.stroke(); q.beginPath(); q.moveTo(x - 1.2, y); q.lineTo(x - 0.3, y + 0.9); q.lineTo(x + 1.3, y - 0.9); q.lineWidth = 0.7; q.lineCap = "round"; q.lineJoin = "round"; q.stroke(); }
       else if (c.peak && c.st.length && Math.floor(tm * 3) % 2) { q.beginPath(); q.arc(x, y, 2.3, 0, 7); q.fillStyle = "#e0402a"; q.fill(); q.fillStyle = "#fff"; q.fillRect(x - 0.35, y - 1.5, 0.7, 1.9); q.fillRect(x - 0.35, y + 0.8, 0.7, 0.7); }
     }
-    // 인건비 막대
+     
     costShow += (ST.cost - costShow) * 0.2;
     const by = GB + 12, bx = GX, bw = 6 * CW - 2, max = BUDGET / 0.8, sh = costShake > 0 ? Math.sin(tm * 60) * 1.5 : 0;
     rr(q, bx - 1 + sh, by - 1, bw + 2, 8, 4); q.fillStyle = "#2a1d14"; q.fill(); rr(q, bx + sh, by, bw, 6, 3); q.fillStyle = "#4a3a2e"; q.fill();
@@ -728,20 +728,20 @@ function runGame(host, ez, finish, opts = {}) {
       const gr = q.createLinearGradient(0, by, 0, by + 6); gr.addColorStop(0, mix(c0, "#ffffff", 0.35)); gr.addColorStop(1, mix(c0, "#000000", 0.15));
       rr(q, bx + sh, by, fw, 6, 3); q.fillStyle = gr; q.fill();
     }
-    // 주휴수당 몫(빗금)
+     
     let jx = 0; for (const p of people()) { const h = hours(p); if (h >= JH) jx += Math.round((h / 40) * 8 * p.w); }
     if (jx) { const jw = bw * jx / max; q.save(); rr(q, bx + sh + fw - jw, by, jw, 6, 2); q.clip(); q.strokeStyle = "#ffffffa0"; q.lineWidth = 0.7; q.beginPath(); for (let k = -6; k < jw + 6; k += 2.2) { q.moveTo(bx + sh + fw - jw + k, by + 6); q.lineTo(bx + sh + fw - jw + k + 4, by); } q.stroke(); q.restore(); }
     const bl = bx + bw * 0.8; q.fillStyle = "#ffffff"; rr(q, bl + sh - 0.6, by - 3, 1.2, 12, 0.6); q.fill(); rr(q, bl - 1.5 + sh, by - 3.4, 3, 1.4, 0.7); q.fill();
-    // 사장 체력(빈자리 x 14)
+     
     const stam = clamp(100 - ST.boss * 14, 0, 100), sy = GB + 22, sx = GX + AVS + 3, sw = 70;
     rr(q, sx - 1, sy - 1, sw + 2, 7, 3.5); q.fillStyle = "#2a1d14"; q.fill(); rr(q, sx, sy, sw, 5, 2.5); q.fillStyle = "#4a3a2e"; q.fill();
     if (stam > 0) { const c0 = stam > 60 ? "#ff8a5a" : stam > 30 ? "#f0a030" : "#c0302a", gr = q.createLinearGradient(0, sy, 0, sy + 5); gr.addColorStop(0, mix(c0, "#ffffff", 0.35)); gr.addColorStop(1, c0); rr(q, sx, sy, sw * stam / 100, 5, 2.5); q.fillStyle = gr; q.fill(); }
     q.fillStyle = "#2a1d1470"; for (let k = 1; k < 7; k++) q.fillRect(sx + sw * k / 7 - 0.3, sy + 0.5, 0.6, 4);
-    // 카드
+     
     for (let s = 0; s < 6; s++) drawCard(s, tm);
-    // 고른 카드: 빛 테두리
+     
     if (sel && slots.includes(sel)) { const s = slots.indexOf(sel), x = CX[s % 3], y = cardY(Math.floor(s / 3)); q.save(); q.shadowColor = "#ffe066"; q.shadowBlur = 5 + 3 * Math.sin(tm * 7); q.strokeStyle = "#ffd23f"; q.lineWidth = 2; rr(q, x - 0.5, y - 0.5, CWD + 1, CH + 1, 4.5); q.stroke(); q.stroke(); q.restore(); }
-    // 끌고 있는 카드 얼굴
+     
     if (cardOn) {
       const x = drag.x, y = drag.y;
       q.save(); q.fillStyle = "rgba(0,0,0,.3)"; q.beginPath(); q.ellipse(x, y + 5, 10, 2.2, 0, 0, 7); q.fill();
@@ -749,14 +749,14 @@ function runGame(host, ez, finish, opts = {}) {
       drawFace(dp, 1, x - 11, y - 26, 22, false);
       rr(q, x - 12, y - 5, 24, 4, 2); q.fillStyle = dp.col; q.fill();
     }
-    // 조각
+     
     for (const s of fx) P(Math.round(s.x), Math.round(s.y), 2, 2, s.c);
   };
   const drawCard = (s, tm) => {
     const p = slots[s], x = CX[s % 3], y0 = cardY(Math.floor(s / 3)), id = "c" + s;
     const q = gH;
     if (!p) {
-      // 구인 공고
+       
       q.save(); q.setLineDash([2.2, 1.6]); q.lineWidth = 0.8; q.strokeStyle = "#c8a880"; rr(q, x + 0.5, y0 + 0.5, CWD - 1, CH - 1, 4); q.stroke(); q.restore();
       q.save(); q.translate(x + 25, y0 + 27); q.rotate(-0.05);
       q.shadowColor = "rgba(0,0,0,.4)"; q.shadowBlur = 3; q.shadowOffsetY = 1.2; q.fillStyle = "#fffef6"; q.fillRect(-12, -15, 24, 30); q.shadowColor = "transparent";
@@ -772,7 +772,7 @@ function runGame(host, ez, finish, opts = {}) {
     const dead = p.dead, lift = drag && drag.p === p ? 2 : 0, hop = p.hop > 0 ? Math.round(Math.sin(p.hop * 12) * 2) : 0, ar = p.arrive > 0 ? Math.round(p.arrive * 30) : 0;
     const y = y0 - lift - Math.abs(hop) + ar;
     const tgt = guideNow && guideNow.p === p && !drag;
-    // 몸통: 둥근 카드 + 그림자 + 위 색 띠
+     
     q.save(); q.shadowColor = "rgba(0,0,0,.45)"; q.shadowBlur = 4 + lift * 2; q.shadowOffsetY = 1.4 + lift;
     rr(q, x, y, CWD, CH, 4.5); const cg = q.createLinearGradient(0, y, 0, y + CH); cg.addColorStop(0, dead ? "#e2dccf" : "#fffdf7"); cg.addColorStop(1, dead ? "#cfc8b8" : "#f6eedd"); q.fillStyle = cg; q.fill(); q.restore();
     q.save(); rr(q, x, y, CWD, CH, 4.5); q.clip(); const hg = q.createLinearGradient(0, y, 0, y + 4); hg.addColorStop(0, mix(dead ? "#a8a090" : p.col, "#ffffff", 0.3)); hg.addColorStop(1, dead ? "#a8a090" : p.col); q.fillStyle = hg; q.fillRect(x, y, CWD, 3.6); q.restore();
@@ -781,11 +781,11 @@ function runGame(host, ez, finish, opts = {}) {
     const fm = dead ? 2 : p.moodT > 0 ? p.mood : 0;
     if (dead) q.globalAlpha = 0.6;
     drawFace(p, fm, x + 2, y + LY.f, 22, false);
-    // 숙련 아이콘
+     
     const iy = y + LY.i;
     ["F", "P", "D"].forEach((k, i) => { const ix = x + 3 + i * 16, im = icoImg(k); q.globalAlpha = dead ? 0.3 : has(p, k) ? 1 : 0.16; if (im.complete && im.naturalWidth) q.drawImage(im, ix + 1.5, iy - 1, 11.4, 10.4); });
     q.globalAlpha = dead ? 0.55 : 1;
-    // 가능 시간(저녁/밤 x 화~일)
+     
     const ay = y + LY.a;
     for (let r = 0; r < 2; r++) for (let d = 0; d < 6; d++) {
       const cx = x + 3 + d * 7 + (d >= 3 ? 1 : 0), cy = ay + r * 5, ok = p.av[r][d] === "1", pk = PEAK[r + "," + d];
@@ -793,13 +793,13 @@ function runGame(host, ez, finish, opts = {}) {
       if (ok) { q.fillStyle = "#ffffff80"; q.fillRect(cx + 1, cy + 0.6, 4, 0.7); }
       else { q.strokeStyle = "#b8ae9a"; q.lineWidth = 0.5; q.beginPath(); q.moveTo(cx + 1.4, cy + 3.2); q.lineTo(cx + 4.6, cy + 1); q.stroke(); }
     }
-    // 주당 시간 막대(15시간 선)
+     
     const h = hours(p), hy = y + CH - LY.h, hw = CWD - 6, hf = Math.min(hw, hw * h / 20);
     rr(q, x + 3, hy, hw, 7, 3.5); q.fillStyle = "#4a3a2e"; q.fill();
     if (hf > 0) { const c0 = h >= JH ? (Math.floor(tm * 4) % 2 ? "#e0402a" : "#c0302a") : h >= 12 ? "#f0a030" : "#6aa8e0", gr = q.createLinearGradient(0, hy, 0, hy + 7); gr.addColorStop(0, mix(c0, "#ffffff", 0.3)); gr.addColorStop(1, c0); rr(q, x + 3, hy, Math.max(hf, 3), 7, 3.5); q.fillStyle = gr; q.fill(); }
     q.fillStyle = "#ffffff"; q.fillRect(x + 3 + hw * 15 / 20 - 0.4, hy - 1, 0.8, 9);
     q.globalAlpha = 1;
-    // 글자
+     
     lab(id + "n", p.n, "nm", x + 25, y + LY.f + 1, 24, 11);
     lab(id + "w", `${p.w.toLocaleString()}원`, "wg", x + 25, y + LY.f + 12, 25, 9);
     ["F", "P", "D"].forEach((k, i) => lab(id + "s" + i, SKN[k], "sk" + (has(p, k) ? "" : " no"), x + 2 + i * 16, y + LY.s, 16, 7));
@@ -818,28 +818,28 @@ function runGame(host, ez, finish, opts = {}) {
   };
   const hidePlan = () => { for (const k in LB) LB[k].style.display = "none"; avEl.style.display = "none"; okBtn.classList.remove("on"); };
 
-  // ── 빨리 감기(다음 주) ──
+   
   const FFS = (() => { const o = []; for (let d = 0; d < 6; d++) for (let r = 0; r < 2; r++) o.push([r, d]); return o; })();
   let BGF = null, SPR = new Map();
   const spr = (p) => { if (!SPR.has(p.id)) { const sp = p.sp, sh = sp.shirt; SPR.set(p.id, { spec: { skin: p.L.skin, hair: p.L.hair, style: sp.style, shirt: sh, shirt2: mix(sh, "#000000", 0.25), pants: sp.pants, shoe: "#222", hat: sp.hat || null, pack: null, hood: sp.hood || null, glasses: !!sp.glasses, kid: false, elder: false }, cache: {} }); } return SPR.get(p.id); };
-  let FL = 220; // 바닥 선(빨리 감기 장면)
+  let FL = 220;  
   const mkBGF = () => {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const q = c.getContext("2d"), Q = PG(q);
     Q(0, 0, W, FL, "#e8e4da");
     for (let y = 0; y < FL; y += 8) for (let x = 0; x < 108; x += 8) { Q(x, y, 8, 1, "#d2ccbe"); Q(x, y, 1, 8, "#d8d2c4"); if ((x * 7 + y * 3) % 23 === 0) Q(x + 3, y + 4, 2, 1, "#d8c8a0"); }
-    // 주문 레일
+     
     Q(0, 22, 106, 2, "#c8ced6"); Q(0, 22, 106, 1, "#f0f4f8"); Q(0, 24, 106, 1, "#6a727c");
-    // 메뉴판(칠판)
+     
     const my = 54; Q(4, my, 56, 34, "#5a3a26"); Q(6, my + 2, 52, 30, "#24302a"); Q(6, my + 2, 52, 1, "#3a4a40");
     for (let k = 0; k < 3; k++) { const yy = my + 15 + k * 6; Q(9, yy, 6, 4, ["#eaa83e", "#b8261a", "#5e2c10"][k]); Q(9, yy, 6, 1, "#ffffff40"); Q(18, yy + 1, 18, 1, "#e8e8d8"); Q(44, yy + 1, 10, 1, "#ffd23f"); }
-    // TV 자리(내용은 매 프레임)
+     
     Q(66, my, 38, 26, "#1a1a22"); Q(66, my, 38, 1, "#4a4a54"); Q(83, my + 26, 4, 3, "#3a3a44"); Q(78, my + 29, 14, 2, "#3a3a44");
-    // 선반
+     
     Q(66, my + 38, 38, 2, "#8a6448"); Q(68, my + 31, 6, 7, "#f4f0e4"); Q(68, my + 31, 6, 2, "#ffc23f"); Q(76, my + 32, 8, 6, "#c8ced6"); Q(77, my + 31, 6, 2, "#b8261a"); Q(87, my + 30, 7, 8, "#e8f0f0"); Q(87, my + 30, 7, 2, "#7fc0a0");
-    // 시계
+     
     for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (x * x + y * y <= 25) Q(34 + x, 38 + y, 1, 1, x * x + y * y >= 17 ? "#5a626c" : "#ffffff");
     Q(34, 34, 1, 4, "#2a2a30"); Q(34, 38, 3, 1, "#2a2a30");
-    // 픽업 창구(밤거리)
+     
     Q(106, 0, 54, FL, "#5a3a26"); Q(106, 0, 2, FL, "#3a2416");
     for (let y = 20; y < FL - 4; y++) { const k = (y - 20) / (FL - 24); q.fillStyle = `rgb(${Math.round(30 + k * 30)},${Math.round(26 + k * 20)},${Math.round(70 - k * 25)})`; q.fillRect(110, y, 47, 1); }
     Q(113, 30, 11, 7, "#ff4a8a"); Q(114, 31, 9, 5, "#2a1030"); Q(115, 32, 7, 1, "#ff9ac0"); Q(115, 34, 5, 1, "#ff9ac0");
@@ -848,17 +848,17 @@ function runGame(host, ez, finish, opts = {}) {
     Q(110, FL - 22, 47, 18, "#2a2c34"); for (let x = 112; x < 156; x += 8) Q(x, FL - 13, 4, 1, "#c8c080");
     Q(108, 18, 51, 2, "#8a929c"); Q(108, FL - 4, 51, 4, "#8a929c"); Q(108, FL - 4, 51, 1, "#c8ced6");
     Q(110, 4, 47, 12, "#3a3f4a"); Q(110, 4, 47, 1, "#5a606c"); Q(112, 6, 30, 7, "#1c1f26");
-    // 포장대
+     
     drawTable(Q);
-    // 바닥
+     
     Q(0, FL, W, H - FL, "#4e3a2a"); for (let y = FL; y < H; y += 6) for (let x = (y / 6) % 2 ? 0 : 6; x < W; x += 12) Q(x, y, 6, 6, "#5a4432");
     Q(0, FL, W, 1, "#2a1d14");
-    // 아래 진행판
+     
     const py = H - 58; Q(0, py, W, 58, "#1c140e"); Q(0, py, W, 1, "#ffb03b");
     return c;
   };
   const drawTable = (Q) => { const tt = FL - 32; Q(62, tt, 42, 32, "#5e4230"); Q(62, tt, 42, 2, "#8a6448"); Q(62, tt + 10, 42, 1, "#4a3220"); for (let k = 0; k < 3; k++) { const bx = 65 + k * 12; Q(bx, tt - 10, 10, 10, "#d9a868"); Q(bx, tt - 10, 10, 1, "#f0c88a"); Q(bx + 3, tt - 7, 4, 3, "#ffb03b"); Q(bx + 4, tt - 6, 2, 1, "#c0302a"); } };
-  // 튀김기(앞 판은 위 캔버스에 그려서 사장 아랫몸을 가린다)
+   
   const drawFryerBack = (Q, tm, busy) => {
     const t = FL - 54;
     Q(4, t, 56, 12, "#3a2a14");
@@ -896,20 +896,20 @@ function runGame(host, ez, finish, opts = {}) {
     const f = ff, Q = P; gF.clearRect(0, 0, W, H); const QF = PG(gF); hiBegin();
     g.drawImage(BGF, 0, 0);
     const c = f.i >= 0 ? f.list[f.i] : f.list[0], u = f.t - (f.u0 || 0), busy = c.peak, fl = (n) => Math.floor(tm * n) % 2;
-    // 주문표(피크는 4장, 빨간 딱지)
+     
     const nT = c.peak ? 4 : 2;
     for (let k = 0; k < nT; k++) { const tx = 4 + k * 25, ty = 26 + Math.max(0, Math.round((0.12 * k - u) * 60)); if (ty > 46) continue; Q(tx, ty, 22, 18, "#fffef6"); Q(tx + 21, ty + 1, 1, 17, "#d8d4c4"); Q(tx + 2, ty + 2, 8, 1, "#8a8478"); Q(tx + 2, ty + 5, 14, 1, "#c8c4b4"); Q(tx + 3, ty + 9, 9, 6, "#eaa83e"); Q(tx + 4, ty + 9, 5, 1, "#f6d27e"); if (c.peak && k >= 2) Q(tx + 14, ty + 9, 5, 5, "#e0402a"); }
-    // TV: 축구 날엔 경기, 아니면 뉴스
+     
     const ty0 = 55, soc = PEAK[c.r + "," + c.d] === "축구";
     if (soc) { Q(67, ty0, 36, 24, "#3e9e4a"); for (let k = 0; k < 36; k += 6) Q(67 + k, ty0, 3, 24, "#46a852"); Q(84, ty0, 1, 24, "#ffffff"); Q(67, ty0 + 8, 4, 8, "#ffffff"); Q(99, ty0 + 8, 4, 8, "#ffffff"); const bx = 70 + Math.round((Math.sin(tm * 3) + 1) * 14), by = ty0 + 10 + Math.round(Math.sin(tm * 5) * 6); Q(bx, by, 2, 2, "#ffffff"); for (let k = 0; k < 5; k++) Q(72 + ((k * 7 + Math.floor(tm * 4) * 3) % 28), ty0 + 4 + ((k * 5) % 16), 1, 2, k % 2 ? "#e0402a" : "#2f6fd0"); }
     else { Q(67, ty0, 36, 24, "#22305a"); Q(67, ty0 + 17, 36, 7, "#e0402a"); Q(69, ty0 + 19, 20, 1, "#ffffff"); Q(69, ty0 + 21, 14, 1, "#ffffff"); Q(78, ty0 + 4, 12, 13, "#f0c8a8"); Q(77, ty0 + 3, 14, 4, "#2a2018"); Q(76, ty0 + 12, 16, 5, "#3a4a8a"); }
     drawFryerBack(Q, tm, busy);
-    // 일하는 사람들: 튀김 담당은 튀김기 앞(뒷모습), 나머지는 포장대·배달
+     
     const st = c.st.slice(), fr = st.find((p) => has(p, "F")) || null, rest = st.filter((p) => p !== fr);
-    // 오토바이(배달)
+     
     const dGo = c.peak && rest.some((p) => has(p, "D")) && u > c.dur * 0.6, mx = dGo ? 120 + (u - c.dur * 0.6) * 160 : 120;
     if (mx < 170) { const x = Math.round(mx), y = FL - 16; Q(x, y + 8, 5, 5, "#1a1a22"); Q(x + 18, y + 8, 5, 5, "#1a1a22"); Q(x + 1, y + 9, 3, 3, "#8a8a94"); Q(x + 19, y + 9, 3, 3, "#8a8a94"); Q(x + 3, y + 4, 16, 5, "#2f6fd0"); Q(x + 3, y + 4, 16, 1, "#6fa0f0"); Q(x + 6, y + 2, 7, 2, "#1a1a22"); Q(x, y - 2, 7, 7, "#ffb03b"); Q(x + 1, y - 1, 5, 1, "#ffd27a"); Q(x + 18, y - 2, 2, 7, "#5a626c"); if (dGo) for (let k = 0; k < 3; k++) Q(x - 4 - k * 5, y + 8 + (k % 2), 3, 1, "#ffffff80"); }
-    // 사장(내 캐릭터): 빈자리를 직접 메운다. 튀김 담당이 없으면 튀김기 뒤, 있으면 포장대 뒤
+     
     const bossOn = c.boss > 0, atFry = !fr, bx = atFry ? 5 : rest.length ? 74 : 56, btop = (atFry ? FL - 44 : FL - 32) - Math.round(BH * 0.62);
     if (bossOn && art) {
       Object.assign(meEl.style, { left: bx * K + "px", top: btop * K + "px" });
@@ -917,7 +917,7 @@ function runGame(host, ez, finish, opts = {}) {
     } else meEl.classList.remove("on", "shk");
     drawFryerFront(QF);
     if (!atFry && bossOn) drawTable(QF);
-    // 일하는 알바: 캐릭터 그림(표정은 칸 결과에 맞춘다). 못 불러오면 도트 대체
+     
     const wex = c.q >= 0.99 ? 1 : c.peak && c.q < 0.75 ? 2 : c.peak ? 5 : 0;
     rest.forEach((p, i) => {
       const goOut = has(p, "D") && c.peak && u > c.dur * 0.45;
@@ -927,15 +927,15 @@ function runGame(host, ez, finish, opts = {}) {
       else gF.drawImage(uSprite(spr(p), "f" + fl(4), { v: "f", f: fl(4) ? 1 : 3 }), 72 + i * 14 + (bossOn && !atFry ? 20 : 0), FL - 31);
     });
     if (bossOn) {
-      // 땀방울(그림을 못 불러와도 땀은 보인다)
+       
       for (let k = 0; k < 6; k++) { const ph = (tm * 1.7 + k * 0.19) % 1, sx = bx + 8 + ((k * 13) % (BW - 14)), sy = btop + 4 + Math.round(ph * 26); QF(sx, sy, 1, 2, "#7fd0ff"); QF(sx, sy - 1, 1, 1, "#e0f6ff"); }
       if (fl(3)) { QF(bx + BW - 10, btop + 4, 3, 1, "#ffffff"); QF(bx + BW - 9, btop + 3, 1, 3, "#ffffff"); }
       if (f.huff !== f.i) { f.huff = f.i; bubble(bx + BW / 2, btop + 2, c.peak ? "헉헉… 주문 폭주!" : "사장이 직접 튀겨요", "angry"); }
     }
-    // 튀김 담당 알바(튀김기 앞, 뒷모습). 지각하면 창구에서 뛰어 들어온다
+     
     if (fr) { const late = fr.id === "E" && c.peak && u < c.dur * 0.35; const sx = late ? Math.round(110 - u * 120) : 24; if (drawBody(fr, late ? 5 : wex, sx + 8, FL - 44 - 32 + (late ? Math.abs(Math.sin(tm * 16)) * -2 : 0), 52, FL - 43)) { if (late && f.lateB !== f.i) { f.lateB = f.i; bubble(70, FL - 36, "늦어서 죄송해요!", "angry"); } } else gF.drawImage(uSprite(spr(fr), late ? "s" + (Math.floor(tm * 8) % 4) : "b" + fl(6), late ? { v: "s", f: Math.floor(tm * 8) % 4 } : { v: "b", f: fl(6) * 2 }, late), sx, FL - 31); if (late && f.lateB !== f.i) { f.lateB = f.i; bubble(70, FL - 36, "늦어서 죄송해요!", "angry"); } }
     if (c.peak && bossOn) { gF.fillStyle = `rgba(255,80,20,${0.08 + 0.05 * Math.sin(tm * 14)})`; gF.fillRect(0, 0, W, FL); }
-    // 진행판
+     
     const py = H - 58;
     f.list.forEach((cc, i) => {
       const x = GX + cc.d * CW, y = py + 10 + cc.r * 11, done = i < f.i || f.done, cur = i === f.i && !f.done;
@@ -943,10 +943,10 @@ function runGame(host, ez, finish, opts = {}) {
       if (cc.peak) QF(x, y, CW - 2, 1, "#ff6a5a");
       if (done && cc.boss) { QF(x + CW - 7, y + 2, 4, 4, "#fff3e0"); QF(x + CW - 6, y + 3, 2, 2, "#c0302a"); }
     });
-    // 사장 체력
+     
     const sy = py + 36, sx = GX + AVS + 3, sw = 6 * CW - AVS - 3;
     QF(sx - 1, sy - 1, sw + 2, 7, "#000000"); QF(sx, sy, sw, 5, "#3a2a1e"); QF(sx, sy, Math.round(sw * f.stam / 100), 5, f.stam > 60 ? "#ff8a5a" : f.stam > 30 ? "#f0a030" : "#c0302a");
-    // 글자
+     
     const dn = DAYS[c.d] + "요일 " + (c.r ? "밤" : "저녁");
     lab("f1", `${dn}${c.peak ? `<em class="${c.q >= 0.99 ? "ok" : ""}">피크${soc ? "·축구" : ""}</em>` : ""}`, "ff", 4, 4, 104, 16);
     lab("f2", "▶▶ 다음 주", "fw", 108, 46, 50, 12);
@@ -966,9 +966,9 @@ function runGame(host, ez, finish, opts = {}) {
     setTimeout(() => finish(r.score, r.line, "", r.parts), 1600);
   };
   const result = () => {
-    // 예산 점수는 실제로 채운 자리 비율만큼만(아무도 안 넣으면 돈이 안 드는 건 당연)
+     
     const e = ST, peak = e.pkQ, norm = e.nOK / 8, cov = clamp((16 - e.boss) / 16, 0, 1), bud = (e.cost <= BUDGET ? 1 : clamp(1 - (e.cost - BUDGET) / 40000, 0, 1)) * cov, stam = clamp(1 - e.boss / 6, 0, 1);
-    // 예산을 크게 넘긴 근무표는 가게가 못 버틴다: 넘친 만큼 전체를 깎는다
+     
     const ovr = e.cost > BUDGET ? clamp(1 - ((e.cost - BUDGET) / BUDGET) * 1.3, 0.3, 1) : 1;
     const score = clamp((0.4 * peak + 0.2 * norm + 0.2 * bud + 0.2 * stam) * ovr, 0, 1);
     return { score, pk: e.pk, cost: e.cost, boss: e.boss, line: `피크 <b>${e.pk}/4</b> 지킴 · 인건비 <b>${won(e.cost)}</b>/${won(BUDGET)} · 사장 출동 ${e.boss}자리`, parts: [["피크 인원·숙련", peak], ["평소 칸 채우기", norm], ["예산 지키기", bud], ["사장 체력", stam]] };
@@ -982,7 +982,7 @@ function runGame(host, ez, finish, opts = {}) {
     setTimeout(() => { if (wrap.isConnected) startFF(); }, 700);
   };
 
-  // ── 매 프레임 ──
+   
   let guideNow = null;
   const loop = (now) => {
     if (!cv.isConnected) return;

@@ -1,4 +1,4 @@
-// 12-23 구매대행 스킬 트리: 공통 화면(tree_ui.js)에 구매대행 자료를 끼운다. 그림은 web/img/byt(칸 id 의 번호가 그림 번호, 목록 docs/design/by_tree_icons.md)
+ 
 import * as BT from "../engine/by_tree.js";
 import { make } from "./tree_ui.js";
 const T = make({

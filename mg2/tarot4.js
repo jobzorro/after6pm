@@ -1,9 +1,9 @@
-// 미니게임(tarot4) "해명빨 댓글창": 타로 상담에 논란 바람이 분 달에 붙는 사건 판(12-19 미니게임 페이즈 10번. 규칙 engine/mg_phase.js).
-// 내 계정 댓글 창에 의심 댓글 다섯 개가 하나씩 뜬다. 댓글이 묻는 것에 맞는 증거 카드(환불 기록 · 손님 후기 · 상담 원칙 글 · '모른다고 말한 날')를 눌러 붙인다.
-// 다섯 개 중 한두 개는 싸움 거는 댓글이다. 여기에는 아무것도 붙이지 않고 '넘긴다'가 정답. 증거를 붙이면 캡처가 돌아 더 크게 깎인다.
-// 맞으면 지켜보던 사람의 좋아요가 오르고, 틀리면 댓글이 더 달린다(연출만). 조작은 누르기뿐.
-// opts.ctx: { job: "tarot" } (쓰지 않는다. 없어도 돈다)   시험: window.__mgdbg.tarot4 = "good" | "bad" | "mid"
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, shuffle, clamp, RM } from "../mg.js";
 
 const N = 5, SEC = 35;
@@ -13,14 +13,14 @@ const EV = {
   rule: { e: "📜", n: "상담 원칙 글", s: "하는 것 · 안 하는 것" },
   dunno: { e: "🤷", n: "'모른다고 말한 날'", s: "모른다고 답한 기록" },
 };
-// 의심 댓글: 증거마다 다섯 벌
+ 
 const ASK = {
   refund: ["틀리면 돈은 돌려주나요?", "마음에 안 들면 환불은 되긴 해요?", "돈 받고 나면 끝 아니에요? 돌려준 적은 있어요?", "환불해 줬다는 얘기는 한 번도 못 들었는데요.", "상담이 엉망이어도 낸 돈은 못 받는 거죠?"],
   review: ["후기는 다 짜고 치는 거 아닌가요?", "진짜로 받아 본 사람이 있긴 해요?", "좋았다는 글, 다 지인이 써 준 거죠?", "실제 손님 얘기는 어디서 볼 수 있어요?", "받고 나서 도움 됐다는 사람을 본 적이 없어요."],
   rule: ["상담하는 기준이 있긴 해요?", "그날 기분대로 아무 말이나 하는 거 아니에요?", "겁주는 말로 더 팔지 않는다는 약속이라도 있어요?", "어디까지 봐 주고 어디부터 안 보는지 정해 놨어요?", "손님한테 하면 안 되는 말, 정해 둔 게 있어요?"],
   dunno: ["미래를 안다고 하는 거잖아요.", "붙을지 떨어질지 다 맞힌다면서요?", "카드가 다 알려 준다고 파는 거죠?", "모르는 것도 아는 척하는 거 아니에요?", "모르겠다고 말해 본 적은 있어요?"],
 };
-// 싸움 거는 댓글(비꼬기 · 시비. 욕은 없다): 일곱 벌
+ 
 const TROLL = ["ㅋㅋㅋ 카드 뒤집고 돈 버는 인생 부럽네요~", "이런 데 돈 쓰는 사람도 똑같죠 뭐.", "답글 달아 봐요. 캡처해서 퍼뜨릴 테니까.", "어차피 못 받아치죠? 찔리니까 ㅋ", "뭐라고 변명하나 구경하러 왔어요~", "그 시간에 제대로 된 일이나 하시지.", "와, 아직도 이런 걸로 장사를 하네."];
 const NICK = ["지나가던행인", "새벽세시", "의심많은곰", "팩트만봄", "월급루팡3년", "동네참견러", "밤고양이37", "눈팅만5년", "궁금한직장인", "커피두잔째"];
 const FACE = [["🐻", "#e8c9a0"], ["🐱", "#f3b6c4"], ["🦊", "#f5c58a"], ["🐧", "#b9d3f2"], ["🐸", "#bfe6b0"], ["🐰", "#e3d0f5"], ["🦉", "#d9c7a8"], ["🐹", "#f6dba6"]];
@@ -96,14 +96,14 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.tarot4;
     const sec = SEC * (1 + (ez - 1) * 0.5);
-    // 판 짜기: 싸움 거는 댓글 한두 개 + 의심 댓글. 같은 증거가 두 번 필요한 판도 섞는다(지워 가며 찍지 못하게)
+     
     const nT = 1 + rint(2), nE = N - nT, kinds = shuffle(Object.keys(EV)), ek = kinds.slice(0, nE);
     if (rint(5) < 2) ek[nE - 1] = ek[0];
     const pool = {}; Object.keys(ASK).forEach((k) => (pool[k] = shuffle(ASK[k])));
     const nick = shuffle(NICK), face = shuffle(FACE);
     const list = shuffle([...ek.map((k) => ({ k, t: pool[k].pop() })), ...shuffle(TROLL).slice(0, nT).map((t) => ({ k: "troll", t }))]).map((c, j) => ({ ...c, nick: nick[j], face: face[j] }));
     const hand = shuffle(Object.keys(EV));
-    // 답글·구경꾼 말은 판마다 섞어 차례로 쓴다(같은 말이 연달아 나오지 않게)
+     
     const bag = (arr) => { const a = shuffle(arr); let j = 0; return () => a[j++ % a.length]; };
     const rOk = bag(R_OK), rNg = bag(R_NG), rNo = bag(R_NO), rPass = bag(R_PASS), rCap = bag(R_CAP), wOk = bag(W_OK), wPass = bag(W_PASS), wNg = bag(W_NG), wCap = bag(W_CAP);
 
@@ -136,7 +136,7 @@ export const GAME = {
         act(k);
       }, 520);
     };
-    // k = 증거 키, 또는 "troll"(넘긴다)
+     
     const act = (k) => {
       if (phase !== "play") return; phase = "lock"; lock(true);
       const c = list[i], isT = c.k === "troll", b = k === "troll" ? skip : btns.find((x) => x.dataset.k === k), good = c.k === k;

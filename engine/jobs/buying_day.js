@@ -1,43 +1,43 @@
-// 구매대행 '낮의 일'(12-12 대표 지시: "본업으로 안 가면 힘든 게 맞다 · 본업이면 쉬운데 아니면 힘든 일을 넣어 계속 본업으로 넘어갈 마음이 들게 · 본업으로 가면 더 큰 길이 열리는 느낌")
-// - 세관·매장·박람회처럼 평일 낮에만 되는 일이 주문 대행형부터 가끔 온다.
-//   회사를 다니면: 장면에서 고른다 — 반차(다 받지만 최근 1년에 낼수록 회사 성과·팀장 호감이 더 깎인다) · 점심시간에 뛴다(판정, 절반만) · 못 간다(놓친 돈이 장부에 쌓인다).
-//   같은 일이 여덟 해 안에 또 오면 장면 대신 알림 한 줄(못 갔다).
-//   회사를 나왔으면: 장면 없이 다녀온다. 더 자주 오고 다 받는다.
-// - 놓친 낮이 쌓이면 '못 간 낮' 장면이 뜬다. 직접 매입형부터 비상금 여섯 달치가 있으면 그 자리에서 본업으로 갈 수 있다(core.js full_ev).
-// - 본업 길: 나온 뒤 네 번 커진다(평일 오전 열 시 → 컨테이너 한 대 → 먼저 찾아온 브랜드 → 지도의 핀). 거래처는 내가 낮에 돌아 더 맡고 더 남는다.
-// 저장: B.dy = { n 놓친 횟수, lost 놓친 돈, got 낮에 받은 횟수, sum 그 돈, half [반차 낸 달…], seen { 일: 달 }, t 마지막 달, ask 물어본 횟수, askN 그때의 놓친 횟수, askT, ft 나온 달, fs 본업 길 단계 }
-// 숫자는 모두 여기(만원 × 물가). 봇 시험: BYDAY=0 끄기 · BYD=JSON 덮어쓰기
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
 import { addMoney, log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
 import { bossN } from "../coseat.js";
-import * as BT from "../by_tree.js"; // 12-23 스킬 트리: 낮의 일 수입 · 못 간 날 몫
+import * as BT from "../by_tree.js";  
 import { waiting } from "../hard40.js";
-import { on as onLeave } from "../leave.js"; // 12-24 휴직 중엔 반차도 회의도 없다
-const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q)); // 담당자·세관 사람의 말은 바탕 글로(엉뚱한 인물 말풍선 막기)
+import { on as onLeave } from "../leave.js";  
+const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q));  
 const narSc = (q) => { q.text = nar(q.text); for (const c of q.choices) { c.text = nar(c.text); for (const k of ["ok", "ng"]) if (c[k]) c[k].text = nar(c[k].text); } return q; };
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const BY_DAY = { on: ENV.BYDAY !== "0",
-  k: 0.5, good: 1, // 걸린 돈 배율 · 박람회에서 좋은 후보를 주나
-  p: 0.2, gap: 4, again: 96, // 회사를 다닐 때: 달마다 확률 · 쉬는 달 · 같은 일이 다시 장면으로 뜨기까지
-  fp: 0.4, // 나온 뒤: 달마다 확률
-  half: [3, 2], halfUp: 2, // 반차: 회사 성과 · 팀장 호감(최근 1년에 낸 횟수마다 halfUp 씩 더)
-  lunch: 0.5, dc: [0, 0, 50, 75, 95], // 점심시간: 받는 몫 · 단계별 말빨 기준
+  k: 0.5, good: 1,  
+  p: 0.2, gap: 4, again: 96,  
+  fp: 0.4,  
+  half: [3, 2], halfUp: 2,  
+  lunch: 0.5, dc: [0, 0, 50, 75, 95],  
   star: 0.03, ask: { every: 4, gap: 18, max: 5, mode: 3, emer: 6 },
-  pas: 0.3, self: 3, per: 1, // 나온 뒤 내가 직접 맡는 거래처 · 거래처 한 곳 이익 배율
-  stg: [{ mo: 2, mode: 2 }, { mo: 10, mode: 3, buy: 0.92 }, { mo: 24, mode: 4, per: 1.1 }, { mo: 44, mode: 4, dl: 12, per: 1.06 }] }; // 12-12 봇 100판: 배율을 다 빼면 본업이 병행보다 나빴다(파이어 7% · 28%). per 0.05 차이에 본업 파이어가 30%p 넘게 움직인다(저절로 들어오는 돈 문턱). 조심
+  pas: 0.3, self: 3, per: 1,  
+  stg: [{ mo: 2, mode: 2 }, { mo: 10, mode: 3, buy: 0.92 }, { mo: 24, mode: 4, per: 1.1 }, { mo: 44, mode: 4, dl: 12, per: 1.06 }] };  
 if (ENV.BYD) { const o = JSON.parse(ENV.BYD); for (const k of Object.keys(o)) BY_DAY[k] = o[k]; if (o.sg !== undefined) for (const g of BY_DAY.stg) if (g.per) g.per = 1 + (g.per - 1) * o.sg; }
 const emp = (s) => !(s.co?.quit || s.co?.fired);
 const pi = (s) => s.pi || 1;
 export const dy = (B) => { const d = (B.dy = B.dy || {}); for (const k of ["n", "lost", "got", "sum", "ask", "askN", "fs"]) if (!Number.isFinite(d[k])) d[k] = 0; d.half = d.half || []; d.seen = d.seen || {}; return d; };
-export const halfN = (s) => (s.buying?.dy?.half || []).filter((t) => s.t - t < 12).length; // 최근 1년에 낸 반차
+export const halfN = (s) => (s.buying?.dy?.half || []).filter((t) => s.t - t < 12).length;  
 const fsOf = (s) => (BY_DAY.on && !emp(s) ? s.buying?.dy?.fs || 0 : 0);
-// 거래처: 회사를 다니면 기본값 그대로, 나왔으면 내가 낮에 돈다
+ 
 export const selfDl = (s, base) => (BY_DAY.on && !emp(s) ? BY_DAY.self : base);
 export const perX = (s) => { if (!BY_DAY.on || emp(s)) return 1; let x = BY_DAY.per; for (let i = 0; i < fsOf(s); i++) x *= BY_DAY.stg[i].per || 1; return x; };
-export const pasX = (s, base) => (BY_DAY.on && !emp(s) ? BY_DAY.pas : base); // 저절로 들어오는 몫: 내가 낮에 직접 도는 거래처는 쉬면 멈추는 돈이라 덜 친다
-export const buyX = (s) => { let x = 1; for (let i = 0; i < fsOf(s); i++) x *= BY_DAY.stg[i].buy || 1; return x; }; // 컨테이너로 들이면 들이는 값이 내려간다
+export const pasX = (s, base) => (BY_DAY.on && !emp(s) ? BY_DAY.pas : base);  
+export const buyX = (s) => { let x = 1; for (let i = 0; i < fsOf(s); i++) x *= BY_DAY.stg[i].buy || 1; return x; };  
 
-// 낮의 일. v: 단계(주문 대행형 · 직접 매입형 · 수입 유통사)마다 걸린 돈
+ 
 const DAYS = [
   { k: "cus", from: 2, v: [30, 60, 110], n: "세관 서류", t: "세관은 여섯 시에 닫는다",
     x: "화요일 오후 두 시, 회의실. 모르는 번호로 문자가 왔다. 세관이다. 원본 서류를 오늘 안에 창구로 가져오면 바로 풀어 주고, 아니면 다음 주로 넘긴단다. 창구는 여섯 시에 닫고, 나는 여섯 시에 퇴근한다.",
@@ -65,11 +65,11 @@ const DAYS = [
     note: "서울에 하루 들른 브랜드 담당자를 못 만났어요. 다른 수입상이 만났대요", f: ["브랜드 담당자와 창고를 같이 돌았어요. 공급가를 깎았어요", "담당자가 비행기 시간까지 내 창고에 있다가 갔어요. 다음 물량을 좋은 값에 잡았어요"] },
 ];
 const valOf = (s, e) => Math.round((e.v[clamp((s.buying.mode || 2) - 2, 0, 2)] || e.v[2]) * BY_DAY.k * pi(s));
-const pay = (s, v, raw) => { v = Math.round(raw ? v : v * BT.mul(s, "day")); /* 12-23 트리: 낮의 일 수입 */ if (v <= 0) return 0; const B = s.buying; s.cash += v; addMoney(s, "inc", "구매대행 수입", v); B.mRev = (B.mRev || 0) + v; return v; };
+const pay = (s, v, raw) => { v = Math.round(raw ? v : v * BT.mul(s, "day"));   if (v <= 0) return 0; const B = s.buying; s.cash += v; addMoney(s, "inc", "구매대행 수입", v); B.mRev = (B.mRev || 0) + v; return v; };
 const cost = (s, v) => { v = Math.round(v); if (v <= 0) return 0; const B = s.buying; s.cash -= v; addMoney(s, "exp", "구매대행 비용", v); B.mCost = (B.mCost || 0) + v; return v; };
 const star = (B, v) => { B.rating = clamp(B.rating + v, 3, 5); };
 
-// '못 간 낮' 장면: 놓친 낮이 네 번 쌓일 때마다(열여덟 달 쉼, 한 판 다섯 번). 글은 일어난 일만 적는다
+ 
 const ASK = [
   (d) => `밤 열한 시, 달력에 못 간 낮을 검은 펜으로 칠해 봤다. ${d.n}칸이다. 옆에 값을 적었더니 ${won(d.lost)}이 나왔다.\n\n모두 근무 시간이었다.`,
   (d) => `창고 옆 칸을 쓰는 수입상이 묻는다. "낮에는 왜 한 번도 안 보여요?" 회사에 있다고 하니 고개를 끄덕인다. "그럼 좋은 물건은 저희가 가져갈게요."\n\n농담이었는데 웃지 못했다. 못 간 낮은 ${d.n}번, ${won(d.lost)}.`,
@@ -77,12 +77,12 @@ const ASK = [
   (d) => `내가 놓친 매대에 다른 가게 물건이 놓여 있다. 같은 물건, 같은 상자. 그쪽 주인은 매일 아침 그 매장에 들른다고 한다.\n\n물건이 아니라 낮이 달랐다. 지금까지 ${d.n}번, ${won(d.lost)}.`,
   (d) => `반차 신청서를 쓰다가 멈췄다. 사유 칸에 적을 말이 떨어졌다. 병원, 은행, 집수리. 이미 다 썼다.\n\n못 간 낮이 ${d.n}번, ${won(d.lost)}. 사유는 늘 하나였다.`,
 ];
-const askOk = [null, (s) => s.buying.mode >= 3, (s) => s.buying.mode >= 3, null, (s) => (dy(s.buying).half.length > 0)]; // 창고가 있을 때 · 반차를 낸 적이 있을 때만 맞는 글
+const askOk = [null, (s) => s.buying.mode >= 3, (s) => s.buying.mode >= 3, null, (s) => (dy(s.buying).half.length > 0)];  
 const askText = (s, d) => { let i = Math.max(0, d.ask - 1) % ASK.length; for (let g = 0; g < ASK.length && askOk[i] && !askOk[i](s); g++) i = (i + 1) % ASK.length; return ASK[i](d, bossN(s)); };
 export function askScene(s) {
   const B = s.buying, d = dy(B), A = BY_DAY.ask, have = s.cash + s.invest, mo = Math.max(1, monthlySpend(s)), m = Math.floor(have / mo), x = s.yearX || 0;
-  const barred = mod(s, "quitLock", false) && !quitReady(s).ok, go = (B.mode || 0) >= A.mode && m >= A.emer && !barred; // 선퇴사 금지 성향은 환승 조건을 채워야 나온다
-  const num = `(비상금은 생활비 ${Math.min(m, 999)}달 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
+  const barred = mod(s, "quitLock", false) && !quitReady(s).ok, go = (B.mode || 0) >= A.mode && m >= A.emer && !barred;  
+  const num = `(비상금은 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
   const sc = { kind: "event", tag: "구매대행", title: "못 간 낮", bg: "desk", byAsk: d.ask, text: `${askText(s, d)}\n\n${num}`, best: [] };
   if (!go) return { ...sc, onChoose: "by_dayq", choices: [
     { t: (B.mode || 0) < A.mode ? "장부를 한 번 더 펴 본다" : "창고 열쇠를 한번 만져 본다", eff: { mental: 2 }, text: (B.mode || 0) < A.mode ? "아직은 상자 몇 개짜리 가게다. 내 창고가 생기면 그때 다시 세어 보기로 했다." : m < A.emer ? "통장이 아직 얇다. 생활비 여섯 달 치를 먼저 모으기로 했다." : "선퇴사는 안 하기로 정해 둔 사람이다. 투잡이 연봉을 넘는 해까지 기다리기로 했다." },
@@ -92,7 +92,7 @@ export function askScene(s) {
     { t: "아직은 병행한다", eff: { mental: 2 }, text: "월급날을 세어 봤다. 한 해만 더 다니며 모으기로 했다. 퇴사 버튼은 회사 화면에 늘 있다." }] };
 }
 
-// 본업 길 네 장면(나온 뒤). 이미 일어난 일로만 적는다
+ 
 const STG = [
   { t: "평일 오전 열 시", b: "창구 문이 열린다", x: "세관 창구에 내 앞으로 두 사람이 있다. 회사 다닐 때 한 달을 끌던 서류가 이십 분 만에 끝났다.\n\n돌아오는 길에 매장 두 곳에 들렀다. 담당자들이 같은 말을 했다. \"낮에도 오시네요?\" 네. 이제 낮에도 옵니다.", r: "별점 +0.05 · 거래처를 내가 직접 돌아요" },
   { t: "컨테이너 한 대", b: "문을 연다", x: "지금까지는 상자로 셌다. 오늘은 컨테이너로 센다. 봉인을 끊고 문을 여니 끝이 안 보인다.\n\n퇴근하고 밤 열한 시에 한 건씩 넣던 주문이 떠올랐다. 그때 일 년 치가 이 안에 다 들어 있다.", r: "한 번에 들여와 매입 값이 8% 내려갔어요" },
@@ -101,21 +101,21 @@ const STG = [
 ];
 export const stgScene = (i) => ({ kind: "story", tag: "본업 길", title: STG[i].t, text: `${STG[i].x}\n\n(${STG[i].r})`, bg: "dealing", once: "big", pace: "keep", choices: [{ t: STG[i].b, eff: {}, text: "" }] });
 
-// 달 마감(buying.js month 8 앞). good(): 좋은 후보 하나를 더해 주는 함수
+ 
 export function month(s, r, notes, scenes, good) {
   if (!BY_DAY.on) return; const B = s.buying; if (!B || B.mode < 2) return;
   const d = dy(B), free = () => !scenes.some((x) => x.kind === "event");
   if (emp(s)) {
-    delete d.ft; if (waiting(s) || onLeave(s)) return; // 대기발령 중에는 회의실도 반차도 없다
+    delete d.ft; if (waiting(s) || onLeave(s)) return;  
     const A = BY_DAY.ask;
-    if (!s.co?.move && s.cal !== 12 /* 나가기로 한 달 · 결산이 본업을 묻는 달은 쉰다 */ && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
+    if (!s.co?.move && s.cal !== 12   && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
     if (s.t - (d.t ?? -99) < BY_DAY.gap || !r.chance(BY_DAY.p)) return;
     const L = DAYS.filter((e) => B.mode >= e.from), nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= BY_DAY.again);
     if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
     const e = r.pick(L), aw = BT.tx(s, "away"), v = valOf(s, e) * (1 - aw), got = aw > 0 ? pay(s, valOf(s, e) * aw, 1) : 0; d.t = s.t; d.n++; d.lost += Math.round(v); if (e.fee) cost(s, e.fee * pi(s)); star(B, -BY_DAY.star);
     notes.push(`구매대행: ${e.note}. 약 ${won(v)}을 놓쳤어요(못 간 낮 ${d.n}번째).${got > 0 ? ` 대신 간 사람이 ${won(got)}은 받아 왔어요.` : ""}`); return;
   }
-  // 회사를 나온 뒤
+   
   if (d.ft == null) d.ft = s.t;
   const G = BY_DAY.stg[d.fs], mo = s.t - d.ft;
   if (G && mo >= G.mo && B.mode >= G.mode && (B.dl || 0) >= (G.dl || 0) && !scenes.some((x) => x.kind === "event" || x.kind === "story")) {
@@ -130,10 +130,10 @@ export function dayScene(s, e) {
   const B = s.buying, v = valOf(s, e), n = halfN(s), H = BY_DAY.half, u = n * BY_DAY.halfUp; s._byDay = { k: e.k, v, n };
   return { kind: "event", tag: "평일 낮", bg: "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: "by_day", best: [], choices: [
     { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bossN(s)} 호감 −${H[1] + u}`, eff: {}, text: `${e.half.split("{팀장}").join(bossN(s))}${n >= 2 ? ` ${jo(bossN(s), "은", "는")} 이번에는 이유를 묻지 않았다. 그게 더 무섭다.` : ""}` },
-    { t: "점심시간에 뛰어갔다 온다", check: { stat: "talk", dc: BY_DAY.dc[clamp(B.mode, 2, 4)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
+    { t: "잠깐 빠져나와 뛰어갔다 온다", check: { stat: "talk", dc: BY_DAY.dc[clamp(B.mode, 2, 4)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
     { t: "자리를 못 비운다", eff: {}, text: e.miss }] };
 }
-export const demo = { day: (s) => narSc(dayScene(s, "shop")), ask: (s) => narSc(askScene(s)), road: () => narSc(stgScene(2)) }; // 시험 주소(화면 buying_ui.js)
+export const demo = { day: (s) => narSc(dayScene(s, "shop")), ask: (s) => narSc(askScene(s)), road: () => narSc(stgScene(2)) };  
 export const choose = {
   by_day(s, r, i, ok, good) {
     const B = s.buying, d = dy(B), E = s._byDay || {}, e = DAYS.find((q) => q.k === E.k) || DAYS[0], v = E.v || valOf(s, e), out = [];
@@ -145,7 +145,7 @@ export const choose = {
   },
   by_dayq() { return []; },
 };
-// 보드에 보일 한 줄(화면 buying_ui.js)
+ 
 export function line(s) {
   if (!BY_DAY.on || !s.buying || s.buying.mode < 2) return null; const d = dy(s.buying);
   if (emp(s)) return { emp: 1, n: d.n, lost: d.lost, half: halfN(s) };

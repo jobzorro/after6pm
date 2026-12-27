@@ -1,15 +1,15 @@
-// 미니게임 1탄(buying1) "통관 번호 맞추기": 밤 11시, 주문 마감 전. 고객이 보낸 이름·번호와 내 주문 표를 한 줄씩 맞춰 본다.
-// 왼쪽(고객이 보낸 것)과 오른쪽(주문 표)이 다른 줄을 눌러 표시하고 [주문 넣기]. 세 판(6줄 → 8줄 → 10줄), 판마다 틀린 줄이 2~3개.
-// 틀린 줄을 놓치면 통관에서 멈추고, 멀쩡한 줄을 짚으면 고객에게 괜히 다시 묻게 된다. 빨리 끝낼수록 조금 더.
-// 번호는 지어낸 꼴(P-네 자리-네 자리)이다. 그림 파일 없음(DOM 만).
-// mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
 
 const ROWS = [6, 8, 10], BADS = [2, 2, 3];
 const FAM = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임", "한", "오"];
-// 이름과 헷갈리는 짝
+ 
 const GIV = [["서연", "서현"], ["지우", "지후"], ["하준", "하윤"], ["수아", "수하"], ["도현", "도헌"], ["예린", "예림"], ["시우", "시후"], ["채원", "채윤"], ["건우", "건후"], ["유나", "유라"], ["태윤", "태운"], ["민재", "민제"]];
-const TWIN = { 0: "8", 8: "0", 1: "7", 7: "1", 3: "8", 5: "6", 6: "5", 9: "4", 4: "9", 2: "7" }; // 헷갈리는 숫자
+const TWIN = { 0: "8", 8: "0", 1: "7", 7: "1", 3: "8", 5: "6", 6: "5", 9: "4", 4: "9", 2: "7" };  
 const ITEMS = ["만년필 잉크", "방안 노트", "황동 샤프", "티타늄 컵", "드립 주전자", "키캡 세트", "목공 끌", "러닝 양말", "턴테이블 바늘", "가죽 필통", "수채 색연필", "랜턴 유리 갓"];
 
 const CSS = `
@@ -40,7 +40,7 @@ const CSS = `
 `;
 
 const num = () => `P-${String(1000 + rint(9000))}-${String(rint(10000)).padStart(4, "0")}`;
-// 번호 한 군데를 헷갈리게 바꾼다: 이웃한 두 숫자 자리 바꾸기 또는 닮은 숫자로
+ 
 function twist(n) {
   const pos = [...n].map((c, i) => (/\d/.test(c) ? i : -1)).filter((i) => i >= 0);
   for (let g = 0; g < 30; g++) {
@@ -51,7 +51,7 @@ function twist(n) {
   }
   const a = [...n], k = pos[pos.length - 1]; a[k] = a[k] === "1" ? "2" : "1"; return a.join("");
 }
-// 한 판의 줄들: { nm, no, nm2, no2, bad, it }
+ 
 function deal(n, bads) {
   const names = shuffle(GIV.map((g, i) => i)).slice(0, n).map((gi) => ({ gi, fam: pick(FAM) })), its = shuffle(ITEMS.slice());
   const badAt = new Set(shuffle(names.map((_, i) => i)).slice(0, bads));
@@ -61,7 +61,7 @@ function deal(n, bads) {
     return { nm, no, nm2, no2, bad, it: its[i % its.length] };
   });
 }
-const mark = (a, b) => [...b].map((c, i) => (c !== a[i] ? `<u>${c}</u>` : c)).join(""); // 다른 글자만 표시
+const mark = (a, b) => [...b].map((c, i) => (c !== a[i] ? `<u>${c}</u>` : c)).join("");  
 
 export const GAME = {
   key: "buying1", base: "buying", jc: "#7fb4e6", n: "통관 번호 맞추기", desc: "밤 11시 주문 마감! 고객이 보낸 이름·번호와 주문 표가 다른 줄을 찾아요",
@@ -81,7 +81,7 @@ export const GAME = {
     const later = (fn, ms) => setTimeout(() => { if (!over && host.isConnected) fn(); }, ms);
     const say = (h, cls = "") => { tip.className = "by1-tip " + cls; tip.innerHTML = h; };
     const draw = () => {
-      list.classList.toggle("n10", R.length >= 10); // 11-28 열 줄 판: 줄을 조금 낮춰 아래 안내 글이 잘리지 않게(폭 390)
+      list.classList.toggle("n10", R.length >= 10);  
       list.innerHTML = R.map((x, i) => `<button class="by1-r" data-i="${i}"><span class="a"><b>${x.nm}</b><i>${x.no}</i></span><span class="b"><b>${x.nm2}</b><i>${x.no2}</i></span><em>·</em></button>`).join("");
       list.querySelectorAll(".by1-r").forEach((b) => (b.onclick = () => {
         if (phase !== "play" && phase !== "tut") return; const x = R[+b.dataset.i]; x.on = !x.on; b.classList.toggle("on", x.on); b.querySelector("em").textContent = x.on ? "!" : "·"; if (x.on) SFX.tok(); else SFX.tick();
@@ -96,7 +96,7 @@ export const GAME = {
       });
       return { hit, fa, miss, bad: hit + miss };
     };
-    // ── 리허설: 세 줄, 틀린 줄 하나. 시계는 안 간다 ──
+     
     const startTut = () => {
       phase = "tut"; R = deal(3, 1); draw(); go.disabled = false; rd.textContent = "리허설"; ck.textContent = "밤 10:50"; F.sc.textContent = "연습"; F.bar.style.transform = "scaleX(1)";
       say(`<span class="by1-tut">리허설</span>왼쪽과 오른쪽을 한 줄씩 맞춰 봐요. <b>다른 줄 하나</b>를 톡 누르고 <b>주문 넣기</b>.`);
@@ -118,7 +118,7 @@ export const GAME = {
       }
       if (phase !== "play") return; phase = "lock"; go.disabled = true;
       const left = tm ? tm.left() : 0; if (tm) tm.stop();
-      if (!host.isConnected) return; // 그만하기로 창이 닫힌 뒤
+      if (!host.isConnected) return;  
       const v = reveal(), spd = clamp(left / sec, 0, 1), q = clamp(v.hit / Math.max(1, v.bad) - 0.34 * v.fa, 0, 1), val = q * (0.85 + 0.15 * spd);
       res.push({ ...v, spd, q, val });
       if (v.hit === v.bad && !v.fa) { F.hit(tip, v.bad, "#ffd166"); SFX.stamp(); if (!RM()) F.burst(go, "#ffd166", 12); say(`${timeUp ? "(마감) " : ""}<b>${v.bad}줄 모두 찾았어요.</b> 고객에게 번호를 다시 받았다. 이 묶음은 그대로 통과한다.`, "ok"); }

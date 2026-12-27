@@ -1,14 +1,14 @@
-// 타로 3탄: 멘탈빨 야시장 (일러스트판: 논리 폭 112칸 좌표를 기기 해상도 캔버스에 벡터로 그린다)
-// 손님은 캐릭터 그림(전신, 표정: 지침=화남, 술=수줍음(빨간 볼), 만족=웃음), 의자에 앉으면 뒷모습(그림에서 머리·옷 색을 뽑아 벡터로).
-// 배경은 실제 저녁 거리 그림 + 벡터 천막·커튼·무대. 그림을 못 불러올 때만 도트 사람으로 대체.
-// 연말 야시장. 내 타로 부스 앞에 줄이 선다. 손님을 끌어 의자에 앉히고, 고민 무게에 맞춰 1장·3장을 고른다.
-// 상담할수록 멘탈이 닳고, 따뜻한 차로 채운다. 커플은 나란히, 술 취한 손님은 왼쪽으로 밀어 돌려보낸다. 눈이 오면 다들 금방 지친다.
-// 마지막: 불이 하나씩 꺼진 텅 빈 장터에서 팁 통을 세며 별을 올려다본다.
+ 
+ 
+ 
+ 
+ 
+ 
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM, uSpec, uSprite, uOutline } from "../mg.js";
 
-const T = 34;            // 한 판 시간(초)
-const MAXQ = 6, QS = 15; // 줄 칸 수, 칸 간격
-const TT = 82, FL = 104, STY = 118, SEATY = 84, POPY = 120; // 탁자 윗면, 무대 바닥, 길, 앉은 손님 그림 위, 고르기 창
+const T = 34;             
+const MAXQ = 6, QS = 15;  
+const TT = 82, FL = 104, STY = 118, SEATY = 84, POPY = 120;  
 const LIGHT = ["star", "clover", "gift"], HEAVY = ["broken", "brief", "storm"];
 const SCARF = ["#d94f4f", "#f4f4f4", "#3e9e6a", "#e0b040", "#5f8af0", "#c94f8a"];
 const HAPPY_LN = ["속이 다 시원해요!", "내년엔 잘 풀리겠죠?", "또 올게요!", "와, 소름 돋았어요", "덕분에 힘이 나요"];
@@ -17,7 +17,7 @@ const mix = (c, f) => { const n = parseInt(c.slice(1, 7), 16); return "#" + [(n 
 function mkCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 const svgU = (s) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.replace(/\s*\n\s*/g, ""));
 const SV = (b, vb = 24) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}">${b}</svg>`;
-// ── 고민 아이콘(SVG 24x24) ──
+ 
 const ICO = {
   star: SV(`<defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset="1" stop-color="#f0a820"/></linearGradient></defs><path d="M12 2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.1l-6 3.3 1.3-6.7-5-4.7 6.8-.8z" fill="url(#a)" stroke="#a86a08" stroke-width="1" stroke-linejoin="round"/><path d="M9.6 8.4L12 4.4l1 3" fill="#fff" opacity=".7"/>`),
   clover: SV(`<g fill="#3fae5a" stroke="#1f7a36" stroke-width=".8"><circle cx="8.4" cy="8.4" r="4.2"/><circle cx="15.6" cy="8.4" r="4.2"/><circle cx="8.4" cy="15.2" r="4.2"/><circle cx="15.6" cy="15.2" r="4.2"/></g><g fill="#8fe89a"><circle cx="7.4" cy="7.2" r="1.4"/><circle cx="14.6" cy="7.2" r="1.4"/></g><path d="M12 12c1 4 3 7 5.4 9.6" stroke="#2a7a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`),
@@ -36,13 +36,13 @@ const CARDS_SVG = (n) => n === 1 ? SV(CARD1(12, 12), 24) : `<svg xmlns="http://w
 const HAND = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd25a"/></linearGradient></defs>
   <path d="M14.5 4.5c0-2 3.5-2 3.5 0v13l1-.4c.2-2.2 3.6-2.2 3.6.2l.2.6c.6-2 3.6-1.8 3.6.4l.2.8c.8-1.8 3.4-1.4 3.4.8v8.6c0 5-3.6 9-8.6 9h-1.8c-3 0-5-1.4-6.6-4l-5.4-8.6c-1.2-2 1.4-3.8 3-2.2l3.9 3.8z" fill="url(#k)" stroke="#5a3a0a" stroke-width="1.6" stroke-linejoin="round"/>
   <path d="M19 18v6M22.8 18.6v5.6M26.6 19.6v4.6" stroke="#c9952a" stroke-width="1.2" stroke-linecap="round"/><path d="M16 5.6v8" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>`;
-// 손님(그림을 못 불러오면 도트): 겉모습 + 겨울 소품
+ 
 const POOL = [...Array(97)].map((_, i) => "c" + String(i + 1).padStart(3, "0")).filter((k) => !["c013", "c014", "c018", "c029", "c066", "c081", "c082", "c086", "c095"].includes(k));
 function mkP(type, extra = {}) {
   const s = uSpec(type); s.kid = false; if (rnd() < 0.6) s.pack = null;
   return Object.assign({ spec: s, cache: {}, scarf: rnd() < 0.65 ? pick(SCARF) : null, party: null, drunk: false, key: pick(POOL) }, extra);
 }
-// 도트 사람(대체용). view: s 옆 / b 뒤 / f 앞, cut: 위에서 몇 줄만
+ 
 function drawP(g, p, view, f, flip, cx, feet, cut) {
   const o = { v: view, f };
   const spr = uSprite(p, view + f, o, flip), x0 = Math.round(cx - 8), y0 = Math.round(feet - 30);
@@ -50,7 +50,7 @@ function drawP(g, p, view, f, flip, cx, feet, cut) {
   if (cut) g.drawImage(spr, 0, 0, 16, cut, x0, y0, 16, cut); else g.drawImage(spr, x0, y0);
   g.imageSmoothingEnabled = sm;
 }
-// 방법 화면 그림 3장
+ 
 function stepPics() {
   const a = `<span class="tq-sp1"><span></span><img src="${svgU(HAND)}" alt=""></span>`;
   const bub = (x, heavy, ico, n) => `<g transform="translate(${x} 6)"><rect width="30" height="26" rx="7" fill="${heavy ? "#3a2258" : "#fffdf4"}" stroke="${heavy ? "#b48cff" : "#2a1e2e"}" stroke-width="1.4"/><path d="M11 25.4l4 5 4-5" fill="${heavy ? "#3a2258" : "#fffdf4"}" stroke="${heavy ? "#b48cff" : "#2a1e2e"}" stroke-width="1.4" stroke-linejoin="round"/><rect x="10" y="24" width="10" height="2.4" fill="${heavy ? "#3a2258" : "#fffdf4"}"/><image href="${svgU(ICO[ico])}" x="5" y="3" width="20" height="20"/>
@@ -163,7 +163,7 @@ export const GAME = {
     const $ = (s) => st.querySelector(s);
     const cvB = $(".tq-bk"), gB = cvB.getContext("2d"), cvF = $(".tq-fr"), gF = cvF.getContext("2d");
     const meEl = $(".tq-me"), popsEl = $(".tq-pops"), outEl = $(".tq-out"), noBtn = $(".tq-no"), hud = $(".tq-hud"), taskEl = $(".tq-task"), menEl = $(".tq-men"), menBar = $(".tq-men em"), menNum = $(".tq-men b"), teaBtn = $(".tq-tea"), tbEl = $(".tq-tb"), hand = $(".tq-hand");
-    // 크기: 논리 폭 112칸 안팎을 정수배로
+     
     const sw = st.clientWidth || 336, sh = st.clientHeight || 600;
     const K = Math.max(2, Math.round(sw / 112)), LW = Math.ceil(sw / K), LH = Math.ceil(sh / K);
     const DPR = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1), KS = K * DPR;
@@ -179,7 +179,7 @@ export const GAME = {
     const C1 = svgU(CARDS_SVG(1)), C3 = svgU(CARDS_SVG(3));
     const ICI = {}; for (const k in ICO) { ICI[k] = new Image(); ICI[k].src = svgU(ICO[k]); }
     const MFR = ["#d94f4f", "#4f7bd9", "#3e9e6a", "#e0a030", "#8a5fc0", "#ff7eb6"];
-    // ── 사람 그림: 표정별로 아래를 흐리게 다듬은 사본을 만들어 둔다(전신 칸 240x540) ──
+     
     const EXI0 = { neutral: 0, smile: 1, sad: 2, angry: 3, blush: 4, surprised: 5 };
     const PH = 34, PW = PH * 240 / 540;
     const PIM = {};
@@ -188,7 +188,7 @@ export const GAME = {
       const r = { ok: false, fail: false, im: new Image(), fx: {}, hair: null, coat: null, long: false };
       r.im.onload = () => {
         r.ok = true;
-        try { // 뒷모습용 색 뽑기: 머리 꼭대기·어깨 옆·몸통
+        try {  
           const c = mkCanvas(240, 540), q = c.getContext("2d"); q.drawImage(r.im, 0, 0, 240, 540, 0, 0, 240, 540);
           const px = (x, y) => q.getImageData(x, y, 1, 1).data;
           let y0 = 0; while (y0 < 120 && px(120, y0)[3] < 200) y0++;
@@ -208,7 +208,7 @@ export const GAME = {
       return (r.fx[ex] = c);
     };
     POOL.forEach((k, i) => { if (i % 3 === 0) pim(k); });
-    // 내 캐릭터 그림(3x2 표정 시트)
+     
     const AV = typeof opts.avatar === "string" && /^p[FM]\d+$/.test(opts.avatar) ? opts.avatar : "p" + (opts.gender === "M" ? "M" : "F") + "1";
     let art = false;
     {
@@ -223,7 +223,7 @@ export const GAME = {
     let meX = "", meT = 0;
     const setMe = (ex, dur = 0) => { meT = dur; if (ex === meX) return; meX = ex; const i = EXI[ex]; meEl.style.backgroundPosition = `${(i % 3) * 50}% ${i >= 3 ? 70.3125 : 0}%`; };
 
-    // ── 배경(밤 장터): 저녁 거리 그림 + 벡터 천막·커튼·무대 ──
+     
     const BG = mkCanvas(Math.round(LW * KS), Math.round(LH * KS)), stars = [], groundSnow = [];
     const bgImg = new Image(); let bgOk = false;
     const glowAt = (b, x, y, r, rgb, a) => { const q = b.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); b.fillStyle = q; b.fillRect(x - r, y - r, r * 2, r * 2); };
@@ -241,21 +241,21 @@ export const GAME = {
         b.drawImage(bgImg, sx, 0, cw, ih, -1, -1, LW + 2, LH + 2); b.restore();
         gr = b.createLinearGradient(0, 0, 0, LH); gr.addColorStop(0, "rgba(40,16,90,.45)"); gr.addColorStop(0.3, "rgba(40,16,90,.15)"); gr.addColorStop(0.7, "rgba(20,10,40,.1)"); gr.addColorStop(1, "rgba(10,6,24,.55)"); b.fillStyle = gr; b.fillRect(0, 0, LW, LH);
       }
-      // 기둥(나무)
+       
       for (const x of [1, LW - 4]) { gr = b.createLinearGradient(x, 0, x + 3, 0); gr.addColorStop(0, "#3a2414"); gr.addColorStop(0.45, "#8a5a36"); gr.addColorStop(1, "#3a2414"); b.fillStyle = gr; b.fillRect(x, 26, 3, FL - 26); }
-      // 뒤 커튼: 주름 + 금빛 별
+       
       gr = b.createLinearGradient(0, 37, 0, TT); gr.addColorStop(0, "#2a1248"); gr.addColorStop(1, "#3e1e66"); b.fillStyle = gr; b.fillRect(4, 37, LW - 8, TT - 37);
       for (let x = 4; x < LW - 4; x += 7) { gr = b.createLinearGradient(x, 0, x + 7, 0); gr.addColorStop(0, "rgba(0,0,0,.32)"); gr.addColorStop(0.45, "rgba(150,100,230,.18)"); gr.addColorStop(0.7, "rgba(255,255,255,.05)"); gr.addColorStop(1, "rgba(0,0,0,.25)"); b.fillStyle = gr; b.fillRect(x, 37, 7, TT - 37); }
       glowAt(b, cx, 56, 34, "255,190,110", 0.16);
       for (const [x, y, k] of curtainSeed) star4(b, x, y, k < 0.3 ? 1.3 : 0.6, "#e8c060", 0.75);
-      // 옆 휘장(묶은 커튼)
+       
       for (const dir of [1, -1]) {
         const x0 = dir > 0 ? 4 : LW - 4; b.beginPath(); b.moveTo(x0, 37); b.lineTo(x0 + dir * 9, 37); b.quadraticCurveTo(x0 + dir * 3, 56, x0 + dir * 5.5, 61); b.quadraticCurveTo(x0 + dir * 8, 70, x0 + dir * 6, TT); b.lineTo(x0, TT); b.closePath();
         gr = b.createLinearGradient(x0, 0, x0 + dir * 9, 0); gr.addColorStop(0, "#4a1e78"); gr.addColorStop(0.6, "#7a3cb8"); gr.addColorStop(1, "#3a1660"); b.fillStyle = gr; b.fill();
         b.strokeStyle = "rgba(0,0,0,.3)"; b.lineWidth = 0.3; b.beginPath(); b.moveTo(x0 + dir * 3, 38); b.quadraticCurveTo(x0 + dir * 2, 52, x0 + dir * 4, 61); b.stroke();
         rr(b, x0 + dir * 5.5 - 2, 59.6, 4, 2.6, 1); gr = b.createLinearGradient(0, 59.6, 0, 62.2); gr.addColorStop(0, "#fff0a0"); gr.addColorStop(1, "#c9952a"); b.fillStyle = gr; b.fill();
       }
-      // 줄무늬 천막 지붕 + 물결 끝 + 금테
+       
       b.save(); b.shadowColor = "rgba(0,0,0,.5)"; b.shadowBlur = 3 * KS; b.shadowOffsetY = 1 * KS;
       b.beginPath(); b.moveTo(0, 26); b.lineTo(LW, 26); b.lineTo(LW, 35);
       for (let x = LW; x > 0; x -= 7) b.quadraticCurveTo(x - 3.5, 39, x - 7, 35);
@@ -266,23 +266,23 @@ export const GAME = {
       for (let x = 0; x < LW; x += 7) { gr = b.createLinearGradient(x, 0, x + 7, 0); gr.addColorStop(0, "rgba(0,0,0,.12)"); gr.addColorStop(0.5, "rgba(255,255,255,.08)"); gr.addColorStop(1, "rgba(0,0,0,.12)"); b.fillStyle = gr; b.fillRect(x, 26, 7, 14); }
       b.restore();
       b.fillStyle = "#e8c060"; b.fillRect(0, 34.2, LW, 0.6); b.fillStyle = "rgba(255,255,255,.4)"; b.fillRect(0, 26, LW, 0.4);
-      // 지붕 가운데 달 간판
+       
       b.save(); b.shadowColor = "rgba(255,210,100,.6)"; b.shadowBlur = 4 * KS;
       b.beginPath(); b.arc(cx, 30.5, 6.4, 0, 6.3); gr = b.createLinearGradient(cx - 6, 24, cx + 6, 37); gr.addColorStop(0, "#fff0a0"); gr.addColorStop(0.5, "#f2c255"); gr.addColorStop(1, "#9a6416"); b.fillStyle = gr; b.fill(); b.restore();
       b.beginPath(); b.arc(cx, 30.5, 5.3, 0, 6.3); gr = b.createRadialGradient(cx - 1, 29, 0.5, cx, 30.5, 6); gr.addColorStop(0, "#3a2a7a"); gr.addColorStop(1, "#140c38"); b.fillStyle = gr; b.fill();
       b.fillStyle = "#ffe9a0"; b.beginPath(); b.arc(cx - 0.8, 30.5, 3.6, 0, 6.3); b.fill(); b.fillStyle = "#1c1248"; b.beginPath(); b.arc(cx + 0.9, 29.4, 3.2, 0, 6.3); b.fill();
       star4(b, cx + 3.2, 27.6, 1, "#fff"); star4(b, cx + 3.6, 33.4, 0.7, "#ffe9a0");
-      // 무대 바닥(나무 판자)
+       
       gr = b.createLinearGradient(0, FL, 0, STY); gr.addColorStop(0, "#9a6a40"); gr.addColorStop(0.15, "#6a4428"); gr.addColorStop(1, "#3e2616"); b.fillStyle = gr; b.fillRect(0, FL, LW, STY - FL);
       for (let y = FL + 3.4; y < STY; y += 3.4) { b.fillStyle = "rgba(0,0,0,.35)"; b.fillRect(0, y, LW, 0.3); b.fillStyle = "rgba(255,220,170,.08)"; b.fillRect(0, y + 0.3, LW, 0.25); }
       glowAt(b, cx, FL + 2, 40, "255,190,110", 0.12);
       gr = b.createLinearGradient(0, STY - 1.5, 0, STY + 2); gr.addColorStop(0, "#1a0e14"); gr.addColorStop(1, "rgba(26,14,20,0)"); b.fillStyle = gr; b.fillRect(0, STY - 1.5, LW, 3.5);
-      // 길: 가로등 불빛 웅덩이
+       
       for (const lx of [LW * 0.3, LW * 0.78]) { b.save(); b.translate(lx, qF - 2); b.scale(1, 0.24); glowAt(b, 0, 0, 30, "255,176,74", 0.22); b.restore(); }
     };
     bgImg.onload = () => { bgOk = true; paintBG(); }; bgImg.src = "img/bg/studyst.webp";
     paintBG();
-    // 앞 탁자(벨벳 천)·팁 통·찻잔 받침·촛대(벡터, 한 번만)
+     
     const TB = mkCanvas(Math.round(LW * KS), Math.round(LH * KS));
     {
       const b = TB.getContext("2d"); b.setTransform(KS, 0, 0, KS, 0, 0);
@@ -293,34 +293,34 @@ export const GAME = {
       for (let x = 4; x < LW - 3; x += 1.6) { b.fillStyle = "#e2bd62"; b.beginPath(); b.ellipse(x, FL - 0.4, 0.45, 0.9, 0, 0, 6.3); b.fill(); }
       b.fillStyle = "#c9952a"; b.fillRect(3, FL - 1.6, LW - 6, 0.5);
       for (let x = 10; x < LW - 8; x += 12) { star4(b, x, TT + 12, 0.9, "#e2bd62", 0.8); star4(b, x + 6, TT + 16, 0.6, "#e2bd62", 0.6); }
-      // 팁 통(유리병)
+       
       b.save(); b.shadowColor = "rgba(0,0,0,.4)"; b.shadowBlur = 2 * KS; rr(b, JARX, TT - 13, 11, 14, 2); b.fillStyle = "rgba(200,230,255,.16)"; b.fill(); b.restore();
       rr(b, JARX, TT - 13, 11, 14, 2); b.strokeStyle = "rgba(220,240,255,.7)"; b.lineWidth = 0.4; b.stroke();
       b.fillStyle = "rgba(255,255,255,.55)"; rr(b, JARX + 1, TT - 11.6, 1, 10, 0.5); b.fill();
       rr(b, JARX - 1, TT - 15, 13, 2.4, 0.8); gr = b.createLinearGradient(0, TT - 15, 0, TT - 12.6); gr.addColorStop(0, "#fff0a0"); gr.addColorStop(1, "#a87418"); b.fillStyle = gr; b.fill();
       rr(b, JARX + 2, TT - 9.4, 7, 4.2, 0.6); b.fillStyle = "#f3e6c4"; b.fill(); b.fillStyle = "#c94f4f"; b.font = "900 2.4px sans-serif"; b.textAlign = "center"; b.textBaseline = "middle"; b.fillText("TIP", JARX + 5.5, TT - 7.2);
-      // 찻잔 받침
+       
       b.fillStyle = "rgba(0,0,0,.3)"; b.beginPath(); b.ellipse(TEAX + 3.5, TT + 4, 5.6, 1.2, 0, 0, 6.3); b.fill();
       gr = b.createLinearGradient(0, TT + 2.6, 0, TT + 4.6); gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#c8c0d0"); b.fillStyle = gr; b.beginPath(); b.ellipse(TEAX + 3.5, TT + 3.4, 5.2, 1.1, 0, 0, 6.3); b.fill();
-      // 촛대 + 초
+       
       gr = b.createLinearGradient(LW - 10, 0, LW - 3, 0); gr.addColorStop(0, "#8a6420"); gr.addColorStop(0.5, "#ffe08a"); gr.addColorStop(1, "#8a6420"); b.fillStyle = gr; b.beginPath(); b.ellipse(LW - 6.5, TT + 3.6, 3.6, 1, 0, 0, 6.3); b.fill(); b.fillRect(LW - 7.2, TT + 1, 1.4, 2.6);
       gr = b.createLinearGradient(LW - 8, 0, LW - 5, 0); gr.addColorStop(0, "#fffaf0"); gr.addColorStop(1, "#c8b8e0"); rr(b, LW - 8, TT - 6, 3, 7.4, 0.6); b.fillStyle = gr; b.fill();
       b.strokeStyle = "#3a2a2a"; b.lineWidth = 0.25; b.beginPath(); b.moveTo(LW - 6.5, TT - 6); b.lineTo(LW - 6.5, TT - 7.2); b.stroke();
     }
 
-    // ── 상태 ──  tut: 0 리허설 준비 / 1 끌어 앉히기 / 2 1장 / 3 무거운 손님 3장 / 4 차 / 5 밀기 / 6 시작 버튼 / -1 본게임
+     
     let tut = opts.retry ? -1 : 0;
     let started = false, over = false, done = false, closing = false, timeUp = false, raf = 0, last = 0, now0 = 0, tm = null, el = 0, endT = 0;
     let mental = 100, teaCD = 0, sipT = 0, idleT = 0, firstPop = true, saw = {};
     let money = 0, served = 0, lost = 0, passed = 0, readings = 0, matchOk = 0, lowTime = 0, zeroTime = 0, coupleOk = 0, drunkOut = 0, drunkSeat = 0, pushedBad = 0, waitEnd = 0, jarN = 0;
     let snow = false, snowAcc = 0, evI = 0, nextSp = 0, uid = 0, offK = 0, shoot = null;
     const queue = [], seats = [null, null, null], leavers = [], coins = [], sparks = [], hearts = [], puffs = [], flakes = [], groups = {};
-    const R = {}; // 리허설 손님 A·B·C
-    const slow = opts.slow || 1; // 12-23 처음 두 번은 시간이 천천히 간다(손님이 더 기다려 준다)
-    let drag = null, press = null, sel = null; // sel: 눌러서 고른 손님
+    const R = {};  
+    const slow = opts.slow || 1;  
+    let drag = null, press = null, sel = null;  
     const rh = () => tut >= 0;
 
-    // ── 말·안내 ──
+     
     const say = (lx, ly, text, cls = "") => { const e = document.createElement("div"); e.className = "tq-say " + cls; e.textContent = text; e.style.left = clamp(lx * K, 40, LW * K - 40) + "px"; e.style.top = ly * K + "px"; st.appendChild(e); setTimeout(() => e.remove(), 1650); };
     let taskHTML = "";
     const setTask = (html) => { if (html === taskHTML) return; taskHTML = html; taskEl.innerHTML = `<span>${html}</span>`; };
@@ -341,7 +341,7 @@ export const GAME = {
       meEl.classList.toggle("tired", v < 25 && !closing);
     };
 
-    // ── 손님 만들기 ──
+     
     const occ = () => queue.reduce((s, u) => s + u.n, 0);
     const mkUnit = (kind, o = {}) => {
       const n = kind === "couple" ? 2 : 1;
@@ -357,7 +357,7 @@ export const GAME = {
     };
     const unitPos = (u) => [u.x - (u.n - 1) * QS / 2, qF];
 
-    // ── 앉히기·고르기·상담 ──
+     
     const freeFor = (u, i) => {
       if (i < 0 || i > 2 || seats[i]) return null;
       if (u.n === 1) return [i];
@@ -470,7 +470,7 @@ export const GAME = {
     tbEl.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-skip],[data-go]")) { e.preventDefault(); startGame(); } });
     const sparkle = (x, y, n, col) => { for (let k = 0; k < n; k++) sparks.push({ x: x + (rnd() - 0.5) * 22, y: y + (rnd() - 0.5) * 16, t: 0, life: 0.5 + rnd() * 0.5, c: col || pick(["#ffffff", "#ffe9a0", "#ffd84a", "#d8c0ff"]) }); };
 
-    // ── 사건 ──
+     
     const EV = [[5, "couple"], [10, "drunk"], [13.5, "snow"], [17, "group"], [22, "couple"], [26, "drunk"]];
     const doEvent = (k) => {
       if (k === "snow") { snow = true; F.msg("눈이 와요! 손님들이 빨리 지쳐요"); [659, 784, 988, 1318].forEach((f, j) => tone(f, 0.3, "sine", 0.05, 0, j * 0.12)); return true; }
@@ -494,7 +494,7 @@ export const GAME = {
       }
     };
 
-    // ── 리허설 → 본게임 ──
+     
     const clearAll = () => {
       queue.length = 0; leavers.length = 0; coins.length = 0; hearts.length = 0; puffs.length = 0; sparks.length = 0;
       for (let i = 0; i < 3; i++) { const u = seats[i]; if (u) closePop(u); seats[i] = null; }
@@ -564,7 +564,7 @@ export const GAME = {
       g.restore();
     };
 
-    // ── 입력 ── 12-23 누르기: 손님을 누르면 고르고(의자가 빛난다) 의자를 누르면 앉는다. 술 취한 손님을 고르면 돌려보내기 버튼이 뜬다. 8px 넘게 움직이면 예전처럼 끌기
+     
     const inQ = (u) => u && (u.state === "queue" || u.state === "walk") && queue.includes(u);
     const setSel = (u) => { sel = u || null; noBtn.classList.toggle("on", !!u && u.kind === "drunk"); };
     const selUpd = () => { if (!sel) return; if (!inQ(sel)) { setSel(null); return; } if (sel.kind === "drunk") { noBtn.style.left = clamp(sel.x * K, 50, LW * K - 50) + "px"; noBtn.style.top = Math.min((qF - 16) * K - 23, hud.offsetTop - 50) + "px"; } };
@@ -598,7 +598,7 @@ export const GAME = {
     };
     cvF.addEventListener("pointerup", up); cvF.addEventListener("pointercancel", up);
 
-    // ── 그리기(벡터) ──
+     
     const heartV = (g, x, y, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + s * 0.3); g.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.32); g.bezierCurveTo(x - s * 0.5, y + s * 0.62, x, y + s * 0.78, x, y + s); g.bezierCurveTo(x, y + s * 0.78, x + s * 0.5, y + s * 0.62, x + s * 0.5, y + s * 0.32); g.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3); g.fill(); };
     const dropV = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y - s); g.bezierCurveTo(x + s * 0.75, y, x + s * 0.75, y + s * 0.75, x, y + s * 0.75); g.bezierCurveTo(x - s * 0.75, y + s * 0.75, x - s * 0.75, y, x, y - s); const q = g.createRadialGradient(x - s * 0.2, y, 0.05, x, y, s); q.addColorStop(0, "#fff"); q.addColorStop(0.45, "#bfe8ff"); q.addColorStop(1, "#4fa8e8"); g.fillStyle = q; g.fill(); };
     const miniCard = (g, x, y, up, col) => {
@@ -623,7 +623,7 @@ export const GAME = {
         if (!(low && Math.floor(tt * 6) % 2) && k > 0) { rr(g, x + 0.35, y - 3.05, 10.3 * k, 1.3, 0.65); g.fillStyle = k > 0.6 ? "#7fe0a8" : k > 0.3 ? "#ffd166" : "#ff5a6a"; g.fill(); }
       }
     };
-    // 서 있는 사람(앞모습 그림). 반환: 머리 꼭대기 y
+     
     const MOODX = { happy: "smile", mad: "angry", sad: "sad", drunk: "blush", bye: "smile", meh: "neutral" };
     const partyHat = (g, x, y, c) => { g.beginPath(); g.moveTo(x - 2.2, y + 0.8); g.lineTo(x, y - 4.6); g.lineTo(x + 2.2, y + 0.8); g.closePath(); const q = g.createLinearGradient(x - 2, 0, x + 2, 0); q.addColorStop(0, mix(c, 0.75)); q.addColorStop(0.5, mix(c, 1.3)); q.addColorStop(1, mix(c, 0.8)); g.fillStyle = q; g.fill(); g.strokeStyle = "#fff8"; g.lineWidth = 0.3; g.beginPath(); g.moveTo(x - 1.2, y - 1); g.lineTo(x + 1.4, y - 0.4); g.stroke(); g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x, y - 4.8, 0.8, 0, 6.3); g.fill(); };
     const drawFront = (g, p, cx, feet, o = {}) => {
@@ -637,26 +637,26 @@ export const GAME = {
       if (p.party) partyHat(g, cx, top + 0.6, p.party);
       return top;
     };
-    // 앉은 사람(뒷모습 벡터: 그림에서 뽑은 머리·옷 색)
+     
     const drawBack = (g, p, sx, top) => {
       const r = pim(p.key);
       if (!r.ok || !r.hair) { drawP(g, p, "b", 0, false, sx, top + 30, 24); return; }
       const hair = r.hair, coat = r.coat || p.spec.shirt;
       g.save(); g.translate(sx, top);
-      // 어깨·외투
+       
       g.beginPath(); g.moveTo(-8.4, 25); g.bezierCurveTo(-8.6, 15.4, -6.8, 11.8, -2.8, 11.1); g.lineTo(2.8, 11.1); g.bezierCurveTo(6.8, 11.8, 8.6, 15.4, 8.4, 25); g.closePath();
       let q = g.createLinearGradient(0, 11, 0, 25); q.addColorStop(0, coat); q.addColorStop(1, "rgba(10,6,20,.95)"); g.fillStyle = coat; g.fill(); g.fillStyle = q; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1;
       q = g.createLinearGradient(-8, 0, 8, 0); q.addColorStop(0, "rgba(0,0,0,.3)"); q.addColorStop(0.5, "rgba(255,255,255,.08)"); q.addColorStop(1, "rgba(255,200,140,.18)"); g.fillStyle = q; g.fill();
       g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 0.3; g.beginPath(); g.moveTo(0, 12); g.lineTo(0, 25); g.stroke();
-      // 목
+       
       g.fillStyle = "#d8ae8e"; rr(g, -1.7, 7.4, 3.4, 4.4, 1.2); g.fill();
-      // 목도리
+       
       if (p.scarf) { g.fillStyle = p.scarf; rr(g, -4.4, 9.8, 8.8, 2.8, 1.3); g.fill(); g.fillStyle = mix(p.scarf, 0.78); rr(g, 1.4, 11.6, 2.4, 5.4, 0.8); g.fill(); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(-4, 10.2, 8, 0.4); }
-      // 긴 머리(등 위로)
+       
       if (r.long) { g.beginPath(); g.moveTo(-4.4, 5); g.bezierCurveTo(-5.4, 10, -5.2, 14, -4.2, 17.6); g.lineTo(4.2, 17.6); g.bezierCurveTo(5.2, 14, 5.4, 10, 4.4, 5); g.closePath(); g.fillStyle = hair; g.fill(); g.fillStyle = "rgba(0,0,0,.2)"; g.fill(); }
-      // 귀
+       
       g.fillStyle = "#e0b898"; for (const ex of [-4.4, 4.4]) { g.beginPath(); g.ellipse(ex, 5.8, 0.9, 1.4, 0, 0, 6.3); g.fill(); }
-      // 머리통
+       
       g.beginPath(); g.ellipse(0, 4.6, 4.5, 5, 0, 0, 6.3); g.moveTo(-3.9, 6.4); g.quadraticCurveTo(-3.4, 9, -1.6, 9.6); g.quadraticCurveTo(0, 10, 1.6, 9.6); g.quadraticCurveTo(3.4, 9, 3.9, 6.4); g.fillStyle = hair; g.fill();
       g.save(); g.clip(); g.lineWidth = 0.22; for (let k = 0; k < 9; k++) { const a = -2.5 + k * 0.32; g.strokeStyle = k % 3 ? "rgba(255,255,255,.1)" : "rgba(0,0,0,.22)"; g.beginPath(); g.moveTo(0, 0.8); g.quadraticCurveTo(Math.cos(a) * 3, 3.4, Math.cos(a) * 4.6, 6 + Math.abs(Math.sin(a)) * 3.6); g.stroke(); } g.restore();
       g.beginPath(); g.ellipse(0, 4.6, 4.5, 5, 0, 0, 6.3);
@@ -667,11 +667,11 @@ export const GAME = {
       g.restore();
     };
     const render = (tt) => {
-      // 뒤: 배경 + 움직이는 불빛
+       
       gB.clearRect(0, 0, LW, LH); gB.drawImage(BG, 0, 0, LW, LH);
       const lit = (i, n) => closing ? clamp(1 - offK * 1.4 + (i / n) * 0.9 - 0.4, 0, 1) > 0.5 : true;
       for (const s of stars) { const a = closing ? 0.7 + 0.3 * Math.sin(tt * 2 + s.ph) : 0.25 + 0.25 * Math.sin(tt * 1.5 + s.ph); star4(gB, s.x, s.y, s.b && closing ? 1 : 0.4, "#fff6d0", clamp(a, 0, 1)); }
-      // 전구 줄(위)
+       
       gB.strokeStyle = "#1a1020"; gB.lineWidth = 0.35; gB.beginPath();
       for (let x = 0; x <= LW; x += 1) { const y = 1.4 + Math.abs(Math.sin((x / LW) * Math.PI * 2.5)) * 5; x ? gB.lineTo(x, y) : gB.moveTo(x, y); } gB.stroke();
       for (let x = 3, i = 0; x < LW; x += 6, i++) {
@@ -680,21 +680,21 @@ export const GAME = {
         gB.fillStyle = on ? col : "#2a2030"; gB.beginPath(); gB.ellipse(x, y + 1.6, 0.75, 1.05, 0, 0, 6.3); gB.fill();
         if (on) { gB.fillStyle = "rgba(255,255,255,.7)"; gB.beginPath(); gB.arc(x - 0.25, y + 1.2, 0.25, 0, 6.3); gB.fill(); }
       }
-      // 천막 끝 전구
+       
       for (let x = 3.5, i = 0; x < LW - 1; x += 7, i++) { const on = lit(i, LW / 7) && Math.sin(tt * 4 + i) > -0.7; if (on) glowAt(gB, x, 38.6, 3, "255,233,160", 0.55); gB.fillStyle = on ? "#fff3c0" : "#3a3040"; gB.beginPath(); gB.arc(x, 38.6, 0.7, 0, 6.3); gB.fill(); }
-      // 쌓인 눈(지붕 위)
+       
       if (snowAcc > 0) { gB.fillStyle = "#eef4ff"; rr(gB, 0, 24.8, LW * snowAcc, 1.4, 0.7); gB.fill(); for (let x = 2; x < LW * snowAcc; x += 5) { gB.beginPath(); gB.arc(x, 25, 0.9, 0, 6.3); gB.fill(); } }
       if (shoot) { const p = shoot.t / 0.9; if (p < 1) { const x = shoot.x - p * 40, y = shoot.y + p * 14, q = gB.createLinearGradient(x, y, x + 16, y - 5.6); q.addColorStop(0, `rgba(255,255,255,${1 - p})`); q.addColorStop(1, "rgba(255,255,255,0)"); gB.strokeStyle = q; gB.lineWidth = 0.6; gB.lineCap = "round"; gB.beginPath(); gB.moveTo(x, y); gB.lineTo(x + 16, y - 5.6); gB.stroke(); star4(gB, x, y, 1.2, "#fff", 1 - p); } }
       if (closing) { gB.fillStyle = `rgba(6,2,16,${(0.35 * clamp(offK, 0, 1)).toFixed(3)})`; gB.fillRect(0, 26, LW, LH - 26); }
 
-      // 앞: 탁자·카드·손님·줄·효과
+       
       const g = gF; g.clearRect(0, 0, LW, LH); g.drawImage(TB, 0, 0, LW, LH);
-      // 촛불
+       
       { const fl = Math.sin(tt * 17) * 0.5 + Math.sin(tt * 7.3) * 0.5, fx = LW - 6.5, fy = TT - 8.4;
         if (!closing || offK < 0.8) { glowAt(g, fx, fy, 11, "255,176,74", 0.22 + 0.05 * fl); g.beginPath(); g.moveTo(fx, fy - 2.6 - fl * 0.4); g.bezierCurveTo(fx + 1.3, fy - 0.6, fx + 1, fy + 1.2, fx, fy + 1.2); g.bezierCurveTo(fx - 1, fy + 1.2, fx - 1.3, fy - 0.6, fx, fy - 2.6 - fl * 0.4); const q = g.createRadialGradient(fx, fy + 0.4, 0.1, fx, fy - 0.4, 2.4); q.addColorStop(0, "#fffbe0"); q.addColorStop(0.45, "#ffd84a"); q.addColorStop(1, "#ff7a20"); g.fillStyle = q; g.fill(); } }
-      // 팁 통 동전
+       
       for (let k = 0; k < Math.min(jarN, 30); k++) { const x = JARX + 2 + (k * 3) % 8 + 0.6, y = TT - 0.8 - Math.floor(k / 3) * 0.9; g.fillStyle = k % 2 ? "#ffd84a" : "#e0a030"; g.beginPath(); g.ellipse(x, y, 1.2, 0.55, 0, 0, 6.3); g.fill(); }
-      // 찻잔
+       
       { const lift = sipT > 0 ? Math.sin(Math.PI * clamp(1 - sipT, 0, 1)) * 5 : 0, x = TEAX + 3.5, y = TT - 1.6 - lift;
         if (!(sipT > 0.15 && sipT < 0.85)) {
           g.beginPath(); g.moveTo(x - 3.4, y - 1.6); g.lineTo(x + 3.4, y - 1.6); g.quadraticCurveTo(x + 3.2, y + 2.8, x, y + 3); g.quadraticCurveTo(x - 3.2, y + 2.8, x - 3.4, y - 1.6); const q = g.createLinearGradient(x - 3, 0, x + 3, 0); q.addColorStop(0, "#fffaf0"); q.addColorStop(1, "#d8c8b8"); g.fillStyle = q; g.fill();
@@ -702,12 +702,12 @@ export const GAME = {
           g.fillStyle = "#c9783a"; g.beginPath(); g.ellipse(x, y - 1.6, 3.4, 0.7, 0, 0, 6.3); g.fill();
         }
         if (teaCD <= 0 && !closing) for (let k = 0; k < 2; k++) { const t = (tt * 0.7 + k * 0.5) % 1; g.strokeStyle = `rgba(255,255,255,${0.5 * (1 - t)})`; g.lineWidth = 0.4; g.beginPath(); g.moveTo(x - 1 + k * 2, y - 2.4 - t * 4); g.quadraticCurveTo(x + k * 2, y - 3.6 - t * 4, x - 1 + k * 2, y - 4.8 - t * 4); g.stroke(); } }
-      // 의자·앉은 손님(뒷모습)
+       
       for (let i = 0; i < 3; i++) {
         const u = seats[i], sx = SX[i];
         const du = drag ? drag.u : sel, hl = du && freeFor(du, i) && !(du.kind === "drunk" && (rh() || !drag)), hov = drag && hoverSeat(drag.x, drag.y) === i;
         if (hl) { g.globalAlpha = hov ? 0.9 : 0.35 + 0.25 * Math.sin(tt * 8); glowAt(g, sx, FL + 7, 12, hov ? "127,224,168" : "255,233,160", 0.8); g.globalAlpha = 1; }
-        // 의자(둥근 방석 + 다리)
+         
         g.strokeStyle = "#5a3a22"; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(sx - 4.4, FL + 4.4); g.lineTo(sx - 5.4, FL + 13.4); g.moveTo(sx + 4.4, FL + 4.4); g.lineTo(sx + 5.4, FL + 13.4); g.moveTo(sx, FL + 4.6); g.lineTo(sx, FL + 13); g.stroke();
         g.lineWidth = 0.5; g.beginPath(); g.moveTo(sx - 5, FL + 9.6); g.lineTo(sx + 5, FL + 9.6); g.stroke();
         g.fillStyle = "#7a2a3a"; g.beginPath(); g.ellipse(sx, FL + 4, 6.4, 1.8, 0, 0, 6.3); g.fill();
@@ -720,13 +720,13 @@ export const GAME = {
           drawBack(g, p, sx + (u.phase === "drunk" ? Math.sin(tt * 4) * 0.8 : 0), SEATY + sitDrop + bob);
         }
       }
-      // 탁자 위 카드(손님 머리 위로 보이게 세워 펼침)
+       
       for (const u of new Set(seats)) {
         if (!u || (u.phase !== "read" && u.phase !== "done")) continue;
         const n = u.cards.length, mx = seatX(u);
         for (let j = 0; j < n; j++) miniCard(g, mx - (n * 6 - 1) / 2 + j * 6, TT - 6.4, j < u.flips, u.cards[j]);
       }
-      // 커플 하트, 상담 진행 막대, 감정
+       
       for (const u of new Set(seats)) {
         if (!u) continue; const mx = seatX(u);
         if (u.n === 2 && u.phase !== "done") heartV(g, mx, SEATY + 4 + Math.sin(tt * 4) * 1.2, 4, "#ff6fa0");
@@ -740,14 +740,14 @@ export const GAME = {
         if (u.phase === "done" && u.mood === "sad") { const y = SEATY - 2; g.fillStyle = "#8890b0"; for (const [dx, r] of [[-2, 1.8], [0.4, 2.3], [2.6, 1.6]]) { g.beginPath(); g.arc(mx + dx, y, r, 0, 6.3); g.fill(); } const d = (tt * 2) % 1; g.fillStyle = "#7fc8ff"; for (const dx of [-2, 1.4]) { g.beginPath(); g.ellipse(mx + dx, y + 2.6 + d * 3, 0.35, 0.6, 0, 0, 6.3); g.fill(); } }
         if (u.phase === "drunk") for (let k = 0; k < 3; k++) { const a = tt * 4 + k * 2.1; star4(g, mx + Math.cos(a) * 6, SEATY + 1 + Math.sin(a) * 2, 1, "#ffe066"); }
       }
-      // 떠나는 사람들
+       
       for (const l of leavers) {
         const y = l.feet + (l.mood === "drunk" ? Math.sin(l.t * 6) : 0), x = l.x + (l.mood === "drunk" ? Math.sin(l.t * 3) * 2 : 0);
         const top = drawFront(g, l.p, x, y, { ex: MOODX[l.mood] || "neutral", flip: l.dir < 0, bob: -Math.abs(Math.sin(l.t * 8)) * 0.9, rot: Math.sin(l.t * 8) * 0.04, view: "s", f: Math.floor(l.t * 8) % 4 });
         if (l.mood === "mad" && Math.floor(l.t * 4) % 2) { g.strokeStyle = "#ff4f5e"; g.lineWidth = 0.6; g.lineCap = "round"; const vx = x + 3.4 * l.dir, vy = top + 2; g.beginPath(); g.moveTo(vx - 1, vy - 1); g.quadraticCurveTo(vx, vy, vx + 1, vy - 1); g.moveTo(vx - 1, vy + 1); g.quadraticCurveTo(vx, vy, vx + 1, vy + 1); g.stroke(); }
         if (l.mood === "happy" && Math.floor(l.t * 5) % 2) star4(g, x - 1, top - 2, 1.4, "#ffe066");
       }
-      // 줄 선 손님
+       
       if (drag) { const hot = drag.x < 14 && drag.y > STY; g.globalAlpha = hot ? 0.45 : 0.18 + 0.08 * Math.sin(tt * 8); const q = g.createLinearGradient(0, 0, 14, 0); q.addColorStop(0, "#c0283c"); q.addColorStop(1, "rgba(192,40,60,0)"); g.fillStyle = q; g.fillRect(0, qF - 46, 14, 48); g.globalAlpha = 1; }
       for (const u of queue) {
         if (u.state === "drag") continue;
@@ -768,7 +768,7 @@ export const GAME = {
         drawBubble(g, bx, top - 0.6 + (u.ppl[0].party ? -4 : 0), u, tt);
         if (u.kind === "drunk" && u.hic < 0.35) { g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(u.x + 6, top - 8, 0.6, 0, 6.3); g.arc(u.x + 8, top - 10, 1, 0, 6.3); g.fill(); }
       }
-      // 끄는 손님(들림·그림자)
+       
       if (drag) {
         const u = drag.u, x = drag.x, feet = drag.y + 16;
         const gy = drag.y < STY ? FL + 12 : Math.min(qF, feet + 8);
@@ -777,23 +777,23 @@ export const GAME = {
         for (let j = 0; j < u.n; j++) top = drawFront(g, u.ppl[j], x + (u.n === 2 ? (j ? 7 : -7) : 0), feet, { ex: u.kind === "drunk" ? "blush" : "surprised", rot: Math.sin(tt * 6) * 0.05, noShadow: 1, view: "f", f: Math.floor(tt * 8) % 2 ? 1 : 3 });
         drawBubble(g, x, top - 0.6, u, tt);
       }
-      // 동전·반짝이·하트·김
+       
       for (const c of coins) { if (c.t < 0 || c.t > 0.62) continue; const p = c.t / 0.6, x = c.x0 + (c.x1 - c.x0) * p, y = c.y0 + (c.y1 - c.y0) * p - Math.sin(Math.PI * p) * 16, w = Math.abs(Math.cos(c.t * 14)) * 1.3 + 0.2; const q = g.createLinearGradient(x - 1.4, y - 1.4, x + 1.4, y + 1.4); q.addColorStop(0, "#fff3b0"); q.addColorStop(0.5, "#ffd84a"); q.addColorStop(1, "#b07a10"); g.fillStyle = q; g.beginPath(); g.ellipse(x, y, w, 1.4, 0, 0, 6.3); g.fill(); }
       for (const s of sparks) { const p = s.t / s.life, a = p < 0.3 ? p / 0.3 : 1 - (p - 0.3) / 0.7; star4(g, s.x, s.y, p < 0.5 ? 1.4 : 0.8, s.c, clamp(a, 0, 1)); }
       for (const h of hearts) { if (h.d > 0) continue; g.globalAlpha = clamp(1.4 - h.t, 0, 1); heartV(g, h.x, h.y, 3.4, "#ff4f7b"); g.globalAlpha = 1; }
       for (const p of puffs) { if (p.t < 0) continue; g.globalAlpha = (1 - p.t) * 0.7; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(p.x + (p.steam ? Math.sin(p.t * 9) * 2 : -p.t * 6), p.y - p.t * 10, 0.8 + p.t * 1.6, 0, 6.3); g.fill(); }
       g.globalAlpha = 1;
-      // 눈
+       
       if (snowAcc > 0) { g.fillStyle = "rgba(238,244,255,.9)"; const n = Math.round(groundSnow.length * snowAcc); for (let i = 0; i < n; i++) { const [x, y, w] = groundSnow[i]; g.beginPath(); g.ellipse(x, y, w, 0.45, 0, 0, 6.3); g.fill(); } rr(g, 3, TT - 0.8, (LW - 6) * snowAcc * 0.5, 0.9, 0.45); g.fill(); }
       for (const f of flakes) { g.fillStyle = f.s > 1 ? "#ffffff" : "rgba(223,232,255,.9)"; g.beginPath(); g.arc(f.x, f.y, f.s * 0.45, 0, 6.3); g.fill(); }
       if (closing) { g.fillStyle = `rgba(6,2,16,${(0.3 * clamp(offK, 0, 1)).toFixed(3)})`; g.fillRect(0, 0, LW, LH); }
     };
 
 
-    // ── 리허설 진행 ──
+     
     const tutStep = () => {
       if (tut === 0 && !R.A) R.A = mkUnit("one", { heavy: false, ico: "star" });
-      if (tut === 0 && R.A.state !== "walk") tut = 1; // 12-23 걸어오는 손님을 먼저 눌러 앉혀도 리허설이 멈추지 않게
+      if (tut === 0 && R.A.state !== "walk") tut = 1;  
       if (tut === 1 && R.A.state === "seat") tut = 2;
       if (tut === 2 && R.A.phase === "read" && !R.B) R.B = mkUnit("one", { heavy: true, ico: "brief" });
       if (tut === 2 && R.B && R.B.state !== "walk" && R.A.phase !== "choose") tut = 3;
@@ -830,7 +830,7 @@ export const GAME = {
     const hint = () => {
       if (closing || timeUp || drag) { handAt(null); return; }
       const qp = (u) => [unitPos(u)[0] * K, (qF - 18) * K];
-      // 두 번 누르기 안내: 고르기 전에는 손님, 고른 뒤에는 의자(술 취한 손님은 버튼)
+       
       const two = (u) => { if (u.kind === "drunk") return sel === u ? handAt(noBtn, "tap") : handAt(qp(u), "tap"); if (sel !== u) return handAt(qp(u), "tap"); const i = [0, 1, 2].find((k) => freeFor(u, k)); return i == null ? handAt(null) : handAt([SX[i] * K, (FL + 2) * K], "tap"); };
       if (rh()) {
         if (tut === 1 && R.A.state === "queue") return two(R.A);
@@ -851,7 +851,7 @@ export const GAME = {
       handAt(null);
     };
 
-    // ── 한 프레임 ──
+     
     const loop = (now) => {
       if (done) return;
       if (!last) { last = now; now0 = now; }
@@ -860,7 +860,7 @@ export const GAME = {
       if (!started && opts.retry && tt > 0.3) startGame();
       if (started && !timeUp) { el += dt / slow; spawnMain(dt / slow); }
       idleT += dt;
-      // 줄 자리 정리
+       
       let s = 0; for (const u of queue) { u.tx = slotX(s + u.n - 1) + (u.n - 1) * QS; s += u.n; }
       let drunkIn = false;
       for (const u of queue.slice()) {
@@ -875,7 +875,7 @@ export const GAME = {
           if (u.pat <= 0) leaveAngry(u);
         }
       }
-      // 앉은 손님
+       
       for (const u of new Set(seats)) {
         if (!u) continue; u.t += dt;
         if (u.phase === "sit" && u.t > 0.25) { u.phase = "choose"; openPop(u); tone(1320, 0.06, "triangle", 0.05); }
@@ -889,16 +889,16 @@ export const GAME = {
         } else if (u.phase === "done" && u.t > 1.0) standUp(u);
         else if (u.phase === "drunk") { mental = Math.max(0, mental - dt * 7); for (const q of queue) if (q.kind !== "drunk") q.pat -= dt * 0.8; if (u.t > 2.6) { u.mood = "drunk"; standUp(u); } }
       }
-      // 멘탈·차
+       
       if (teaCD > 0) teaCD = Math.max(0, teaCD - dt);
       if (sipT > 0) sipT = Math.max(0, sipT - dt * 1.2);
       if (started && !timeUp) { if (mental <= 0) zeroTime += dt / slow; else if (mental < 25) lowTime += dt / slow; }
       menUpd();
       if (meT > 0) { meT -= dt; if (meT <= 0) setMe(mental < 25 && !closing ? "sad" : "neutral"); } else if (!closing) setMe(mental < 25 ? "sad" : "neutral");
       selUpd();
-      // 끌기 중 돌려보내기 칸
+       
       if (drag) { const hot = drag.x < 14 && drag.y > STY; const cn = "tq-out on" + (hot ? " hot" : ""); if (outEl.className !== cn) outEl.className = cn; }
-      // 떠나는 사람·효과
+       
       for (let i = leavers.length - 1; i >= 0; i--) { const l = leavers[i]; l.t += dt; l.x += l.dir * l.sp * dt; if (l.x < -14 || l.x > LW + 14) leavers.splice(i, 1); }
       for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; c.t += dt; if (c.t >= 0.6 && !c.in) { c.in = 1; jarN++; tone(1900 + rnd() * 400, 0.05, "square", 0.05); tone(2600, 0.06, "triangle", 0.05, 0, 0.03); } if (c.t > 0.7) coins.splice(i, 1); }
       for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t += dt; p.y -= dt * 6; if (p.t > p.life) sparks.splice(i, 1); }
@@ -907,7 +907,7 @@ export const GAME = {
       if (snow || closing && snowAcc > 0) { snowAcc = Math.min(1, snowAcc + dt / 14); if (rnd() < dt * 26) flakes.push({ x: rnd() * (LW + 20) - 10, y: -2, vy: 9 + rnd() * 8, vx: -2 + rnd() * 3, s: rnd() < 0.25 ? 2 : 1, ph: rnd() * 6 }); }
       for (let i = flakes.length - 1; i >= 0; i--) { const f = flakes[i]; f.y += f.vy * dt; f.x += (f.vx + Math.sin(tt * 2 + f.ph) * 3) * dt; if (f.y > LH) flakes.splice(i, 1); }
       if (closing) { endT += dt; offK = clamp(endT / 1.8, 0, 1); if (!shoot || shoot.t > 1.3) { shoot = { x: 40 + rnd() * (LW - 30), y: 2 + rnd() * 8, t: 0 }; if (endT > 0.8) tone(2400, 0.3, "sine", 0.03, 800); } shoot.t += dt; }
-      // 안내
+       
       if (!closing) { if (rh()) {} else mainTask(); hint(); }
       render(tt);
       raf = requestAnimationFrame(loop);
