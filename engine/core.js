@@ -47,7 +47,7 @@ import * as IT from "./items.js";
 import * as CAR from "./car.js";  
 import * as ABSTG from "./jobs/abnb_stage.js";  
 import * as RGN from "./regnew.js";   import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; import * as F3 from "./first3.js";   import * as QR from "./qrule.js";    
-import * as BE from "./bigev.js";   import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
+import * as BE from "./bigev.js";   import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {};  
@@ -277,7 +277,7 @@ const coOpenSpots = (s) => companySpots(s).filter((sp) => !spotLocked(s, sp));
  
 export const partyOn = (s) => !!(s.co.party && s.co.party.t === s.t && !s.co.party.done && !(s.co.quit || s.co.fired) && !LVE.on(s));
 const NOPARTY = typeof process !== "undefined" && !!process.env?.NOPARTY;  
-function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && !LVE.on(s) && !(co.remote > 0)   && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
+function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && !(s.era?.pandemic > 0)   && !LVE.on(s) && !(co.remote > 0)   && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
 function partyGather(s) {  
   if (!partyOn(s)) return;
   const co = new Set(D.CO_SPOT_IDS), here = Object.entries(s.spot).filter(([k]) => co.has(k)).flatMap(([, ids]) => ids);
@@ -301,7 +301,7 @@ function rollBangs(s) {
   let n = BANG.n[0] + Math.floor(rnd() * (BANG.n[1] - BANG.n[0] + 1)), used = new Set(), out = [];
   const era = D.eraOf(s); if (era === "late") { const v = rnd(); n = 0; for (let a = 0, k = 0; k < D.ERA.lateN.length - 1; k++) { a += D.ERA.lateN[k]; if (v >= a) n = k + 1; } }  
   const Q = queuedIds(s);  
-  const fresh = (x) => !used.has(x.id) && !Q.has(x.id) && (s.seen[x.id] === undefined || s.t - s.seen[x.id] >= bangRest(x))  , ok = (x) => { if (!D.eraFit(s, x)) return false;   try { return sceneOk(s, x); } catch (e) { return false; } };
+  const fresh = (x) => !used.has(x.id) && !Q.has(x.id) && (s.seen[x.id] === undefined || s.t - s.seen[x.id] >= bangRest(x))  , ok = (x) => { if (ERA_REAL.has(x.id) || !D.eraFit(s, x)) return false;   try { return sceneOk(s, x); } catch (e) { return false; } };
   const plain = (sp) => SCENES.filter((x) => atLoc(x, sp.loc) && atSpot(x, sp) && !x.bang && !x.mate && !/\{[가-힣]+\}/.test(x.text || "") && fresh(x) && ok(x) && locHintOk(s, x));
   const add = (rg, sp, sc) => { used.add(sc.id); out.push({ id: `b${s.t}_${out.length}`, rg, sp: sp.id, spN: sp.n, sc: sc.id, title: sc.byAge?.filter((v) => s.age >= v.ageMin).pop()?.title ?? (sc.altBy ? altOf(s, sc)?.title : null) ?? sc.title }); };  
   if (coSp.length) {  
@@ -332,10 +332,10 @@ function rollBangs(s) {
 }
  
 function bangSwap(s, b, sc) {
-  const Q = queuedIds(s), stale = (x) => Q.has(x.id) || (s.seen[x.id] !== undefined && s.t - s.seen[x.id] < bangRest(x));  
+  const Q = queuedIds(s), stale = (x) => Q.has(x.id) || (s.seen[x.id] !== undefined && s.t - s.seen[x.id] < bangRest(x)) || ((x.when?.req || []).includes("parents") && !reqHas(s, "parents"))  ;  
   if (!stale(sc)) return sc;
   const sp = [...D.REGIONS.flatMap((rg) => rg.spots || []), ...companySpots(s)].find((x) => x.id === b.sp), taken = new Set((s.bangs || []).map((x) => x.sc));
-  const L = sp ? SCENES.filter((x) => D.eraFit(s, x)   && atLoc(x, sp.loc) && atSpot(x, sp) && !x.bang && !x.mate && !/\{[가-힣]+\}/.test(x.text || "") && !taken.has(x.id) && !stale(x) && (() => { try { return sceneOk(s, x); } catch (e) { return false; } })()) : [];
+  const L = sp ? SCENES.filter((x) => !ERA_REAL.has(x.id) && D.eraFit(s, x)   && atLoc(x, sp.loc) && atSpot(x, sp) && !x.bang && !x.mate && !/\{[가-힣]+\}/.test(x.text || "") && !taken.has(x.id) && !stale(x) && (() => { try { return sceneOk(s, x); } catch (e) { return false; } })()) : [];
   if (L.length) return L[(hashStr(String(s.seed) + ":bsw:" + s.t + ":" + b.id) >>> 0) % L.length];
   return { ...story((b.spN || "그곳") + "에 잠깐 들렀다", "지난번 그 일은 이미 지나간 뒤였다. 대신 잠깐 앉아 숨을 돌리고 나왔다."), _light: 1 };
 }
@@ -412,8 +412,11 @@ export function monthStart(s) {
   if (D.FUN4_ON) { try { F4.start(s); } catch (e) { console.warn("[이달의 사정]", e); } }  
   s.apMax = calcApMax(s); s.apNext = 0;
   s.ap = s.apMax;
+  if (D.LATEJ_ON) { try { LJB.start(s); } catch (e) { console.warn("[45세 뒤 투잡 이야기]", e); } }  
+  if (D.UCPRE_ON) { try { UCP.start(s); } catch (e) { console.warn("[새벽 당번]", e); } }  
   s.buff = { cafe: 0, cowork: 0 };
   s.month = { inc: {}, exp: {}, notes: [] };
+  if (D.PROM_ON) { try { PMS.start(s); } catch (e) { console.warn("[올해의 약속]", e); } }  
   s.co.workDone = 0; s.co.crunchM = 0;
   if (s.ob) obMonth(s);  
   if (!s.co.quit && !s.co.fired && !LVE.on(s) && s.co.rank >= 1 && R(s).chance(0.08 + 0.05 * s.co.rank)) { if (!(D.QRULE_ON && QR.m(s, "needAdd"))) { toast(s, "이번 달은 마감 주간! 회사 일 +1"); s.co.crunchM = 1; } }  
@@ -694,7 +697,7 @@ export function mgStat(s, job, grade) {
 }
  
 function sceneStat(s, sc, ch, okv) {
-  if (okv === false || sc.onChoose === "f4") return [];  
+  if (okv === false || ["f4", "pm", "lj", "ucp"].includes(sc.onChoose)) return [];  
   const out = [], t = (ch.t || "") + " " + (ch.text || ""), had = ch.eff?.stat || {};
   const w = D.STAT_WORDS.find(([k, re]) => !(had[k] < 0) && re.test(t));
   if (w) out.push(stL(s, w[0], D.STAT_WORD_GAIN, "sc"));
@@ -934,12 +937,26 @@ function chk(s, check) { if (!check) return null; const v = s.st[check.stat] ?? 
  
  
 const CHK_LOW = (s) => ((s.t ?? 0) < 12 ? 0.25 : s.t < 36 ? 0.15 : 0.05);
-export const HARD = { from: 72, gap: 3, over: 5, up: 1.5, dn: 0.6 };
-function hardUp(s, sc) {
+ 
+ 
+export const HARD = { from: 72, gap: 3, over: 5, up: 1.5, dn: 0.6, from2: 96, part: 0.7, lo: 0.55, hi: 0.75, win: 3 };
+const HARD_NO = /^(f3|f4|pm|ucp|lj|mv_|jp_|hd_|h2_|x_|lv_|hl_|wd_|talk_|vb_wall|wn_wall|ig_wall|tr_rpg|rv_meet|tst|af_|sj_)/;
+function hardUp(s, sc, ruled) {
+  if (D.HARD2_ON && s.t >= HARD.from2) return hard2(s, sc, ruled);
   if (s.t < HARD.from || sc.onChoose || sc.kind === "year" || sc.kind === "wedding" || !sc.choices?.some((c) => c.check) || s.t - (s.hdT ?? -99) < HARD.gap) return sc;
   const mul = (o, a, b) => { if (!o?.eff) return o; const e = { ...o.eff }; for (const k of ["mental", "hp", "aff", "family", "eye", "boss"]) if (typeof e[k] === "number") { const good = k === "eye" ? e[k] < 0 : e[k] > 0; e[k] = Math.round(e[k] * (good ? a : b)) || e[k]; } if (e.cash) e.cash = Math.round(e.cash * (e.cash > 0 ? a : b)); if (e.stat) e.stat = Object.fromEntries(Object.entries(e.stat).map(([k, v]) => [k, v > 0 ? Math.round(v * a * 10) / 10 : v])); return { ...o, eff: e }; };
   let hit = 0; const choices = sc.choices.map((c) => { if (!c.check) return c; const v = s.st[c.check.stat] ?? 30; if (v - HARD.over <= c.check.dc) return c; hit = 1; return { ...c, check: { ...c.check, dc: v - HARD.over }, ok: mul(c.ok, HARD.up, 1), ng: mul(c.ng, 1, HARD.dn) }; });
   if (!hit) return sc; s.hdT = s.t; return { ...sc, choices };
+}
+
+const mulEff = (o, a, b) => { if (!o?.eff) return o; const e = { ...o.eff }; for (const k of ["mental", "hp", "aff", "family", "eye", "boss"]) if (typeof e[k] === "number") { const good = k === "eye" ? e[k] < 0 : e[k] > 0; e[k] = Math.round(e[k] * (good ? a : b)) || e[k]; } if (e.cash) e.cash = Math.round(e.cash * (e.cash > 0 ? a : b)); if (e.stat) e.stat = Object.fromEntries(Object.entries(e.stat).map(([k, v]) => [k, v > 0 ? Math.round(v * a * 10) / 10 : v])); return { ...o, eff: e }; };
+function hard2(s, sc, ruled) {
+  if (ruled || sc._nh || sc.kind === "year" || sc.kind === "wedding" || HARD_NO.test(sc.onChoose || "") || (sc.onChoose && loveSc(s, sc)) || !sc.choices?.some((c) => c.check) || s.hdT === s.t) return sc;
+  if (((hashStr(`${s.seed}|h2|${s.t}|${sc.title}`) >>> 0) % 1000) / 1000 >= HARD.part) return { ...sc, _nh: 1 };
+  let hit = 0; const choices = sc.choices.map((c) => { if (!c.check) return c; const v = s.st[c.check.stat] ?? 30, over = v - c.check.dc, p = HARD.lo + (HARD.hi - HARD.lo) * clamp((over - 18) / 80, 0, 1); if (over / 40 + 0.5 <= p) return c; hit = 1; const ok = mulEff(c.ok, HARD.up, 1) || {}; return { ...c, check: { ...c.check, dc: v - (p - 0.5) * 40 }, ok: { ...ok, eff: { ...(ok.eff || {}), mental: (ok.eff?.mental || 0) + HARD.win } }, ng: mulEff(c.ng, 1, HARD.dn) }; });
+  if (!hit) return sc; s.hdT = s.t;
+  if (!sc.onChoose && sc.kind === "event" && !sc.who && !sc._ruled && !SEQ_IDS.has(sc.id) && choices.every((c) => c.check)) { const c = sc.choices[0], half = (e) => { const o = {}; for (const [k, v] of Object.entries(e || {})) if (typeof v === "number" && v > 0 && ["mental", "hp", "family", "cash"].includes(k)) o[k] = Math.round(v / 2); return o; }; choices.push({ t: "무리하지 않는 선에서 한다", eff: half(c.ok?.eff), text: c.ok?.text || "" }); }  
+  return { ...sc, choices };
 }
 
 const MEET_BY = [
@@ -1525,7 +1542,7 @@ export function choose(s, i) {
   s.pending = null;
   if (sc.who && sc.onChoose !== "talk_pick" && (okv === true || (res.eff?.aff || 0) >= 6) && r.chance(0.12)) { const k = ch.check?.stat && D.STATS[ch.check.stat] ? ch.check.stat : r.pick(["talk", "charm"]); lines.push(`잘 고른 한마디 · ${D.STATS[k]} +${gainStat(s, k, 1).toFixed(1)}`); }  
   if ((okv === true || (res.eff?.aff || 0) >= 8) && sc.kind !== "year") lines.push(...GC.luckyShard(s, 0.05));  
-  if (sc.kind === "event" && !/^(sj_|f3|f4|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || ""))   { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
+  if (sc.kind === "event" && !/^(sj_|f3|f4|pm$|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || ""))   { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   try { PL.afterChoose(s); } catch (e) { console.warn(e); }  
   if (D.FUN4_ON && res.text) { const m = /^([\s\S]*?[.!?"”])\s*(여섯 달|6개월|반년|석 달|1년) 뒤[,]?\s+([\s\S]+)$/.exec(res.text); if (m && !(ch.outs || ch.stake)) { (s.aft ||= []).push({ t: s.t + { "여섯 달": 6, "6개월": 6, 반년: 6, "석 달": 3, "1년": 12 }[m[2]], h: String(sc.title || "").slice(0, 24), x: m[3], ...(sc.wvJob ? { j: sc.wvJob } : {}) }); if (s.aft.length > 8) s.aft.shift(); res = { ...res, text: m[1] }; } }  
   return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? MGP.label(s, okv)   || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
@@ -1579,7 +1596,9 @@ const LEAVING = new Set(["co_training", "life_promo_pressure", "life_salary_nego
 const AFTER_EVAL = new Set(["co_bonus", "co_salary_freeze", "life_salary_nego"]);
 const calNext = (s) => s.cal % 12 + 1;  
 const noHQ = (s) => s.co?.remote > 0 && !s.co.quit && !s.co.fired, HQ_ONLY = new Set(["co_dinner", "co_trip", "co_restructure", "co_peer_quit"]);  
-export function sceneOk(s, x, cal = s.cal) { const age = cal === s.cal ? s.age : (s.startAge ?? 27) + (s.t + 1) / 12;  
+const ERA_REAL = new Set(["era_pandemic", "era_slump"]);  
+const NO_GATHER = new Set(["life_first_birthday_friend", "co_dinner", "co_workshop", "of_yearend", "of_sports", "of_workshop", "cob_mid_sports", "cob_pub_sports", "lt_office_17", "mo_cafeteria_41", "life_reunion"]);  
+export function sceneOk(s, x, cal = s.cal) { if (s.era?.pandemic > 0 && NO_GATHER.has(x.id)) return false; if (x.id === "life_spouse_dream" && !SPO.spEmp(s)) return false; if (x.id === "lt_office_06" && s.h40?.juniorT != null) return false; const age = cal === s.cal ? s.age : (s.startAge ?? 27) + (s.t + 1) / 12;  
   const w = x.when || {};
   if (x.id === "co_headhunter" && !hhFree(s)) return false;  
   if (x.id === "life_postpartum" && (s.fam.pregnant === null || s.fam.pregnant === undefined)) return false;  
@@ -1587,7 +1606,7 @@ export function sceneOk(s, x, cal = s.cal) { const age = cal === s.cal ? s.age :
   if (D.BABY_LEAVE_ON && x.id === "life_parental_leave" && (s.me?.gender === "F" || SPO.onLeave(s))) return false;  
   if (LVE.on(s) && (/^co_/.test(x.id || "") || (w.req || []).includes("!quit"))) return false;  
   if (KD.sceneBlock(s, x.id)) return false;  
-  if (w.wedMin && !(s.fam.marriedT != null && s.t - s.fam.marriedT >= w.wedMin)) return false;  
+  if (w.wedMin && !(s.fam.marriedT != null && s.t - s.fam.marriedT >= w.wedMin)) return false; if (w.wedAnniv && !(s.fam.marriedT != null && (s.t - s.fam.marriedT) % 12 === 0)) return false;  
   if (w.wedMax && !(s.fam.marriedT != null && s.t - s.fam.marriedT < w.wedMax)) return false;  
   if (w.quitMax && !(s.co.exitT != null && s.t - s.co.exitT < w.quitMax)) return false;  
   if (w.ageMin && age < w.ageMin) return false;
@@ -1714,6 +1733,7 @@ function tidyQ(s, paced) {
   s.sceneQ = [...head, ...rest.map((x, i) => [x, i]).sort((a, b) => ord(a[0]) - ord(b[0]) || a[1] - b[1]).map((a) => a[0])];
 }
 export const parentsOn = (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone == null;  
+const careLong = (s) => s.seen?.life_parent_care_long !== undefined;  
 export function reqHas(s, k) {
   if (k === "parents") return parentsOn(s) && !["hosp", "fall", "knee"].includes(s.be?.fam?.id);  
   if (k === "parent_care") return parentsOn(s) && (s.flags.parent_care !== undefined || s.flags.parentCare !== undefined);  
@@ -1724,6 +1744,7 @@ export function reqHas(s, k) {
   if (k === "lvt") return !!D.LOVE_TENSION_ON;  
   if (k === "lvtGate") return !D.LOVE_TENSION_ON || Object.keys(s.rel).some((id) => s.rel[id].lover && LOVE.canPropose(s, id));  
   if (k === "moved") return (s.co?.mvN || 0) > 0 || (s.cos?.hist?.length || 0) > 1;  
+  if (k.startsWith("here:")) { const f = s.flags[k.slice(5)]; return f != null && f > (s.co?.newT ?? -1); }  
   if (k === "movedNew") { const L = s.cos?.hist?.length > 1 ? s.cos.hist[s.cos.hist.length - 1] : null; return !!L && L.to == null && !(s.co.quit || s.co.fired) && s.t - L.from < 12; }  
   if (k === "worn") return s.mental < 50 || s.hp < (s.hpMax || 100) * 0.3;  
   if (k === "married") return !!s.fam.spouse;
@@ -1736,7 +1757,7 @@ export function reqHas(s, k) {
   if (k === "partyroom") return s.pr.rooms.length > 0;
   if (k === "side") return (s.sj?.active || []).length > 0;  
   if (k === "consult") return s.cs.open;
-  if (k === "space") return (s.sj?.active || []).some((j) => D.SJ_SPACE.includes(j));  
+  if (k === "space") return (s.sj?.active || []).some((j) => j === "ucafe" ? s.uc?.stores?.length > 0 : j === "pr" ? s.pr?.rooms?.some((x) => x.status === "open") : j === "airbnb" ? s.ab?.units?.length > 0 : j === "chicken" ? s.chicken?.stores?.length > 0 : false);  
   if (k === "online") return (s.sj?.active || []).some((j) => !D.SJ_SPACE.includes(j));  
   if (k === "platform") return (s.sj?.active || []).some((j) => D.SJ_PLATFORM.includes(j));  
   return s.flags[k] !== undefined;
@@ -1841,9 +1862,12 @@ for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(CHB_CHOOSE)) SCENE_FN[k] = fn;  
 function aftTick(s, notes) { if (!s.aft?.length) return; const L = s.aft.filter((x) => x.t <= s.t + 1); if (!L.length) return; s.aft = s.aft.filter((x) => x.t > s.t + 1); for (const x of L) if (!x.j || SJ.isActive(s, x.j)) { const a = `〈${x.h}〉 그 뒤: ${x.x}`; notes.push(a); } }
 SCENE_FN.be = (s, r, i, okv, sc) => BE.choose(s, i, sc); BE.use({ emp: (s) => !(s.co.quit || s.co.fired || s.co.retired), leave: (s) => LVE.on(s), spWork: (s) => SPO.spWorks(s) && !SPO.onLeave(s), eff: applyEff, sp: (s) => (s.fam.spouse != null ? CHAR[s.fam.spouse]?.name || s.rel?.[s.fam.spouse]?.name || "그 사람" : ""), jon: (s) => !!LOVE.jonOf?.(s.fam.spouse, s), boss: (s) => { const id = CT.bossOf(s); return (id && CHAR[id]?.name) || SEAT.bossN(s); }, coOk: (s) => !(s.co.remote > 0) && !s.co.move && !s.co.seatPay?.dispatch && !H40.waiting(s), endAge: (s) => RD.endAgeOf(s), side: (s) => { const k = s.sj?.active?.[0]; return k ? D.SIDEJOBS[k]?.n || "" : ""; }, co: (s) => s.co.name || "회사", log: (s, t, k) => log(s, t, k), spAff: (s, v) => { if (s.fam.spouse == null) return []; const g = addAff(s, s.fam.spouse, v); return g ? [`${CHAR[s.fam.spouse]?.name || "배우자"} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`] : []; } });  
+SCENE_FN.lj = (s, r, i, okv, sc) => LJB.choose(s, i, sc); LJB.use({ names: (j) => D.SIDEJOBS[j]?.n || j });  
+SCENE_FN.ucp = (s, r, i, okv, sc) => UCP.choose(s, i, sc); UCP.use({ open: openScene, won, active: (s) => SJ.isActive(s, "ucafe"), pay: (s, v) => { s.cash += v; addMoney(s, "inc", "새벽 당번 수고비", v); }, stat: (s, k, v) => gainStat(s, k, v), log: (s, t, k) => log(s, t, k) });  
+SCENE_FN.pm = (s, r, i, okv, sc) => PMS.choose(s, i, sc, okv); PMS.use({ open: openScene, apply: (s, e) => applyEff(s, e), log: (s, t, k) => log(s, t, k), has: (s, k) => (k === "parents" ? parentsOn(s) && !careLong(s) : F4.has(s, k)), away: (s, k) => (k === "parents" ? !reqHas(s, "parents") : /^(partner|kid)/.test(k || "") ? BE.spFar(s) : false) });
 SCENE_FN.f4 = (s, r, i, okv, sc) => F4.choose(s, i, sc, okv); F4.use({ won, hold: (s) => QR.cur(s)?.hold && !s.qr.pp, open: openScene, can: canAct, name: (id) => D.ACTIONS[id]?.n || id, pi: (s) => SYN.pi(s), log: (s, t, k) => log(s, t, k), emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s), workLeft: (s) => Math.max(0, workNeed(s) - (s.co.workDone || 0)),
   money: (s, job, v) => { s.cash += v; const n = REG.JOBS.find((x) => x.key === job)?.money || {}; if (v) addMoney(s, v > 0 ? "inc" : "exp", (v > 0 ? n.inc : n.exp)?.[0] || "투잡 활동비", Math.abs(v)); },
-  has: (s, k) => (k === "crew" ? !!s.chicken?.stores?.some((x) => x.crew >= 1) : k === "spouse" ? !!s.fam.spouse : k === "partner" ? !!s.fam.spouse || Object.values(s.rel).some((x) => x.lover) : k === "kid" ? (s.fam.kids?.length || 0) > 0 : k === "kidS" || k === "kidB" ? !!s.fam.kids?.some((x) => { const a = (s.t - x.born) / 12; return k === "kidS" ? a >= 4 && a < 12 : a >= 1 && a < 10; }) : k === "parents" ? !s.flags.parentGone : true) });  
+  has: (s, k) => (k === "crew" ? !!s.chicken?.stores?.some((x) => x.crew >= 1) : k === "spouse" ? !!s.fam.spouse && !BE.spFar(s) : k === "partner" ? (s.fam.spouse ? !BE.spFar(s) : false) || Object.values(s.rel).some((x) => x.lover) : k === "kid" ? (s.fam.kids?.length || 0) > 0 : k === "kidS" || k === "kidB" ? !!s.fam.kids?.some((x) => { const a = (s.t - x.born) / 12; return k === "kidS" ? a >= 4 && a < 12 : a >= 1 && a < 10; }) : k === "parents" ? reqHas(s, "parents") && !careLong(s) : true) });  
 SCENE_FN.f3 = (s, r, i, okv, sc) => F3.choose(s, i, sc); F3.use({ log: (s, t) => log(s, t, "life"), debt, ppl: pplCount, rank: (s) => D.RANKS[s.co?.rank || 0]?.n || "", jo });   SCENE_FN.sj_rule = (s, r, i, okv, sc) => RULE.choose(s, i, sc);   SCENE_FN.sj_mgp = (...a) => MGP.choose(...a); SCENE_FN.sj_mgpc = (...a) => MGP.chooseCard(...a); QR.use({ emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s) }); ORD.use({ won, jobOf, jo, ap: apCost, can: (s, id) => { const P = REG.byAct(id); return P?.can ? P.can(s, id) : null; }, pi: (s) => SYN.pi(s), pay: (s, n, v) => { s.cash += v; addMoney(s, "inc", n, v); } });   MGP.use({ won, jo, log, mgStat, mgTrust, pi: (s) => SYN.pi(s), jobs: () => REG.JOBS });    
 for (const [k, fn] of Object.entries(MK_CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("mk_")) console.warn(`[시장] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; }
 for (const [k, fn] of Object.entries(INS.CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("ig_")) console.warn(`[인별] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; }  
@@ -2096,6 +2120,7 @@ export function endMonth(s) {
   try { CAL.calMonth(s, r, notes, scenes); } catch (e) { console.warn("[달력]", e); }  
   try { SAGA.month(s, notes, scenes); } catch (e) { console.warn("[중심 줄기]", e); }  
   try { C40.month(s, notes, scenes); } catch (e) { console.warn("[40대 달력]", e); }
+  try { LJB.month(s, notes); } catch (e) { console.warn("[45세 뒤 투잡 이야기]", e); }
   try { BE.month(s, notes, scenes); } catch (e) { console.warn("[큰일]", e); }  
   try { MGP.month(s, notes, scenes); } catch (e) { console.warn("[미니게임 페이즈]", e); }  
   try { SAGA.quiet(s, scenes); } catch (e) { console.warn("[중심 줄기 낌새]", e); } try { S2G.month(s, notes, scenes); } catch (e) { console.warn("[2부 목표]", e); } try { TEV.month(s, notes, scenes); } catch (e) { console.warn("[갈래 장면]", e); } try { SEAT.month(s, notes, scenes); } catch (e) { console.warn("[회사 자리]", e); } try { SL.month(s, r, notes, scenes); } catch (e) { console.warn("[투잡 칸 새 도전·갈아타기]", e); } for (const P of REG.JOBS) if (P.late && SJ.isActive(s, P.key)) { try { P.late(s, notes, scenes); } catch (e) { console.warn("[투잡 늦은 장면]", P.key, e); } }    
@@ -2229,7 +2254,7 @@ function foldEvents(s, receipt) {
   for (const sc of (s.sceneQ || []).slice()) {
     if (s.pending) break;
     const rk = RULE.keyOf(sc), h0 = s.hdT; let i = -1, sx = sc;  
-    if (rk && !foldBad(sc)) { if (!RULE.ruleOf(s, rk)) continue; const d = MGP.deco(s, hardUp(s, sc)), at = (k) => { const m = d.choices.findIndex((c) => c.mgRep === k); return m >= 0 ? m : k; }, q0 = RULE.pick(s, sc, rk, (k) => foldTry(s, d, at(k))), q = q0.i === 0 && sc.onChoose === "sj_mgp" && at(0) === 0 ? { i: -1, ask: "이번엔 직접 해 볼 차례예요" } : q0;   if (q.i < 0) { s.hdT = h0; if (q.ask) sc.rAsk = q.ask; continue; } sx = { ...d, _ruled: 1 }; i = at(q.i); }
+    if (rk && !foldBad(sc)) { if (!RULE.ruleOf(s, rk)) continue; const d = MGP.deco(s, hardUp(s, sc, 1)), at = (k) => { const m = d.choices.findIndex((c) => c.mgRep === k); return m >= 0 ? m : k; }, q0 = RULE.pick(s, sc, rk, (k) => foldTry(s, d, at(k))), q = q0.i === 0 && sc.onChoose === "sj_mgp" && at(0) === 0 ? { i: -1, ask: "이번엔 직접 해 볼 차례예요" } : q0;   if (q.i < 0) { s.hdT = h0; if (q.ask) sc.rAsk = q.ask; continue; } sx = { ...d, _ruled: 1 }; i = at(q.i); }
     else i = foldPick(s, sc);
     if (i < 0) continue;
     const j = s.sceneQ.indexOf(sc); if (j < 0) continue;
@@ -2295,13 +2320,13 @@ function famStale(s, sc) {
 }
  
 const CO_ONLY = new Set(["co_ev", "h40", "co_seat", "ct_first", "mv_first"]);
-function coStale(s, sc) {
+function coStale(s, sc) { if (s.era?.pandemic > 0 && sc?.id && NO_GATHER.has(sc.id)) return true;  
   if (!(s.co?.quit || s.co?.fired) || !sc || sc.cine) return false; const oc = typeof sc.onChoose === "string" ? sc.onChoose : "";
   if (sc.ev === "trend") return false;  
   return CO_ONLY.has(oc) || (!sc.kind && sc.where === "office") || !!sc.emp || (oc === "c40" && sc.tag === "회사" && sc.stem !== "etc");  
 }
 export function nextQueuedScene(s) {  
-  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "al_boss" && !s.co?.move) continue;   if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc)) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue;   if (sc.choices?.length) return openScene(s, sc); }
+  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "al_boss" && !s.co?.move) continue;   if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))  ) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue;   if (sc.choices?.length) return openScene(s, sc); }
   return null;
 }
 
@@ -2764,7 +2789,7 @@ function checkPerks(s, scenes) {
     if (!ok) continue;
     s.moments[m.key] = s.t;
     const rr = R(s); let who = null; try { who = m.who?.(s) || null; } catch (e) {}
-    scenes.push({ ...story(m.title, rr.pick(typeof m.lines === "function" ? m.lines(s) : m.lines)), cine: m.key, who, pace: "keep", ...(m.key === "quit" ? { now: true } : {}) });  
+    scenes.push({ ...story(m.title, rr.pick(typeof m.lines === "function" ? m.lines(s) : m.lines)), cine: m.key, who, pace: "keep", ...(["quit", "prs_open"].includes(m.key)   ? { now: true } : {}) });  
   }
   for (const p of D.PERKS) {
     if (!p.test || s.me.perks.includes(p.id)) continue;

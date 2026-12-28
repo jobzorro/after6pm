@@ -10,7 +10,7 @@ const TXT = () => GEN.BIGEV || {};
 export const on = () => !!D.BIGEV_ON;
 const X = { emp: () => true, leave: () => false, open: () => null, eff: () => [], pay: () => {}, sp: () => null, jon: () => false, boss: () => "팀장", side: () => "", co: () => "회사", log: () => {}, spAff: () => 0, coOk: () => true, endAge: () => 50 };
 export function use(o) { Object.assign(X, o); }
-export const BE = { months: 3, rest: 9999  , go: 3, light: 1, goHp: 4, good: 2.5, mid: 1, later: 12, l6: { from: 44, gap: 7, jit: 4 }   };
+export const BE = { months: 3, rest: 9999  , go: 3, light: 1, goHp: 4, good: 2.5, mid: 1, later: 12, l6: { from: 44, gap: 7, jit: 4 }  , l4: { from: 38, to: 44, gap: 11, jit: 5 }   };
  
  
 export const EV = {
@@ -36,6 +36,11 @@ export const EV = {
   house: { k: "fam", ic: "🏺", l6: 1, par: 1, ap: 1, up: "저녁을 쓰면 부모님 건강과 멘탈이 오른다", dn: "행동력 −1", go: { par: 3, visit: 1, mental: 2, cash: -4 }, light: { par: 1 }, skip: { par: -1, mental: -1 }, end: { good: { par: 4, mental: 6 }, mid: { par: 2, mental: 2 }, bad: { mental: -3 } } },
   tent: { k: "fam", ic: "⛺", l6: 1, kid: 1, drift: { family: -2 }, up: "저녁을 쓰면 가족 행복과 멘탈이 오른다", dn: "가족 행복이 조금씩 빠진다", go: { family: 6, mental: 2 }, light: { family: 2 }, skip: { family: -3 }, end: { good: { family: 8, mental: 6 }, mid: { family: 3 }, bad: { family: -4, mental: -3 } } },
   band: { k: "fam", ic: "🥁", l6: 1, any: 1, gd: 1, up: "저녁을 쓰면 멘탈이 크게 오른다", dn: "", go: { mental: 6, cash: -5 }, light: { mental: 2 }, skip: {}, end: { good: { mental: 8, talk: 1 }, mid: { mental: 4 }, bad: { mental: 1 } } },
+   
+  rival: { k: "co", ic: "🥇", l6: 1, l4: 1, need: 1, up: "저녁을 쓰면 회사 성과와 팀장 호감이 오른다", dn: "회사 일이 하나 더", go: { perf: 5, boss: 3 }, light: { perf: 2, boss: 1 }, skip: { perf: -2, boss: -1 }, end: { good: { perf: 4, boss: 5, mental: 4 }, mid: { perf: 2, mental: 2 }, bad: { boss: -3, mental: -3 } } },
+  gara: { k: "fam", ic: "🧰", l6: 1, l4: 1, any: 1, gd: 1, up: "저녁을 쓰면 멘탈과 대화가 오른다", dn: "", go: { mental: 4, talk: 0.6 }, light: { mental: 2 }, skip: {}, end: { good: { mental: 7, talk: 1 }, mid: { mental: 4 }, bad: { mental: 1 } } },
+  run: { k: "fam", ic: "🏃", l6: 1, l4: 1, any: 1, gd: 1, up: "저녁을 쓰면 스태미너와 멘탈이 오른다", dn: "", go: { hp: 6, mental: 3 }, light: { hp: 3, mental: 1 }, skip: {}, end: { good: { hp: 8, mental: 7 }, mid: { hp: 4, mental: 3 }, bad: { mental: 1 } } },
+  talk: { k: "fam", ic: "💬", l6: 1, l4: 1, sp: 1, nw: 1, drift: { family: -2 }, up: "저녁을 쓰면 가족 행복과 배우자 호감이 오른다", dn: "가족 행복이 조금씩 빠진다", go: { family: 6, aff: 4 }, light: { family: 2, aff: 1 }, skip: { family: -3, aff: -1 }, end: { good: { family: 7, aff: 6, mental: 3 }, mid: { family: 3 }, bad: { family: -4, aff: -3 } } },
   burn: { k: "fam", ic: "🕯️", sp: 1, drift: { family: -2 }, up: "저녁을 쓰면 가족 행복과 배우자 호감이 오른다", dn: "가족 행복이 조금씩 빠진다", go: { family: 6, aff: 4, mental: 1 }, light: { family: 2, aff: 1 }, skip: { family: -3, aff: -2 }, end: { good: { family: 8, aff: 6 }, mid: { family: 3 }, bad: { family: -5, aff: -4 } } },
   spjob: { k: "fam", ic: "🚉", sp: 1, ap: 1, up: "저녁을 쓰면 가족 행복과 배우자 호감이 오른다", dn: "집안일이 넘어와 행동력 −1", go: { family: 6, aff: 4 }, light: { family: 2, aff: 1 }, skip: { family: -3, aff: -2 }, end: { good: { family: 7, aff: 6 }, mid: { family: 2 }, bad: { family: -5, aff: -3 } } },
 };
@@ -56,22 +61,22 @@ const flat = (s, b, t) => fill(s, b, t).replace(/\{(지문|나|x0\d)\}/g, "");
 const cur = (s, k) => (on() && s?.be?.[k] && EV[s.be[k].id] && TXT()[s.be[k].id] ? s.be[k] : null);
 const mi = (s, b) => s.t - b.t0;  
 const live = (s, k) => { const b = cur(s, k); if (!b) return null; const i = mi(s, b); return i >= 0 && i < BE.months && !(k === "co" && X.leave(s)) ? b : null; };
-const okBase = (s, b) => { const e = EV[b.id]; if (e.k === "co") return X.emp(s) && (!b.cid || b.cid === (s.co.cid || "first")); if (e.any) return true; if (e.kid) return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && !!s.fam.kids?.some((q) => q.born === b.kb && q.name === b.kn); if (e.par) return s.fam.parents > 0 && s.flags.parentGone == null; return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && X.spWork(s); };
+const okBase = (s, b) => { const e = EV[b.id]; if (e.k === "co") return X.emp(s) && (!b.cid || b.cid === (s.co.cid || "first")); if (e.any) return true; if (e.kid) return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && !!s.fam.kids?.some((q) => q.born === b.kb && q.name === b.kn); if (e.par) return s.fam.parents > 0 && s.flags.parentGone == null; return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && (e.nw || X.spWork(s)); };
 
  
-const spFar = (s) => { const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
+export const spFar = (s) => { const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
 const kidOf = (s) => (s.fam.spouse == null || spFar(s) ? null : (s.fam.kids || []).filter((q) => q.name && s.t - q.born >= 120 && s.t - q.born < 186).sort((a, b) => a.born - b.born)[0] || null);  
 const l6seen = (s, id) => s.be?.l6o?.[id] != null || s.be?.h?.[id] != null;  
 const kidB = (q) => (q ? { kn: q.name, kb: q.born } : {});
  
 const L6 = Object.keys(EV).filter((id) => EV[id].l6);
-const l6ok = (s, id) => { const e = EV[id]; if (!TXT()[id]?.open || l6seen(s, id)) return false; if (e.k === "co") return X.emp(s) && !X.leave(s) && s.co.type !== "startup" && X.coOk(s) && !(id === "move" && s.t - (s.f4?.ng?.h?.co_move ?? -99) < 36);   if (e.kid) return !!kidOf(s); if (e.par) return s.fam.parents >= 50 && s.flags.parentGone == null && s.seen?.life_parent_care_long == null && s.flags.lt_pyeon2 == null;   return true; };
-export function openSc(s, id) { const e = EV[id], x = TXT()[id]?.open; if (!x) return null; const b = { id, ...(e.k === "co" ? { cid: s.co.cid || "first" } : {}), ...(e.kid ? { sp: s.fam.spouse, ...kidB(kidOf(s)) } : {}) }; return { ...scOf(s, b, x, e.k === "co" ? "회사" : e.par || e.kid ? "가족" : "생활", { k: e.k, id, op: 1 }), id: "be6_" + id, beOpen: id, pace: "keep" }; }
+const l6ok = (s, id) => { const e = EV[id]; if (!TXT()[id]?.open || l6seen(s, id)) return false; if (e.k === "co") return !(id === "rival" && (s.co.cid || "first") !== "first")   && X.emp(s) && !X.leave(s) && s.co.type !== "startup" && X.coOk(s) && !(id === "move" && s.t - (s.f4?.ng?.h?.co_move ?? -99) < 36);   if (id === "band" && (s.pm?.y?.id === "pm_band" || s.pm?.h?.pm_band)) return false;   if (e.sp) return s.fam.spouse != null && !spFar(s); if (e.kid) return !!kidOf(s); if (e.par) return s.fam.parents >= 50 && s.flags.parentGone == null && s.seen?.life_parent_care_long == null && s.flags.lt_pyeon2 == null;   return true; };
+export function openSc(s, id) { const e = EV[id], x = TXT()[id]?.open; if (!x) return null; const b = { id, ...(e.k === "co" ? { cid: s.co.cid || "first" } : {}), ...(e.sp ? { sp: s.fam.spouse } : {}), ...(e.kid ? { sp: s.fam.spouse, ...kidB(kidOf(s)) } : {}) }; return { ...scOf(s, b, x, e.k === "co" ? "회사" : e.par || e.kid || e.sp ? "가족" : "생활", { k: e.k, id, op: 1 }), id: "be6_" + id, beOpen: id, pace: "keep" }; }
 function late(s, scenes) {
-  if (!D.LATE6_ON || s.over || s.ended || s.age < BE.l6.from) return; const B = s.be || {}; if (SLOT.some((k) => B[k])) return;
-  const n = L6.filter((id) => B.h?.[id] != null).length, j = Math.floor(h01(`${s.seed}:${s.ng?.n || 1}:l6g:${n}`) * BE.l6.jit); if (s.t - Math.max((BE.l6.from - (s.startAge ?? 27)) * 12 - BE.l6.gap, B.l6 ?? -99, ...Object.values(B.h || {})) < BE.l6.gap + j) return;
+  if (s.over || s.ended) return; const mid = s.age < BE.l6.from, Z = mid ? BE.l4 : BE.l6; if ((mid ? !D.MID4_ON : !D.LATE6_ON) || s.age < Z.from) return; const B = s.be || {}; if (SLOT.some((k) => B[k])) return;
+  const P = L6.filter((id) => !!EV[id].l4 === mid), n = P.filter((id) => B.h?.[id] != null).length, j = Math.floor(h01(`${s.seed}:${s.ng?.n || 1}:${mid ? "l4g" : "l6g"}:${n}`) * Z.jit); if (s.t - Math.max((Z.from - (s.startAge ?? 27)) * 12 - Z.gap, B.l6 ?? -99, ...Object.values(B.h || {})) < Z.gap + j) return;
   if ((X.endAge(s) - s.age) * 12 < 10  ) return; if (scenes.length >= 3 || scenes.some((x) => x && (x.onChoose === "be" || x.beOpen || /^fam_/.test(x.id || "")))) return;
-  const L = L6.filter((id) => l6ok(s, id)); if (!L.length) return; const w = (id) => h01(`${s.seed}:${s.ng?.n || 1}:l6:${id}`) + (id !== "tent" ? 0 : s.t - kidOf(s).born >= 156 ? 5 : 0.5)   + (EV[id].k !== B.l6k ? 0.35 : 0); L.sort((a, b) => w(b) - w(a));
+  const L = P.filter((id) => l6ok(s, id)); if (!L.length) return; const w = (id) => h01(`${s.seed}:${s.ng?.n || 1}:l6:${id}`) + (id !== "tent" ? 0 : s.t - kidOf(s).born >= 156 ? 5 : 0.5)   + (EV[id].k !== B.l6k ? 0.35 : 0); L.sort((a, b) => w(b) - w(a));
   const sc = openSc(s, L[0]); if (!sc) return; (s.be ||= {}).l6 = s.t; s.be.l6k = EV[L[0]].k; scenes.push(sc);
 }
 export function open(s, id, o = {}) {

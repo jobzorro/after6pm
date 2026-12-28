@@ -353,7 +353,7 @@ export function after45(s) {
   else if (G.ms.id && G.M.br !== "혼자") ch.push({ t: `${P.ms[0]}의 자리를 이어받는 5년으로`, k: "M", eff: { mental: 2 }, text: fill(s, `{ms}에게 전화를 걸었다. {나}"{msCall}, 장부 보는 법부터 다시 배울게요." 수화기 너머로 웃음소리가 들렸다.`) });
   else ch.push({ t: "내 일을 물려줄 사람을 찾는 5년으로", k: "M", eff: { mental: 2 }, text: fill(s, "혼자 배운 것들을 노트에 옮겨 적기 시작했다. 언젠가 누군가는 읽을 것이다.") });
   ch.push({ t: "누구와 끝낼지는 정하지 않는다", k: "none", eff: {}, text: "목표 하나면 충분하다. 나머지는 그때 가서." });
-  s.sceneQ = s.sceneQ || []; s.sceneQ.unshift({ kind: "event", tag: "인연", title: "마지막 5년, 누구와 끝낼까", text: fill(s, `목표를 정하고 나니 두 사람이 떠올랐다. 십 년 가까이 {job} 판에서 부딪친 {rv}, 그리고 ${G.ms.id && G.M.br !== "혼자" ? "처음 길을 알려 준 {ms}" : "스승 없이 버틴 내 지난 시간"}.`), who: WHO(s, "R") || undefined, expr: "smile", onChoose: "saga_45", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: "45", choices: ch });
+  s.sceneQ = s.sceneQ || []; s.sceneQ.unshift({ kind: "event", tag: "인연", title: "마지막 5년, 누구와 끝낼까", text: fill(s, `목표를 정하고 나니 두 사람이 떠올랐다. 십 년 가까이 {job} 판에서 부딪쳤던 {rv}, 그리고 ${G.ms.id && G.M.br !== "혼자" ? "처음 길을 알려 준 {ms}" : "스승 없이 버틴 내 지난 시간"}.`), who: WHO(s, "R") || undefined, expr: "smile", onChoose: "saga_45", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: "45", choices: ch });
 }
 
  

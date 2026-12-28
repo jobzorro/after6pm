@@ -4,6 +4,7 @@ import { addMoney, log, won, gainStat, creditRoom, addLoan, helperPower, mod, pu
 import * as SYN from "./syn.js";
 import * as SJ from "./sj.js";  
 import * as UND from "./und.js";  
+import * as PRE from "./uc_pre.js";  
 import * as SP from "./space.js";  
 import * as SH from "./ucafe_shelf.js";  
 export { SH };
@@ -58,7 +59,7 @@ export function search(s, r, ak) {
 }
 export const CCTV_COST = 80;  
  
-export function quote(s, L, o) { const pi = SYN.pi(s), sf = D.scaleF(s.uc.stores.length + 1); const fit = Math.round((900 + L.size * 60) * pi * sf); const mach = o.machine === "buy" ? Math.round(2200 * pi) : Math.round(150 * pi); const gate = s.uc?.ch?.regT != null ? gateCost(s) : 0;   const cctv = Math.round(CCTV_COST * pi);   return { fit, mach, gate, cctv, total: L.dep + L.key + fit + mach + gate + cctv }; }
+export function quote(s, L, o) { const pi = SYN.pi(s), sf = D.scaleF(s.uc.stores.length + 1); const fit = Math.round((900 + L.size * 60) * pi * sf); const mach0 = o.machine === "buy" ? Math.round(2200 * pi) : Math.round(150 * pi), mach = mach0 - PRE.giftOf(s, mach0);   const gate = s.uc?.ch?.regT != null ? gateCost(s) : 0;   const cctv = Math.round(CCTV_COST * pi);   return { fit, mach, gate, cctv, total: L.dep + L.key + fit + mach + gate + cctv }; }
 export function contract(s, id, o) {
   const U = s.uc, L = U.listings.find((x) => x.id === id); if (!L) return { ok: false, msg: "매물이 없어요" };
   { const w = leftWait(s, L.ak); if (w) return { ok: false, msg: `${D.UC_AREAS[L.ak].n}: 방금 넘긴 상권이에요. ${w}달 뒤에 다시 열 수 있어요` }; }
@@ -99,10 +100,11 @@ export function setPrice(s, id, v) { const st = s.uc.stores.find((x) => x.id ===
 export function setBean(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (!st) return { ok: false }; if (!st.bean && !stgOpen(s, "bean")) return { ok: false, msg: STG_LOCK }; st.bean = v ? 1 : 0; return { ok: true }; }  
 export const needAp = (s, st) => (s.uc.agent ? 0.25 : Math.max(0.5, Math.round((1 + (st.last?.cups ?? 1800) / 2500 + stockOf(s).ap) * 2) / 2));  
 
-export function can(s, id, arg) { if (id === "uc_search") { const w = arg && D.UC_AREAS[arg] ? leftWait(s, arg) : 0; return arg && !D.UC_AREAS[arg] ? "없는 지역이에요" : w ? `방금 넘긴 상권이에요(${w}달 뒤)` : null; } if (!s.uc.stores.length) return "매장이 없어요"; if (id === "uc_agent" && s.uc.agent) { const U = s.uc; const why = SJ.slotLock(s, () => { U.agent = false; return () => { U.agent = true; }; }); if (why) return why; } if (id === "uc_agent" && !s.uc.agent && !stgOpen(s, "agent")) return STG_LOCK; if (id === "uc_agent" && s.uc.stores.length < 2) return "매장 2곳부터"; return null; }
+export function can(s, id, arg) { if (id === "uc_search") { const w = arg && D.UC_AREAS[arg] ? leftWait(s, arg) : 0; return arg && !D.UC_AREAS[arg] ? "없는 지역이에요" : w ? `방금 넘긴 상권이에요(${w}달 뒤)` : null; } if (id === "uc_dawn") return PRE.why(s); if (!s.uc.stores.length) return "매장이 없어요"; if (id === "uc_agent" && s.uc.agent) { const U = s.uc; const why = SJ.slotLock(s, () => { U.agent = false; return () => { U.agent = true; }; }); if (why) return why; } if (id === "uc_agent" && !s.uc.agent && !stgOpen(s, "agent")) return STG_LOCK; if (id === "uc_agent" && s.uc.stores.length < 2) return "매장 2곳부터"; return null; }
 export function act(s, r, id, arg, boost = 1) {
   const U = s.uc;
-  if (id === "uc_search") { const ls = search(s, r, arg || "apt"); return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: D.UC_AREAS[arg || "apt"].tip }; }
+  if (id === "uc_dawn") return PRE.go(s);  
+  if (id === "uc_search") { const ls = search(s, r, arg || "apt"), ct = PRE.live(s) ? ls.map((L) => PRE.count(s, L, cupsAt(s, L)))[0] : ""; if (ct) return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: ct }; return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: D.UC_AREAS[arg || "apt"].tip }; }
   if (id === "uc_agent") { U.agent = !U.agent; return { lines: [U.agent ? `관리 대행 계약: 매장당 월 ${won(Math.round(40 * SYN.pi(s)))}, 청소·재고를 맡겨요` : "관리 대행 해지"], msg: U.agent ? "\"매일 아침 7시에 들러서 원두 채울게요.\"" : "다시 내가 새벽에 간다." }; }
   const st = U.stores.find((x) => x.id === String(arg ?? "").split(":")[0]) || U.stores[0];  
   if (id === "uc_check") { const hf = clamp(0.85 + (s.st.hands || 0) / 300, 0.85, 1.25); st.ap += boost * hf; st.clean = Math.min(100, st.clean + Math.round(30 * boost * hf)); if (st.broken) { st.broken = 0; } gainStat(s, "hands", 0.3); const res = { lines: [`${st.name} 점검 ${Math.round(st.ap * 10) / 10}/${needAp(s, st)}`, "청결 +"], msg: r.pick(["새벽 6시, 원두 채우고 얼음통 비우고 테이블 닦기.", "컵 뚜껑이 다 떨어져 있었다. 편의점으로 뛰었다.", "그라인더 청소. 커피 가루가 손톱에 꼈다."]) }; const fx = D.UC_SHELF_ON ? SH.focus(s, st, String(arg ?? "").split(":")[1], U) : null; if (fx) { res.lines.push(...fx.lines); res.msg = fx.msg; } return res; }  
@@ -123,11 +125,11 @@ export function month(s, r, notes, scenes) {
     st.clean = clamp(st.clean * 0.4 + q * 60, 0, 100);
     if (D.UC_SHELF_ON) SH.pre(s, st, U, notes);  
     const quality = 0.85 + st.bean * 0.15 + (st.machine === "buy" ? 0.08 : 0) + (SYN.on(s, "cook_uc") ? 0.08 : 0) + 스크.q - oldQ(st);  
-    let cups = UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * st.traffic * seas * quality * Math.pow(0.2 * pi * chainRef(st, U) / st.price, priceEl(st, U)  ) * (1 - 0.06 * st.comp) * (1 + (st.rating - 4.3) * 0.7) * (1 + (st.buzz || 0) / 300) * (st.months === 0 ? 0.6 : st.months < 3 ? 0.85 : 1);
+    let cups = UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * st.traffic * seas * quality * Math.pow(0.2 * pi * chainRef(st, U) / st.price, priceEl(st, U)  ) * (1 - 0.06 * st.comp) * (1 + (st.rating - 4.3) * 0.7) * (1 + (st.buzz || 0) / 300) * (st.pre ? 1   : st.months === 0 ? 0.6 : st.months < 3 ? 0.85 : 1);
     if (st.broken) cups *= 0.5;
     if (st.night === false) cups *= NK.keep;  
     else if (ban && !st.gate) cups *= UC_CH.reg.keep;  
-    cups *= SJ.ramp(s, "ucafe");  
+    { const q = SJ.ramp(s, "ucafe"); cups *= st.pre ? (1 + q) / 2 : q; }  
     cups *= mod(s, "ucRepeat", 1);
     if (s.era.winter) cups *= 0.9;
     if (D.UC_SHELF_ON) cups *= SH.cupsMul(s, st, U, oldQ(st), quality);  
@@ -158,6 +160,7 @@ export function month(s, r, notes, scenes) {
     if (st.rentAsk) leaseApply(s, st, st.rentAsk.up);  
     if (!UC_CH.lease.off && st.months % UC_CH.lease.every === 0) { const LS = UC_CH.lease, hot = avg(st) >= LS.hotAvg * pi, rg = hot ? LS.hot : LS.up, up = Math.round(r.range(rg[0], rg[1]) * 1000) / 1000; st.rentAsk = { up, t: s.t }; scenes.push(leaseScene(s, st, up, hot)); }
     st.last = { cups, theft, rev, cost, q, ...(shX ? { sn: shX.sn, ws: shX.ws } : {}) };  
+    { const o3 = D.UCPRE_ON ? PRE.open3(s, st) : ""; if (o3) notes.push(`${st.name}: ${o3}`); }  
     st.hist.push(rev - cost); if (st.hist.length > 24) st.hist.shift();
     if (D.UC_SHELF_ON) SH.post(s, st, U, notes);  
     st.cum += rev - cost; st.cupsT += cups; if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev };  
@@ -344,6 +347,8 @@ export const leftWait = (s, ak) => { const t = s.uc?.left?.[ak]; return t == nul
 export const UC_UND = { key: 0.04 };
 export const undSee = (s) => UND.at(s, "ucafe", UND.TH.숙련);
  
+const cupsAt = (s, l) => { const A = D.UC_AREAS[l.ak]; return UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * l.traffic * 0.85 * (1 - 0.06 * l.comp) * 30 * (UC_PRICE.on ? Math.pow(0.2 * SYN.pi(s) / startPrice(s, l.ak), UC_PRICE.el[l.ak] ?? UC_PRICE.def) : 1) * (D.UC_SHELF_ON ? 0.92 : 1); };  
+PRE.use({ contract: (s, id) => contract(s, id, { machine: "rent" }), quote: (s, L) => quote(s, L, { machine: "rent" }), room: (s) => creditRoom(s) * 0.4 + 1200, pi: (s) => SYN.pi(s), listing: (s, k) => { const ak = ["apt", "academy", "newtown"][Math.floor(PRE.hpre(s) * 3)], A = D.UC_AREAS[ak], pi = SYN.pi(s), rent = Math.round(((A.rent[0] + A.rent[1]) / 2) * pi / 5) * 5, L = { id: "C" + (++s.uc.seq), t: s.t, ak, size: 9, traffic: +A.traffic.toFixed(2), rent, dep: Math.round(rent * 11 / 100) * 100, key: Math.round(900 * pi * k / 50) * 50, comp: A.comp, pre: 1 }; return L; } });
 export function undSurvey(s, l) {
   if (!l || !undSee(s)) return null;
   const A = D.UC_AREAS[l.ak]; if (!A) return null;

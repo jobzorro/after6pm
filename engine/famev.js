@@ -254,7 +254,7 @@ const EVS = [
 ];
  
 const PG_GAP = 30;
-if (PARGOOD_ON) GEN.onLate(() => { for (const d of GEN.PARENT_GOOD || []) EVS.push({ id: d.id, g: true, pg: 1, w: d.open ? 1.6 : 1.2, ok: (s) => alive(s) && s.age >= d.age[0] && s.age <= d.age[1] && well(s)   && !(/^(wood|photo)$/.test(d.open || "") && s.be?.h?.house != null)   && (!d.open || (s.fam.parents >= 50   && BE.on())), mk: (s) => ({ title: d.title, text: d.text, ...(d.open ? { beOpen: d.open } : {}), choices: d.c.map((c) => { const { par, visit, cash, ...e } = c.e || {}; return C(c.t, { ...e, ...(cash ? { cash: cash > 0 ? cash : M(s, cash) } : {})   }, c.r, par || visit ? { ...(par ? { par } : {}), ...(visit ? { visit } : {}) } : null); }) }) }); });
+if (PARGOOD_ON) GEN.onLate(() => { for (const d of GEN.PARENT_GOOD || []) EVS.push({ id: d.id, g: true, pg: 1, w: d.open ? 1.6 : 1.2, ok: (s) => alive(s) && s.age >= d.age[0] && s.age <= d.age[1] && well(s)   && !(/^(wood|photo)$/.test(d.open || "") && s.be?.h?.house != null) && !(/^p_(lice|pong|secret)$/.test(d.id) && s.flags.lt_pyeon2 != null)     && (!d.open || (s.fam.parents >= 50   && BE.on())), mk: (s) => ({ title: d.title, text: d.text, ...(d.open ? { beOpen: d.open } : {}), choices: d.c.map((c) => { const { par, visit, cash, ...e } = c.e || {}; return C(c.t, { ...e, ...(cash ? { cash: cash > 0 ? cash : M(s, cash) } : {})   }, c.r, par || visit ? { ...(par ? { par } : {}), ...(visit ? { visit } : {}) } : null); }) }) }); });
 const pgDue = (s) => PARGOOD_ON && alive(s) && s.t - Math.max(0, ...EVS.filter((e) => e.g && e.id[0] === "p").map((e) => s.flags["fe_" + e.id] ?? 0)) >= PG_GAP;
 export const FAM_EVENTS = EVS.map((e) => ({ id: e.id, good: e.g }));  
 

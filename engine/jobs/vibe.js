@@ -1473,8 +1473,8 @@ export default {
     VBS.tick(s, scenes);  
      
      
-    if (!dm.on && s.t >= VB_CH.dom.onT) { dm.pre = 1; dm.on = s.t; scenes.push(domScene(s)); }
-    else if (!dm.pre && s.t >= VB_CH.dom.preT) { dm.pre = 1; scenes.push({ kind: "story", tag: "바이브코딩", title: "\"만드는 건 이제 다 하잖아요\"", text: "견적 상담 끝에 발주처 담당자가 말했다. \"만드는 건 이제 다 하잖아요. 저희 업계를 아시는 분을 찾고 있어요.\" 이번 건은 그대로 계약했다. 그 말이 며칠 귀에 남았다.", choices: [{ t: "계속", eff: {}, text: "" }] }); }
+    if (!dm.on && s.t >= Math.max(VB_CH.dom.onT, (s.sj?.rp?.vibe?.t0 ?? s.t) + 12)  ) { dm.pre = 1; dm.on = s.t; scenes.push(domScene(s)); }
+    else if (!dm.pre && s.t >= Math.max(VB_CH.dom.preT, (s.sj?.rp?.vibe?.t0 ?? s.t) + 6)) { dm.pre = 1; scenes.push({ kind: "story", tag: "바이브코딩", title: "\"만드는 건 이제 다 하잖아요\"", text: "견적 상담 끝에 발주처 담당자가 말했다. \"만드는 건 이제 다 하잖아요. 저희 업계를 아시는 분을 찾고 있어요.\" 이번 건은 그대로 계약했다. 그 말이 며칠 귀에 남았다.", choices: [{ t: "계속", eff: {}, text: "" }] }); }
     if (!scenes.some((x) => x?.tag === "바이브코딩")) {
       if (V.site && V.lv <= 2 && !V.seen.includes("e02")) scenes.push(vbEvent(s, r, "e02"));
       else if (V.m === 2 && !V.seen.includes("e03")) scenes.push(vbEvent(s, r, "e03"));

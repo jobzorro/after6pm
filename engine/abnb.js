@@ -425,10 +425,10 @@ function recallScene(s, h, why) {
 }
 function haggleScene(s, r, h) {
   const up = r.range(D.AB_NAME.haggleUp[0], D.AB_NAME.haggleUp[1]); s._abName = { id: h.id, kind: h.kind, up };
-  return { kind: "event", tag: "에어씨앤씨", title: "\"용돈 좀 더 줘\"", onChoose: "ab_haggle", who: CHAR[h.id] ? h.id : undefined, text: `${nameLabel(h)}: ${CHAR[h.id] ? "" : "{지문}"}"너 숙소 잘된다며? 내 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘." 지금 월 ${won(feeOf(s, h))}.`, choices: [
-    { t: `올려 준다 (월 ${won(Math.round(feeOf(s, h) * (1 + up)))})`, eff: {}, text: "\"역시 의리!\"" },
-    { t: "반만 올리자고 설득한다 (말빨 판정)", check: { stat: "talk", dc: 52 }, ok: { text: "\"그래, 그 정도면 됐다.\"", eff: {} }, ng: { text: "\"너 그렇게 안 봤는데.\" 분위기가 싸해졌다.", eff: {} } },
-    { t: "거절한다", eff: {}, text: "\"알았어.\" 답장이 차갑다." },
+  return { kind: "event", tag: "에어씨앤씨", title: "\"용돈 좀 더 줘\"", onChoose: "ab_haggle", who: CHAR[h.id] ? h.id : undefined, text: `${nameLabel(h)}: ${CHAR[h.id] ? "" : "{지문}"}${CHAR[h.id] ? `"숙소 잘된다면서요? 제 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘요."` : `"너 숙소 잘된다며? 내 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘."`} 지금 월 ${won(feeOf(s, h))}.`, choices: [
+    { t: `올려 준다 (월 ${won(Math.round(feeOf(s, h) * (1 + up)))})`, eff: {}, text: CHAR[h.id] ? "\"역시 의리 있으시다!\"" : "\"역시 의리!\"" },
+    { t: "반만 올리자고 설득한다 (말빨 판정)", check: { stat: "talk", dc: 52 }, ok: { text: CHAR[h.id] ? "\"그래요, 그 정도면 됐어요.\"" : "\"그래, 그 정도면 됐다.\"", eff: {} }, ng: { text: (CHAR[h.id] ? "\"그렇게 안 봤는데요.\"" : "\"너 그렇게 안 봤는데.\"") + " 분위기가 싸해졌다.", eff: {} } },
+    { t: "거절한다", eff: {}, text: (CHAR[h.id] ? "\"알았어요.\"" : "\"알았어.\"") + " 답장이 차갑다." },
   ] };
 }
 function inspScene(s, r, h) {

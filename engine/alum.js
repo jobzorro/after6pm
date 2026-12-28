@@ -96,7 +96,7 @@ function byeList(s) {
 function byeScene(s, id, full) {
   const c = CHAR[id], B = A().bye || {}, by = B.by?.[id];
   const T = by || B.common?.[roleOf(c)] || B.common?.other; if (!T) return null;
-  const line = CT.TX(id).bye || "", x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, tag: "송별", bg: "desk" });
+  const line = CT.TX(id).bye || "", x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, tag: "송별", bg: "desk", now: true   });
   const tail = [];
   if ((s.rel[id].aff || 0) >= AL.tier.deep && B.deep?.length) tail.push(CT.fill(s, pickH(s, `deep|${id}`, B.deep), { n: c.name }));
   if (full && B.full?.length) tail.push(CT.fill(s, pickH(s, `full|${id}`, B.full), { n: c.name }));
@@ -116,7 +116,7 @@ export function month(s, notes, scenes) {
       { const ct = MVJ.mvOf(s).counter; if (ct != null && !full && s.t - ct < AL.counterM) { s.co.boss = Math.max(0, (s.co.boss || 0) - AL.counterBoss); m.again = 1; notes.push(`붙잡았는데 또 떠난다 · 팀장 호감 −${AL.counterBoss} · 평판 조회 한 칸 나쁘게`); } }  
       if (ALS) { ALS.leave++; ALS.bossV.push(Math.round(s.co.boss || 0)); const b = bossBranch(s); ALS.br[b] = (ALS.br[b] || 0) + 1; ALS.why[m.why] = (ALS.why[m.why] || 0) + 1; }
       const { L, solo } = byeList(s);
-      if (solo) { const x = sc(s, A().bye?.solo, { n: CHAR[solo].name }, { onChoose: "al_bye", who: solo, tag: "송별", bg: "desk" }); if (x) scenes.push(x); }
+      if (solo) { const x = sc(s, A().bye?.solo, { n: CHAR[solo].name }, { onChoose: "al_bye", who: solo, tag: "송별", bg: "desk", now: true }); if (x) scenes.push(x); }
       for (const id of L) { const x = byeScene(s, id, full); if (x) scenes.push(x); }
       const k = bossBranch(s), T = A().boss?.[full ? "full" : "move"]?.[k], bid = CT.bossOf(s);
       const line = bid === "c101" ? A().boss?.c101?.[k] : CT.TX(bid).boss3?.[k];

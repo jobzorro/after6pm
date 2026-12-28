@@ -295,7 +295,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   const ids = cid === "first" ? teamNow(s) : teamIds(to.type, to.set);  
   for (const id of ids) if (!(s.cast || []).includes(id)) s.cast.push(id);
   const sc = [];
-  const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first", { bg: /회의실/.test(F.text || "") ? "meeting" : "desk" }); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); }  
+  const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first", { now: true, bg: /회의실/.test(F.text || "") ? "meeting" : "desk" }); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); }  
    
   const known = ids.map((id) => ({ id, k: relKind(s, id) })).filter((x) => x.k).sort((a, b) => (knownW[b.k] || 0) - (knownW[a.k] || 0) || (s.rel[b.id].aff || 0) - (s.rel[a.id].aff || 0));
   if (known[0]) { const g = greetScene(s, known[0].id, known[0].k); if (g) sc.push(g); }
@@ -324,7 +324,7 @@ const GREET_LINE = { met: "세상 좁네요. 여기서 또 보네요.", know: "�
 export function greetScene(s, id, k) {
   const T = MOVE().greet?.[k]; if (!T || !CHAR[id]) return null;
   const line = lineOf(s, id, k);
-  const sc = moveScene(s, T, { n: CHAR[id].name, co: s.co.name, line, place: placeName(s) }, "ct_greet");
+  const sc = moveScene(s, T, { n: CHAR[id].name, co: s.co.name, line, place: placeName(s) }, "ct_greet", { now: true   });
   return { ...sc, who: id, ctk: k };
 }
 const placeName = (s) => { const j = (s.sj?.active || [])[0] || s.fullJob || Object.keys(s.sj?.found || {})[0]; return (j && D.SIDEJOBS[j]?.n) || "가게"; };  

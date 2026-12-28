@@ -60,7 +60,7 @@ export function evList(s) {
       c: [{ t: "정보공개서의 평균 매출·폐점률을 직접 뜯어본다", eff: { stat: { num: 1 }, ap: -1 }, text: "평균 매출 옆에 폐점률이 적혀 있었다. 표에 없던 칸을 채워 보니 200이 아니라 90이었다. 개인 창업으로 간다." },
           { t: "그 자리에서 가맹 계약금을 건다", eff: { ucs_cash: -Math.round(30 * pi) }, text: "간판·지도 등록·원두 발주는 본사가 해 준다. 대신 매장마다 로열티·유지보수가 매달 붙는다." }] },
      
-    { id: "u03", ph: "early", must: true, sid: newest?.id, ok: () => n >= 1 && newest.months <= 2 && n === 1, t: "100원 커피의 날",
+    { id: "u03", ph: "early", must: true, sid: newest?.id, ok: () => n >= 1 && newest.months <= 2 && n === 1 && !newest.pre, t: "100원 커피의 날",
       x: `${nm(newest)} 오픈 첫날. 아메리카노 100원, 전단지 2,000장을 아파트에 돌렸다. 아침 8시, 줄이 가게 밖까지 늘어섰다. 키오스크 앞에서 어르신이 "이거 어떻게 해요?" 하고 돌아본다.`,
       c: [{ t: `${co ? "연차를 내고 " : ""}하루 종일 매장에서 사용법을 안내한다`, eff: { hp: -8, ucs_cash: -Math.round(B * 0.15), ucs_rating: 0.15, ucs_rev: 8, ucs_buzz: 15, ...(co ? { eye: 2 } : {}) }, text: "300잔. 목이 쉬었다. '사장님이 친절해요' 리뷰가 여덟 개 달렸다." },
           { t: "CCTV로만 지켜본다", eff: { ucs_cash: -Math.round(B * 0.15), ucs_rating: -0.1, ucs_rev: 2 }, text: "화면 속 키오스크 앞에 줄이 엉켰다. '결제가 어려워요' 리뷰가 먼저 달렸다." }] },
@@ -132,7 +132,8 @@ export function evList(s) {
     { id: "u13", ph: "crisis", rep: true, sid: worst?.id, ok: () => n >= 1 && first.months >= 4, t: "자동문에 갇힌 도둑",
       x: `새벽 2시, ${nm(worst)} 침입 알림이 울렸다. 원격으로 문을 잠갔더니 도둑이 매장 안에 갇혔다. 경찰이 오는 동안 도둑은 공짜 커피를 한 잔 뽑았다. 키오스크 현금함은 뜯겨 있었다.`,
       c: [{ t: "신고하고 보험 처리한다", eff: { ucs_cash: -Math.round(B * 0.12), mental: -3, ucs_buzz: 15 }, text: "자기부담금만 냈다. 동네 단톡방에 '도둑 가둔 카페'가 돌았다." },
-          { t: "이참에 CCTV·경보 장치를 업그레이드한다", eff: { ucs_cash: -Math.round(B * 0.3), ucs_cctv: 1, mental: -1, item: "uc_cctv" }, text: "AI 방범 카메라·비상벨·보안업체 출동. 밤에 알림이 울려도 덜 놀란다." }] },
+          U.bell ? { t: "경찰을 기다리며 문 너머로 말을 걸어 본다", eff: { mental: 1, ucs_buzz: 5 }, text: "배가 고팠단다. 과자 칸이 어디냐고 묻는다. 셋째 줄이라고 알려 줬다. 경찰이 왔을 때는 봉지까지 접어 놓은 뒤였다." }  
+            : { t: "이참에 비상벨과 보안업체 출동까지 붙인다", eff: { ucs_cash: -Math.round(B * 0.3), ucs_cctv: 1, ucs_bell: 1, ucs_rating: 0.05, mental: 2, item: "uc_cctv" }, text: "문 옆에 빨간 비상벨이 달렸다. 밤에 알림이 울려도 덜 놀란다. 새벽에 혼자 오는 손님이 늘었다." }] },
     { id: "u24", ph: "crisis", sid: worst?.id, ok: () => n >= 1 && first.months >= 6, t: "토요일 정전 공지",
       x: `${nm(worst)} 건물 관리인 문자. '토요일 09~15시 변전실 점검으로 전체 정전.' 냉장고 우유, 제빙기 얼음이 여섯 시간을 못 버틴다. 전기가 돌아와도 키오스크와 머신은 누가 버튼을 눌러 줘야 켜진다.`,
       c: [{ t: "토요일에 매장을 지킨다. 우유를 옮기고 전기 들어오면 바로 켠다", eff: { hp: -8, ucs_cash: -Math.round(B * 0.08) }, text: "아이스박스 두 개에 우유를 담았다. 3시 2분, 머신 예열 버튼을 눌렀다." },
@@ -223,7 +224,8 @@ function openCine(s, r, scenes) {
   if (!s.uc.stores.length || s.moments?.uc_open !== undefined) return;
   const m = D.MOMENTS.find((x) => x.key === "uc_open"); if (!m) return;
   (s.moments = s.moments || {}).uc_open = s.t;
-  const sc = { kind: "story", title: m.title, text: r.pick(m.lines), cine: m.key, who: null, now: true, choices: [{ t: "계속", eff: {}, text: "" }] };
+  const tx = r.pick(m.lines), pre = s.uc.stores[0].pre;  
+  const sc = { kind: "story", title: pre ? "의자 일곱 개" : m.title, text: pre ? "간판은 그대로다. 열쇠만 내 주머니로 왔다. 불을 켜기 전에 한 바퀴 돌았다. 첫 손님이 들어와 늘 마시던 걸 뽑아 갔다. 주인이 바뀐 줄 모른다." : tx, cine: m.key, who: null, now: true, choices: [{ t: "계속", eff: {}, text: "" }] };
   const i = scenes.findIndex((x) => x.tag === TAG);
   if (i < 0) scenes.push(sc); else scenes.splice(i, 0, sc);
 }
@@ -302,6 +304,7 @@ export default {
     if (e.ucs_clean && all.length) { for (const x of all) x.clean = clamp((x.clean || 0) + e.ucs_clean, 0, 100); out.push(`청결 +${e.ucs_clean}`); }
     if (e.ucs_price && all.length) { for (const x of all) UC.setPrice(s, x.id, x.price + e.ucs_price); out.push(`한 잔 가격 ${e.ucs_price > 0 ? "+" : "−"}${Math.round(Math.abs(e.ucs_price) * 10000)}원`); }
     if (e.ucs_cctv && st && !st.cctv) { st.cctv = true; out.push(`${st.name} CCTV·미결제 경보 설치`); }
+    if (e.ucs_bell) U.bell = s.t;  
     if (e.ucs_bean0) { for (const x of U.stores) x.bean = 0; out.push("원두: 가성비로 변경"); }
     if (e.ucs_rev && s.sx?.ucafe) { s.sx.ucafe.reviews += e.ucs_rev; out.push(`지도 리뷰 +${e.ucs_rev}`); }
   },

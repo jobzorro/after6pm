@@ -1,6 +1,7 @@
  
  
 import { F4 as F4K, on, situView, nightView, nightGo, plan, wayView, faceName, start, workLeft } from "./engine/fun4.js";
+import * as PMS from "./engine/promise.js";  
 import { runList } from "./order_ui.js";
 import * as ORD from "./engine/order.js";
 import * as TU from "./engine/jobs/tutoring.js";
@@ -20,7 +21,7 @@ const CSS = `
 .f4hm b{flex:none;color:var(--gold);font-size:12px;white-space:nowrap}
 .f4hm .tx{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .f4hm em{flex:none;font-style:normal;color:var(--muted);white-space:nowrap}
-.f4hm>button.o{flex:none;color:var(--muted)}
+.f4hm>button.o{flex:none;color:var(--muted)}.f4hm>button.pm{white-space:nowrap}.pmdots{display:flex;gap:6px;margin-top:10px}.pmdots i{flex:1;height:8px;border-radius:4px;background:var(--line,#3a3f55)}.pmdots i.on{background:var(--gold)}
 @media (max-height:640px){.f4hm .tx{-webkit-line-clamp:1}}
 .f4way{margin:0 0 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);word-break:keep-all}
 .f4way summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;cursor:pointer;list-style:none;font-size:13px}
@@ -59,9 +60,11 @@ export const face = (S, id) => { const j = jobOf(id); return j && on() ? faceNam
 export function home(c) {
   if (!on()) return ""; const { S, esc } = c; let out = "";
   const L = (S.sj?.active || []).filter((j) => JOBS.includes(j)).map((j) => situView(S, j)).filter(Boolean);
-  if (L.length) { const v = L[0], w = L[1]; out += `<div class="f4hm"><button type="button" class="m" data-f4go="${v.job}"><b>${esc(v.tag)}</b><span class="tx">${esc(v.t)}</span><em>›</em></button>${w ? `<button type="button" class="o" data-f4go="${w.job}">${esc(w.tag)} ›</button>` : ""}</div>`; }
+  const pv = PMS.view(S), pb = pv ? `<button type="button" class="o pm" data-f4pm aria-label="${esc(pv.t)}">${esc(pv.s)} ${pv.n}/${pv.of} ›</button>` : ""; let pu = 0; const pin = () => (pu++ ? "" : pb);  
+  if (L.length) { const v = L[0], w = L[1]; out += `<div class="f4hm"><button type="button" class="m" data-f4go="${v.job}"><b>${esc(v.tag)}</b><span class="tx">${esc(v.t)}</span><em>›</em></button>${w ? `<button type="button" class="o" data-f4go="${w.job}">${esc(w.tag)} ›</button>` : pin()}</div>`; }
   const n = nightView(S);
-  if (n && !n.done && n.o.length) out += `<div class="f4hm"><button type="button" class="m" data-f4night><b>이달의 큰 저녁</b><span class="tx">${n.o.length === 2 ? "둘" : "셋"} 중 하나만 간다</span><em>⚡${n.ap} ›</em></button></div>`;
+  if (n && !n.done && n.o.length) out += `<div class="f4hm"><button type="button" class="m" data-f4night><b>이달의 큰 저녁</b><span class="tx">${n.o.length === 2 ? "둘" : "셋"} 중 하나만 간다</span><em>⚡${n.ap} ›</em></button>${pin()}</div>`;
+  if (pv && !pu) out += `<div class="f4hm"><button type="button" class="m" data-f4pm><b>${esc(pv.s)} ${pv.n}/${pv.of}</b><span class="tx">${esc(pv.line)}</span><em>›</em></button></div>`;
   return out;
 }
  
@@ -85,6 +88,11 @@ export function nightWin(c) {
     const r = nightGo(S, +b.dataset.f4n); if (!r.ok) return toast([], r.msg);
     save(); closeWin(); ui.preFx = { lines: r.lines || [], msg: r.msg || "" }; render(); show();
   })));
+}
+ 
+export function promWin(c) {
+  const { S, esc, openWin, closeWin, toast, save, render, show, ui } = c, v = PMS.view(S); if (!v) return;
+  openWin(`<h2>${esc(v.t)} <button class="x" data-close>✕</button></h2><div class="small muted">12월까지 매달 저녁 ${v.ap}을 쓴다</div><div class="pmdots" aria-label="${v.of}번 가운데 ${v.n}번">${Array.from({ length: v.of }, (_, i) => `<i class="${i < v.n ? "on" : ""}"></i>`).join("")}</div><p style="margin:10px 0;line-height:1.6">${esc(v.line)}</p>${v.miss ? `<div class="small muted">빠진 달 ${v.miss}번 · 세 번이면 약속이 끝난다</div>` : ""}${v.can ? `<button class="btn" style="width:100%;margin-top:10px;min-height:44px" data-pmskip>이번 달은 빠진다 (행동력 +${v.ap})</button>` : ""}<button class="btn" style="width:100%;margin-top:8px;min-height:44px" data-close>닫기</button>`, (w) => { const b = w.querySelector("[data-pmskip]"); if (b) b.onclick = () => { const r = PMS.skip(S); if (!r.ok) return toast([], r.msg); save(); closeWin(); render(); if (r.scene) show(); else toast([], r.msg); }; });
 }
  
 export function planBtn(c) { const P = on() ? plan(c.S) : null; return P ? `<button type="button" class="f4plan" data-f4plan><span>남은 저녁 넘기기</span><small>⚡${P.ap}</small></button>` : ""; }
@@ -135,6 +143,7 @@ export function bind(c, q) {
   if (!on()) return;
   q("[data-f4go]", (el) => c.go(el.dataset.f4go));
   q("[data-f4night]", () => (c.S.pending ? c.show() : nightWin(c)));
+  q("[data-f4pm]", () => (c.S.pending ? c.show() : promWin(c)));  
   q("[data-f4plan]", () => (c.S.pending ? c.show() : planWin(c)));
   q("[data-f4way]", (el) => wayWin(c, el.dataset.f4way));
 }
@@ -145,6 +154,7 @@ export function demo(S, h) {
   const jobs = JOBS.filter((j) => S.sj.active.includes(j)); S.age = Math.max(S.age, F4K.night.from + 1); S.ap = 9; S.hp = S.hpMax;
   if (jobs.includes("tutoring") && !(S.tutoring.studs || []).some((x) => x.nm)) TU.demoSetup(S);
   for (const st of S.chicken?.stores || []) st.months = Math.max(st.months, 6);
+  if (/-f4prom/.test(h)) { S.cal = 6; const L = PMS.list?.() || [], x = L.find((y) => !y.need) || L[0]; if (x) S.pm = { h: {}, of: {}, y: { id: x.id, t0: S.t - 3, n: 2, miss: 0 } }; PMS.start(S); }  
   const sit = /-f4(demo|sit)/.test(h), night = /-f4(demo|night)/.test(h);
   if (sit || night) { S.cal = night ? 5 : 4; if (night) start(S); else delete S.f4?.ng; }
   if (sit) for (const j of jobs) { const J = (((S.f4 ||= {})[j]) ||= {}); J.h ||= {}; J.sn ||= {}; J.mods ||= []; J.mem ||= {}; J.ix ||= {}; const id = j === "tutoring" ? "exam3" : "price"; J.si = { t: S.t, id, f: 1 }; J.sn[id] = 1; }

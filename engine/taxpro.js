@@ -294,7 +294,7 @@ export const CHOOSE = {
   tx_aud: C1((s, r, i, ok, sc) => { const x = T(s), amt = sc.txAmt || 0, k = i === 0 ? TXK.aud : ok ? TXK.audOk : TXK.audNg, v = pay(s, "세무조사 추징", amt * k);
     x.hid = 0; x.cutT = s.t + 3; x.audDone = s.t; if (i === 0 || x.path === "hide") { x.path = "clean"; s.taxPro = true; } log(s, `세무조사로 ${won(v)}을 추징당했다.`, "money");
     return [`세무조사 추징 −${won(v)}`, "석 달 동안 투잡 매출 −30%"]; }),
-  tx_cln: C1((s, r, i, ok, sc) => { const x = T(s), v = pay(s, "세무조사 추징", sc.txAmt || 0); x.hid = 0; x.audDone = s.t; log(s, "세무조사를 깔끔하게 넘겼다. 성실 사업자.", "money"); return [`세무조사 추징 −${won(v)}`]; }),
+  tx_cln: C1((s, r, i, ok, sc) => { const x = T(s), v = pay(s, "세무조사 추징", sc.txAmt || 0); x.hid = 0; x.audDone = s.t; s.flags.tx_ok = s.t; log(s, "세무조사를 깔끔하게 넘겼다. 성실 사업자.", "money"); return [`세무조사 추징 −${won(v)}`]; }),
   tx_fake: C1((s, r, i, ok, sc) => { const v = pay(s, "밀린 4대보험·퇴직금", sc.txAmt || 0); return [`−${won(v)}`]; }),
 };
 

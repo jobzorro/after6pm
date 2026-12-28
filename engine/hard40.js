@@ -90,7 +90,7 @@ const YOUTH = [
   "새 협업 툴이 들어왔다. 회의는 줄었고 이모지는 늘었다. 내 보고서는 아무도 안 열었는데 막내의 스레드에는 불꽃이 열두 개 달렸다.",
 ];
 export const youthEv = (s) => ({ title: "젊은 조직으로 개편", text: rot(s, "youth", YOUTH), choices: ["새 툴을 배운다 (다음 달 행동력 −1, 커리어 +3)", "하던 대로 버틴다 (성과 35로, 멘탈 −4)"] });
-export const juniorOk = (s) => target(s) && s.co.rank <= 4 && s.h40?.juniorT == null && !(D.LGD_ON && s.seat?.lead != null);  
+export const juniorOk = (s) => target(s) && s.co.rank <= 4 && s.h40?.juniorT == null && s.flags.lt_hyr2 == null   && !(D.LGD_ON && s.seat?.lead != null);  
 export const youthOk = (s) => target(s) && s.co.rank >= 3;
 export const goodW = (s) => (target(s) ? HARD40.goodW : 1);
 

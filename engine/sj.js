@@ -372,7 +372,7 @@ const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|�
  
 export function coworkers(s) { return s.cast.filter((id) => CT.isNowMate(s, id)); }  
  
-const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : false);
+const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : job === "ucafe" ? !!s.uc?.stores?.some((x) => x.pre)   : false);
 export function refresh(s, r) {  
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); }  
   for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {

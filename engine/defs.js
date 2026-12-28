@@ -266,6 +266,7 @@ export const ACTIONS = {
   ab_cohost: { n: "코호스트 고용/해지", track: "일", ap: 0, hp: 0, desc: "매출 20%를 주고 청소·응대를 맡겨요(투잡 칸 +1)" },
    
   uc_search: { n: "무인카페 자리 보기", track: "일", ap: 1, hp: 3, pick: "ucarea", desc: "상권을 골라 매물 3개를 봐요" },
+  uc_dawn: { n: "새벽 당번 서기", sn: "새벽 당번", track: "일", ap: 1, hp: 3, hide: 1, desc: "사장님 매장에 새벽에 들러 흔적을 읽고 손볼 데를 골라요" },  
   uc_check: { n: "점검·재고·청소", sn: "매장 점검", track: "일", ap: 1, hp: 3, stat: { body: 0.1 }, desc: "원두·컵 채우고 청소. 고장 난 머신도 손봐요" },
   uc_promo: { n: "동네 홍보", track: "일", ap: 1, hp: 2, desc: "아파트 단톡방·맘카페 쿠폰. 입소문 +" },
   uc_agent: { n: "관리 대행 계약/해지", track: "일", ap: 0, hp: 0, desc: "매장당 월 40만부터(물가 따라 올라요) 청소·재고를 맡겨요(투잡 칸 +1)" },
@@ -1416,6 +1417,12 @@ export const F4AGE_ON = FUN4_ON && _sw("F4AGE", "f4age");
 export const BIGEV_ON = _sw("BIGEV", "bigev");  
 export const TUHALF_ON = FUN4_ON && _sw("TUHALF", "tuhalf");  
 export const LATE6_ON = BIGEV_ON && _sw("LATE6", "late6");  
+export const HARD2_ON = _sw("HARD2", "hard2");  
+export const NIGHT2_ON = FUN4_ON && _sw("NIGHT2", "night2");  
+export const LATEJ_ON = _sw("LATEJ", "latej");  
+export const MID4_ON = _sw("MID4", "mid4");  
+export const UCPRE_ON = _sw("UCPRE", "ucpre");  
+export const PROM_ON = _sw("PROM", "prom");  
 export const PARGOOD_ON = _sw("PARGOOD", "pargood");  
 export const F4NODE_ON = FUN4_ON && _sw("F4NODE", "f4node");  
 export const QRULE_ON = _sw("QRULE", "qrule");  
