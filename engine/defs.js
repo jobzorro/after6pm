@@ -282,7 +282,7 @@ export const ACTIONS = {
   grad_class: { n: "대학원 수업·과제", sn: "대학원", track: "능력치", ap: 1, hp: 4, mental: -1, desc: "능력치 +, 동기 인연" },
 };
  
-export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tr_book: "주제 책", tr_peer: "합평", tr_draw: "덱 그리기"  , tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
+export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_close: "이달 마감", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tr_book: "주제 책", tr_peer: "합평", tr_draw: "덱 그리기"  , tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
 
 export const BEAUTY = [
   { k: "hair", n: "헤어샵", sh: "헤어샵", cash: -7, charm: 2.0, desc: "커트·펌으로 인상을 바꾼다" },

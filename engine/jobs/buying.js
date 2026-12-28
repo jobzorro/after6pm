@@ -13,10 +13,10 @@ import * as DAY from "./buying_day.js";
 import { noteOwn } from "../sidecost.js";  
 import * as BZ from "./buying_biz.js";  
 import * as BT from "../by_tree.js";   import * as BM from "./buying_mid.js";   import * as MGP from "../mg_phase.js";  
-import * as UND from "../und.js";  
+import * as BB from "./buying_back.js"; import { wants } from "../order.js"; import { canAct } from "../core.js";   import * as UND from "../und.js";  
 
 export { treeOn, treePts, treeFree, treeFull, treeTake, treeView, treeBot, treeTest } from "../by_tree.js";  
-export const MID = BM;  
+export const BACK = BB; export const MID = BM;  
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
 export const BY_BAL = {
@@ -173,6 +173,7 @@ export const careEach = (B) => BY_BAL.staff.careEach + BT.fxB(B, "care");
 export const wageOf = (s) => BY_BAL.staff.wage[clamp((s.buying.mode || 1) - 1, 0, 3)] * pi(s) * BT.mul(s, "wage");  
 export const rentOf = (s) => (s.buying.g?.wh ? BY_BAL.gate.rent : BY_BAL.m3.rent) * pi(s) * BT.mul(s, "rent");  
 export const csNeed = (B) => Math.max(0, Math.ceil((inflight(B) + (B.shipLast || 0) * 0.3) / csCap(B) - 0.001) - Math.floor((B.staff || 0) * BY_BAL.staff.cover / BY_BAL.capCs));  
+export const closePlan = (s) => { const B = s.buying, W = wants(s, "buying")  ; return BB.closePlan(s, { cs: Math.max(W.includes("by_cs") && inflight(B) + (B.shipLast || 0) >= 1 ? 1 : 0, csNeed(B) - B.csN), care: B.staff ? Math.max(0, careNeed(B) - B.care) : 0, book: !B.bk && !taxHelp(s) && (B.orders.length || B.shipLast) || !B.bk && W.includes("by_book") ? 1 : 0, wc: wcNeed(s) - B.wc - tied(B) }); };  
 export const upStep = (B) => UPS.findIndex(([k]) => !B.up?.[k]);
  
 export const BY_THIN = { on: ENV.BYTHIN !== "0", cash: 6000 }; if (ENV.BYT) Object.assign(BY_THIN, JSON.parse(ENV.BYT));  
@@ -244,8 +245,8 @@ function copyMonth(s, r, notes, scenes) {
       it.cp = (it.cp || 0) + add; const n = sellers(it);
       if (n >= 1 && before < 1) notes.push(`구매대행: ${jo(it.n, "을", "를")} 따라 파는 곳이 생겼어요.`);
       if (n >= C.warn && !it.cpW && B.mode >= 4) it.cpW = 1;  
-      else if (n >= C.warn && !it.cpW && (B.cpSc || 0) >= 2) { it.cpW = 1; B.cpSc = (B.cpSc || 0) + 1; const d = Math.max(0, -cpDrop3(it, B)), has = (B.cands || []).length; if (!has) genCands(s, r); notes.push(`구매대행: ${jo(it.n, "을", "를")} 파는 곳이 ${n + 1}곳${d ? `, 마진 −${d}%` : ""}. ${has ? "후보 목록에서 갈아탈 아이템을 골라요." : "새 후보 셋을 찾아 뒀어요(아이템에서 골라요)."}`); }  
-      else if (n >= C.warn && !it.cpW) { it.cpW = 1; B.cpSc = (B.cpSc || 0) + 1; if (!scenes.some((x) => x.kind === "event")) { s._byEv = { id: "copy", it: it.id }; scenes.push(copyScene(s, it)); } else { const d = Math.max(0, -cpDrop3(it, B)); notes.push(`구매대행: ${jo(it.n, "을", "를")} 파는 곳이 ${n + 1}곳이 됐어요. ${d ? `마진이 ${d}% 줄었어요. 갈아탈 때예요.` : "아직 마진은 그대로예요."}`); } }  
+      else if (n >= C.warn && !it.cpW && ((B.cpSc || 0) >= 2 || BB.quiet(it))) { it.cpW = 1; B.cpSc = (B.cpSc || 0) + 1; const d = Math.max(0, -cpDrop3(it, B)), has = (B.cands || []).length; if (!has) genCands(s, r); notes.push(`구매대행: ${jo(it.n, "을", "를")} 파는 곳이 ${n + 1}곳${d ? `, 마진 −${d}%` : ""}. ${has ? "후보 목록에서 갈아탈 아이템을 골라요." : "새 후보 셋을 찾아 뒀어요(아이템에서 골라요)."}`); }  
+      else if (n >= C.warn && !it.cpW) { it.cpW = 1; B.cpSc = (B.cpSc || 0) + 1; if (!scenes.some((x) => x.kind === "event")) { it.bk = 1; s._byEv = { id: "copy", it: it.id }; scenes.push(copyScene(s, it)); } else { const d = Math.max(0, -cpDrop3(it, B)); notes.push(`구매대행: ${jo(it.n, "을", "를")} 파는 곳이 ${n + 1}곳이 됐어요. ${d ? `마진이 ${d}% 줄었어요. 갈아탈 때예요.` : "아직 마진은 그대로예요."}`); } }  
       if (n >= C.red && before < C.red) { notes.push(`구매대행: ${jo(it.n, "은", "는")} 레드오션이에요. ${cpFee(it, B) < 0.999 ? "팔아도 거의 남지 않아요." : "지금 방식에서는 마진이 그대로예요."}`); B.cpRed = [(B.cpRed?.[0] || 0) + it.age, (B.cpRed?.[1] || 0) + 1]; }
     } else if (trend(it) < C.leave && (it.cp || 0) > 0) it.cp *= 0.9;  
     it.cpH = [...(it.cpH || []), cpFee(it, B)].slice(-4);  
@@ -283,7 +284,7 @@ function stageTick(s, notes, scenes) {
   if ((T.sn || 1) >= g) return; T.sn = g;
   const title = `3단계 · ${LV_N[3]} 해금`, L = STG_U.L;
   notes.push(`구매대행 3단계 「${LV_N[3]}」 해금: ${L.map((x) => x[0]).join(" · ")}`);
-  if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: STG_U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "dealing", once: "big", unl: { title, L: L.map((x) => [x[0], x[1]]) }, mergeCine: "by_shop", byUnlock: 3, choices: [{ t: "확인", eff: {}, text: "" }] });
+  if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: STG_U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "store", once: "big", unl: { title, L: L.map((x) => [x[0], x[1]]) }, mergeCine: "by_shop", byUnlock: 3, choices: [{ t: "확인", eff: {}, text: "" }] });
 }
 export function stageTest(s, g, unlock) {  
   if (!D.BY_STAGE_ON || !s.buying) return null; s.buying.stg = { sg: g, sn: unlock ? 1 : g }; if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
@@ -361,8 +362,8 @@ const CH_DUMP = [
   (nm, n) => `${nm} 재고 ${n}개. 매달 상자 모서리가 조금씩 눌린다. 비슷한 가게들이 벌써 반값 떨이를 걸었다.`,
 ];
 const ixOf = (id) => (parseInt(String(id).replace(/\D/g, ""), 10) || 0);
-function churnTurn(s, it, notes, scenes) {  
-  const B = s.buying; if (B.mode < 2 || !chOk(s, scenes)) return false;
+function churnTurn(s, it, notes, scenes, r) {  
+  const B = s.buying; if (B.mode >= 2 && BB.quiet(it)) { const has = (B.cands || []).length; if (!has) genCands(s, r); notes.push(`구매대행: ${it.n} 유행이 꺾였어요. ${has ? "후보 목록에서 다음 아이템을 골라요." : "다음 후보 셋을 찾아 뒀어요(아이템에서 골라요)."}`); return true; }   if (B.mode < 2 || !chOk(s, scenes)) return false; it.bk = 1;
   B.chT = s.t; s._byEv = { id: "turn", it: it.id };
   scenes.push({ kind: "event", tag: "구매대행", title: "유행이 꺾였다", text: CH_TURN[ixOf(it.id) % CH_TURN.length](it.n), onChoose: "by_ev", choices: [
     { t: "오늘 밤 다음 아이템을 찾는다", eff: {}, text: "샘플 링크 열두 개를 열어 놓고 새벽까지 비교했다. 셋이 남았다." },
@@ -376,7 +377,8 @@ function churnMonth(s, r, notes, scenes) {
   const L = s.fp?.last?.buying; if (L && L.t === s.t && L.i === F.liveI && B.frL !== s.t && B.fresh != null) { B.frL = s.t; B.fresh = Math.min(s.t, B.fresh + F.live); notes.push("구매대행: 평일 라이브에서 소개한 물건이 새 상품처럼 읽혔어요(신선도 +1달)."); }
    
   for (const it of B.items) { if (!coldOf(B, it, s.t)) continue;
-    if (!it.dump && chOk(s, scenes)) { it.dump = 1; B.chT = s.t; s._byEv = { id: "dump", it: it.id }; const v = Math.round(it.stock * (it.cost || 0)), back = Math.round(v * 0.4);
+    if (!it.dump && BB.held(s, it)) continue;   if (!it.dump && BB.quiet(it)) { it.dump = 1; const v = Math.round(it.stock * (it.cost || 0)), n = it.stock, back = Math.round(v * 0.4); s.cash += back; addMoney(s, "inc", "구매대행 수입", back); B.mRev += back; addMoney(s, "exp", "구매대행 비용", v); B.mCost += v; it.stock = 0; B.coldL = (B.coldL || 0) + v; recAdd(B, it.id, { p: back - v }); notes.push(`구매대행: 식은 ${it.n} 재고 ${n}개를 떨이로 한 번에 넘겼어요. ${won(back)}을 건졌어요(들인 값 ${won(v)}).`); continue; }  
+    if (!it.dump && chOk(s, scenes)) { it.dump = 1; it.bk = 1; B.chT = s.t; s._byEv = { id: "dump", it: it.id }; const v = Math.round(it.stock * (it.cost || 0)), back = Math.round(v * 0.4);
       scenes.push({ kind: "event", tag: "구매대행", title: "떨이 판매", text: CH_DUMP[ixOf(it.id) % CH_DUMP.length](it.n, it.stock) + `\n(남은 재고 값 ${won(v)} · 그대로 두면 달마다 ${Math.round(CH.cold.per * 100)}%씩 빠져요)`, onChoose: "by_ev", choices: [
         { t: `떨이로 한 번에 넘긴다 (+${won(back)})`, eff: {}, text: "반값 아래로 묶음을 걸었다. 이틀 만에 다 나갔다. 창고 한 칸이 비었다." },
         { t: "단골 주문에 사은품으로 끼워 보낸다", eff: {}, text: "주문 상자마다 하나씩 넣었다. \"덤이 더 좋아요\"라는 후기가 붙었다. 돈은 안 남았다." },
@@ -396,7 +398,7 @@ function churnMonth(s, r, notes, scenes) {
     else if (age >= fWarn() && !B.frW) { B.frW = 1; notes.push(`구매대행: 마지막 새 상품이 ${age}달 전이에요. 손님이 줄기 시작했어요(문의 −${Math.round((1 - freshMul(s)) * 100)}%). 새 아이템을 골라요.`); }
   }
    
-  if (B.mode >= CH.help.mode && (B.staff || 0) >= 1 && s.t - (B.helpT ?? -99) >= CH.help.every && (B.cands || []).length < 4) { B.helpT = s.t; const it = oneCand(s, r); B.cands = [...(B.cands || []), it]; notes.push(`구매대행: 직원이 후보 하나를 찾아 왔어요(${it.cat} · ${it.n}). 아이템에서 골라요.`); }
+  if (B.mode >= CH.help.mode && (B.staff || 0) >= 1 && s.t - (B.helpT ?? -99) >= CH.help.every && (B.cands || []).length < 4) { B.helpT = s.t; const it = oneCand(s, r); B.cands = [...(B.cands || []), it]; notes.push(BB.helpLine(s, it) || `구매대행: 직원이 후보 하나를 찾아 왔어요(${it.cat} · ${it.n}). 아이템에서 골라요.`); }
 }
 function ev(s, r) {
   const B = s.buying, P = pi(s), A = BY_BAL, fl = B.orders.filter((o) => !o.kind && o.due >= s.t), hb = fl.find((o) => uOf(o) >= 8), tax = hb ? Math.round(A.unit * uOf(hb) * P * BY_HI.duty) : 0, n = r.int(3, 7), amt = Math.round(n * A.unit * P), gap = Math.round(Math.max(60 * P, tied(B) * 0.5));
@@ -406,7 +408,7 @@ function ev(s, r) {
         { t: "내 통관 번호로 넣는다", eff: {}, text: "내 이름으로 넣자 그날 풀렸다. 남의 물건을 내 이름으로 들여온 셈이다." },
         { t: "반송한다", eff: {}, text: "물건은 돌아갔다. 반송비는 내가 냈다. 고객에게는 전액 돌려줬다." },
         ...(byHelp(s, "by_ship") ? [{ t: `${helpName("by_ship", "물류센터 담당")}에게 전화한다`, eff: {}, text: `새벽 2시에 전화를 받았다. "번호 끝 네 자리요." 상자는 선반에서 사흘을 기다렸고, 그사이 고객의 본인 번호가 왔다. 반송도 지연도 없었다.` }] : [])] },
-    { id: "ret", ok: () => B.mode >= 2 && B.done >= 10, t: "반품이 왔다", x: `설명과 규격이 다른 물건이었다. ${n}건이 한꺼번에 돌아온다. 해외 판매자는 환불에 3주가 걸린다고 한다. 고객에게 돌려줄 돈은 ${won(amt)}.`,
+    { id: "ret", ok: () => B.mode >= 2 && B.done >= 10 && !BB.retNear(s), t: "반품이 왔다", x: `설명과 규격이 다른 물건이었다. ${n}건이 한꺼번에 돌아온다. 해외 판매자는 환불에 3주가 걸린다고 한다. 고객에게 돌려줄 돈은 ${won(amt)}.`,
       c: [{ t: "내 돈으로 사흘 안에 환불한다", eff: {}, text: "준비금에서 먼저 돌려줬다. 판매자 돈은 다음 달에 들어온다." },
         { t: "판매자 돈을 기다린다", eff: {}, text: "3주를 기다리게 했다. 기한을 넘겼고, 고객 둘이 신고를 넣었다." },
         { t: "교환을 권한다", check: { stat: "write", dc: 55 }, ok: { text: "판본 차이를 사진으로 설명했다. 대부분 교환을 골랐다. 재배송비만 들었다. 이번엔 계량·포장 작업대를 들여 판본과 무게를 확인하고 쌌다.", eff: { item: "by_bench" } }, ng: { text: "\"그냥 환불해 주세요.\" 설명이 길수록 답이 짧아졌다. 결국 환불했다.", eff: { mental: -3 } } }] },
@@ -414,7 +416,7 @@ function ev(s, r) {
       c: [{ t: "수수료를 내린다", eff: {}, text: "여섯 달 동안 수수료를 절반 가까이 내렸다. 건수는 늘고 남는 건 없다." },
         { t: "분야를 더 좁힌다", eff: { item: "by_box" }, text: "잘 아는 분야만 남기고 규격 설명을 다시 썼다. 상품 촬영 박스를 들여 사진도 새로 찍었다. 석 달은 문의가 줄 것이다." },
         { t: "광고를 늘린다", eff: {}, text: "광고비를 한 단계 올렸다. 문의는 버텼다. 운전자금이 더 빨리 돈다." }] },
-    { id: "toy", ok: () => B.mode >= 2, t: "인증 없는 물건 의뢰", x: `단골이 어린이 장난감 링크를 보냈다. "이거 열 개만요. 수수료는 세 배 드릴게요." 어린이가 쓰는 물건은 따로 확인할 것이 많다고 들었다. 나는 확인해 본 적이 없다.`,
+    { id: "toy", ok: () => B.mode >= 2, t: "인증 없는 물건 의뢰", x: `단골이 어린이 장난감 링크를 보냈다. "이거 열 개만요. 수수료는 세 배 드릴게요." ${B.mode >= 3 ? "어린이가 쓰는 물건은 확인할 서류가 따로 있다. 단골은 급하다며 서류 얘기를 건너뛴다." : "어린이가 쓰는 물건은 따로 확인할 것이 많다고 들었다. 나는 확인해 본 적이 없다."}`  ,
       c: [{ t: "거절한다", eff: {}, text: "\"이건 제가 못 해 드려요.\" 단골은 아쉬워했다." },
         { t: "확인해 보고 답한다", eff: { ap: -1 }, text: "하루를 들여 알아봤다. 내가 책임질 수 없는 물건이라고 적어 보내고, 확인이 끝난 비슷한 물건을 찾아 줬다." },
         { t: "받는다", eff: {}, text: "열 건을 넣었다. 수수료는 컸다." }] },
@@ -450,6 +452,7 @@ export default {
     by_order: { n: "주문 넣기·통관 번호 확인", ap: 1, hp: 2, desc: "내 돈으로 먼저 결제해요. 건당 상품값이 2~6주 묶여요", stat: { num: 0.3, lang: 0.15 } },
     by_cs: { n: "배송 안내·문의 답하기", ap: 1, hp: 2, mental: -1, desc: "안 하면 반품이 늘고 별점이 내려가요", stat: { write: 0.3, lang: 0.2 } },
     by_book: { n: "정산 대조·장부", ap: 1, hp: 1, desc: "주문·카드·정산 내역을 맞춰요. 안 맞추면 새는 돈이 생겨요", stat: { num: 0.5 } },
+    by_close: { n: "이달 마감", ap: 0, hp: 0, desc: "배송 문의, 사람 챙기기, 정산 대조를 한 번에 끝내요. 행동력은 남은 일만큼 들어요", apv: (s) => closePlan(s).ap, subs: (s) => closePlan(s).L.flatMap(([id, , n]) => Array(n).fill(id)) },  
     by_ad: { n: "광고 단계 바꾸기", ap: 0, hp: 0, desc: "문의가 늘지만 운전자금이 더 빨리 말라요" },
     by_hire: { n: "응대 직원 채용/내보내기", ap: 1, hp: 2, desc: "직원이 견적과 문의를 맡아요. 한 명에 '사람 챙기기' 행동력 0.5가 들어요" },
     by_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "면담·교육·실수 수습. 직원 두 명에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
@@ -464,6 +467,8 @@ export default {
     const m2 = "주문 대행은 등록 세 가지와 운전자금 100만이 있어야 열려요";
     if (id === "by_pick") { if (!B.cands.length) return "먼저 아이템 찾기를 해요"; return B.cands[+(arg ?? 0)] ? null : "없는 후보예요"; }
     if (id === "by_reg") return B.regN >= 3 ? (B.mode === 1 && B.regT == null ? `등록은 끝났어요. 운전자금 ${won(A.wc0 * P)}을 넣으면 시작해요` : B.regT != null ? "통관 등록을 처리 중이에요" : "등록을 마쳤어요") : B.postN < A.postNeed ? `비교 글 ${A.postNeed}편을 쓴 뒤에 해요(지금 ${B.postN}편)` : s.cash < A.regCost * P ? "등록 비용이 모자라요" : null;
+    if (id === "by_close") { if (B.mode < 2) return m2; const p = closePlan(s); return !p.L.length && !p.fund ? "이번 달 마감은 끝났어요" : p.L.length && !p.fund ? (s.ap < 1 ? "행동력이 모자라요(1 필요)" : canAct(s, p.L[0][0])) : null; }
+    if (id === "by_fund" && /^a\d+$/.test(String(arg ?? ""))) return null;  
     if (id === "by_fund") { const m = /^([wr])([+-])(\d+)$/.exec(String(arg ?? "w+100")); if (!m) return "금액을 골라요"; const v = +m[3]; if (m[2] === "+") return s.cash < v ? "현금이 모자라요" : null; return (m[1] === "w" ? B.wc : B.rsv) < v - 0.5 ? "그만큼 들어 있지 않아요(묶인 돈은 못 빼요)" : null; }
     if (id === "by_quote") return B.mode < 2 ? m2 : B.haltT > s.t ? "판매 정지 중이에요" : inqAll(B) < 1 ? ((B.reN || 0) > 0 && B.q.some((q) => q.re) ? "남은 문의가 없어요. 단골 주문부터 넣어요" : "지금은 문의가 없어요. 비교 글을 쓰거나 아이템을 찾아요") : null;
     if (id === "by_order") return B.mode < 2 ? m2 : !B.q.length ? "먼저 견적을 보내요" : B.pauseT > s.t && B.mOrd > 0 ? "이번 달은 주문을 줄이기로 했어요" : B.wc < qMin(s) ? "운전자금이 바닥났어요. 입금을 기다리거나 운전자금을 넣어요" : null;
@@ -503,14 +508,15 @@ export default {
       if (B.items.length >= slots(B)) { out = copyOn() ? copyPickOut(B) : B.items.slice().sort((a, b) => trend(a) - trend(b) || (a.stock || 0) - (b.stock || 0))[0]; B.items = B.items.filter((x) => x !== out); if (copyOn()) B.cpSw = [(B.cpSw?.[0] || 0) + 1, (B.cpSw?.[1] || 0) + out.age]; }  
       const outN = out?.stock || 0, back = out ? Math.round((out.stock || 0) * (out.cost || 0) * BT.tx(s, "scrap")) : 0, lostV = (out ? scrap(s, out) : 0) - back; if (back > 0) { s.cash += back; addMoney(s, "inc", "구매대행 수입", back); B.mRev = (B.mRev || 0) + back; }   if (out) { if (lostV > 0) { out.rc = out.rc || { n: 0, p: 0, r: 0 }; out.rc.p -= lostV; } recClose(s, out, "swap"); }  
       const head = UND.at(s, "buying", UND.TH.장인) && newCat(s, it);  
-      delete it.see; delete it.help; if (copyOn() && sellers(it) === 0) delete it.cp; it.life += BT.lifeUp(s); B.items.push(it); B.spec[it.cat] = head ? BY_UND.spec0 : B.spec[it.cat] || 0;
+      BB.mark(s, it, seeOf(s, it), sellers(it)); delete it.see; delete it.help; if (copyOn() && sellers(it) === 0) delete it.cp; it.life += BT.lifeUp(s); B.items.push(it); B.spec[it.cat] = head ? BY_UND.spec0 : B.spec[it.cat] || 0;
       if (BY_REC.on) { B.chain = { cat: it.cat, n: B.chain?.cat === it.cat ? (B.chain.n || 0) + 1 : 1 }; it.t0 = s.t; it.ch = B.chain.n; it.rc = { n: 0, p: 0, r: 0 }; }
       delete it.adOn; delete it.adM; delete it.adR;
       const stale = churnOn() && freshAge(s) > BY_CHURN.fresh.grace; freshNow(s); B.pickN = (B.pickN || 0) + 1;  
-      return { lines: [`새 아이템: ${it.cat} · ${it.n}`, ...(stale ? ["새 상품이 들어왔어요 · 문의가 다시 살아나요"] : []), ...(copyOn() ? [sellers(it) ? `이미 파는 곳 ${sellers(it)}곳에서 시작해요` : "아직 아무도 안 팔아요"] : []), ...(uOf(it) > 1 ? [`물건값이 한 건에 ${won(Math.round(unitCost(s, it)))}이에요`] : []), ...(BY_NEWAD.on && (B.adN || 0) > 0 ? ["신상 광고가 같이 걸려요"] : []), ...(head ? [`새 분야 · 규격 설명 ${BY_UND.spec0}에서 시작(업의 이해도 덕분)`] : []), ...(out ? [`${out.n}: 내렸어요${outN ? ` · 남은 재고 ${outN}개는 ${back > 0 ? `떨이로 넘겼어요(건진 돈 ${won(back)} · 손실 ${won(lostV)})` : `버렸어요(손실 ${won(lostV)})`}` : ""}`] : [])], msg: "잘 팔릴 물건보다, 내가 설명할 수 있는 물건을 골랐다." };
+      return { lines: [`새 아이템: ${it.cat} · ${it.n}`, ...(stale ? ["새 상품이 들어왔어요 · 문의가 다시 살아나요"] : []), ...(copyOn() ? [sellers(it) ? `이미 파는 곳 ${sellers(it)}곳에서 시작해요` : "아직 아무도 안 팔아요"] : []), ...(uOf(it) > 1 ? [`물건값이 한 건에 ${won(Math.round(unitCost(s, it)))}이에요`] : []), ...(BY_NEWAD.on && (B.adN || 0) > 0 ? ["신상 광고가 같이 걸려요"] : []), ...(head ? [`새 분야 · 규격 설명 ${BY_UND.spec0}에서 시작(업의 이해도 덕분)`] : []), ...(out ? [`${out.n}: 내렸어요${outN ? ` · 남은 재고 ${outN}개는 ${back > 0 ? `떨이로 넘겼어요(건진 돈 ${won(back)} · 손실 ${won(lostV)})` : `버렸어요(손실 ${won(lostV)})`}` : ""}`] : [])], msg: BB.pickMsg(s, it) || "잘 팔릴 물건보다, 내가 설명할 수 있는 물건을 골랐다." };
     }
     if (id === "by_post") { B.posts += boost * (1 + (s.st.write || 0) / 300); B.postN++; return { lines: [`비교 글 ${B.postN}편`, B.mode === 1 ? "소개비가 조금씩 들어와요" : "문의가 늘어요"], msg: r.pick(["세 나라 가격을 표로 만들었다. 배송비와 세금까지 넣으니 순서가 바뀌었다.", "\"직접 사면 얼마, 맡기면 얼마.\" 숨기지 않고 둘 다 적었다.", "판본별 구멍 간격을 사진으로 찍어 올렸다."]) }; }
     if (id === "by_reg") { const k = REGS[B.regN]; spend(A.regCost * P); B.regN++; if (k[0] === "cus") { B.regT = s.t + 1; return { lines: ["등록 3/3 · 통관 등록 신청", "처리에 한 달쯤 걸려요"], msg: "서류를 넣었다. 답은 다음 달에 온다." }; } return { lines: [`등록 ${B.regN}/3 · ${k[1]}`], msg: k[0] === "biz" ? (emp(s) ? "퇴근길에 신청을 넣었다. 회사에는 말하지 않았다." : "오전에 신청을 넣었다. 접수증을 사진으로 남겼다.") : "판매 등록 번호가 나왔다. 상점 맨 아래에 적었다." }; }
+    if (id === "by_fund" && /^a\d+$/.test(String(arg ?? ""))) { const v = +String(arg).slice(1); B.af = BB.AF.includes(v) ? v : 0; return { lines: [B.af ? `마감 때마다 운전자금을 ${won(Math.round(B.af * P))}까지 채워요` : "마감 때 운전자금을 채우지 않아요"], msg: "" }; }
     if (id === "by_fund") { const m = /^([wr])([+-])(\d+)$/.exec(String(arg ?? "w+100")), v = +m[3], sg = m[2] === "+" ? 1 : -1, w = m[1] === "w"; s.cash -= sg * v; if (w) B.wc = Math.max(0, B.wc + sg * v); else B.rsv = Math.max(0, B.rsv + sg * v); const up = toMode2(s); return { lines: [`${w ? "운전자금" : "환불 준비금"} ${sg > 0 ? "+" : "−"}${won(v)}`, ...(up ? ["주문 대행을 시작해요", "아이템을 고르고 견적을 보내요"] : [])], msg: "" }; }
     if (id === "by_quote") {
       let cap = Math.round((A.capQ + (s.st.num || 0) / 8) * boost), sent = 0, got = 0;
@@ -552,9 +558,10 @@ export default {
     if (id === "by_sales") { const v = ((s.st.talk || 0) + (s.st.lang || 0) * 0.5) / 1.5, ok = r.chance(clamp((0.55 + (v - 60) / 100) * boost * (emp(s) ? 0.7 : 1), 0.15, 0.95)); if (!ok) return { lines: ["이번에는 못 넣었어요"], msg: emp(s) ? "점심시간에 다녀왔다. 담당자는 자리에 없었다." : "\"다음 분기에 다시 얘기하시죠.\" 견본만 두고 나왔다." }; const f = Math.round(A.m4.flt * P); s.cash -= f; B.flt += f; B.dl++; const tl = []; BT.deal(s, tl); return { lines: [`거래처 ${B.dl}곳`, `첫 물량 ${won(f)}이 묶였어요`, ...tl], msg: "매장 선반 한 칸을 받았다. 가격표에 우리 회사 이름이 작게 들어간다." }; }
     return { lines: [], msg: "" };
   },
+  macro: { by_close: (s, arg, act) => BB.close(s, act, closePlan) },  
   choose: {
     by_day(s, r, i, ok) { return DAY.choose.by_day(s, r, i, ok, () => goodCand(s, r)); }, by_dayq: DAY.choose.by_dayq,
-    by_cls: (s, r, i, ok, sc) => BT.clsPick(s, i, sc), by_mid: (s, r, i, ok, sc) => BM.choose(s, i, ok, sc),  
+    by_cls: (s, r, i, ok, sc) => BT.clsPick(s, i, sc), by_mid: (s, r, i, ok, sc) => BM.choose(s, i, ok, sc), by_back: (s, r, i, ok, sc) => BB.choose(s, i, ok, sc),  
     by_bzoffer: (s, r, i, ok, sc) => BZ.CHOOSE.by_bzoffer(s, r, i, ok, sc),  
     by_ev(s, r, i, ok) {
       const B = s.buying, A = BY_BAL, P = pi(s), E = s._byEv || {}, out = [], st = (v) => { star(B, v); out.push(`별점 ${v > 0 ? "+" : ""}${v.toFixed(2)}`); };
@@ -627,7 +634,7 @@ export default {
      
     let ship = shipCap(B), soldM = 0, stockRev = 0, soldW = 0; const Ks = kOf("stk") * BZ.kStk(s) * BT.mul(s, "stk"), pkX = BT.mul(s, "pack"), lsX = BT.mul(s, "loss");  
     if (!(B.haltT > s.t)) for (const it of B.items) { if (!(it.stock > 0)) continue; const n = Math.min(it.stock, ship, Math.round(demandOf(s, it) * conv(s, it) * (it.gray ? A.smug.mult : A.m3.mult) * (1 + 0.15 * r.normal()))); if (n <= 0) continue; ship -= n; it.stock -= n; soldM += n; const u = uOf(it), H = hiOf(it); soldW += n * H.w;
-      const price = A.unit * u * P * (u > 1 ? A.m3.buy + (A.m3.price[0] - A.m3.buy + A.m3.price[1] * it.mg) * H.pm : A.m3.price[0] + A.m3.price[1] * it.mg) * cpPrice(it, B), net = price * (1 - A.m3.mkt) - A.m3.pack * H.pack * P * pkX - price * retRate(s, it) * 0.3 * lsX - it.cost, mk = n * Math.max(net, 0) * Ks * corpDip * heatBig(s), rv = n * (it.cost + Math.max(net, 0) * Ks * corpDip * heatBig(s) + Math.min(net, 0)), xc = feeOf("stk", mk); FE.stk += xc; if (copyOn()) { it.mv = (it.mv || 0) + n; it.pf = (it.pf || 0) + n * Math.max(net, 0) * Ks * corpDip; } stockRev += rv; rev += rv; cost += n * it.cost; pool += n * it.cost; recAdd(B, it.id, { n, p: rv - n * it.cost, x: xc });
+      const price = A.unit * u * P * (u > 1 ? A.m3.buy + (A.m3.price[0] - A.m3.buy + A.m3.price[1] * it.mg) * H.pm : A.m3.price[0] + A.m3.price[1] * it.mg) * cpPrice(it, B), net = price * (1 - A.m3.mkt) - A.m3.pack * H.pack * P * pkX - price * retRate(s, it) * 0.3 * lsX - it.cost, mk = n * Math.max(net, 0) * Ks * corpDip * heatBig(s), rv = n * (it.cost + Math.max(net, 0) * Ks * corpDip * heatBig(s) + Math.min(net, 0)), xc = feeOf("stk", mk); FE.stk += xc; if (copyOn()) { it.mv = (it.mv || 0) + n; it.pf = (it.pf || 0) + n * Math.max(net, 0) * Ks * corpDip; } stockRev += rv; rev += rv; cost += n * it.cost; pool += n * it.cost; const rb = (it.rf || 0) + n * Math.min(1, retRate(s, it))  , rn = Math.floor(rb); it.rf = rb - rn; recAdd(B, it.id, { n, p: rv - n * it.cost, r: rn, x: xc });
       if (H.disp > 0 && r.chance(Math.min(0.9, H.disp * n))) { const v = it.cost * BY_HI.dispL; cost += v; recAdd(B, it.id, { p: -v }); notes.push(`구매대행: ${jo(it.n, "이", "가")} 배송 중에 상했어요. ${won(Math.round(v))}을 물어 줬어요.`); } }  
     B.sold += soldW; B.shipLast = soldM;
     if (B.items.some((it) => it.gray && it.stock > 0) && r.chance(A.smug.p)) { const f = Math.round(A.smug.fine * P); cost += f; const lost = punish(s, "신고 없이 들여온 재고가 문제가 됐다."); notes.push(`구매대행: 개인 통관으로 들인 재고가 문제가 됐어요. ${won(f)}을 물어냈고 그 재고는 못 쓰게 됐어요. ${lost ? "등록도 잃었어요." : "석 달 동안 판매가 멈춰요."}`); }
@@ -646,9 +653,11 @@ export default {
     if (B.corpT != null && s.t >= B.corpT) { B.corpT = null; B.g.corp = true; notes.push("구매대행: 법인 이름으로 등록 세 가지를 다시 마쳤어요. 전업 준비 1/4."); log(s, "구매대행을 법인으로 옮겼다.", "work"); }
      
     B.posts *= A.postDecay; B.rating += (4.4 - B.rating) * 0.05;
-    for (const it of B.items.slice()) { it.age++;
-      if (BY_NEWAD.on && it.adM && it.adR == null && !isNew(B, it)) { const T = BY_NEWAD.hit; it.adR = r.chance(clamp(T.p + (1 - it.comp) * T.comp + (it.adL || 1) * T.lv, 0, 0.95) * Math.min(1, it.adM / BY_NEWAD.mo)) ? 1 : 0; delete it.adOn; notes.push(it.adR ? `구매대행: ${it.n} 신상 광고가 끝났는데도 찾는 사람이 이어져요(문의 +${Math.round((T.up - 1) * 100)}%).` : `구매대행: ${it.n} 신상 광고가 끝나자 문의도 같이 줄었어요.`); }   if (BY_REC.on && copyOn()) it.cpM = Math.max(it.cpM || 0, sellers(it)); if (it.age === it.life - 6 && !churnOn()) notes.push(`구매대행: ${it.n}의 유행이 식기 시작했어요. 다음 아이템을 찾아 둬요.`); if (it.age === it.life + 1 && !(churnOn() && churnTurn(s, it, notes, scenes))) notes.push(`구매대행: ${jo(it.n, "은", "는")} 이제 거의 안 팔려요.`);
+    const adE = [[], []];   for (const it of B.items.slice()) { it.age++;
+      if (BY_NEWAD.on && it.adM && it.adR == null && !isNew(B, it)) { const T = BY_NEWAD.hit; it.adR = r.chance(clamp(T.p + (1 - it.comp) * T.comp + (it.adL || 1) * T.lv, 0, 0.95) * Math.min(1, it.adM / BY_NEWAD.mo)) ? 1 : 0; delete it.adOn; adE[it.adR ? 1 : 0].push(it.n); }   if (BY_REC.on && copyOn()) it.cpM = Math.max(it.cpM || 0, sellers(it)); if (it.age === it.life - 6 && !churnOn()) notes.push(`구매대행: ${it.n}의 유행이 식기 시작했어요. 다음 아이템을 찾아 둬요.`); if (it.age === it.life + 1 && !(churnOn() && churnTurn(s, it, notes, scenes, r))) notes.push(`구매대행: ${jo(it.n, "은", "는")} 이제 거의 안 팔려요.`);
       if (B.mode >= 2 && B.mode < 3 && it.cert > 0.05 && r.chance(it.cert * 0.08 * mod(s, "byCert", 1))) { const f = Math.round(80 * P); cost += f; B.items = B.items.filter((x) => x !== it); it.rc = it.rc || { n: 0, p: 0, r: 0 }; it.rc.p -= f; recClose(s, it, "cert"); star(B, -0.1); notes.push(`구매대행: ${jo(it.n, "이", "가")} 인증 문제로 판매가 막혔어요. ${won(f)}을 물어냈어요.`); } }
+    for (const k of [1, 0]) if (adE[k].length) notes.push(BB.adLine(s, k, adE[k], Math.round((BY_NEWAD.hit.up - 1) * 100)));
+    BB.month(s, notes, scenes, sellers);  
     if (churnOn()) churnMonth(s, r, notes, scenes);  
     if (copyOn()) copyMonth(s, r, notes, scenes);  
     if (D.BY_BIZ_ON && (BZ.BY_BIZ.trial || 0) > 0 && cvAge(s) < 12) { const tc = Math.round(BZ.BY_BIZ.trial * P); s.cash -= tc; addMoney(s, "exp", "구매대행 비용", tc); B.mCost = (B.mCost || 0) + tc; if (!B.trS) { B.trS = 1; notes.push(`구매대행: 샘플을 사 보고 광고를 시험하느라 이번 달 ${won(tc)}이 나갔어요. 처음엔 다들 이렇게 배워요.`); } }  
@@ -674,7 +683,7 @@ export default {
     B.hist.push(profit); if (B.hist.length > 24) B.hist.shift();
     BZ.month(s, r, notes, scenes);  
     BT.month(s, notes, scenes, { work: paidN + soldM + (pro?.served || 0) > 0, ret: retN, late: lateN });  
-    BM.month(s, notes, scenes);  
+    BM.month(s, notes, scenes, sellers); BB.small(s, scenes);    
     UND.fxNote(s, "buying", B, notes, UND_NOTE);  
     return rev - cost;
   },
@@ -683,11 +692,12 @@ export default {
   todos(s) {
     const B = s.buying, t = [], P = pi(s);
     if (B.mode === 1) { if (B.regN >= 3 && B.regT == null) t.push({ lv: 1, text: `구매대행: 운전자금 ${won(BY_BAL.wc0 * P)}을 넣으면 주문 대행을 시작해요`, at: "by_fund:w+100" }); else if (B.postN >= BY_BAL.postNeed && B.regT == null) t.push({ lv: 1, text: `구매대행: 등록 세 가지 ${B.regN}/3`, at: "by_reg" }); else if (B.postN < BY_BAL.postNeed) t.push({ lv: 0, text: `구매대행: 비교 글 ${B.postN}/${BY_BAL.postNeed}편`, at: "by_post" }); return t; }
-    if (B.staff && B.care < careNeed(B)) t.push({ lv: 2, text: `구매대행: 사람 챙기기 ${B.care}/${careNeed(B)}`, at: "by_care" });
+    const CL = BB.closeOn(), CP = CL ? closePlan(s) : null; if (CP?.L.length) t.push({ lv: CP.L.some((x) => x[0] !== "by_book") ? 2 : 1, text: `구매대행: 이달 마감이 남았어요(${BB.planText({ L: CP.L })})`, at: "by_close" });
+    if (!CL && B.staff && B.care < careNeed(B)) t.push({ lv: 2, text: `구매대행: 사람 챙기기 ${B.care}/${careNeed(B)}`, at: "by_care" });
     if (B.q.length) t.push(B.wc < qMin(s) ? { lv: 2, text: `구매대행: 운전자금이 바닥났어요. 견적 ${quoted(B)}건이 기다려요`, at: "by_fund:w+100" } : { lv: 2, text: `구매대행: 확정된 견적 ${quoted(B)}건의 주문을 넣어요(이번 달 환율${(B.reN || 0) > 0 && B.q.some((q) => q.re) ? ` · 단골 ${B.q.reduce((a, q) => a + (q.re ? q.n : 0), 0)}건 포함` : ""})`, at: "by_order" });
     if (inqAll(B) >= 5) t.push({ lv: 1, text: `구매대행: 문의 ${inqAll(B)}건에 견적을 보내요`, at: "by_quote" });
-    if (B.csN < csNeed(B)) t.push({ lv: 2, text: `구매대행: 배송 문의 답하기 ${B.csN}/${csNeed(B)}`, at: "by_cs" });
-    if (!B.bk && !taxHelp(s) && (B.orders.length || B.shipLast)) t.push({ lv: 1, text: "구매대행: 이번 달 정산 대조가 남았어요", at: "by_book" });
+    if (!CL && B.csN < csNeed(B)) t.push({ lv: 2, text: `구매대행: 배송 문의 답하기 ${B.csN}/${csNeed(B)}`, at: "by_cs" });
+    if (!CL && !B.bk && !taxHelp(s) && (B.orders.length || B.shipLast)) t.push({ lv: 1, text: "구매대행: 이번 달 정산 대조가 남았어요", at: "by_book" });
     if (B.rsv < rsvNeed(s) * 0.6 && inflight(B) > 0) t.push({ lv: 1, text: `구매대행: 환불 준비금이 얇아요(권장 ${won(rsvNeed(s))})`, at: "by_fund:r+30" });
     if (!B.items.length || B.items.every((it) => (churnOn() ? it.age >= 3 && trend(it) < 0.6 : it.age >= it.life - 6))) t.push({ lv: 1, text: "구매대행: 유행이 식어 가요. 다음 아이템을 찾아요", at: "by_find" });  
     if (churnOn() && B.items.length && freshAge(s) >= fWarn()) t.push({ lv: freshAge(s) >= fRed() ? 2 : 1, text: `구매대행: 마지막 새 상품이 ${freshAge(s)}달 전이에요. 새 아이템을 골라요`, at: "by_find" });  
@@ -696,12 +706,12 @@ export default {
     return t;
   },
   stopNote: (s) => BZ.stopNote(s),  
-  onStart(s) { const B = s.buying; if (!B) return; B.fresh = s.t; B.frW = 0; },  
+  onStart(s) { const B = s.buying; if (!B) return; B.fresh = s.t; B.frW = 0; BB.stop(B); },  
   onStop(s) {  
     const B = s.buying, M = BY_BAL.m4; if (!B) return; const pure = Math.round((B.wc || 0) + (B.rsv || 0) + tied(B) + (B.dep || 0)); s.cash += pure;
     const fltBack = Math.round((B.flt || 0) * M.back), fltLoss = Math.round(B.flt || 0) - fltBack; s.cash += fltBack; if (fltLoss > 0) addMoney(s, "exp", "구매대행 비용", fltLoss);
     const sv = Math.round(B.items.reduce((a, it) => a + (it.stock || 0) * (it.cost || 0), 0)), sGet = Math.round(stockVal(B) * M.stockBack); if (sv > 0) { s.cash += sGet; addMoney(s, "inc", "구매대행 수입", sGet); addMoney(s, "exp", "구매대행 비용", sv); }
-    Object.assign(B, { wc: 0, rsv: 0, orders: [], q: [], dep: 0, flt: 0, staff: 0, dl: 0, ad: 0, adN: 0, mode: 1, up: { imp: false, wh: false, cert: false }, upT: null, g: { corp: false, cert: false, wh: false, deal: false }, corpN: 0, corpT: null, proT: null, renewT: null }); for (const it of B.items) { it.stock = 0; it.gray = false; it.inq = 0; } },
+    Object.assign(B, { wc: 0, rsv: 0, orders: [], q: [], dep: 0, flt: 0, staff: 0, dl: 0, ad: 0, adN: 0, mode: 1, up: { imp: false, wh: false, cert: false }, upT: null, g: { corp: false, cert: false, wh: false, deal: false }, corpN: 0, corpT: null, proT: null, renewT: null }); for (const it of B.items) { it.stock = 0; it.gray = false; it.inq = 0; } BB.stop(B); },
   migrate(s, T) { for (const k of ["posts", "postN", "regN", "wc", "rsv", "seq", "deep", "oseq", "done", "sold", "best", "best3", "mOrd", "csN", "unbk", "ad", "staff", "hired", "care", "late", "dryM", "revoked", "shady", "dep", "corpN", "dealT", "flt", "dl", "cutT", "zeroT", "narrowT", "haltT", "pauseT", "months", "cum", "mRev", "mCost", "shipLast", "adN"]) if (!Number.isFinite(T[k])) T[k] = 0; if (!Array.isArray(T.ordU)) T.ordU = [];   if (!(T.bh > 0)) T.bh = 1; if (!(T.fx0 > 0)) T.fx0 = T.fx > 0 ? T.fx : 1; if (!Number.isFinite(T.evT)) T.evT = -99;  
     if (!T.v) T.v = 1; T.items = T.items || []; T.cands = T.cands || []; T.orders = T.orders || []; T.q = T.q || []; T.hist = T.hist || []; T.spec = T.spec || {}; T.up = T.up || { imp: false, wh: false, cert: false }; T.g = T.g || { corp: false, cert: false, wh: false, deal: false }; if (!(T.fx > 0)) T.fx = 1; if (!(T.rating > 0)) T.rating = 4.4; if (!T.mode) T.mode = 1; if (!Number.isFinite(T.fresh)) { T.fresh = s?.t ?? 0; T.chT = s?.t ?? 0; T.coldT = (s?.t ?? 0) + 3; } if (!Number.isFinite(T.reN)) T.reN = 0; if (!Number.isFinite(T.reAll)) T.reAll = 0; if (!Array.isArray(T.rec)) T.rec = []; if (!Number.isFinite(T.recN)) T.recN = T.rec.length; subOf(T);     },
   milestones: [

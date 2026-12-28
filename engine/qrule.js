@@ -8,7 +8,7 @@ import * as D from "./defs.js";
 export const FROM = 5, CALS = [3, 6, 9, 12];
 const PPL = (id) => D.ACTIONS[id]?.track === "사람" || id === "company_dinner";
  
-export const NOK = /^(pr_(search|promo|post|decor|meetup|course|reply|review|appcheck|landlord|setup)|cs_(friend|care|template|jstudy)|in_(engage|deal|gsample)|ab_(search|photo|host|reply|cohost|team|ask)|uc_(search|agent)|vb_(sell|study|iv|devm)|tu_(find|trial|make|learn)|wn_(scout|read|meet|contest)|ch_crew|tr_(practice|booth|book|peer|draw)|ps_edu|cw_(promo|deal|hire|study)|by_(quote|book|smug)|bg_\w+|checkup|grad_apply|house_search|co_resume|rejob|apply_job|fp_act|care_talk|acad_visit|ls_skill)$/;
+export const NOK = /^(pr_(search|promo|post|decor|meetup|course|reply|review|appcheck|landlord|setup)|cs_(friend|care|template|jstudy)|in_(engage|deal|gsample)|ab_(search|photo|host|reply|cohost|team|ask)|uc_(search|agent)|vb_(sell|study|iv|devm)|tu_(find|trial|make|learn)|wn_(scout|read|meet|contest)|ch_crew|tr_(practice|booth|book|peer|draw)|ps_edu|cw_(promo|deal|hire|study)|by_(quote|book|smug|close)|bg_\w+|checkup|grad_apply|house_search|co_resume|rejob|apply_job|fp_act|care_talk|acad_visit|ls_skill)$/;
 const WORK = /^(work_hard|overtime|co_project|company_dinner)$/, STUDY = /^(study|study_home|course)$/;
 const HOME = /^(study_home|family_time|in_post|cs_work|cs_blog|cs_insta|cs_kakao|cs_kmong|cs_soomgo|by_find|by_post|vb_fix|wn_write|wn_plot|vb_build|pn_study|pn_practice|pn_log)$/, OUT = /^(workout|pt|drink|drink_fancy|hb_go|run_crew|park_run|picnic|flea_walk|trend_walk|univ_walk|exhibit|visit_parents|house_tour|pr_visit|cs_flyer|kids_play)$/;
  

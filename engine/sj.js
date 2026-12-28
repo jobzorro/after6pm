@@ -439,7 +439,7 @@ export function month(s, r, notes) {
   if (s.hb.joined.includes("mentor") && hbLv(s, "mentor") >= 2 && isActive(s, "cs") && s.cs.open) s.cs.refer += 0.3;
 }
  
-export function tipAct(job, tip) { const T = ENTRY[job]?.tips || [], x = T.find((y) => y.t === tip) || T.find((y) => D.ACTIONS[y.a]?.n && String(tip).includes(D.ACTIONS[y.a].n)); return x?.a || null; }
+export function tipAct(job, tip) { const T = ENTRY[job]?.tips || [], x = T.find((y) => y.t === tip) || T.find((y) => D.ACTIONS[y.a]?.n && String(tip).includes(D.ACTIONS[y.a].n)); return x?.a === "by_cs" ? "by_close"   : x?.a || null; }
  
 export function senReady(s, k) { const p = s.sj.rp?.[k], n = p?.sen || 0; if (!ENTRY[k] || n >= 3) return false; if (n === 0) return true; if (!isActive(s, k)) return false; return n === 1 || (ENTRY[k].flat ? (s[k]?.months || 0) >= 2 : p.t0 !== undefined && s.t - p.t0 >= 2); }
 export function todos(s) {

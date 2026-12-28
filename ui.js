@@ -935,7 +935,7 @@ function pgHome() {
     if (id === "work_hard" && !m1) { const why = workIds().every((x) => tileWhy(x)); return `<button data-qgrp="work" class="${why ? "qno" : ""}" title="회사 업무">${icB(ACT_IC.work_hard)}<span class="os-an">회사 업무 ▾</span><em class="os-ap">${workIds().length}개</em></button>`; }  
     if (id === "@pplgrp") { const L3 = pplIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="ppl" class="${no ? "qno" : ""}" title="인맥 활동">${icB(ACT_IC.drink || "glass")}<span class="os-an">인맥 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; }  
     if (id === "@sjgrp") { const L3 = sjIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="sj" class="${no ? "qno" : ""}" title="투잡 활동">${icB("spark")}<span class="os-an">투잡 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; }  
-    const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an${F4U.face(S, id) ? " f4fn" : ""}">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.ap}</em>`}${QRU.chip(qrCtx(), id)}</button>`; };
+    const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an${F4U.face(S, id) ? " f4fn" : ""}">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.apv ? a.apv(S) : a.ap}</em>`}${QRU.chip(qrCtx(), id)}</button>`; };
   const lk = quick.length + locked.length <= 8 ? locked : [];
   const t0 = td[0];
   return `${homeGoal()}${QRU.strip(qrCtx(), true)}${F4U.home(f4Ctx())}${BIGU.home(f4Ctx())}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
@@ -1098,7 +1098,7 @@ function pplIds() {
 }
 function qGrpWin(k) { if (k === "ppl") return actPickWin("인맥 활동", pplIds()); if (k === "sj") return actPickWin("투잡 활동", sjIds(), "투잡마다 이번 달에 할 만한 것 2~3개예요. 나머지는 투잡 화면에서 할 수 있어요"); return actPickWin(k === "work" ? "회사 업무" : "기타", k === "work" ? workIds() : (ui.qEtc || []).flatMap((id) => (id === "work_hard" ? workIds() : id === "@sjgrp" ? sjIds() : id === "@pplgrp" ? pplIds() : [id]))  , k === "etc" ? "설정 › 메인 행동 설정에서 바꿀 수 있어요" : ""); }
 function actPickWin(title, ids, note = "") {
-  openWin(`<h2>${esc(title)} <button class="x" data-close>✕</button></h2><div class="pick">${ids.map((id) => { const a = D.ACTIONS[id], why = tileWhy(id); return `<button data-qg="${id}"${why ? ` data-why="${esc(why)}"` : ""}><b>${esc(F4U.face(S, id) || a.n)}</b><span class="tiny muted">${why ? esc(why) : `⚡${a.ap}${a.desc ? " · " + esc(a.desc) : ""}`}</span></button>`; }).join("")}</div>${note ? `<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>` : ""}`,
+  openWin(`<h2>${esc(title)} <button class="x" data-close>✕</button></h2><div class="pick">${ids.map((id) => { const a = D.ACTIONS[id], why = tileWhy(id); return `<button data-qg="${id}"${why ? ` data-why="${esc(why)}"` : ""}><b>${esc(F4U.face(S, id) || a.n)}</b><span class="tiny muted">${why ? esc(why) : `⚡${a.apv ? a.apv(S) : a.ap}${a.desc ? " · " + esc(a.desc) : ""}`}</span></button>`; }).join("")}</div>${note ? `<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>` : ""}`,
     (w) => w.querySelectorAll("[data-qg]").forEach((b) => b.onclick = () => { if (b.dataset.why) return toast([], b.dataset.why); closeWin(); doAct(b.dataset.qg); }));
 }
 function defaultArg(id) {
@@ -1192,8 +1192,8 @@ function pgMap() {
 }
 function actChips(id) {
   const a = D.ACTIONS[id], c = [];
-  const hp = E.hpCost(S, id); if (hp > 0) c.push(`<span class="m">스태미너 −${hp}</span>`); else if (hp < 0) c.push(`<span class="p">스태미너 +${-hp + (id === "rest" ? 10 : 0)}</span>`);
-  if (a.mental) c.push(`<span class="${a.mental > 0 ? "p" : "m"}">멘탈 ${a.mental > 0 ? "+" : ""}${a.mental}</span>`);
+  const sub = a.subs ? a.subs(S) : null, hp = sub ? sub.reduce((x, k) => x + E.hpCost(S, k), 0) : E.hpCost(S, id), mt = sub ? sub.reduce((x, k) => x + (D.ACTIONS[k].mental || 0), 0) : a.mental;   if (hp > 0) c.push(`<span class="m">스태미너 −${hp}</span>`); else if (hp < 0) c.push(`<span class="p">스태미너 +${-hp + (id === "rest" ? 10 : 0)}</span>`);
+  if (mt) c.push(`<span class="${mt > 0 ? "p" : "m"}">멘탈 ${mt > 0 ? "+" : ""}${mt}</span>`);
   if (a.cash) c.push(`<span class="m">돈 ${won(a.cash)}</span>`);
   const gm = S.gainMemo?.[id];  
   if (gm) for (const [k, v] of Object.entries(gm)) c.push(`<span class="p">${D.STATS[k]} +${(+v).toFixed(1)}</span>`);
@@ -1207,7 +1207,7 @@ function actRow(id, arg, label, desc) {
   if (!OBU.actOk(S, id)) return "";  
   const a = D.ACTIONS[id]; const why = a.pick && arg === undefined ? E.canActBase(S, id) : E.canAct(S, id, arg);  
   { const fn = F4U.face(S, id); if (fn) label = fn + (String(label || "").match(/\s*\([^()]*\)$/)?.[0] || ""); }  
-  return `<button class="actrow" data-act="${id}" ${arg !== undefined ? `data-arg="${esc(arg)}"` : ""} ${why ? `data-why="${esc(why)}" style="opacity:.5"` : ""}><div class="ic">${ic(ACT_IC[id])}</div><div class="grow"><div class="t">${esc(label || a.n)}${QRU.chip(qrCtx(), id)}</div><div class="d">${esc(why || desc || a.desc)}</div><div class="chips">${actChips(id)}</div></div><span class="ap">⚡${a.ap}</span></button>`;
+  return `<button class="actrow" data-act="${id}" ${arg !== undefined ? `data-arg="${esc(arg)}"` : ""} ${why ? `data-why="${esc(why)}" style="opacity:.5"` : ""}><div class="ic">${ic(ACT_IC[id])}</div><div class="grow"><div class="t">${esc(label || a.n)}${QRU.chip(qrCtx(), id)}</div><div class="d">${esc(why || desc || a.desc)}</div><div class="chips">${actChips(id)}</div></div><span class="ap">⚡${a.apv ? a.apv(S) : a.ap}</span></button>`;
 }
  
 function noSlotTx(t) { return t == null ? t : String(t).replace(/\s*\(투잡 칸 \+1\)/g, "").replace(/, ?투잡 칸 \+1\)/g, ")").replace(/하고, 투잡 칸이 하나 줄어요/g, "해요").replace(/챙기고, 투잡 칸이 하나 줄어요/g, "챙겨요"); }

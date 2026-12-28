@@ -11,6 +11,7 @@ import { addMoney, log, won, monthlySpend, quitReady, mod, jo } from "../core.js
 import { bossN } from "../coseat.js";
 import * as BT from "../by_tree.js";  
 import { waiting } from "../hard40.js";
+import * as GEN from "../../gen/data.js";
 import { on as onLeave } from "../leave.js";  
 const nar = (t) => String(t || "").replace(/(\{[^{}]+\})?("[^"\n]*")/g, (m, tag, q) => (tag ? m : "{지문}" + q));  
 const narSc = (q) => { q.text = nar(q.text); for (const c of q.choices) { c.text = nar(c.text); for (const k of ["ok", "ng"]) if (c[k]) c[k].text = nar(c[k].text); } return q; };
@@ -99,7 +100,7 @@ const STG = [
   { t: "먼저 찾아온 브랜드", b: "악수를 한다", x: "창고 앞에 낯선 차가 섰다. 해외 브랜드의 본사 사람이다. 삼 년 전 내 메일에 답을 안 하던 곳이다.\n\n\"국내에서 직접 매장을 도는 수입사를 찾고 있습니다. 다들 사장님 이름을 말하더군요.\" 이번에는 계약서를 그쪽이 들고 왔다.", r: "거래처 한 곳에서 남는 돈이 10% 늘었어요" },
   { t: "지도의 핀", b: "핀을 하나 더 꽂는다", x: "사무실 벽에 전국 지도를 붙였다. 납품하는 매장마다 핀을 꽂으니 바다 건너 섬까지 닿았다.\n\n새 직원이 묻는다. \"처음엔 어디서 시작하셨어요?\" 자취방 책상이라고 하니 안 믿는 눈치다.", r: "거래처 한 곳에서 남는 돈이 6% 늘었어요 · 명성 +3" },
 ];
-export const stgScene = (i) => ({ kind: "story", tag: "본업 길", title: STG[i].t, text: `${STG[i].x}\n\n(${STG[i].r})`, bg: "dealing", once: "big", pace: "keep", choices: [{ t: STG[i].b, eff: {}, text: "" }] });
+export const stgScene = (i) => ({ kind: "story", tag: "본업 길", title: STG[i].t, text: `${STG[i].x}\n\n(${STG[i].r})`, bg: "store", ...(i === 1 || i === 2 ? { view: "store" } : {}), once: "big", pace: "keep", choices: [{ t: STG[i].b, eff: {}, text: "" }] });
 
  
 export function month(s, r, notes, scenes, good) {
@@ -111,7 +112,7 @@ export function month(s, r, notes, scenes, good) {
     if (!s.co?.move && s.cal !== 12   && d.ask < A.max && d.n - d.askN >= A.every && s.t - (d.askT ?? -99) >= A.gap && free()) { d.ask++; d.askN = d.n; d.askT = s.t; scenes.push(narSc(askScene(s))); return; }
     if (s.t - (d.t ?? -99) < BY_DAY.gap || !r.chance(BY_DAY.p)) return;
     const L = DAYS.filter((e) => B.mode >= e.from), nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= BY_DAY.again);
-    if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
+    if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; if (GEN.BYBACK?.day2) { d.sn = d.sn || {}; d.sn[e.k] = (d.sn[e.k] ?? (d.seen[e.k] != null ? 1 : 0)) + 1; } d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
     const e = r.pick(L), aw = BT.tx(s, "away"), v = valOf(s, e) * (1 - aw), got = aw > 0 ? pay(s, valOf(s, e) * aw, 1) : 0; d.t = s.t; d.n++; d.lost += Math.round(v); if (e.fee) cost(s, e.fee * pi(s)); star(B, -BY_DAY.star);
     notes.push(`구매대행: ${e.note}. 약 ${won(v)}을 놓쳤어요(못 간 낮 ${d.n}번째).${got > 0 ? ` 대신 간 사람이 ${won(got)}은 받아 왔어요.` : ""}`); return;
   }
@@ -125,8 +126,9 @@ export function month(s, r, notes, scenes, good) {
   if (e.cand && good && BY_DAY.good) good();
   notes.push(`구매대행: ${e.f[d.got % e.f.length]}(+${won(v)}).`);
 }
+const ver = (s, e) => { const d = dy(s.buying), b = GEN.BYBACK?.day2?.[e.k]; return b && (d.sn?.[e.k] || 0) % 2 === 0 && d.sn?.[e.k] ? { ...e, ...b } : e; };  
 export function dayScene(s, e) {
-  if (typeof e === "string") e = DAYS.find((q) => q.k === e) || DAYS[0];
+  if (typeof e === "string") e = DAYS.find((q) => q.k === e) || DAYS[0]; e = ver(s, e);
   const B = s.buying, v = valOf(s, e), n = halfN(s), H = BY_DAY.half, u = n * BY_DAY.halfUp; s._byDay = { k: e.k, v, n };
   return { kind: "event", tag: "평일 낮", bg: "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: "by_day", best: [], choices: [
     { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bossN(s)} 호감 −${H[1] + u}`, eff: {}, text: `${e.half.split("{팀장}").join(bossN(s))}${n >= 2 ? ` ${jo(bossN(s), "은", "는")} 이번에는 이유를 묻지 않았다. 그게 더 무섭다.` : ""}` },

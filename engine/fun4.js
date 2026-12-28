@@ -474,6 +474,7 @@ const NSRC = ["job", "co", "ppl"];
  
 const NJ = {
   ucafe: { tag: "무인카페", ok: (s) => !!s.uc?.stores?.some((x) => x.months >= 1), give: (s, g, out) => { for (const x of s.uc.stores) { if (g.buzz) x.buzz = clamp((x.buzz || 0) + g.buzz, 0, 100); if (g.rate) x.rating = clamp((x.rating || 4) + g.rate, 3, 5); } if (g.buzz) out.push(`입소문 ${pm(g.buzz)}`); if (g.rate) out.push(`별점 ${pm(g.rate, 2)}`); } },
+  buying: { tag: "구매대행", ok: (s) => (s.buying?.mode || 0) >= 2, give: (s, g, out) => { const B = s.buying; if (g.star) { B.rating = clamp((B.rating || 4.4) + g.star, 3, 5); out.push(`별점 ${pm(g.star, 2)}`); } if (g.post) { B.posts = (B.posts || 0) + g.post; out.push(`비교 글 ${pm(g.post)}`); } } },  
   club: { tag: "취미 모임", ok: (s) => !!s.club?.kind && (s.club.members || 0) >= 3, give: (s, g, out) => { if (g.sat) { s.club.sat = clamp((s.club.sat || 60) + g.sat, 0, 100); out.push(`회원 만족 ${pm(g.sat)}`); } } },
   webnovel: { tag: "웹소설", ok: (s) => (s.webnovel?.done || 0) >= 1 || !!s.webnovel?.work, give: (s, g, out) => { if (g.buzz) { s.webnovel.buzz = clamp((s.webnovel.buzz || 0) + g.buzz, 0, 70); out.push(`소문 ${pm(g.buzz)}`); } } },
 };
