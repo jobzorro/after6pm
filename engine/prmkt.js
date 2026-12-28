@@ -183,7 +183,7 @@ export const keepPh = (s, rm, k) => { if (s.pr.mk && PHOTO[k] && !PHOTO[k].over)
  
 export function openScenes(s, rm, notes) {
   if (!on()) return []; const from = s.pr.rooms.find((x) => x !== rm && x.pg), kd = bestPhoto(rm), sn = (s.pr.mk.phS ||= {}), old = s.pr.rooms.find((x) => x !== rm && x.pg && x.status === "open" && (x.months || 0) > 0   && !PHOTO[x.pg.ph]?.over && bestPhoto(x) === kd);  
-  if (from && (sn[kd] || old)) { const ph = sn[kd] || old.pg.ph; setPage(rm, { ph, ti: from.pg.ti === "cheap" ? "use" : from.pg.ti, gu: from.pg.gu }, s.t); notes?.push(`${rm.name}: 우주공간 대표 사진은 지난번처럼 '${PHOTO[ph].n}'`); return []; }
+  if (sn[kd] || (from && old)) { const ph = sn[kd] || old.pg.ph, tk = from ? from.pg.ti : s.pr.mk.tiS || "use"; setPage(rm, { ph, ti: tk === "cheap" ? "use" : tk, gu: from ? from.pg.gu : "ask" }, s.t);   notes?.push(`${rm.name}: 우주공간 대표 사진은 지난번처럼 '${PHOTO[ph].n}'`); return []; }
   setPage(rm, { ph: "room", ti: from ? (from.pg.ti === "cheap" ? "use" : from.pg.ti) : "mood", gu: from ? from.pg.gu : "ask" }, s.t);
   const c = D.CONCEPTS[rm.concept], pk = Object.keys(PHOTO);
   const L = [SC("photo", rm, { title: "우주공간에 올릴 첫 사진", text: `${rm.name} 문을 연다. 우주공간에 방을 올리려는데 대표 사진 한 장을 고르라고 한다. 이 방에 올 손님은 ${(c.seg || ["모임"]).slice(0, 2).join(", ")}. 손님은 목록에서 이 한 장만 보고 누를지 말지 정한다.`, choices: pk.map((k) => ch(PHOTO[k].n, `${PHOTO[k].d}. ${{ room: "의자를 한쪽으로 밀고 문 앞에서 찍었다.", table: "마트에서 풍선과 케이크를 사 왔다. 케이크는 찍고 나서 먹었다.", beam: "소파에 담요를 하나 걸쳤다. 괜히 앉아 보게 된다.", glow: "이 방이 맞나 싶어서 뒤를 돌아봤다." }[k]}`)) })];
@@ -212,7 +212,7 @@ export function choose(s, r, i, ok, sc, igJob) {
   const buzz = (v) => { rm.buzz = clamp((rm.buzz || 0) + v, 0, 100); return `입소문 ${v > 0 ? "+" : "−"}${Math.abs(v)}`; }, star = (v) => { rm.rating = clamp(rm.rating + v, 2.5, 4.98); return `${rm.name} 별점 ${v > 0 ? "+" : "−"}${Math.abs(v)}`; }, fol = (v) => { if (!g.on) return ""; g.f += Math.round(v); return `팔로워 +${Math.round(v)}`; };
   const L = (...a) => a.filter(Boolean);
   if (o.k === "photo") { const k = Object.keys(PHOTO)[i] || "room"; setPage(rm, { ph: k }, s.t); keepPh(s, rm, k); return [`대표 사진: ${PHOTO[k].n}`]; }
-  if (o.k === "title") { const k = Object.keys(TITLE)[i] || "mood"; setPage(rm, { ti: k }, s.t); return [`제목: ${titleOf(k, rm)}`, "안내 글은 지점 카드의 '우주공간 페이지'에서 채워요"]; }
+  if (o.k === "title") { const k = Object.keys(TITLE)[i] || "mood"; setPage(rm, { ti: k }, s.t); if (s.pr.mk) s.pr.mk.tiS = k; return [`제목: ${titleOf(k, rm)}`, "안내 글은 지점 카드의 '우주공간 페이지'에서 채워요"]; }
   if (o.k === "ig") return i === 0 ? openIg(s, igJob) : [];
   if (o.k === "diff") return i === 0 ? (setPage(rm, { ph: bestPhoto(rm) }, s.t), keepPh(s, rm, rm.pg.ph), L(`할인 ${pay(rm.price * 0.5, "파티룸 환불", 0)}`, `대표 사진: ${PHOTO[rm.pg.ph].n}`, star(0.02))) : i === 1 ? L(`꾸미기 ${pay(60, "파티룸 꾸미기", 1)}`, star(0.05), (rm.pg.sig = rm.pg.fit = sigOf(rm), "")) : L(star(-0.08), buzz(-6));
   if (o.k === "name") return i === 0 ? L(`광고비 ${pay(15, "마케팅비", 0)}`, buzz(4)) : i === 1 ? (s.hp = Math.max(0, s.hp - 4), L("스태미너 −4", buzz(6))) : L(buzz(-5));

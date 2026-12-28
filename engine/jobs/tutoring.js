@@ -302,8 +302,8 @@ function evList(s, r, rev) {
       x: `주 ${used(s)}시간 수업에 ${employed(s) ? "회사 회의까지" : "상담 전화까지"}. 아침에 목소리가 안 나온다. 오늘 수업이 세 개다.`,
       c: [{ t: "이번 주 전부 휴강하고 보강 약속", eff: { hp: 20, cash: -sm, tu_stars: -0.05, tu_par: -4 }, text: "꿀물과 도라지즙. 보강 일정 짜느라 주말이 사라졌다." },
           { t: "채팅과 판서로 버틴다", eff: { hp: -10, tu_stars: -0.05 }, text: "말 대신 판서로 수업했다. 학생이 웃었다. \"선생님 오늘 묵언 수행이에요?\"" }] },
-    { id: "e16", ph: "crisis", ok: () => [12, 1].includes(s.cal) && T.yr >= 300 && !T.taxed, t: "현금 과외비와 연말정산",
-      x: `학부모 몇 분이 계좌이체로 과외비를 보낸다. ${s.cal === 12 ? "연말이 다가오자" : "해가 바뀌자"} ${employed(s) ? "회사 동료가 묻는다. \"부업 소득 신고했어?\"" : "같이 과외하는 선생이 묻는다. \"과외 소득 신고했어?\""}`,
+    { id: "e16", ph: "crisis", ok: () => [11, 12].includes(s.cal)   && T.yr >= 300 && !T.taxed, t: "현금 과외비와 연말정산",
+      x: `학부모 몇 분이 계좌이체로 과외비를 보낸다. ${s.cal === 11 ? "연말이 다가오자" : "해가 바뀌자"} ${employed(s) ? "회사 동료가 묻는다. \"부업 소득 신고했어?\"" : "같이 과외하는 선생이 묻는다. \"과외 소득 신고했어?\""}`,
       c: [{ t: "종합소득세를 성실히 신고한다", eff: { cash: -Math.round(T.yr * 0.04), mental: 3, tu_tax: 1 }, text: "세금은 아깝지만 밤에 잠이 잘 온다." },
           { t: "그냥 둔다", eff: { tu_tax: 2 }, text: "계좌 내역은 남는다. 찜찜함도 남는다." }] },
   ];
@@ -679,7 +679,7 @@ function gateScene(s) {
       { t: "\"수업은 똑같이 열심히 합니다\"", eff: {}, text: "\"아, 네…\" 전화가 짧게 끝났다. 열심히는 이제 기본이다." }] };
 }
 function gradScene(st) {
-  return { kind: "event", tag: "화상과외", title: "오래 맡은 학생",
+  return { kind: "event", tag: "화상과외", title: "오래 맡은 학생", now: 1,
     text: `${BOOK && st.nm ? `${jo(st.nm, "이", "가")} 수능을 마쳤다. ${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르쳤다.` : `${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르친 학생이 수능을 마쳤다.`} 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
     choices: [{ t: "노트 맨 앞에 이름 대신 별표를 그린다", eff: { mental: 4 }, text: "다음에 비슷한 아이가 오면 이 장부터 펼칠 것이다." }, { t: "\"밥은 네가 사라\"", eff: { mental: 3 }, text: "웃는 얼굴이 화면에서 사라졌다. 저녁 8시 타임이 비었다." }] };
 }
@@ -1394,11 +1394,12 @@ const TUP = {
      
     const rf = evalTick(s, r, notes, scenes.length < 3);
     if (rf && scenes.length < 3) scenes.push(rf);
+    if (cal === 2 && T.grads?.length) { const sc = ipsiScene(s, r, notes); if (sc) { T.evT = s.t; scenes.push(sc); } }  
     if (BOOK && cal === 2 && scenes.length < 3) { const pm = promoScene(s); if (pm?.fold !== undefined) { if (pm.fold) notes.push(pm.fold); } else if (pm) scenes.push(pm); }  
     if (scenes.length < 3) {
       let sc = f30Scene(s, r, cal, notes);
       if (!sc && T.studs.length && r.chance(0.35)) sc = crisisEvent(s, r, rev, "e14") || crisisEvent(s, r, rev, "e15");
-      if (!sc && [12, 1].includes(cal) && r.chance(0.5)) sc = crisisEvent(s, r, rev, "e16");
+      if (!sc && [11, 12].includes(cal) && r.chance(0.5)) { sc = crisisEvent(s, r, rev, "e16"); if (sc) sc.now = true; }
       if (!sc && employed(s) && s.co.crunchM && !T.seen.e05) sc = crisisEvent(s, r, rev, "e05");
       if (!sc && s.t - T.evT >= 2 && r.chance(T.mon <= 3 ? 0.4 : 0.16)) sc = tuEvent(s, r, rev);
       if (sc) { T.evT = s.t; scenes.push(sc); }

@@ -1477,6 +1477,12 @@ body.os-tight[data-page="home"] .page{gap:6px}
 body.os-tight[data-page="home"] .ob-q{min-height:36px;padding:5px 12px}
 body.os-tight .os-strip{height:40px}
 body.os-tight .os-todo{height:32px}
+.os-news .mk{display:none}
+body.os-tight2[data-page="home"] .page{gap:3px}
+body.os-tight2 .a6mkt{display:none}
+body.os-tight2 .os-strip{height:36px}
+body.os-tight2 .os-news:has(.mk) .h,body.os-tight2 .os-news:has(.mk) .src{display:none}
+body.os-tight2 .os-news .mk{display:block;font-weight:700}
 body.os-tight .grid4.os-grid button{height:54px}
 body.os-tight .next.os-next .os-endb{height:48px}
 .os-hexmini{bottom:34px} /* 뉴스 줄(30px)과 닿지 않게 */

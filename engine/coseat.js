@@ -58,7 +58,7 @@ export function month(s, notes, scenes) {
   const S0 = s.seat; if (S0?.fu?.length) S0.fu = S0.fu.filter((f) => f.cid === cidOf(s) && !out(s));  
   if (out(s) || s.co.move || MVJ.busy(s)) return;
   if ((s.co.waitPost ?? -1) > s.t) return;  
-  if (lvOn(s)) return;  
+  if (lvOn(s) || s.co.remote > 0) return;  
   { const dp = s.co.seatPay; if (dp?.dispatch && s.t - (s.seat?.k?.dispatch ?? s.t) > 30) delete dp.dispatch; }  
   const age = s.age ?? 27; if (age >= SEAT.toAge) return;
   { const a1 = (s.startAge ?? 27) + (s.t + 1) / 12; if (!s.g45 && a1 >= G45.age && a1 < G45.last) return; }  

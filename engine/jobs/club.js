@@ -342,7 +342,7 @@ export default {
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s));  
     else if (!scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CPN.after(s))) ;  
     else if (D.CLUBMORE_ON && !scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CMR.scene(s))) ;  
-    else if (qtDue(s) && !scenes.some((x) => x.kind === "event")) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); }  
+    else if (qtDue(s) && !scenes.some((x) => x.kind === "event") && !(s.sceneLater || []).some((x) => x?.onChoose === "cl_gst")  ) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); }  
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
     if (C.kind && !scenes.some((x) => x.kind === "event")) { const ls = CLT.scene(s); if (ls) scenes.push(ls); }  
     C.run = 0; C.promo = 0; C.after = 0;

@@ -44,7 +44,7 @@ const CSS = `
 .next.os-next.f4two .os-endb{flex:1;width:auto;min-width:0;padding:0 8px;flex-direction:column;gap:2px;line-height:1.15}
 .next.os-next.f4two .f4plan{flex:none;width:44%;height:auto;min-height:44px;padding:0 6px;display:flex;flex-direction:column;justify-content:center;gap:2px;border:1px solid var(--gold);border-radius:14px;background:var(--panel);color:var(--fg);font:inherit;font-size:13px;font-weight:700;line-height:1.2;word-break:keep-all}
 details[data-f4gage]>summary{min-height:44px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-@media (max-height:700px){body[data-page="home"] .page:has(>.f4hm)>.a6mkt{display:none}}
+@media (max-height:700px){body[data-page="home"] .page:has(>.f4hm)>.a6mkt{display:none}body[data-page="home"] .page:has(>.f4hm) .os-news:has(.mk) .h,body[data-page="home"] .page:has(>.f4hm) .os-news:has(.mk) .src{display:none}body[data-page="home"] .page:has(>.f4hm) .os-news .mk{display:block;font-weight:700}}
 .f4plan small{font-size:12px;color:var(--muted)}
 .choices .f4sub{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);word-break:keep-all;overflow-wrap:break-word}
 .grid4.os-grid button .os-an.f4fn{white-space:normal;font-size:11.5px;letter-spacing:-.05em;line-height:1.1;word-break:keep-all}

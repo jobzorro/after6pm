@@ -69,6 +69,7 @@ function callOf(s, id, kind, key, X) {
 const fill = (t, m) => String(m.fork ? m.fork(t) : t || "").replace(/\{call\}/g, m.call).replace(/\{name\}/g, m.name).replace(/\{rank\}/g, m.rank).replace(/\{place\}/g, m.place);
 const hookL = (k, ban, r) => { const H = PT.hooks?.[k]; const L = H && (ban ? H.b || H.y : H.y); return L?.length ? r.pick(L) : ""; };
 
+const HK_REST = 5;  
  
 function hooksOf(s, r, id, kind, key, X) {
   const c = X.CHAR[id], hobby = key.startsWith("hb_"), hid = hobby ? key.slice(3) : null, quit = s.co.quit || s.co.fired, th = []; let me = [];
@@ -84,12 +85,12 @@ function hooksOf(s, r, id, kind, key, X) {
   }
   
   if (ONLINE.has(key)) me = me.filter((h) => !/^me_(?:lover|quit|newlywed|baby)$/.test(h) && !(key === "market" && h === "me_sj"));  
-  if (kind === "exco") th.push(quit ? "th_leftMe" : "th_oldCo");
+  if (kind === "exco" && (quit || s.t - (s.co.newT ?? -99) < 24)   && s.t - (s.hkL?.th_ex ?? -99) >= HK_REST) th.push(quit ? "th_leftMe" : "th_oldCo");
   if (hobby && (s.hb.cnt[hid] || 0) <= 3 && hashN(id + hid) % 3 === 0) th.push("th_regular");
   const d = Math.abs(X.charAge(s, c) - X.ageNow(s)); if (d === 12 && s.t - (s.rel[id]?.met ?? s.t) >= 1 && r.chance(0.3)) th.push("age_tti");  
   const out = [];
-  if (me.length && r.chance(0.7)) out.push(me[0]);
-  if (th.length && r.chance(out.length ? 0.35 : 0.6)) out.push(th[0]);
+  if (me.length && r.chance(0.7)) { const T = s.hkL || {}, L = me.filter((h) => s.t - (T[h] ?? -99) >= HK_REST); if (L.length) { out.push(L[0]); (s.hkL ||= {})[L[0]] = s.t; } }  
+  if (th.length && r.chance(out.length ? 0.35 : 0.6)) { out.push(th[0]); if (/^th_(leftMe|oldCo)$/.test(th[0])) (s.hkL ||= {}).th_ex = s.t; }
   return out;
 }
 

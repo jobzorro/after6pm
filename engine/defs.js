@@ -399,6 +399,10 @@ export const ITEMS = {
  
 const H = (d, t, m = {}) => ({ d, t, m });
  
+const HLOW = new Set(["ratingGuard", "damageMult", "eyeMult", "interiorCost", "openCost", "prCost", "ucTheft", "wnTired", "perfDecay", "chQuit", "feeShock", "ucHp", "wnHp", "lectureHp", "trDrain", "psRisk", "cwRisk", "byShip", "byCert", "byRet", "chFamTire", "clLeave", "vbOps"]);  
+const HADD = new Set(["csWorkMental", "workMental", "vodMental", "lectureHp", "ucHp", "wnHp", "abStar", "star", "selfStar", "convBonus", "passBonus", "promoBonus", "gradeBonus", "chFry", "mvDoc", "tuTrust", "workGrow", "kakaoStart", "appReveal", "relocResist", "headhunt", "quitLock", "chStar", "psStar", "byConv", "psTrust", "tuPar", "clSat"]);  
+export const hidBad = (h) => Object.entries(h?.m || {}).some(([k, v]) => { const z = typeof v === "number" ? v - (HADD.has(k) ? 0 : 1) : 0; return HLOW.has(k) ? z > 0 : z < 0; });
+ 
 const P = (id, n, line, pro, m, got, test) => ({ id, g: "특전", n, line, pro, con: "", m, got, test, hint: [] });
 export const PERKS = [
   P("yr2", "회사 요령", "2년 차쯤 되면 보이는 것들", "회사 눈치 −15%, 성과 +10%", { eyeMult: 0.85, perfMult: 1.1 }, "2년 차 특전", null),

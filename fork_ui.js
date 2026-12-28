@@ -97,7 +97,6 @@ function rankOf(c, S) { if (!S.ob || !c.E.rankNow) return null; if (!S.rk) { S.r
 function gOf(c, S) { const rk = rankOf(c, S); return S.gradeUp ? "S" : rk ? rk.g : (S.grade || c.RD.gradeOf(Math.round(c.E.netWorth(S)))); }
  
 const backLocked = (c) => { try { return !!c.ST?.restartUsed?.() && !/rsfree/.test(location.hash || ""); } catch (e) { return false; } };
-const isNeg = (t) => /[−-]\s?\d|빠진다|이탈 \+|피해 \+|떨어진다/.test(t);
 
  
  
@@ -195,7 +194,7 @@ function traitPick(c, o) {
   const S = c.S(), own = S.me.traits || [], all = c.D.TRAITS.map((t) => t.id).filter((x) => !own.includes(x));
   const K = o.key || "c"; S.fkT = S.fkT || {}; const fresh = !S.fkT[K]; const T = S.fkT[K] = S.fkT[K] || { hand: c.shuffle(all).slice(0, 4), prev: null, re: 1, un: 1, sel: null }; if (fresh) c.save();  
   const mine = (d) => d === "co" || S.sj.active.includes(d);
-  const card = (id) => { const t = c.D.TRAITS.find((x) => x.id === id); return `<button class="fk-c ${T.sel === id ? "on" : ""}" data-t="${id}"><b>${c.esc(t.n)}</b><i>“${c.esc(t.line)}”</i><span class="pro">＋ ${c.esc(t.pro)}</span>${t.con ? `<span class="con">− ${c.esc(t.con)}</span>` : ""}<span class="jobs">${(t.hid || []).slice().sort((a, b) => mine(b.d) - mine(a.d)).map((h) => `<span class="${mine(h.d) ? "mine" : ""} ${isNeg(h.t) ? "neg" : ""}">${mine(h.d) ? "★ " : ""}${c.esc(domN(c, h.d))} · ${c.esc(h.t)}</span>`).join("")}</span></button>`; };
+  const card = (id) => { const t = c.D.TRAITS.find((x) => x.id === id); return `<button class="fk-c ${T.sel === id ? "on" : ""}" data-t="${id}"><b>${c.esc(t.n)}</b><i>“${c.esc(t.line)}”</i><span class="pro">＋ ${c.esc(t.pro)}</span>${t.con ? `<span class="con">− ${c.esc(t.con)}</span>` : ""}<span class="jobs">${(t.hid || []).slice().sort((a, b) => mine(b.d) - mine(a.d)).map((h) => `<span class="${mine(h.d) ? "mine" : ""} ${c.D.hidBad(h) ? "neg" : ""}">${mine(h.d) ? "★ " : ""}${c.esc(domN(c, h.d))} · ${c.esc(h.t)}</span>`).join("")}</span></button>`; };
   const jobs = S.sj.active.map((k) => c.D.SIDEJOBS[k]?.n).filter(Boolean).join(" · ") || "아직 없음";
   c.$app.innerHTML = `<div class="fk"><h1>${c.esc(o.title)}</h1><div class="fk-sub">${c.esc(o.sub)}<br>지금 하는 투잡: <b style="color:#f6cf6b">${c.esc(jobs)}</b> · 내 일에 닿는 영향은 ★로 표시해요</div>
     <div class="fk-cards">${T.hand.map(card).join("")}</div>

@@ -22,7 +22,7 @@ export function need1(s, k, id) {
   if (k === "wedM") return s.fam?.marriedT != null && near12(s.t - s.fam.marriedT);
   if (k === "newwed") return s.fam?.marriedT != null && s.t - s.fam.marriedT < 24;
   if (k === "lvM3") { const t = s.rel?.[id]?.loverSince; return t != null && s.t - t >= 2 && s.t - t <= 4; }
-  if (k === "holi") return inCal(s, [1, 2, 9, 10]);
+  if (k === "holi") return inCal(s, [12, 1, 8, 9]);  
   if (k === "lvY") { const t = s.rel?.[id]?.loverSince; return t != null && near12(s.t - t); }
   if (k === "spEmp") return SPO.spEmp(s);
   if (k.startsWith("cal:")) return inCal(s, k.slice(4).split(",").map(Number));

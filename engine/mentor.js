@@ -348,7 +348,7 @@ export function sideMonth(s, r, scenes, test) {
   const [c, sd] = r.pick(cand); M.sideT = s.t;
   const known = (s.rel[c.id]?.aff || 0) >= 10, jb = FIT.jobNow(s, c), head = /[()]/.test(jb) ? `${c.name} · ${jb}` : `${c.name}(${jb})`;  
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요.";  
-  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${P5.sx(s, sd.role)}\n\n{${c.id}}"${line}"`, onChoose: "ms_side", side: sd, pace: "soft",  
+  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${/^옛 회사/.test(jb) ? P5.sx(s, sd.role).replace(/ · 우리 회사.*$/, "") : P5.sx(s, sd.role)}\n\n{${c.id}}"${line}"`, onChoose: "ms_side", side: sd, pace: "soft",  
     choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: {} }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: {} } }, { t: "인사만 하고 다음을 기약한다", eff: {}, text: "\"다음에 꼭 얘기해요.\"" }], sideAff: SIDE_AFF   });
 }
 

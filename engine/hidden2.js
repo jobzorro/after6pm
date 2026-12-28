@@ -188,7 +188,7 @@ export const P2 = {
     where: (s, f) => (f.job && act(s, f.job) ? [f.job] : null), live: (s, f) => act(s, f.job),
     hintOk: (s, f) => f.job && kidAge(s) >= 10,
     hint: { title: "\"나중에 내가 해도 돼?\"", text: (s, f) => `아이가 ${JN(f.job)} 장부를 들여다보다 물었다. "이거 나중에 내가 해도 돼?"` },
-    open: (s, f) => `아이가 방학 내내 ${JN(f.job)}에 붙어 있었다. "나중에 크면 내가 맡을게. 이름은 안 바꿀게."`,
+    open: (s, f) => `아이가 요즘 틈만 나면 ${JN(f.job)}에 붙어 있다. "나중에 크면 내가 맡을게. 이름은 안 바꿀게."`,
     rew: (s, f) => `물려받기: 아이가 일을 돕는다(${JN(f.job)} 부대비용 −${Math.round(H2_REW.heir.cut * 100)}${D.CUT_U})·물려받기 엔딩`,
     R: (s, f) => ({ cut: { [f.job]: H2_REW.heir.cut } }) },
   ng_deja: { cat: "회차", n: "어디선가 본 장면", bg: "rooftop",

@@ -709,7 +709,7 @@ function pickEvent(s, r) {
   const st = r.pick(stores), mo = Math.max(...stores.map((x) => x.months)), P = [];
   const add = (id, w, ok) => { if (ok) P.push([id, w]); };
   add("e05", 1, mo >= 4 && !seen("e05") && C.fee < 0.17);
-  add("e06", 1 + (st.morale < 45 ? 2 : 0), mo >= 3 && !seen("e06", 10) && !st.mgr);
+  add("e06", 1 + (st.morale < 45 ? 2 : 0), mo >= 3 && !seen("e06", F4.on() ? 30 : 10)   && !st.mgr && !(F4.on() && F4.mul(s, "chicken", "quit", st.id) === 0)  );
   add("e07", 0.6 + (st.rating < 4.6 ? 1.5 : 0), mo >= 3 && !seen("e07", 12) && !F4.val(s, "chicken", "hole"));
   add("e17", 0.6 * SP.dmgX(stores.length), mo >= 12 && !seen("e17", 36));  
   add("e18", 0.6, mo >= 4 && !seen("e18", 30));

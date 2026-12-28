@@ -945,7 +945,7 @@ function pgHome() {
     ${sjPhotos()}
     <div class="lovers">${ring.map((id) => `<button data-char="${id}" class="${S.rel[id]?.affair ? "os-sec" : ""}" aria-label="${esc(E.CHAR[id]?.name || "")}">${img(faceSrc(id, "blush"))}</button>`).join("")}${S.fam.kids.length ? `<button class="os-kid" data-rkid aria-label="아이 ${S.fam.kids.length}">👶<i>${S.fam.kids.length}</i></button>` : ""}</div>
     ${statMini() ? `<div class="os-hexmini"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button><button class="os-fold" data-osfold="0" aria-label="능력치 펼치기">펼치기 ▴</button></div>` : `<div class="os-hexbig"><button class="os-hexb" data-go="me" data-gotab="stat" aria-label="능력치">${hexStats(12)}</button><button class="os-fold" data-osfold="1" aria-label="능력치 간략히">간략히 ▾</button></div><div class="os-hexmini os-hexauto"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button></div>`}
-    <div class="news os-news"><span class="src">투잡일보</span><span class="h">${esc(S.news)}</span></div>
+    <div class="news os-news"><span class="src">투잡일보</span><span class="h">${esc(S.news)}</span>${S.invest > 0 && S.invPh && S.invPh.p !== "n" ? `<span class="mk">${S.invPh.p === "b" ? "📉 하락장" : "📈 회복장"} ${Math.max(1, S.t - (S.invPh.t ?? S.t) + 1)}개월째</span>` : ""}</div>
   </div>
   <div class="os-strip">${[[Math.round(S.hp), "스태미너", "var(--green)", S.hp / Math.max(1, S.hpMax)], [Math.round(S.mental), "멘탈", "var(--blue)", S.mental / 100], [Math.round(S.st.charm), "매력", "var(--pink)", S.st.charm / 100], [S.co.quit || S.co.fired ? "-" : Math.round(S.co.eye), "회사 눈치", "var(--orange)", (S.co.eye || 0) / 100], [S.fam.spouse ? Math.round(S.fam.happy) : Object.keys(S.rel).length, S.fam.spouse ? "가족" : "인맥", "var(--purple)", S.fam.spouse ? S.fam.happy / 100 : Object.keys(S.rel).length / 40]].map(([v, k, c, r]) => `<div${k === "멘탈" && D.TUT_ON ? " class=\"tjx-bo\" data-bo" : ""}><b style="color:${c}">${v}</b><span>${k}${k === "멘탈" && D.TUT_ON ? boPips() : ""}</span><i><u style="width:${Math.max(0, Math.min(100, r * 100))}%;background:${c}"></u></i></div>`).join("")}</div>
   ${(() => { const ph = S.invPh; if (!(S.invest > 0) || !ph || ph.p === "n") return ""; const n = Math.max(1, S.t - (ph.t ?? S.t) + 1); return `<div class="a6mkt ${ph.p === "b" ? "bear" : "rec"}">${ph.p === "b" ? `📉 지금 시장: <b>하락장 ${n}개월째</b> · 계좌가 파래도 버티는 사람만 회복장을 탄다` : `📈 지금 시장: <b>회복장 ${n}개월째</b> · 천천히 돌아오는 중`}</div>`; })()}
@@ -976,11 +976,12 @@ function osFit() {
      
     const RQ = { big: 184, mini: 80, xs: 40 }, reqOf = (m) => Math.round(cb + 6 + RQ[m] + 34)  , cand = () => st.offsetHeight + vh - need();
     const gr = $app.querySelector(".os-grid"); gr?.classList.remove("os-g1", "hscroll");
-    st.classList.remove("os-automini", "os-xs"); document.body.classList.remove("os-tight"); let mode = mini ? "mini" : "big", c = cand();
+    st.classList.remove("os-automini", "os-xs"); document.body.classList.remove("os-tight", "os-tight2"); let mode = mini ? "mini" : "big", c = cand();
     if (c < reqOf(mode)) { document.body.classList.add("os-tight"); c = cand(); }
     if (c < reqOf(mode) && mode === "big") { mode = "mini"; st.classList.add("os-automini"); }
     if (c < reqOf(mode)) { mode = "xs"; st.classList.add("os-xs"); if (!mini) st.classList.add("os-automini"); }
     if (c < reqOf(mode) && gr && gr.children.length > 4) { gr.classList.add("os-g1", "hscroll"); c = cand(); }  
+    if (c < reqOf(mode)) { document.body.classList.add("os-tight2"); c = cand(); }  
     const req = reqOf(mode), h = Math.round(Math.max(req, Math.min(OS_MAX, c))); st.style.height = h + "px"; ui.osStageH = h;
     { const ph = st.querySelector(".os-sjph"); if (ph && ph.children.length > 1) { const lv = st.querySelector(".lovers"), lim = (lv && lv.children.length ? lv.offsetTop : h - 30) - ph.offsetTop - 2; for (const m of ["", "sm", "xs"]) { ph.className = "os-sjph col " + m; if (ph.offsetHeight <= lim) break; } } }  
     const hb = st.querySelector(".os-hexbig"); if (hb) hb.style.top = Math.round(Math.max(cb + 6, Math.min((h - 184) / 2, h - 34 - 184))) + "px";

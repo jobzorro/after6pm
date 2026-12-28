@@ -89,7 +89,7 @@ export function hook(s, sc, i, okv) {
   else if (sc.beOpen && EV[sc.beOpen]) { x = sc.beOpen; if (sc.be?.kn) o = { kn: sc.be.kn, kb: sc.be.kb };   } else if (id === "fam_s_burnout") x = "burn"; else if (id === "fam_s_offer" && (i === 0 || (i === 1 && okv))) x = "spjob";
   if (s.co?.type === "startup" && (x === "allin" || x === "reorg")) x = null;   if (x && open(s, x, o)) G.push(`${TXT()[x].n} · 앞으로 석 달`); return G;
 }
-function newJob(s) { if (!X.emp(s) || !s.ob && s.t < 1) return; const n = s.co?.newT; if (n == null || s.t - n > 1 || s.be?.nj === n) return; (s.be ||= {}).nj = n; if (s.be.co) delete s.be.co; open(s, "newco"); }  
+function newJob(s) { if (!X.emp(s) || !s.ob && s.t < 1) return; const n = s.co?.newT; if (n == null || s.t - n > 1 || s.be?.nj === n) return; (s.be ||= {}).nj = n; if (s.be.co) { (s.be.h ||= {})[s.be.co.id] = s.t; delete s.be.co; }   open(s, "newco"); }  
 
  
 export function m(s, key) { if (!s?.be) return undefined; const b = live(s, "co"), v = b ? EV[b.id].m?.[key] : undefined; return v ?? undefined; }  
@@ -161,7 +161,7 @@ function step(s, notes, scenes) {
     if (i >= 0 && i < BE.months) { if (e.drift) give(s, e.drift); if (b.did !== s.t) { b.skip++; const L = give(s, e.skip); notes.push(`${T.n}: ${flat(s, b, T.skip[i])}${L.length ? ` (${L.join(" · ")})` : ""}`); } }
     const nx = i + 1; if (nx < 0) continue;
     if (nx < BE.months) { const x = one(s, b.id, "m" + nx, T.mon[nx]); if (x) scenes.push(scOf(s, b, x, `${T.n} · ${nx + 1}/${BE.months}달`, { k, id: b.id, m: nx, v: T.mon[nx].indexOf(x) })); }
-    else { const g = b.care >= BE.good ? "good" : b.care >= BE.mid ? "mid" : "bad", x = T.end[g]; scenes.push({ ...scOf(s, b, x, `${T.n} · 석 달 뒤`, { k, id: b.id, end: g }), pace: "keep" }); (B.h ||= {})[b.id] = s.t; if (b.id === "allin" && b.rk != null) B.ai = { rk: b.rk, t: s.t, cid: b.cid }; if (g !== "mid" && T.later?.[g]) (B.later ||= []).push({ t: s.t + BE.later, id: b.id, g, ...(b.cid ? { cid: b.cid } : {}), ...(b.sp != null ? { sp: b.sp } : {}), ...(b.city ? { city: b.city } : {}), ...(b.kn ? { kn: b.kn, kb: b.kb } : {}) }); delete B[k]; }
+    else { const g = b.care >= BE.good ? "good" : b.care >= BE.mid ? "mid" : "bad", x = T.end[g]; scenes.push({ ...scOf(s, b, x, `${T.n} · 석 달 뒤`, { k, id: b.id, end: g }), pace: "keep", now: 1   }); (B.h ||= {})[b.id] = s.t; if (b.id === "allin" && b.rk != null) B.ai = { rk: b.rk, t: s.t, cid: b.cid }; if (g !== "mid" && T.later?.[g]) (B.later ||= []).push({ t: s.t + BE.later, id: b.id, g, ...(b.cid ? { cid: b.cid } : {}), ...(b.sp != null ? { sp: b.sp } : {}), ...(b.city ? { city: b.city } : {}), ...(b.kn ? { kn: b.kn, kb: b.kb } : {}) }); delete B[k]; }
   }
 }
 const laterOk = (s, x) => okBase(s, { ...x, id: x.id });

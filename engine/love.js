@@ -15,7 +15,7 @@ import { hashStr } from "./rng.js";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const LV = {
   crush: 50,  
-  chat: { loverP: 0.8, crushP: 0.33, friendP: 0.14, max: 2, q: { 2: 5, 1: 2, 0: -1 }, ignore: -3, again: 14, streak: 3, spouseP: 0.25, againSp: 24 },  
+  chat: { loverP: 0.8, crushP: 0.33, friendP: 0.14, max: 2, q: { 2: 5, 1: 2, 0: -1 }, ignore: -3, again: 14, streak: 3, spouseP: 0.25, againSp: 48  , maxSp: 2  , maxLv: 3  , maxF: 2   },  
   gift: { hit: 8, big: 12, ok: 3, miss: -4, price: [3, 10, 30] },
   drink: { aff: 6, cash: 6, hp: 6, min: 40 }, ping: { aff: 1.5 }, walk: { aff: 5, mental: 5, cash: 1 }, work: { aff: 5 },
   anniv: { ok: 10, miss: -8, cash: [5, 15], warn: 2 },
@@ -136,6 +136,11 @@ function chatScene(s, id, ch, friend) {
   return { kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: !!friend, title: `${c.name} · ${HL.chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).map(f).join("\n"),
     choices: [...ch.opts.map((o) => ({ t: f(o.t), eff: { aff: (o.q === 0 && !friend ? chatBadAff(s, id, ch.k) : null) ?? Q[o.q] ?? 0, mental: o.q === 2 ? 1 : 0 }, text: f(o.re), chatQ: o.q })), { t: "답하지 않는다", eff: { aff: friend ? -1 : LV.chat.ignore }, text: ch.ignore ? f(ch.ignore) : "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] };  
 }
+ 
+const MEBAN = new Set(["c107", "c108"]);  
+const SPC = GEN.SP_CHAT || [], spc = (s, id, c) => { const v = c[jonOf(id, s) ? "jon" : "ban"], mb = MEBAN.has(id) && v === c.jon ? c.ban.opts : null; return v ? { k: c.k, when: "spouse", time: c.time, msg: v.msg, opts: mb ? v.opts.map((o, i) => ({ ...o, t: mb[i]?.q === o.q ? mb[i].t : o.t })) : v.opts, ignore: v.ignore, need: c.need } : null; };
+const spcOk = (s, id, c) => s.fam?.marriedT != null && s.t - s.fam.marriedT >= 14   && FIT.ok(s, c.need, id);
+const spFar = (s, id) => { const H = s.hl?.[id]; return (s.co?.remote > 0 && !s.co.quit && !s.co.fired)   || !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
 function chatMonth(s, r, scenes, B) {
   if (scenes.filter((q) => q.chat).length) return; let n = 0, nc = 0; const K = LV.chat;  
   const ids = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && x.aff >= LV.crush && !x.affair && x.gone == null  ).sort((a, b) => ((b[1].lover || b[1].spouse) ? 1 : 0) - ((a[1].lover || a[1].spouse) ? 1 : 0) || b[1].aff - a[1].aff);
@@ -146,13 +151,15 @@ function chatMonth(s, r, scenes, B) {
       const sp = st === "spouse" && chatsOf(id).some((ch) => ch.when === "spouse");  
       const wOk = (ch) => sp ? ch.when === "spouse" || ch.when === "any" || (ch.when !== "crush" && !!(ch.hl || HL.DEF[id]?.chatHl?.[ch.k]))   : love ? ch.when !== "crush" && ch.when !== "spouse" : ch.when !== "lover" && ch.when !== "spouse";
       const L = chatsOf(id).map((ch) => FIT.dressK(s, "chat", id, ch)).filter((ch) => ch && wOk(ch) && s.t - (x.chatSeen?.[ch.k] ?? -99) >= (sp ? K.againSp : K.again) && HL.chatOk(s, id, ch) && FIT.chatOk(s, id, ch));  
-      const TM = L.filter((ch) => FIT.timed("chat", `${id}:${ch.k}`));   const hs = HL.chatStage(s, id, x);  
+      if (sp && SPC.length) { const N = x.chatN || {}, own = L.filter((ch) => (N[ch.k] || (x.chatSeen?.[ch.k] != null ? 1 : 0)) < K.maxSp && s.t - (x.chatSeen?.[ch.k] ?? -99) >= K.againSp); const more = !own.some((ch) => !ch.hl && x.chatSeen?.[ch.k] == null);   L.length = 0; L.push(...(spFar(s, id) ? own.filter((ch) => ch.hl) : own), ...(!more || spFar(s, id) ? [] : SPC).filter((c) => (N[c.k] || 0) < K.maxSp && s.t - (x.chatSeen?.[c.k] ?? -99) >= K.againSp && spcOk(s, id, c)).map((c) => spc(s, id, c)).filter(Boolean)); }
+      if (!sp && love) { const N = x.chatN || {}, L2 = L.filter((ch) => (N[ch.k] || 0) < K.maxLv); L.length = 0; L.push(...L2); }
+      const TM = L.filter((ch) => FIT.timed("chat", `${id}:${ch.k}`) || (ch.need || []).some((q) => q.startsWith("cal:")));   const hs = HL.chatStage(s, id, x);  
       if (!love && nc >= 1) continue; if (!L.length || !(hs ? HL.chatDue(s, id, hs) : r.chance(TM.length && love ? 0.8 : sp ? K.spouseP : love ? K.loverP : K.crushP))) continue; if (!love) nc++;
-      const PL = TM.length && love ? TM : L, NW = PL.filter((q) => x.chatSeen?.[q.k] == null), ch = r.pick(NW.length ? NW : PL)  ; (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
+      const PL = TM.length && love ? TM : L, NW = PL.filter((q) => x.chatSeen?.[q.k] == null), ch = r.pick(NW.length ? NW : PL)  ; (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; (x.chatN ||= {})[ch.k] = (x.chatN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
     } else if (n === 0 && FCHATS.length && x.exT == null && r.chance(K.friendP)) {
       const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
-      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
-      if (!L.length) continue; const NW = L.filter((q) => B.fseen[q.k] == null), ch = r.pick(NW.length ? NW : L); B.fseen[ch.k] = s.t; scenes.push(chatScene(s, id, ch, true)); n++;
+      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && ((B.fN || {})[ch.k] || 0) < K.maxF && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
+      if (!L.length) continue; const NW = L.filter((q) => B.fseen[q.k] == null), ch = r.pick(NW.length ? NW : L); B.fseen[ch.k] = s.t; (B.fN ||= {})[ch.k] = (B.fN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, true)); n++;
     }
   }
 }
@@ -179,7 +186,7 @@ export function helperDemo(s, tier) {
  
 export function chatRedo(s, id) {
   const x = s.rel?.[id], L = x?.lastChat; if (!x || !L || L.q >= 2) return null;
-  const ch = L.f ? FCHATS.find((q) => q.k === L.k) : chatsOf(id).find((q) => q.k === L.k); if (!ch) return null;
+  const ch = L.f ? FCHATS.find((q) => q.k === L.k) : chatsOf(id).find((q) => q.k === L.k) || (SPC.some((q) => q.k === L.k) ? spc(s, id, SPC.find((q) => q.k === L.k)) : null); if (!ch) return null;
   x.aff = clamp(x.aff - L.d, 0, 100); delete x.lastChat; return chatScene(s, id, ch, L.f);
 }
 export function chatDemo(s, when) { for (const [id, x] of Object.entries(s.rel || {})) { const ch = (CHATS[id]?.chats || []).find((q) => q.when === (when || "crush")); if (ch) { x.aff = Math.max(x.aff, 60); return chatScene(s, id, ch, false); } } const id = Object.keys(CHATS).find((k) => CHAR[k]); if (!id) return null; return chatScene(s, id, CHATS[id].chats[0], false); }

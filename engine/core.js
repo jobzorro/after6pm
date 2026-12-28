@@ -277,7 +277,7 @@ const coOpenSpots = (s) => companySpots(s).filter((sp) => !spotLocked(s, sp));
  
 export const partyOn = (s) => !!(s.co.party && s.co.party.t === s.t && !s.co.party.done && !(s.co.quit || s.co.fired) && !LVE.on(s));
 const NOPARTY = typeof process !== "undefined" && !!process.env?.NOPARTY;  
-function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && !LVE.on(s) && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
+function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && !LVE.on(s) && !(co.remote > 0)   && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
 function partyGather(s) {  
   if (!partyOn(s)) return;
   const co = new Set(D.CO_SPOT_IDS), here = Object.entries(s.spot).filter(([k]) => co.has(k)).flatMap(([, ids]) => ids);
@@ -287,7 +287,7 @@ function partyGather(s) {
 }
  
 export function fixCoSpots(s) {
-  if (s.co.quit || s.co.fired || LVE.on(s)) { for (const k of D.CO_SPOT_IDS) if (s.spot?.[k]) delete s.spot[k]; return; }  
+  if (s.co.quit || s.co.fired || LVE.on(s) || noHQ(s)) { for (const k of D.CO_SPOT_IDS) if (s.spot?.[k]) delete s.spot[k]; return; }  
   const L = coOpenSpots(s), ok = new Set(L.map((sp) => sp.id)), all = new Set(D.CO_SPOT_IDS); if (!L.length) return; if (partyOn(s)) ok.add("dinner");
   let i = 0; for (const k of Object.keys(s.spot || {})) { if (!all.has(k) || ok.has(k)) continue; for (const id of s.spot[k] || []) { const sp = L[i++ % L.length]; (s.spot[sp.id] = s.spot[sp.id] || []).push(id); } delete s.spot[k]; }
   if (!partyOn(s)) s.bangs = (s.bangs || []).filter((b) => !b.party);
@@ -297,7 +297,7 @@ export function fixCoSpots(s) {
 function rollBangs(s) {
   let h = hashStr(String(s.seed) + ":bang:" + s.t); const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) | 0; return ((h >>> 0) % 100000) / 100000; }, pick = (L) => L[Math.floor(rnd() * L.length)], wpick = (L) => { const W = L.map((x) => 1 / restMul(x)), T = W.reduce((a, b) => a + b, 0); let v = rnd() * T; for (let k = 0; k < L.length; k++) { v -= W[k]; if (v <= 0) return L[k]; } return L[L.length - 1]; };  
   const spots = D.REGIONS.filter((rg) => rg.id !== "company" && !(rg.unlock && !rg.unlock(s)) && !(rg.openT != null && s.t < rg.openT)  ).flatMap((rg) => rg.spots.map((sp) => ({ rg: rg.id, sp })));
-  const coSp = s.co.quit || s.co.fired || LVE.on(s) ? [] : coOpenSpots(s);
+  const coSp = s.co.quit || s.co.fired || LVE.on(s) || noHQ(s) ? [] : coOpenSpots(s);
   let n = BANG.n[0] + Math.floor(rnd() * (BANG.n[1] - BANG.n[0] + 1)), used = new Set(), out = [];
   const era = D.eraOf(s); if (era === "late") { const v = rnd(); n = 0; for (let a = 0, k = 0; k < D.ERA.lateN.length - 1; k++) { a += D.ERA.lateN[k]; if (v >= a) n = k + 1; } }  
   const Q = queuedIds(s);  
@@ -392,7 +392,7 @@ function refreshSpots(s) {
     const HG1 = HL.hangs(s, id) || c.hangouts, HG0 = CT.isNowMate(s, id) && !HG1.includes("office") ? ["office", ...HG1] : HG1  , HG = HG0.filter((h) => h !== "home").length ? HG0.filter((h) => h !== "home") : ["cafe"];  
     const loc = r.pick(HG.filter((h) => SPOT_LOCS.has(h)).length ? HG.filter((h) => SPOT_LOCS.has(h)) : HG);  
     if (!rel && loc !== "office" && CT.isNowMate(s, id)) continue;  
-    if (loc === "office" && (s.co.quit || s.co.fired || LVE.on(s) || (FIT.isCoWorker(id) && !CT.isNowMate(s, id)))) continue;  
+    if (loc === "office" && (s.co.quit || s.co.fired || LVE.on(s) || noHQ(s)   || (FIT.isCoWorker(id) && !CT.isNowMate(s, id)))) continue;  
     let cands = loc === "office" ? coOpenSpots(s) : Object.values(D.SPOTS).filter((sp) => sp.loc === loc || sp.alt === loc);
     if (!rel && c.meetAt?.length) cands = Object.values(D.SPOTS).filter((sp) => c.meetAt.includes(sp.id) && spotOpen(s, sp.id));  
     if (loc !== "office") cands = cands.filter((sp) => !(sp.id === "app" && (rel?.lover || !isRomanceable(s, c) || Object.values(s.rel).some((x) => x.lover || x.spouse))) && !(sp.id === "kids" && !PTK.isParent(c)));  
@@ -421,7 +421,7 @@ export function monthStart(s) {
   setParty(s);  
   try { rollBangs(s); } catch (e) { console.warn(e); s.bangs = []; }  
   SJ.refresh(s, R(s));
-  if (LVE.on(s)) fixCoSpots(s);  
+  if (LVE.on(s) || noHQ(s)) fixCoSpots(s);  
   try { partyGather(s); } catch (e) { console.warn(e); }  
   PR.monthStart(s);
   if (SJ.isActive(s, "cs")) CS.monthStart(s, R(s)); else { s.cs.leads = 0; s.cs.monthRev = 0; s.cs.newThisMonth = 0; }
@@ -1246,7 +1246,7 @@ function confessBackScene(s, id) {
 function nextArc(s, id, confess, at) {  
   const c = CHAR[id], rel = s.rel[id]; if (!c?.arc) return null;
   if (!CT.arcOk(s, id)) return null;  
-  if (c.co && (s.co.quit || s.co.fired || LVE.on(s))) return null;  
+  if (c.co && (s.co.quit || s.co.fired || LVE.on(s) || noHQ(s))) return null;  
   let st = c.arc.find((a) => a.stage === rel.stage + 1);
   if (!st || rel.aff < st.gate) return null;
   if (st.at === "office" && D.SPOTS[at]?.loc !== "office" && !(D.CO_SPOT_IDS || []).includes(at)) return null;  
@@ -1578,6 +1578,7 @@ export function pickOffice(s, r, cal = s.cal) {
 const LEAVING = new Set(["co_training", "life_promo_pressure", "life_salary_nego"]), BIGCO = new Set(["co_training", "co_restructure", "of_newyear"]);
 const AFTER_EVAL = new Set(["co_bonus", "co_salary_freeze", "life_salary_nego"]);
 const calNext = (s) => s.cal % 12 + 1;  
+const noHQ = (s) => s.co?.remote > 0 && !s.co.quit && !s.co.fired, HQ_ONLY = new Set(["co_dinner", "co_trip", "co_restructure", "co_peer_quit"]);  
 export function sceneOk(s, x, cal = s.cal) { const age = cal === s.cal ? s.age : (s.startAge ?? 27) + (s.t + 1) / 12;  
   const w = x.when || {};
   if (x.id === "co_headhunter" && !hhFree(s)) return false;  
@@ -1597,6 +1598,9 @@ export function sceneOk(s, x, cal = s.cal) { const age = cal === s.cal ? s.age :
   if (AFTER_EVAL.has(x.id) && !s.co.lastEval && s.t < 12) return false;  
    
   if (w.kidMin !== undefined || w.kidMax !== undefined) { const lo = w.kidMin ?? 0, hi = w.kidMax ?? 99; if (!s.fam.kids.some((k) => { const a = (s.t - k.born) / 12; return a >= lo && a < hi; })) return false; }
+  if (w.kidLast !== undefined && (s.fam.pregnant != null || s.fam.kids.some((k) => (s.t - k.born) / 12 < w.kidLast))) return false;  
+  if (w.after && Object.entries(w.after).some(([k, n]) => s.flags[k] == null || s.t - s.flags[k] < n)) return false;  
+  if (noHQ(s) && (x.where === "office" || HQ_ONLY.has(x.id))) return false;  
   if (w.co && (s.co.quit || s.co.fired || LVE.on(s) || ![].concat(w.co).includes(s.co.type))) return false;  
   if (w.rankMin !== undefined || w.rankMax !== undefined) { if (s.co.quit || s.co.fired || s.co.retired || LVE.on(s)) return false; const rk = s.co.rank || 0; if (rk < (w.rankMin ?? 0) || rk > (w.rankMax ?? 99)) return false; }
   if (w.once !== false && x.once !== false && s.seen[x.id] !== undefined && (w.once || x.where === "any")) return false;
@@ -1651,7 +1655,7 @@ function paceScenes(s, list, yearSc) {
   const kOf = (x) => (x?.id ? "id:" + x.id : x?.title ? "t:" + (x.kind || "") + "|" + (x.tag || "") + "|" + x.title + "|" + (x.who ?? x.f30?.id ?? x.store ?? x.uid ?? "") : null);  
   const goneX = (x) => !!x && x.sg == null && x.who != null && isGone(s, x.who);  
   list = list.filter((x) => !goneX(x)); if (s.sceneLater) s.sceneLater = s.sceneLater.filter((x) => !goneX(x));
-  if (LVE.on(s)) list = list.filter((x) => !(office(x) || /^co_/.test(x.id || "") || (x.onChoose === "co_ev" && x.ev !== "trend") || (x.onChoose === "be" && BE.EV[x.be?.id]?.k === "co") || x.onChoose === "h40" || x.onChoose === "co_seat"));  
+  if (LVE.on(s)) list = list.filter((x) => !(office(x) || /^co_/.test(x.id || "") || (x.onChoose === "co_ev" && x.ev !== "trend") || (x.onChoose === "be" && BE.EV[x.be?.id]?.k === "co") || x.onChoose === "h40" || x.onChoose === "co_seat" || x.emp || (x.onChoose === "mv_first" && x.tag === "회사")));  
   { const wait = new Set((s.sceneLater || []).filter((x) => x?.pace === "keep").map(kOf).filter(Boolean)); list = list.filter((x) => !(x.pace === "keep" && !x.unl && !x.now && !isYear(x) && wait.has(kOf(x)))); }  
   const ids = new Set(); list = list.filter((x) => { const k = big(x) && !(x.pace === "keep" && !x.unl) ? null : kOf(x); if (!k) return true; if (ids.has(k)) return false; ids.add(k); return true; });
   const lids = new Set(), later = (s.sceneLater || []).filter((x) => { if (!x) return false; if (x.pace !== "keep" && x._lt != null && s.t - x._lt > 3) return false; const k = kOf(x); if (!k) return true; if (lids.has(k) || ids.has(k)) return false; lids.add(k); return true; });
@@ -1666,7 +1670,7 @@ function paceScenes(s, list, yearSc) {
     if (out && (office(x) || ((x.onChoose === "ct_first" || x.onChoose === "mv_first" || (x.onChoose === "c40" && x.stem !== "etc")) && x.tag === "회사") || (x.onChoose === "co_ev" && x.ev !== "trend") || (x.onChoose === "be" && BE.EV[x.be?.id]?.k === "co") || x.onChoose === "h40" || x.emp)) return false;
     if ((x.onChoose === "co_ev" || x.onChoose === "h40" || x.onChoose === "co_seat") && x.cid && x.cid !== (s.co.cid || "first")) return false;  
     if (s.co.move && (x.onChoose === "h40" || (x.onChoose === "co_ev" && x.ev === "early"))) return false;  
-    if (LVE.on(s) && (office(x) || (x.onChoose === "co_ev" && x.ev !== "trend") || (x.onChoose === "be" && BE.EV[x.be?.id]?.k === "co") || x.onChoose === "h40" || x.onChoose === "co_seat")) return false;  
+    if (LVE.on(s) && (office(x) || (x.onChoose === "co_ev" && x.ev !== "trend") || (x.onChoose === "be" && BE.EV[x.be?.id]?.k === "co") || x.onChoose === "h40" || x.onChoose === "co_seat" || x.emp)) return false;  
     if (x.who && CHAR[x.who] && office(x) && !s.rel[x.who]) return false;
     if (x.onChoose === "ms_side" && x.side?.job && !SJ.isActive(s, x.side.job)) return false;
     if (x._sj && x.choices?.length > 1 && !SJ.isActive(s, x._sj)) return false;  
@@ -1713,6 +1717,8 @@ export const parentsOn = (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone
 export function reqHas(s, k) {
   if (k === "parents") return parentsOn(s) && !["hosp", "fall", "knee"].includes(s.be?.fam?.id);  
   if (k === "parent_care") return parentsOn(s) && (s.flags.parent_care !== undefined || s.flags.parentCare !== undefined);  
+  if (k === "parWeak") return parentsOn(s) && s.fam.parents < 60;  
+  if (k === "parHosp") { if (!parentsOn(s) || s.be?.fam?.id === "hosp") return false; const t = Math.max(s.flags.parentCare ?? -99, s.seen.life_parent_hospital ?? -99, s.seen.rg_hosp_03 ?? -99, s.be?.h?.hosp ?? -99); return t > -99 && (s.t - t <= 6 || s.fam.parents < 60); }  
   if (k === "spWork") return !!s.fam.spouse && SPO.spWorks(s);
   if (k.startsWith("sj:")) return (s.sj?.active || []).includes(k.slice(3));
   if (k === "lvt") return !!D.LOVE_TENSION_ON;  
@@ -2316,6 +2322,7 @@ function grade(s, r) {
   return g;
 }
 const BONUS_F = { big: 1.3, fin: 1.5, mid: 1, startup: 0.6, public: 0.8 };
+const evNow = (...a) => ({ ...ev(...a), now: 1 });  
 const ev = (id, title, text, choices) => ({ kind: "event", title, text, onChoose: "co_ev", ev: id, pace: "soft",   choices: choices.map((t) => ({ t, eff: {}, text: "" })) });
 
 function companyMonth(s, r, notes, scenes) {
@@ -2355,7 +2362,8 @@ function companyMonth(s, r, notes, scenes) {
      
     const yrs = D.COMPANY_TYPES[co.type].fast ? rk.fast : rk.years;
     const top = D.COMPANY_TYPES[co.type].top;
-    if (co.rank < top && co.yrsRank >= yrs) {
+    if (co.rank < top && co.yrsRank >= yrs && co.newT != null && s.t - co.newT < 10) notes.push("옮긴 첫해라 올해 승진 심사는 쉰다");  
+    else if (co.rank < top && co.yrsRank >= yrs) {
       const nx = D.RANKS[co.rank + 1];
       if (co.pts < yrs + 1) notes.push(`승진 누락 · 평가 점수 ${co.pts}/${yrs + 1}`);
       else if (s.st.career < nx.career * 0.85) notes.push(`승진 누락 · 역량 부족(커리어 ${Math.round(s.st.career)}/${Math.round(nx.career * 0.85)})`);
@@ -2368,16 +2376,16 @@ function companyMonth(s, r, notes, scenes) {
      
     const last2 = co.grades.slice(-2).join("");
     if (g === "D") co.warns++;
-    if (!co.pip && (last2 === "DD" || last2 === "DC" || last2 === "CD")) { co.pip = 3; scenes.push(tutW(story("성과 개선 프로그램", "팀장과 인사팀이 함께 들어왔다. \"3개월 동안 성과를 보여 주세요.\" 회사 성과 45를 넘기지 못하면 해고된다."), "성과 개선 기간 시작", "3개월 안에 회사 성과 45를 못 넘기면 해고 · 회사 일부터 채워요")); }
+    if (!co.pip && (RD.endAgeOf(s) - s.age) * 12 >= 4   && (last2 === "DD" || last2 === "DC" || last2 === "CD")) { co.pip = 3; scenes.push(tutW(story("성과 개선 프로그램", "팀장과 인사팀이 함께 들어왔다. \"3개월 동안 성과를 보여 주세요.\" 회사 성과 45를 넘기지 못하면 해고된다."), "성과 개선 기간 시작", "3개월 안에 회사 성과 45를 못 넘기면 해고 · 회사 일부터 채워요")); }
   }
    
    
   co.hired = co.hired || [];
   const waiting = s.cast.filter((id) => CHAR[id]?.hire && !co.hired.includes(id) && !s.rel[id]);
   const leaving = !!(co.move && s.t >= co.move.at);  
-  if (!leaving && waiting.length && CT.inFirst(s) && s.t >= 2 && s.t - (co.hireT ?? -99) >= 5 && r.chance(0.25) && s.cal !== 12) {  
+  if (!leaving && !(co.remote > 0) && waiting.length && CT.inFirst(s) && s.t >= 2 && s.t - (co.hireT ?? -99) >= 5 && r.chance(0.25) && s.cal !== 12) {  
     const id = r.pick(waiting); co.hired.push(id); co.hireT = s.t;
-    ensureRel(s, id);   const sc = meetScene(s, id); sc.bg = "desk"; sc.title = `새 사람이 왔다 · ${CHAR[id].name}`; scenes.push(sc);
+    ensureRel(s, id);   const sc = meetScene(s, id); sc.bg = "desk"; sc.emp = 1; sc.title = `새 사람이 왔다 · ${CHAR[id].name}`; scenes.push(sc);
     notes.push(`${CHAR[id].job} ${jo(CHAR[id].name, "이", "가")} 들어왔다`); log(s, `회사에 ${CHAR[id].name}(${CHAR[id].job}) 입사`, "work");
   }
    
@@ -2391,7 +2399,7 @@ function companyMonth(s, r, notes, scenes) {
     if (!beBusy && !(D.LGD_ON && s.seat?.lead != null)) L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]);  
     if (!co.freeze) L.push([2, ev("freeze", "올해 연봉 동결", "회사 실적이 나빠 전 직원 연봉이 동결됐다. 성과급도 장담할 수 없다고 한다.", ["어쩔 수 없지", "경력기술서를 열어 둔다 (헤드헌터 제안 +)"])]);
     if (!beBusy) L.push([2, ev("reorg", "조직 개편", "팀이 쪼개지고 합쳐졌다. 하던 일의 절반이 다른 팀으로 갔다. 성과를 처음부터 다시 쌓아야 한다.", ["새 업무를 빨리 익힌다 (행동력 −1)", "흐름에 맡긴다"])]);
-    L.push([2, ev("crunch", "야근 시즌", "분기 마감, 신규 프로젝트, 감사까지 한꺼번에 왔다. 한 달 내내 막차를 탔다.", ["끝까지 버틴다 (스태미너 −15, 성과 +10)", "적당히 선을 긋는다 (성과 −5)"])]);
+    L.push([2, evNow("crunch", "야근 시즌", "분기 마감, 신규 프로젝트, 감사까지 한꺼번에 왔다. 한 달 내내 막차를 탔다.", ["끝까지 버틴다 (스태미너 −15, 성과 +10)", "적당히 선을 긋는다 (성과 −5)"])]);
     if (!D.RANKS[co.rank]?.exec && co.rank < D.RANKS.length - 1 && co.rank < (D.COMPANY_TYPES[co.type]?.top ?? 99)  ) L.push([1, ev("peer", "동기가 먼저 승진했다",   "동기 단톡방에 축하 메시지가 쏟아졌다. 나는 이모티콘 하나를 보냈다.", ["축하한다고 진심으로 말한다", "조용히 경력기술서를 연다"])]);
     if (s.era.ai) L.push([3, ev("ai", "AI가 우리 팀 일을 한다", "회사가 AI 도구를 들였다. 우리 팀 보고서 절반을 AI가 쓴다. 팀 인원을 줄인다는 소문이 돈다.", ["AI 쓰는 법을 먼저 배운다 (다음 달 행동력 −1, 커리어 +3)", "설마, 하고 넘긴다 (올해 평가 C 이하)"])]);
     if (H40.earlyOk(s)) L.push([H40.earlyW(s), () => ({ ...ev("early", "명예퇴직 권유", H40.earlyText(s) + (FP.quitLine(s) ? `\n(${FP.quitLine(s)})` : ""), [`받는다 (위로금 ${H40.sevM(s)}개월 치, 퇴사)`, `버틴다 (팀장 호감 −, 올해 평가 C 이하${H40.target(s) && H40.stage(s) >= 1 ? ", 대기발령" : ""})`]), sevM: H40.sevM(s) })]);  
@@ -2500,7 +2508,7 @@ function peopleMonth(s, r, notes, scenes) {
     if (s.fam.spouse && !HL.isAway(s, s.fam.spouse)   && (s.sj?.active || []).length   && !s.fam.pregnant && (s.fam.opposeUntil ?? -1) <= s.t && s.t - (s.flags.opposeT ?? -99) >= 18) {
       const risky = debt(s) > 15000 || (s.lastSide ?? 0) < 0 || s.cash < 0;
       const p = (risky ? 0.05 : 0.012) * (s.fam.spouseType === "불안형" ? 2 : s.fam.spouseType === "응원형" ? 0.6 : 1);
-      if (r.chance(p)) { s.flags.opposeT = s.t; const nm = CHAR[s.fam.spouse].name; const OP = GEN.EXTRAS?.oppose || {}, opk = (k, L, d) => { if (!L?.length) return d; const i = L.length > 1 ? r.pick(L.map((_, j) => j).filter((j) => j !== s.flags["op" + k])) : 0; s.flags["op" + k] = i; return L[i]; };   const opOpen = opk("O", OP.open, "밤 11시, 노트북을 켜는데 {nm:이} 식탁에 앉았다.").replace(/\{nm:이\}/g, jo(nm, "이", "가")), opSay = risky ? opk("R", OP.risky, "이번 달도 마이너스야. 이거 계속하는 게 맞아?") : opk("B", OP.busy, "요즘 주말에 우리 얼굴 본 적 있어? 투잡 좀 줄이면 안 돼?"); scenes.push({ kind: "event", who: s.fam.spouse, title: "배우자의 반대", text: `${opOpen} "${opSay}" ${spouseAp(s) > 0 ? `배우자는 지금까지 손을 보태 줬다(행동력 +${spouseAp(s)}).` : "요즘은 서로 얼굴 볼 틈도 없었다."}`, onChoose: "fam_oppose", choices: [{ t: "숫자를 보여 주며 차근차근 설득한다", check: { stat: "charm", dc: Math.max(40, Math.round((s.st.charm || 30) - 5)) }, ok: { text: "한참 표를 들여다보더니 \"6개월만 더 보자\"고 했다.", eff: { family: 5 } }, ng: { text: "\"숫자 말고 당신 얼굴을 보고 싶다고.\" 대화가 끊겼다.", eff: { family: -6 } } }, { t: "알겠어, 한 달은 투잡을 쉰다", eff: { family: 10, ap: -3 }, text: "다음 달 행동력 −3. 둘이 오랜만에 저녁을 먹었다." }, { t: "못 들은 척 노트북을 켠다", eff: { family: -10, ap: 3 }, text: "방문이 조용히 닫혔다. 그날 밤 밀린 일은 다 끝냈다." }] }); }
+      if (r.chance(p)) { s.flags.opposeT = s.t; const nm = CHAR[s.fam.spouse].name; const OP = GEN.EXTRAS?.oppose || {}, opk = (k, L, d) => { if (!L?.length) return d; const ok = L.map((_, j) => j).filter((j) => k !== "R" || ((s.lastSide ?? 0) < 0 || !/마이너스|적자/.test(L[j])) && (debt(s) > 0 || !/대출/.test(L[j])) && ((s.lastSide ?? 0) < 0 || s.cash < 0 || !/카드값/.test(L[j])))  , ok2 = ok.filter((j) => j !== s.flags["op" + k]), i = L.length > 1 ? r.pick(ok2.length ? ok2 : ok) : 0; s.flags["op" + k] = i; return L[i]; };   const opOpen = opk("O", OP.open, "밤 11시, 노트북을 켜는데 {nm:이} 식탁에 앉았다.").replace(/\{nm:이\}/g, jo(nm, "이", "가")), opSay = risky ? opk("R", OP.risky, "이번 달도 마이너스야. 이거 계속하는 게 맞아?") : opk("B", OP.busy, "요즘 주말에 우리 얼굴 본 적 있어? 투잡 좀 줄이면 안 돼?"); scenes.push({ kind: "event", who: s.fam.spouse, title: "배우자의 반대", text: `${opOpen} "${opSay}" ${spouseAp(s) > 0 ? `배우자는 지금까지 손을 보태 줬다(행동력 +${spouseAp(s)}).` : "요즘은 서로 얼굴 볼 틈도 없었다."}`, onChoose: "fam_oppose", choices: [{ t: "숫자를 보여 주며 차근차근 설득한다", check: { stat: "charm", dc: Math.max(40, Math.round((s.st.charm || 30) - 5)) }, ok: { text: "한참 표를 들여다보더니 \"6개월만 더 보자\"고 했다.", eff: { family: 5 } }, ng: { text: "\"숫자 말고 당신 얼굴을 보고 싶다고.\" 대화가 끊겼다.", eff: { family: -6 } } }, { t: "알겠어, 한 달은 투잡을 쉰다", eff: { family: 10, ap: -3 }, text: "다음 달 행동력 −3. 둘이 오랜만에 저녁을 먹었다." }, { t: "못 들은 척 노트북을 켠다", eff: { family: -10, ap: 3 }, text: "방문이 조용히 닫혔다. 그날 밤 밀린 일은 다 끝냈다." }] }); }
     }
   }
   affMonth(s, r, scenes, notes);  
@@ -2626,9 +2634,10 @@ function invMonth(s, r, notes, scenes) {
   let pre = 0;
   const pre0 = (D.INV2_ON && D.INV2_EV[e.id]?.pre) || e.pre;  
   if (pre0?.inv) { pre = Math.round(s.invest * pre0.inv); s.invest += pre; addMoney(s, pre >= 0 ? "inc" : "exp", "투자 손익", Math.abs(pre)); }
+  const sitLn = D.INV2_ON && !(e.toRec && s.invPh?.p === "r")   ? invSitLine(s) : "";  
   if (e.toRec) { const ph = s.invPh || (s.invPh = { p: "n", u: 0 }); if (ph.p === "n") { ph.p = "r"; ph.u = s.t + r.int(invPH().rec[0], invPH().rec[1]); ph.t = s.t; } }  
   if (e.pre?.house && s.house.type === "own") { pre = Math.round(s.house.value * e.pre.house); s.house.value += pre; }
-  const text = ((LVE.on(s) && !s.co.quit && !s.co.fired && e.textL) || ((s.co.quit || s.co.fired || (LVE.on(s) && !/옛 회사/.test(e.textQ || ""))) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03 * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)))) + (D.INV2_ON ? "\n\n" + invSitLine(s) : "") + R34.diaryLine(s, e, (i) => invCh(s, e, i).t)  ;  
+  const text = ((LVE.on(s) && !s.co.quit && !s.co.fired && e.textL) || ((s.co.quit || s.co.fired || (LVE.on(s) && !/옛 회사/.test(e.textQ || ""))) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03 * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)))) + (sitLn ? "\n\n" + sitLn : "") + R34.diaryLine(s, e, (i) => invCh(s, e, i).t)  ;  
   log(s, `[투자] ${e.title}`, "money");
   scenes.push({ kind: "event", tag: "투자", title: e.title, text, onChoose: "inv_ev", ev: e.id, choices: e.choices.map((c0, i) => { const c = invCh(s, e, i); return c.check ? { t: c.t, style: c.style, check: c.check, ok: c.ok, ng: c.ng } : { t: c.t, style: c.style, eff: c.eff || {}, text: "", ...(c.good ? { good: 1 } : {}) }; }) });
 }

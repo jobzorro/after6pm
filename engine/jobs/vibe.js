@@ -15,6 +15,7 @@ import * as BM2 from "./vibe_bm2.js";
 export { BM2 };
 import * as VO from "./vibe_own.js";  
 import * as VBS from "./vibe_stage.js";  
+import { VB_ALT } from "../vb_alt.js";  
 import * as VR from "../vb_rpg.js";  
 import * as TR from "../tree.js";  
 import * as VT from "../vb_tree.js";  
@@ -1004,6 +1005,12 @@ function evPool(s) {
         { t: `내고, 기록을 뒤져 어디서 샜는지 찾는다 (−${won(bill)})`, eff: { vb_cost: bill, hp: -5, vb_tech: 5 }, text: "같은 오류를 412번 고치고 있었다. 사용량 한도와 '세 번 실패하면 멈춰' 규칙을 걸었다." }] },
   ];
 }
+ 
+const altNext = (V, k) => { const A = (V.altN ||= {}), n = A[k] || 0; A[k] = n + 1; const L = VB_ALT[k] || []; return n % (L.length + 1) ? L[n % (L.length + 1) - 1] : null; };
+function altDress(s, e, a) {
+  if (!a) return e; const A = topApp(s), f = (t) => String(t || "").split("{fee}").join(won(r5(30 * SYN.pi(s)))).split("{who}").join(WHO[A?.who]?.n || "한 업종");
+  return { ...e, t: a.t, x: f(a.x), c: e.c.map((c, i) => { const q = a.c[i]; return !q ? c : { ...c, t: f(q.t), ...(c.ok ? { ok: { ...c.ok, text: f(q.ok) }, ng: { ...c.ng, text: f(q.ng) } } : { text: f(q.text) }) }; }) };
+}
 function vbEvent(s, r, force) {
   const V = s.vibe, pool = evPool(s).filter((e) => e.ok);
   let e = force ? pool.find((x) => x.id === force) : null;
@@ -1015,7 +1022,7 @@ function vbEvent(s, r, force) {
     if (!L.length) return null;
     e = r.pick(L);
   }
-  if (!V.seen.includes(e.id)) V.seen.push(e.id); V.seenT[e.id] = s.t;
+  if (!V.seen.includes(e.id)) V.seen.push(e.id); V.seenT[e.id] = s.t; if (VB_ALT[e.id]) e = altDress(s, e, altNext(V, e.id));
   s._vbEv = { id: e.id, ...(topApp(s) ? { app: topApp(s).id } : {}) };
   return { kind: "event", tag: "바이브코딩", title: e.t, text: e.x, choices: e.c, ...(e.onChoose ? { onChoose: e.onChoose } : {}) };
 }
@@ -1681,11 +1688,12 @@ MGP.reg("vibe5", {
   sub: (s, d) => `유지보수 고객 ${d.n || 2}곳. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
   gain: "급한 일을 잘 골라내면 평판이 조금 올라요. 못 골라도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ ind: d.ind || "", n: d.n || 2 }),
-  scene: (s, d) => ({ title: d.up ? "메시지함이 터졌다" : atWork(s) ? "퇴근길 메시지 열두 통" : "저녁 메시지 열두 통", bg: "online",
+  scene: (s, d) => { const a = !d.up && s.vibe ? altNext(s.vibe, "m5") : null; if (s.vibe) s.vibe.m5v = a ? VB_ALT.m5.indexOf(a) + 1 : 0; if (a) { const f = (t) => String(t).split("{n}").join(d.n || 2).split("{when}").join(atWork(s) ? "퇴근길에" : "저녁을 먹고"); return { title: f(a.title), bg: "online", text: f(a.text), yes: f(a.yes), no: f(a.no), noText: f(a.noText) }; }
+    return { title: d.up ? "메시지함이 터졌다" : atWork(s) ? "퇴근길 메시지 열두 통" : "저녁 메시지 열두 통", bg: "online",
     text: `${d.up ? `${LV[d.up]?.n || "다음 단계"}가 되고 나니 맡은 가게가 ${d.n || 2}곳이다.` : `유지보수를 맡은 가게가 ${d.n || 2}곳이다.`} ${atWork(s) ? "퇴근길에" : "저녁을 먹고"} 메시지함을 열었다. 열두 통. 느낌표가 많은 것도, 'ㅎㅎ'로 끝나는 것도 있다. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
-    yes: "하나씩 읽고 오늘 밤 일을 고른다", no: "온 순서대로 고친다", noText: "위에서부터 차례로 열었다. 새벽 한 시에 끝났다. 급한 건 맨 아래 있었다." }),
+    yes: "하나씩 읽고 오늘 밤 일을 고른다", no: "온 순서대로 고친다", noText: "위에서부터 차례로 열었다. 새벽 한 시에 끝났다. 급한 건 맨 아래 있었다." }; },
   great(s, d, L) { const V = s.vibe; if (!V) return; V.rep = clamp(V.rep + VB_MG5.rep, 0, 100); L.push(`개발 평판 +${VB_MG5.rep}`); },
-  said: (s, d, t) => ({ great: "결제가 막힌 집, 남의 이름이 보이던 집부터 고쳤다. 버튼 색은 목요일로 미뤘다. 새벽 전에 잤다.", good: "급한 건 거의 다 잡았다. 한 통은 아침에 봤다.", mid: "절반쯤 맞게 골랐다. 버튼 색을 고치는 사이 주문 알림 하나를 늦게 봤다.", fail: "느낌표 많은 것부터 고쳤다. 진짜 급한 건 아침에야 봤다." })[t] || "",
+  said: (s, d, t) => VB_ALT.m5?.[(s.vibe?.m5v || 0) - 1]?.said?.[t] || ({ great: "결제가 막힌 집, 남의 이름이 보이던 집부터 고쳤다. 버튼 색은 목요일로 미뤘다. 새벽 전에 잤다.", good: "급한 건 거의 다 잡았다. 한 통은 아침에 봤다.", mid: "절반쯤 맞게 골랐다. 버튼 색을 고치는 사이 주문 알림 하나를 늦게 봤다.", fail: "느낌표 많은 것부터 고쳤다. 진짜 급한 건 아침에야 봤다." })[t] || "",
   card: () => ({ title: "\"이렇게 정리해 주시니 편하네요\"", bg: "online", text: "급한 것부터 고쳐 준 가게 사장님이 메시지를 보냈다. \"다른 사장님들한테도 이 방식 알려 주세요. 뭘 언제 고쳐 주는지 표로 있으면 좋겠어요.\"",
     choices: [{ t: "급한 일 기준표를 만들어 돌린다 (다음 달 행동력 −1)", eff: { ap: -1, stat: { write: 0.5, sense: 0.3 } }, text: "'오늘 밤 · 이번 주 · 추가 견적' 세 줄짜리 표를 만들어 고객 모두에게 보냈다.", run: (s2) => { const V = s2.vibe; if (!V) return []; V.rep = clamp(V.rep + 1, 0, 100); return ["개발 평판 +1"]; } },
       { t: "지금처럼 그때그때 본다", eff: {}, text: "고맙다고만 답했다. 표는 마음속에 있다." }] }),

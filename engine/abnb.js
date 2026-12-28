@@ -416,7 +416,7 @@ export const keepP = (s, h, why) => (h.kind === "parents" ? 0.95 : clamp(0.5 + (
 function recallScene(s, h, why) {
   s._abName = { id: h.id, kind: h.kind, why };
   const nm = nameLabel(h), parOk = (s.fam?.parents || 0) > 0 && !s.ab.names.some((x) => x.kind === "parents") && s.ab.units.length <= D.AB_NAME.parentsMax;
-  const reason = why === "late" ? `용돈이 ${h.owed}달째 밀렸다(${won(h.debt)}). "이럴 거면 명의 빼 줘."` : ["\"나 청약 넣어야 해서 주소 옮겨야 돼.\"", "\"회사에서 겸직 조사한대. 미안한데 빼 줘.\"", "\"결혼하는데 배우자가 이거 알면 난리 나.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\""][s.t % 4];
+  const reason = why === "late" ? `용돈이 ${h.owed}달째 밀렸다(${won(h.debt)}). "이럴 거면 명의 빼 줘."` : h.kind === "parents" ? ["\"주민센터에서 전화가 왔어. 거기 누가 사냐고 묻더라.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\"", "\"옆집에서 자꾸 물어봐. 나는 거짓말을 못 해.\""][s.t % 3]   : ["\"나 청약 넣어야 해서 주소 옮겨야 돼.\"", "\"회사에서 겸직 조사한대. 미안한데 빼 줘.\"", "\"결혼하는데 배우자가 이거 알면 난리 나.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\""][s.t % 4];
   return { kind: "event", tag: "에어씨앤씨", title: "명의 빼 달라", onChoose: "ab_recall", who: CHAR[h.id] ? h.id : undefined, text: `${nm}에게서 전화가 왔다. ${reason}`, choices: [
     { t: why === "late" ? `밀린 돈 다 주고 사정한다 (${won(h.debt)}, 붙잡을 확률 ${Math.round(keepP(s, h, why) * 100)}%)` : `용돈을 30% 올려 붙잡는다 (${Math.round(keepP(s, h, why) * 100)}%)`, eff: {}, text: "", ...(why === "late" ? { cost: h.debt } : {})   },
     { t: "명의를 돌려준다", eff: {}, text: "고마웠다고 말했다. 한 채가 다시 불안해졌다." },
