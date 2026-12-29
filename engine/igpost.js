@@ -2,6 +2,7 @@
  
  
  
+import * as SAY from "./say.js";
 import * as P5 from "./jobs/pioneer5.js";  
 import * as GEN from "../gen/data.js";
 import { hashStr as fnv } from "./rng.js";
@@ -44,7 +45,7 @@ function mePick(s, tp, t, h, recentMe) {
 }
 const meOk = (me) => { if (!me) return false; const i = me.lastIndexOf("_"); return ((GEN.ME_PICS || {})[me.slice(0, i)] || []).includes(me.slice(i + 1)); };
 export const demoMe = (s) => { const av = s.me?.avatar, have = (GEN.ME_PICS || {})[av] || []; return have.map((k) => `${av}_${k}`); };  
-function okPic(D, s, p) { const m = D.pics?.[p]; if (!m) return false; return !m.g || m.g === (s.me?.gender === "M" ? "M" : "F"); }
+function okPic(D, s, p) { const m = D.pics?.[p]; if (!m) return false; if (m.mo && !m.mo.includes(s.cal)) return false;   return !m.g || m.g === (s.me?.gender === "M" ? "M" : "F"); }
 function subjPics(D, tp) { const out = []; for (const x of D.subj[tp] || []) for (const n of x.p || []) { const k = `${tp}_${n}`; if (!out.includes(k)) out.push(k); } return out; }
  
 function reelPics(D, tp) { const pre = `reel_${tp}_`; return Object.keys(D.pics || {}).filter((k) => k.startsWith(pre)).sort((a, b) => numOf(a) - numOf(b)); }
@@ -64,7 +65,9 @@ const BRAG = { keep: 3, rate: 75, rich: 3000, flex: 8 };
  
 export function bragOf(s, I, src) { const D = DATA(); if (!D?.brag) return null; const recent = new Set((I.feed || []).slice(0, 8).map((f) => f.p).filter(Boolean)); let c = D.brag.filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); if (!c.length) return null; const c2 = c.filter((b) => !recent.has(b.p)); if (c2.length) c = c2; const h = (x) => fnv(`${I.seed}:up:${s.t}:${(I.feed || []).length}:${x}`); return { p: c[h("p") % c.length].p, c: h("c") % 100000, tn: I.cc?.tone, bg: 1 }; }
 export const hasBrag = (src) => !!DATA()?.brag?.some((b) => (b.src || []).includes(src));
-export const bragPic = (s, src, salt = 0) => { const D = DATA(); const c = (D?.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); return c.length ? c[(fnv(`${s.seed}:pic:${src}:${s.t}:${salt}`) >>> 0) % c.length].p : null; };
+export const bragPic = (s, src, salt = 0) => { const D = DATA(); const c = (D?.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); return c.length ? SAY.fresh(s, "bp:" + src, c.map((b) => b.p)) : null; };  
+ 
+export function bragSay(s, src, p) { const D = DATA(), b = (D?.brag || []).find((x) => x.p === p && (x.src || []).includes(src)), out = s.co?.quit || s.co?.fired, L = [...(b?.l || []), ...(b?.b || []).filter((t) => !/동료|회사/.test(t))].filter((t) => !(out && /퇴근|출근|회사/.test(t))); return SAY.fresh(s, "bs:" + src, L); }
  
 export function itemPost(s, I, src, key, name, grp) {
   const D = DATA(); if (!D?.brag?.length) return null; const own = bragOf(s, I, src); if (own) return { ...own, it: key };

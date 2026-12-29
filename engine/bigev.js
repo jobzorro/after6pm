@@ -151,7 +151,7 @@ export function go(s, k, how = "go") {
  
 const BG6 = { move: "desk", sasa: "desk", tent: "home", band: "studio" };
 const bgOf = (id, end) => (BG6[id] ? (id === "band" && end && end !== "bad" ? "concert" : BG6[id]) : id === "check" ? (end || end === 0 ? "hospital" : "home") : id === "hosp" ? "hospital" : !EV[id].par ? null : end && end !== "bad" && { stage: "center", photo: "studio" }[id] || "parents");
-const scOf = (s, b, x, tag, be) => ({ kind: "event", tag, ...(bgOf(b.id, be.end || (be.op ? 0 : null)) ? { bg: bgOf(b.id, be.end || (be.op ? 0 : null)) } : {}), title: fill(s, b, x.title), text: fill(s, b, x.text), onChoose: "be", be: { ...be, ...(b.cid ? { cid: b.cid } : {}), ...(b.sp != null ? { sp: b.sp } : {}), ...(b.kn ? { kn: b.kn, kb: b.kb } : {}) }, ...(EV[b.id].sp ? { who: b.sp } : {}), choices: x.c.map((c) => ({ t: fill(s, b, c.t), text: fill(s, b, c.r), eff: {}, ...(c.e?.cash < 0 ? { cost: -c.e.cash } : {}) })) });
+const scOf = (s, b, x, tag, be) => ({ kind: "event", tag, ...(EV[b.id].k === "co" ? { bgd: b.id === "mba" ? "studyst" : "desk" } : {})  , ...(bgOf(b.id, be.end || (be.op ? 0 : null)) ? { bg: bgOf(b.id, be.end || (be.op ? 0 : null)) } : {}), title: fill(s, b, x.title), text: fill(s, b, x.text), onChoose: "be", be: { ...be, ...(b.cid ? { cid: b.cid } : {}), ...(b.sp != null ? { sp: b.sp } : {}), ...(b.kn ? { kn: b.kn, kb: b.kb } : {}) }, ...(EV[b.id].sp ? { who: b.sp } : {}), choices: x.c.map((c) => ({ t: fill(s, b, c.t), text: fill(s, b, c.r), eff: {}, ...(c.e?.cash < 0 ? { cost: -c.e.cash } : {}) })) });
 export function month(s, notes, scenes) {
   if (!on()) return; newJob(s); if (s.be) step(s, notes, scenes); late(s, scenes);
 }

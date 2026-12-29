@@ -1236,7 +1236,7 @@ function firstSite() {
 }
 
  
-const MONEY = { inc: ["바이브코딩 외주", "바이브코딩 유지보수", "바이브코딩 구독 매출", "바이브코딩 강의"], exp: ["바이브코딩 도구·서버", "바이브코딩 AI 비용", "바이브코딩 수수료", "바이브코딩 하청", "바이브코딩 환불"] };  
+const MONEY = { inc: ["바이브코딩 외주", "바이브코딩 유지보수", "바이브코딩 구독 매출", "바이브코딩 강의", "바이브코딩 곁일"  ], exp: ["바이브코딩 비용", "바이브코딩 도구·서버", "바이브코딩 AI 비용", "바이브코딩 수수료", "바이브코딩 하청", "바이브코딩 환불"] };  
 export default {
   key: "vibe", prefix: "vb_", hubName: "바이브코딩",
   init: () => ({ v: 4, dom: { pre: 0, on: 0, picks: [], u: {}, meetT: {} }, dry: 0, scope: "std", debt: 0, lv: 1, m: 0, tool: 0, tp: 1, tq: 1, tqT: 0, tech: 10, rep: 0, refs: 0, site: false, delivered: 0, builds: 0, fixes: 0, fx: 0, as: 0,

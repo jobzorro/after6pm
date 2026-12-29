@@ -45,6 +45,7 @@ const meta = (s) => (book(s)._ = book(s)._ || { evT: -99, chatT: -99, x0: {}, us
 const ppl = (s) => Object.keys(book(s)).filter((k) => k !== "_" && CHAR[k] && s.rel?.[k] && !CT.isNowMate(s, k));  
 const cidName = (s, cid) => (s.cos?.hist || []).find((h) => h.cid === cid)?.name || "";
 const coKind = (s, cid) => (cid === "first" ? (s.cos?.hist?.[0]?.type || s.co?.type) : cid.split(":")[0]);
+const BOSS_CALL = new Set(["al_rumor_s2_4", "al_rumor_s3_4", "al_rumor_job_6"]);
 const roleOf = (c) => (c.team ? (CT.TX(c.id).us === false ? "other" : c.rank || "peer") : c.rank === "boss" ? "boss" : c.rank === "sasu" ? "sasu" : c.rank === "senior" ? "senior" : c.rank === "junior" ? "junior" : c.rank ? "peer" : "other");
 
  
@@ -59,6 +60,7 @@ function sc(s, T, V = {}, extra = {}) {
   if ((PAR_BOSS.has(T.k) && CHAR[bid]?.gender === "F") || (PAR_WHO.has(T.k) && CHAR[extra.who]?.gender === "F")) T = momOf(T);  
   if (CHAR[extra.who]?.gender === "F" && JSON.stringify(T).includes("넥타이")) T = JSON.parse(JSON.stringify(T).replace(/넥타이가 비뚤다/g, "옷깃이 비뚤다").replace(/넥타이를 반쯤 푼/g, "재킷을 벗어 든").replace(/넥타이/g, "사원증 줄"));  
   if (T.k === "al_guest_cs_2" && extra.alCid !== "first") T = JSON.parse(JSON.stringify(T).replace(" 크레용으로 회사를 그리던 그 딸이다.", ""));  
+  if (BOSS_CALL.has(T?.k) && CHAR[bid]) extra = { ...extra, who: bid, expr: "neutral" };  
   T = CT.bossWord(T, CHAR[bid]);  
   return CT.moveScene(s, T, { co: V.co ?? s.co?.name, boss: CHAR[bid]?.name || "팀장", place: (s.sj?.active || []).map((j) => D.SIDEJOBS[j]?.n).filter(Boolean)[0] || D.SIDEJOBS[s.fullJob]?.n || "투잡", ...V }, extra.onChoose || "al_x", { tag: extra.tag || "옛 동료", pace: "keep", ...extra });
 }

@@ -440,7 +440,7 @@ export default {
     rating: 4.4, done: 0, sold: 0, best: 0, best3: 0, mOrd: 0, csN: 0, bk: false, unbk: 0, ad: 0, staff: 0, hired: 0, care: 0, late: 0, dryM: 0, dry: false, revoked: 0, shady: 0,
     up: { imp: false, wh: false, cert: false }, upT: null, dep: 0, m3T: null, g: { corp: false, cert: false, wh: false, deal: false }, corpN: 0, corpT: null, dealT: 0, flt: 0, dl: 0, bh: 1, proT: null, renewT: null,
     cutT: 0, zeroT: 0, narrowT: 0, haltT: 0, pauseT: 0, fast: false, evT: -99, months: 0, cum: 0, hist: [], last: null, mRev: 0, mCost: 0, shipLast: 0, sub: {}, reN: 0, reAll: 0, rec: [], recN: 0 }),
-  money: { inc: ["구매대행 수입"], exp: ["구매대행 비용", D.BY_FEE_ITEMS.label] },
+  money: { inc: ["구매대행 수입", "구매대행 단발 거래"  ], exp: ["구매대행 비용", D.BY_FEE_ITEMS.label] },
   mg: { by_order: "num" },  
   actions: {
     by_find: { n: "아이템 찾기·규격 확인", ap: 1, hp: 2, desc: "후보 셋이 나와요. 숫자가 높을수록 마진·반품률이 정확히 보여요", stat: { num: 0.4 } },

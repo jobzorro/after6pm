@@ -1162,7 +1162,7 @@ function revCheck(s, r, w, scenes, fin) {
   W.stat.revTry++;
   const p = Math.min(C.max, C.base + C.ep * Math.min(1, w.ep / 100) + (w.pk ? 0 : C.noPunk) + (trendOf(s, w).hot ? C.trend : 0)) + tx(s, "rev");  
   if (!r.chance(p)) return false;
-  w.rev = R2(r.range(C.x[0], C.x[1])); W.revY = s.year; W.stat.revHit++;
+  w.rev = R2(r.range(C.x[0], C.x[1])); W.revY = s.year; W.revM = s.cal; W.stat.revHit++;
   if (!fin) { w.fans *= C.jump; W.expo = { x: C.expo[0], left: C.expo[1] }; }
   log(s, `웹소설 '${w.n}' 역주행`, "work");
   scenes.push({ kind: "story", tag: "웹소설", title: "역주행", text: fin
@@ -1218,7 +1218,7 @@ function trendTick(s, r, notes, scenes) {
   for (const x of W.works) if (x.done && x.sub && hot.includes(x.sub) && !x.rvT && !x.rev && (x.m ?? 1) <= RV.under) {
     x.rvT = s.t; W.stat.revTry++;
     if (!r.chance(Math.min(RV.max, RV.base + RV.ep + RV.trend + (x.pk ? 0 : RV.noPunk)))) continue;
-    const k = R2(r.range(RV.x[0], RV.x[1])); x.rev = 1; x.tail = R1(Math.max((x.tail || 0) * k, x.peak * 0.012 * k)); W.revY = s.year; W.stat.revHit++;
+    const k = R2(r.range(RV.x[0], RV.x[1])); x.rev = 1; x.tail = R1(Math.max((x.tail || 0) * k, x.peak * 0.012 * k)); W.revY = s.year; W.revM = s.cal; W.stat.revHit++;
     log(s, `웹소설 완결작 '${x.n}' 역주행`, "work");
     scenes.push({ kind: "story", tag: "웹소설", title: "완결작 역주행", text: `#${SUBS[x.sub].n} 유행이 돌자 누군가 내 완결작을 꺼냈다. "이 소재 원조 격인데 왜 묻혔지?" '${x.n}' 정주행 인증 글이 줄을 잇는다. 잊고 있던 인세 알림이 울렸다.`, choices: [{ t: "서재에서 그 책등을 한 번 쓸어 본다", eff: { mental: 5 }, text: `완결작 인세가 월 ${won(Math.round(x.tail))}으로 뛰었다.` }] });
     break;
@@ -1248,10 +1248,10 @@ export function rework(s, sub) {
 }
  
 function awardCheck(s, scenes) {
-  const W = s.webnovel, A = WN_CH.award; if (s.cal !== 12 || W.awardY === s.year) return; W.awardY = s.year;
+  const W = s.webnovel, A = WN_CH.award; if (s.cal !== 11 || W.awardY === s.year) return; W.awardY = s.year;
   const got = [];
   if (!W.awards.some((x) => x.k === "rookie") && W.t0 !== null && W.t0 !== undefined && s.t - W.t0 <= 30 && W.bestFans >= 300) got.push(["rookie", "올해의 신인"]);
-  if (W.revY === s.year) got.push(["rev", "역주행 상"]);
+  if (W.revY === s.year || (W.revY === s.year - 1 && W.revM === 12)) got.push(["rev", "역주행 상"]);
   if (W.works.some((x) => x.done && s.t - x.t < 12 && (x.star || 0) >= 4.2 && x.peak >= 500)) got.push(["fin", "독자가 뽑은 완결"]);
   if (!got.length) return;
   for (const [k, n] of got) W.awards.push({ y: s.year, k, n });
@@ -1328,7 +1328,7 @@ function nightBefore(s, w, notes) {
 const oldV = (s) => { const W = s.webnovel, f = W.works.find((x) => x.done && !isShort(x)) || null; return { done: W.done || 0, first: f, fy: f ? (s.t - f.t) / 12 : 0, y: W.t0 == null ? 0 : (s.t - W.t0) / 12 }; };
 export function oldScene(s, id) {
   const X = EV.WN_OLD.find((x) => x.id === id), v = oldV(s), pi = SYN.pi(s); if (!X) return null; const F = (t) => t.replace(/\{F\}/g, v.first?.n || "");
-  return { kind: "event", tag: "웹소설", title: X.title, onChoose: "wn_old", text: F(X.x), choices: X.c.map((c) => ({ t: c.eff.cash ? `${c.t} (+${won(Math.round(c.eff.cash * pi))})` : c.t, text: F(c.text), eff: c.eff.cash ? { ...c.eff, cash: Math.round(c.eff.cash * pi), cashAs: "웹소설 일" } : c.eff })) };
+  return { kind: "event", tag: "웹소설", title: X.title, onChoose: "wn_old", text: F(X.x), choices: X.c.map((c) => ({ t: c.eff.cash ? `${c.t} (+${won(Math.round(c.eff.cash * pi))})` : c.t, text: F(c.text), eff: c.eff.cash ? { ...c.eff, cash: Math.round(c.eff.cash * pi), cashAs: "웹소설 곁일" } : c.eff })) };
 }
 function oldTick(s, scenes) {
   const W = s.webnovel, O = EV.WN_OLD_K, age = (s.startAge ?? 27) + s.t / 12; if (age < O.age || age >= O.to || (W.done || 0) < O.done || s.t < (W.oldT ?? 0) || s.cal === 12) return;
@@ -1353,7 +1353,7 @@ export default {
     wn_lecture: { n: "작법 강의", ap: 1, hp: 4, desc: "IP 작가만. 강의료 +, 말빨 +" },
   },
   mg: { wn_write: "write", ...(WN_RPG_ON ? { wn_try: "write" } : {}) },  
-  money: { inc: ["웹소설 연재 수익", "웹소설 완결작 인세", "웹소설 상금·선인세", "웹소설 2차 판권", "웹소설 강의료"], exp: ["웹소설 비용"] },
+  money: { inc: ["웹소설 연재 수익", "웹소설 완결작 인세", "웹소설 상금·선인세", "웹소설 2차 판권", "웹소설 강의료", "웹소설 곁일"  ], exp: ["웹소설 비용"] },
   can(s, id, arg) {
     const W = s.webnovel, w = W.work;
     if (id === "wn_new") { if (w) return "연재 중인 작품이 있어요(완결하거나 중단해야 새로 써요)"; if (W.plan) return "확정한 기획이 있어요(연재를 시작하거나 엎으세요)"; if (W.planLock === s.t) return "엎은 기획은 다음 달에 다시 짤 수 있어요"; if ((arg === "s2" || arg === "s2go") && !s2Cand(s)) return `시리즈로 이을 작품이 없어요(Lv5 · 유료 완결 · 최고 독자 ${WN_S2.hitPeak.toLocaleString()}명)`;
@@ -1534,7 +1534,7 @@ export default {
     if (ev) scenes.push(ev); else if (!lsc && rpgOn(s)) oldTick(s, scenes);  
     GU.month(s, "webnovel", notes, scenes, W.hist.length);  
     W.last = { up, need, miss: need - up, rev, tail: tailInc, ip: ipInc, cost, newF, fans: wk ? Math.round(wk.fans) : 0 };
-    const profit = rev + tailInc + ipInc - cost;
+    const profit = Math.round(["웹소설 연재 수익", "웹소설 완결작 인세", "웹소설 상금·선인세", "웹소설 2차 판권", "웹소설 강의료", "웹소설 곁일"].reduce((a, k) => a + (s.month?.inc?.[k] || 0), 0) - (s.month?.exp?.["웹소설 비용"] || 0));  
     W.hist.push(profit); if (W.hist.length > 24) W.hist.shift();
     return profit;
   },

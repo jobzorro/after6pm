@@ -113,7 +113,7 @@ const WAIT_OUT = [
   "대기발령 6달이 끝났다. 새 보직은 이름이 길었다. 하는 일은 짧았다. 그래도 결재 라인에 이름이 다시 생겼다.",
   "대기발령이 풀렸다. 팀이 바뀌었고 팀장은 나보다 어렸다. 첫 업무는 회의실 예약이었다. 웃으며 했다.",
 ];
-const sc = (s, title, text, choices, extra = {}) => ({ kind: "event", title, text, tag: "회사", onChoose: "h40", pace: "soft", choices, cid: s.co?.cid || "first", sevM: sevM(s), ...extra });  
+const sc = (s, title, text, choices, extra = {}) => ({ kind: "event", bgd: "meeting"  , title, text, tag: "회사", onChoose: "h40", pace: "soft", choices, cid: s.co?.cid || "first", sevM: sevM(s), ...extra });  
 export function waveScene(s, slump) {
   const m = sevM(s), T = rot(s, "wave", WAVE_IN).replace("{m}", m).replace("{extra}", rot(s, "extra", EXTRA));
   return sc(s, slump ? "희망퇴직 공고 · 불황" : "올해도 희망퇴직 공고", T, [

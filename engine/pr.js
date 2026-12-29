@@ -868,13 +868,13 @@ export function setRevEv(s, k) { if (!D.PR_REVIEW.ev[k]) return { ok: false }; s
 export function refPrice(s, rm) { const c = D.CONCEPTS[rm.concept], it = D.INTERIORS[rm.interior]; return mkt(s, rm.dk).price * c.priceF * it.priceF * sizeP(rm); }
  
 const CRISIS = [
-  { id: "boiler", n: "보일러 고장", ok: (s, rm) => [12, 1, 2].includes(s.cal) && !rm.ondol, stat: "hands", text: (rm) => `토요일 밤 9시, ${rm.name} 손님 전화. "사장님, 바닥이 얼음장이에요!" 보일러가 멈췄다. 이번 주말 예약이 줄줄이 걸려 있다.` },
-  { id: "ondol", n: "온돌 배관 터짐", ok: (s, rm) => [12, 1, 2].includes(s.cal) && rm.ondol, stat: "hands", text: (rm) => `${rm.name} 바닥에서 물이 스며 나온다. 온돌 배관이 얼어 터졌다. 이번 주말 예약이 줄줄이 걸려 있다.` },
-  { id: "aircon", n: "에어컨 고장", ok: (s) => [7, 8].includes(s.cal), stat: "hands", text: (rm) => `35도 폭염, ${rm.name} 에어컨에서 미지근한 바람만 나온다. 후기에 "사우나인 줄"이 달리기 직전이다.` },
+  { id: "boiler", n: "보일러 고장", ok: (s, rm) => [11, 12, 1].includes(s.cal)   && !rm.ondol, stat: "hands", text: (rm) => `토요일 밤 9시, ${rm.name} 손님 전화. "사장님, 바닥이 얼음장이에요!" 보일러가 멈췄다. 이번 주말 예약이 줄줄이 걸려 있다.` },
+  { id: "ondol", n: "온돌 배관 터짐", ok: (s, rm) => [11, 12, 1].includes(s.cal) && rm.ondol, stat: "hands", text: (rm) => `${rm.name} 바닥에서 물이 스며 나온다. 온돌 배관이 얼어 터졌다. 이번 주말 예약이 줄줄이 걸려 있다.` },
+  { id: "aircon", n: "에어컨 고장", ok: (s) => [6, 7].includes(s.cal), stat: "hands", text: (rm) => `35도 폭염, ${rm.name} 에어컨에서 미지근한 바람만 나온다. 후기에 "사우나인 줄"이 달리기 직전이다.` },
   { id: "double", n: "이중 예약", ok: (s) => !s.pr.sys.booking, stat: "talk", text: (rm) => `${rm.name} 문 앞에 두 팀이 서 있다. 우주공간과 네이바 예약이 같은 시간에 잡혔다. 둘 다 생일 케이크를 들고 있다.` },
   { id: "leak", n: "윗집 누수", ok: () => true, stat: "talk", text: (rm) => `${rm.name} 천장에서 물이 떨어진다. 윗집 배관이 샜다. 이번 주 예약 손님들이 걱정스러운 까톡을 보낸다.` },
   { id: "party", n: "단체 손님 파손", ok: (s, rm) => ["party", "mega", "game"].includes(rm.concept), stat: "talk", text: (rm) => `${rm.name} 스무 명 단체가 빠져나간 자리. 소파 찢김, 빔프로젝터 박살, 벽에 케이크. 다음 예약은 3시간 뒤.` },
-  { id: "cleaner", n: "청소 업체 펑크", ok: (s) => s.cal === 12 && s.pr.sys.cleanContract, stat: "hands", text: (rm) => `12월 연속 예약 한가운데, 청소 업체가 "인력이 없어요" 문자 한 통. ${rm.name} 다음 손님 입실까지 2시간.` },
+  { id: "cleaner", n: "청소 업체 펑크", ok: (s) => s.cal === 11 && s.pr.sys.cleanContract, stat: "hands", text: (rm) => `12월 연속 예약 한가운데, 청소 업체가 "인력이 없어요" 문자 한 통. ${rm.name} 다음 손님 입실까지 2시간.` },
   { id: "police", n: "소음 신고·경찰 출동", ok: (s, rm) => s.cal === 12 && rm.hid.sound !== "좋음", stat: "talk", text: (rm) => `새벽 1시, ${rm.name} 앞에 경찰차가 섰다. 옆 건물에서 소음 신고. 건물주에게서도 전화가 온다.` },
 ];
 export const PR_REFUND = 0.35;  

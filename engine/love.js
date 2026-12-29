@@ -5,7 +5,7 @@
 import * as D from "./defs.js";
 import { atWork } from "./leave.js";  
 import * as GEN from "../gen/data.js"; import * as QR from "./qrule.js";  
-import * as SJ from "./sj.js";
+import * as SAY from "./say.js"; import * as SJ from "./sj.js";
 import * as RD from "./round.js";
 import * as HL from "./heroine.js";  
 import * as FIT from "./fit.js";  
@@ -52,9 +52,11 @@ const PLAIN = ["디저트 세트", "핸드크림", "작은 꽃다발", "비타�
 function giftScene(s, r, id) {
   const c = CHAR[id], like = c.likes?.length ? r.pick(c.likes) : null, dis = c.dislikes?.length ? r.pick(c.dislikes) : null, P = r.shuffle([...LV.gift.price]);
   const opts = r.shuffle([{ n: like ? giftName(like) : "손편지와 케이크", q: 2 }, { n: r.pick(PLAIN), q: 1 }, { n: dis ? giftName(dis) : "향이 센 디퓨저", q: dis ? 0 : 1 }]).map((o, i) => ({ ...o, price: P[i] }));
-  return { kind: "event", who: id, expr: "smile", tag: "선물", title: `${c.name}에게 줄 선물`, onChoose: "lv_gift", gift: opts, text: `선물 가게에서 셋을 놓고 고민한다. ${jo(c.name, "이", "가")} 좋아하는 것과 싫어하는 것을 떠올려 본다. 값도 제각각이다.`,
+  return { kind: "event", who: id, expr: "smile", tag: "선물", title: `${c.name}에게 줄 선물`, onChoose: "lv_gift", gift: opts, text: SAY.say(SAY.fresh(s, "gsc", SAY.pool(s, SAY.M().gift_scene)), { n: c.name }, jo) || `선물 가게에서 셋을 놓고 고민한다. ${jo(c.name, "이", "가")} 좋아하는 것과 싫어하는 것을 떠올려 본다. 값도 제각각이다.`,
     choices: [...opts.map((o) => ({ t: `${o.n} (${o.price}만)`, eff: {}, text: "" })), { t: "오늘은 그냥 나온다", eff: {}, text: "빈손으로 나왔다. 다음에 다시 보자." }] };
 }
+ 
+export function pingLine(s, id) { const x = s.rel?.[id] || {}, P = SAY.M().ping?.[jonOf(id, s) ? "jon" : "ban"]?.[(x.spouse || x.lover) && SAY.isFar(s, id) ? "far" : x.spouse ? "spouse" : x.lover ? "lover" : "crush"]; return SAY.fresh(s, "pg:" + id, SAY.pool(s, P)) || (jonOf(id, s) ? "잘 지내요. 오늘도 고생했어요." : "잘 지내. 오늘도 고생했어."); }
 const DRINK_LINE = [
   (n) => `둘째 잔쯤에서 ${n}의 말이 느려졌다. 평소에는 안 하던 어릴 적 얘기가 나왔다. 듣기만 했는데 고맙다는 말을 들었다.`,
   (n) => `${jo(n, "이", "가")} 잔을 내려놓고 한참 창밖을 봤다. 요즘 제일 무서운 게 뭔지 말해 줬다. 나도 하나 말했다.`,
@@ -78,15 +80,15 @@ export function act(s, r, id, kind, arg) {
     if (x.drinkT === s.t) return { ok: false, msg: "이번 달엔 이미 한잔했다" };
     const why = need(1, LV.drink.cash); if (why) return { ok: false, msg: why };
     pay(1, LV.drink.cash); x.drinkT = s.t; if ((x.lover || x.spouse) && !D.LOVE_TENSION_ON) x.dateT = s.t; s.hp = clamp(s.hp - LV.drink.hp * QR.hpP(s), 0, s.hpMax); s.mental = clamp(s.mental + 3, 0, 100);  
-    const g = addAff(s, id, LV.drink.aff), i = (x.drinkN = (x.drinkN || 0) + 1) % DRINK_LINE.length;
-    return { ok: true, lines: [`호감 +${g}`, "멘탈 +3", `스태미너 −${LV.drink.hp}`], msg: DRINK_LINE[i](c.name) };
+    const g = addAff(s, id, LV.drink.aff), i = (x.drinkN = (x.drinkN || 0) + 1) % DRINK_LINE.length, dl = SAY.fresh(s, "dk:" + id, [...DRINK_LINE.map((f) => f(c.name)), ...SAY.pool(s, SAY.M().drink).map((t) => SAY.say(t, { n: c.name }, jo))]);
+    return { ok: true, lines: [`호감 +${g}`, "멘탈 +3", `스태미너 −${LV.drink.hp}`], msg: dl || DRINK_LINE[i](c.name) };
   }
   if (kind === "ping") {
     if (st === "friend" || st === "known") return { ok: false, msg: D.LOVE_TENSION_ON ? "두근두근(기다림 단계)부터 할 수 있어요" : "두근두근(호감 50)부터 할 수 있어요" };
     if (x.pingT === s.t) return { ok: false, msg: "이번 달엔 이미 연락했다" };
     if (s.pending) return { ok: false, msg: "장면을 먼저 끝내세요" };
     x.pingT = s.t; if ((x.lover || x.spouse) && !D.LOVE_TENSION_ON) x.dateT = s.t; const g = addAff(s, id, LV.ping.aff);
-    return { ok: true, lines: [`호감 +${g}`, x.lover && !D.LOVE_TENSION_ON ? "이번 달은 얼굴을 못 봐도 서운해하지 않아요" : ""].filter(Boolean), msg: lukeOf(s, id) ? `${c.name}에게 짧게 안부를 보냈다. 답장은 다음 날 왔다. "${jonOf(id) ? "잘 지내요. 잘 지내죠?" : "잘 지내. 넌?"}" 그래도 이번엔 물음표가 붙어 있었다.` : `${c.name}에게 짧게 안부를 보냈다. 답장은 금방 왔다. "${HL.cur(s, id, "hello") || c.lines?.hello || "잘 지내요?"}"` };
+    return { ok: true, lines: [`호감 +${g}`, x.lover && !D.LOVE_TENSION_ON ? "이번 달은 얼굴을 못 봐도 서운해하지 않아요" : ""].filter(Boolean), msg: lukeOf(s, id) ? `${c.name}에게 짧게 안부를 보냈다. 답장은 다음 날 왔다. "${jonOf(id) ? "잘 지내요. 잘 지내죠?" : "잘 지내. 넌?"}" 그래도 이번엔 물음표가 붙어 있었다.` : `${c.name}에게 짧게 안부를 보냈다. 답장은 금방 왔다. "${pingLine(s, id)}"` };
   }
   if (kind === "walk" || kind === "showwork" || kind === "anniv") {
     if (!RD.loveOpen(s)) return { ok: false, msg: `연애는 ${RD.r1Name(s)} 결산 뒤에 열려요` };  
@@ -95,7 +97,7 @@ export function act(s, r, id, kind, arg) {
   if (kind === "walk") {
     const why = need(1, LV.walk.cash); if (why) return { ok: false, msg: why };
     pay(1, LV.walk.cash); x.dateT = s.t; const g = addAff(s, id, LV.walk.aff); s.mental = clamp(s.mental + LV.walk.mental, 0, 100);
-    return { ok: true, lines: [`호감 +${g}`, `멘탈 +${LV.walk.mental}`], msg: r.pick([`${jo(c.name, "과", "와")} 동네를 두 바퀴 돌았다. 편의점 아이스크림 하나를 나눠 먹었다. 돈은 거의 안 썼는데 제일 오래 웃었다.`, `집에서 영화를 틀어 놓고 반도 못 봤다. ${jo(c.name, "이", "가")} 먼저 잠들었다. 담요를 덮어 줬다.`, `${jo(c.name, "과", "와")} 한강까지 걸었다. 다리 밑에서 컵라면을 먹었다. 별 얘기 안 했는데 시간이 금방 갔다.`]) };
+    return { ok: true, lines: [`호감 +${g}`, `멘탈 +${LV.walk.mental}`], msg: SAY.fresh(s, "wk:" + id, [...SAY.pool(s, SAY.M().walk?.[x.spouse ? "spouse" : "lover"]).map((t) => SAY.say(t, { n: c.name }, jo)), `${jo(c.name, "과", "와")} 동네를 두 바퀴 돌았다. 편의점 아이스크림 하나를 나눠 먹었다. 돈은 거의 안 썼는데 제일 오래 웃었다.`, `집에서 영화를 틀어 놓고 반도 못 봤다. ${jo(c.name, "이", "가")} 먼저 잠들었다. 담요를 덮어 줬다.`, `${jo(c.name, "과", "와")} 한강까지 걸었다. 다리 밑에서 컵라면을 먹었다. 별 얘기 안 했는데 시간이 금방 갔다.`], r) };
   }
   if (kind === "showwork") {
     if (!(s.sj?.active || []).length) return { ok: false, msg: "투잡을 하고 있을 때만 보여 줄 수 있어요" };
@@ -103,7 +105,7 @@ export function act(s, r, id, kind, arg) {
     const why = need(1, 0); if (why) return { ok: false, msg: why };
     pay(1, 0); x.workT = s.t; x.dateT = s.t; const g = addAff(s, id, LV.work.aff); s.buff = s.buff || {}; s.buff.cafe = 1;
     const jn = D.SIDEJOBS[s.sj.active[0]]?.n || "투잡";
-    return { ok: true, lines: [`호감 +${g}`, "다음 투잡 행동 효과 +30%"], msg: `${c.name}에게 ${jn} 일을 보여 줬다. 옆에서 보던 ${jo(c.name, "이", "가")} 팔을 걷었다. 둘이 하니 반나절 일이 두 시간에 끝났다.` };
+    return { ok: true, lines: [`호감 +${g}`, "다음 투잡 행동 효과 +30%"], msg: SAY.fresh(s, "hw:" + id, [`${c.name}에게 ${jn} 일을 보여 줬다. 옆에서 보던 ${jo(c.name, "이", "가")} 팔을 걷었다. 둘이 하니 반나절 일이 두 시간에 끝났다.`, ...SAY.pool(s, SAY.M().help).map((t) => SAY.say(t, { n: c.name, job: jn }, jo))]) };
   }
   if (kind === "anniv") {
     if (!x.anv) return { ok: false, msg: "이번 달에 챙길 기념일이 없어요" };
@@ -124,7 +126,7 @@ export function loveMonth(s, r, notes, scenes) {
     if (!CHAR[id] || (!x.lover && !x.spouse)) { if (x.anv) delete x.anv; continue; }
     if (x.anv && x.anv.t <= s.t) { const g = addAff(s, id, LV.anniv.miss); notes.push(`${CHAR[id].name}: ${x.anv.n}을 그냥 넘겼다 · 호감 ${g}`); if (x.spouse) s.fam.happy = clamp(s.fam.happy - 5, 0, 100); delete x.anv; }
     const q = sinceInfo({ ...s, t: s.t + 1 }, id);  
-    if (q && (q.months === 3 || (q.months > 0 && q.months % 12 === 0)) && !x.anv) { x.anv = { t: s.t + 1, n: q.months === 3 ? "100일" : `${q.months / 12}주년` }; notes.push(`${jo(CHAR[id].name, "과", "와")} 다음 달이 ${x.anv.n}이에요. 그 달 안에 챙겨야 해요`); }
+    if (q && (q.months === 3 || (q.months > 0 && q.months % 12 === 0)) && !x.anv) { x.anv = { t: s.t + 1, n: q.months === 3 ? "100일" : `${q.months / 12}주년` }; notes.push((/주년$/.test(x.anv.n) && x.spouse && SAY.say(SAY.fresh(s, "anv", SAY.pool(s, SAY.M().anniv)), { n: CHAR[id].name, y: parseInt(x.anv.n) }, jo)) || `${jo(CHAR[id].name, "과", "와")} 다음 달이 ${x.anv.n}이에요. 그 달 안에 챙겨야 해요`); }
   }
   chatMonth(s, r, scenes, B);
   helperMonth(s, r, scenes, B);
@@ -199,7 +201,8 @@ export const LV_CHOOSE = {
     s.cash -= o.price; addMoney(s, "exp", "선물", o.price); x.gift = s.t; x.last = s.t;
     const lw = D.LOVE_TENSION_ON ? (o.q === 2 ? learn(s, id, "l", (CHAR[id].likes || []).find((k) => giftName(k) === o.n)) : o.q === 0 ? learn(s, id, "d", (CHAR[id].dislikes || []).find((k) => giftName(k) === o.n)) : null) : null;  
     const G = LV.gift, v = o.q === 2 ? (o.price >= 30 ? G.big : o.price >= 10 ? G.hit : G.hit - 2) : o.q === 1 ? G.ok + (o.price >= 30 ? 2 : 0) : G.miss, g = addAff(s, id, v), n = CHAR[id].name;
-    s._sceneText = o.q === 2 ? `${jo(n, "이", "가")} 포장을 풀다 멈췄다. "${CHAR[id].lines?.gift || "이걸 어떻게 알았어요?"}" 한참을 들여다봤다.` : o.q === 1 ? `${jo(n, "은", "는")} 고맙다고 했다. 무난한 선물에는 무난한 인사가 돌아온다.` : `${n}의 표정이 잠깐 굳었다. 고맙다는 말은 했지만 포장은 다시 닫혔다. 싫어하는 것을 골라 버렸다.`;
+    const gk = ["bad", "ok", "good"][o.q], GT = SAY.M().gift, gl = SAY.fresh(s, "gf:" + gk, SAY.pool(s, GT?.[gk]).map((t) => SAY.say(t, { n }, jo))), gs = gl && SAY.fresh(s, "gs:" + gk, [...(o.q === 2 && CHAR[id].lines?.gift && !(s.say?.["gs1:" + id]) ? [(!jonOf(id, s) && CHAR[id].lines.giftB) || CHAR[id].lines.gift] : []), ...(GT?.say?.[jonOf(id, s) ? "jon" : "ban"]?.[gk] || [])]); if (o.q === 2) (s.say ||= {})["gs1:" + id] = [1];  
+    s._sceneText = gl ? `${gl}${gs ? ` {${id}}"${gs}"` : ""}` : o.q === 2 ? `${jo(n, "이", "가")} 포장을 풀다 멈췄다. "${CHAR[id].lines?.gift || "이걸 어떻게 알았어요?"}" 한참을 들여다봤다.` : o.q === 1 ? `${jo(n, "은", "는")} 고맙다고 했다. 무난한 선물에는 무난한 인사가 돌아온다.` : `${n}의 표정이 잠깐 굳었다. 고맙다는 말은 했지만 포장은 다시 닫혔다. 싫어하는 것을 골라 버렸다.`;
     return [`${o.n} −${o.price}만`, `${n} 호감 ${g >= 0 ? "+" : ""}${g}`, ...(lw ? [o.q === 2 ? `알게 됐다 · 좋아하는 것: ${lw}` : `알게 됐다 · 싫어하는 것: ${lw}`] : [])];
   },
   lv_chat(s, r, i, okv, sc) {
@@ -252,8 +255,8 @@ function jonD(id, D0, s) {
 const hr = (s, ...k) => hashStr(String(s.seed) + ":lvt:" + k.join(":")) / 4294967296;
  
 const hmx = (s, ...k) => { let h = hashStr(String(s.seed) + ":lvt2:" + k.join(":")); h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-const hpick = (s, L, ...k) => (arrOk(L) ? L[Math.floor(hr(s, ...k) * L.length)] : null);
-const hpickJ = (s, id, name, ...k) => { const L = LT()[name]; if (!arrOk(L)) return null; const i = Math.floor(hr(s, ...k) * L.length), P = jonOf(id, s) ? LT()[name + "_p"] : null; return (Array.isArray(P) && typeof P[i] === "string" && P[i]) || L[i]; };  
+const hpick = (s, L, ...k) => (arrOk(L) ? L[Math.floor(hmx(s, ...k) * L.length)] : null);  
+const hpickJ = (s, id, name, ...k) => { const L = LT()[name]; if (!arrOk(L)) return null; const i = Math.floor(hmx(s, ...k) * L.length), P = jonOf(id, s) ? LT()[name + "_p"] : null; return (Array.isArray(P) && typeof P[i] === "string" && P[i]) || L[i]; };  
 const tnOf = (x) => (x.tn = x.tn || {});
 const gbox = (s) => (s.lvt = s.lvt || {});
  
@@ -390,16 +393,16 @@ export function talkLine(s, id, o) {
   const lv = x.lover || x.spouse, keys = Object.keys(P).filter((k) => arrOk(P[k]) && (k !== "us" || lv));   if (!keys.length) return null; const T = tnOf(x), all = [];
   for (const k of keys) P[k].forEach((l, i) => { if (!FIT.staleCo(s, id, l) && gateOk(s, id, `${k}.${i}`) && !(o?.noAsk && /\?/.test(l.replace(/'[^']*'/g, "")))) all.push([k + i, l]); }); if (!all.length) return null;
   const pool = all.filter(([k]) => k !== T.tl && !(T.tk || []).includes(k)); const L = pool.length ? pool : all.filter(([k]) => k !== T.tl);
-  const [k, l] = L[Math.floor(hr(s, "talk", id, s.t, (T.tk || []).length) * L.length)] || all[0];
+  const [k, l] = L[Math.floor(hmx(s, "talk", id, s.t, (T.tk || []).length) * L.length)] || all[0];
   T.tl = k; T.tk = [...(T.tk || []), k].slice(-Math.max(1, all.length - 1)); return o ? { k: k.replace(/\d+$/, ""), l: lvtFill(s, id, l) } : lvtFill(s, id, l);
 }
  
 export function talkAny(s, id, avoid) {
   const P = LPd(id)?.talk; if (!P || !s.rel?.[id]) return null;
   const lv = s.rel[id].lover || s.rel[id].spouse, all = Object.entries(P).filter(([k, v]) => arrOk(v) && (k !== "us" || lv)).flatMap(([k, v]) => v.filter((l, i) => gateOk(s, id, `${k}.${i}`))).filter((l) => !FIT.staleCo(s, id, l)).map((l) => lvtFill(s, id, l)).filter((l) => l && l !== avoid); if (!all.length) return null;
-  return all[Math.floor(hr(s, "tany", id, s.t, s.rel[id].talks?.[s.t] || 0) * all.length)];
+  return all[Math.floor(hmx(s, "tany", id, s.t, s.rel[id].talks?.[s.t] || 0) * all.length)];
 }
-export function dateLine(s, id) { if (!lvtOn()) return null; const L = LPd(id)?.date, x = s.rel?.[id]; if (!arrOk(L) || !x) return null; const T = tnOf(x); let i = Math.floor(hr(s, "date", id, s.t) * L.length); if (L.length > 1 && i === T.dl) i = (i + 1) % L.length; T.dl = i; return lvtFill(s, id, L[i]); }
+export function dateLine(s, id) { if (!lvtOn()) return null; const L = LPd(id)?.date, x = s.rel?.[id]; if (!x) return null; const own = arrOk(L) ? L.map((t) => lvtFill(s, id, t)) : [], com = x.spouse ? SAY.pool(s, SAY.M().date).map((t) => SAY.say(t, { n: CHAR[id].name }, jo)) : []; return SAY.fresh(s, "dt:" + id, [...own, ...com]); }  
 
  
 let H = {};

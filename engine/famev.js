@@ -125,7 +125,7 @@ const EVS = [
     K(side(s) ? "\"내 투잡 같이 해 볼래?\"" : "\"주말엔 다른 거 하나 같이 해 볼래?\"", "charm", 40, O("주말 반나절씩 같이 일하기로 했다. 눈빛이 돌아왔다.", { family: 6, aff: 4, mental: 2, ap: 1 }), O(`"${JS(s, "나 지금 일 얘기 하려는 거 아니야.", "저 지금 일 얘기 하려는 거 아니에요.")}"`, { family: -4, aff: -3 })),
     C("\"조금만 더 버텨 보자\"", { family: -6, aff: -4 }, "고개는 끄덕였다. 표정은 그대로였다."),
   ] }) },
-  { id: "s_leave", g: false, ok: (s) => married(s) && !!kidIn(s, 0, 1.5) && working(s) && !(BABY_LEAVE_ON && (s.me?.gender === "F" || spOnLeave(s)))  , mk: (s) => ({ who: s.fam.spouse, title: "육아휴직은 누가?", text: `어린이집 대기 87번. 둘 중 하나는 육아휴직을 써야 한다. 식탁 위에 휴직 신청서가 한 장 놓였다.`, choices: [
+  { id: "s_leave", g: false, ok: (s) => married(s) && spWorks(s)   && !!kidIn(s, 0, 1.5) && working(s) && !(BABY_LEAVE_ON && (s.me?.gender === "F" || spOnLeave(s)))  , mk: (s) => ({ who: s.fam.spouse, title: "육아휴직은 누가?", text: `어린이집 대기 87번. 둘 중 하나는 육아휴직을 써야 한다. 식탁 위에 휴직 신청서가 한 장 놓였다.`, choices: [
     C("내가 쓴다", { cash: -M(s, 300), eye: 8, family: 12, ap: 3, mental: 3, flag: "parental_leave"   },"휴직 6개월. 아이 낮잠 시간에 투잡 장부를 정리했다. 팀장 표정은 나중에 생각하기로."),
     C(`${nm(s)}에게 부탁한다`, { cash: -M(s, 150), family: 3, aff: 2 }, `"${JS(s, "대신 퇴근하면 무조건 바통 터치야.", "대신 퇴근하면 무조건 바통 터치예요.")}" 계약 성립.`),
     C("양가에 부탁드린다", { cash: -M(s, 60), family: -2, mental: -2 }, "용돈을 드리고 맡겼다. 아이가 할머니 말만 듣기 시작했다.", { par: -1 }),
@@ -140,7 +140,7 @@ const EVS = [
     K("미리 준비한 척 연기한다", "talk", 45, O("완벽한 연기였다. 들키기 전까지는.", { family: 3, aff: 2 }), O("식당 예약 문자 날짜가 '오늘'이었다.", { family: -10, aff: -8 })),
     C("아무 일 없던 척한다", { family: -8, aff: -6 }, "일주일 동안 반찬이 김 하나였다."),
   ] }) },
-  { id: "s_anniv", g: true, w: () => 4, ok: (s) => married(s) && s.t - (s.fam.marriedT ?? s.t) >= 12 && (s.t - s.fam.marriedT) % 12 === 0  , mk: (s) => ({ who: s.fam.spouse, title: "결혼기념일", text: `결혼기념일. 오랜만에 둘이 결혼식 영상을 틀었다. 화면 속 우리는 지금보다 머리숱이 많다.`, choices: [
+  { id: "s_anniv", g: true, w: () => 4, ok: (s) => married(s) && s.t + 1 - (s.fam.marriedT ?? s.t) >= 12 && (s.t + 1 - s.fam.marriedT) % 12 === 0  , mk: (s) => ({ who: s.fam.spouse, title: "결혼기념일", text: `결혼기념일. 오랜만에 둘이 결혼식 영상을 틀었다. 화면 속 우리는 지금보다 머리숱이 많다.`, choices: [
     C("그날 그 식당에 간다", { cash: -M(s, 40), family: 8, aff: 5 }, "메뉴는 바뀌었는데 창가 자리는 그대로였다.", { famTime: 1 }),
     C("손편지를 쓴다", { family: 6, aff: 4, stat: { write: 1 } }, "세 번 고쳐 썼다. 읽다가 둘 다 웃었다. 맞춤법 하나 틀려서.", { famTime: 1 }),
     C("마감 때문에 다음 주로 미룬다", { family: -5, aff: -3 }, `"${JS(s, "응, 괜찮아.", "네, 괜찮아요.")}" 전혀 괜찮지 않은 목소리였다.`),

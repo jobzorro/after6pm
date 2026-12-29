@@ -81,7 +81,7 @@ export function yearData(s) {
   const yt = (t) => t != null && t >= y0.t && t <= s.t;  
   const mon = (t) => ((s.cal - 1 - (s.t - t)) % 12 + 12) % 12 + 1;  
   const moments = D.MOMENTS.filter((m) => yt(s.moments?.[m.key])).map((m) => ({ t: s.moments[m.key], text: m.title, p: 0 }));
-  const KEY = /승진|본잡|오픈|개업|출간|퇴사|사직|이직|결혼|태어|연인|첫 |호점|합격|계약|엔딩|파이어|해고|퇴임|매각|양도|폐업|특전 카드/;
+  const KEY = /승진|본잡|오픈|개업|출간|퇴사|사직|이직|결혼|태어|연인|첫 |호점|합격|계약|엔딩|파이어|해고|권고사직|희망퇴직|명예퇴직|퇴임|매각|양도|폐업|특전 카드/;
    
    
   const STG = /^(.+?) (\d)단계(?: 「.+」에 올랐다\.| '.+')$/, stg = {};  
@@ -95,7 +95,7 @@ export function yearData(s) {
   const ev = s.co.lastEval && s.co.lastEval.year === s.year ? s.co.lastEval : null;
   const minMental = H.length ? Math.min(...H.map((h) => h.mental ?? 100)) : 100;
   const quitThisYear = yt(s.moments?.quit) || (s.co.quit && (s.log || []).some((l) => yt(l.t) && /퇴사|사직|본잡으로/.test(l.text)));
-  const firedThisYear = s.co.fired && (s.log || []).some((l) => yt(l.t) && /해고|퇴임|구조조정/.test(l.text));
+  const firedThisYear = s.co.fired && (s.log || []).some((l) => yt(l.t) && /해고|권고사직|희망퇴직|명예퇴직|퇴임|구조조정/.test(l.text));
   return {
     year: s.year, months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.need ?? fi.target,   kcY: y0.kc == null ? 0 : Math.max(0, kidCut(s) - y0.kc),  
     past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0), hi, ev, lv: !ev && work && s.co.lvY === s.year,  

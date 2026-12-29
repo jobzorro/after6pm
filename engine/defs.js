@@ -1344,7 +1344,7 @@ export const BY_FEE_ITEMS = { label: "구매대행 판매비용", items: [
  
  
 export const SIDE_K = Object.assign({
-  tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1.1, 1.1, 1.21, 1.38, 1.54]  ,
+  tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1, 1, 1.1, 1.25, 1.4]  ,
   petsit: [1, 1.2, 1.35], pr: 1.12, airbnb: 1.65, abOcc: 0.86, ucafe: 1.15, chicken: 1.04, carwash: 1.02, buying: 1.015, csStd: 0.85, csPrem: 1.4, csTop: 1.6,
 }, (typeof process !== "undefined" && process.env?.SCK ? JSON.parse(process.env.SCK) : {}));
 if (PN4_ON && SIDE_K.pioneer == null) SIDE_K.pioneer = [1, 1, 1, 1, 1];  

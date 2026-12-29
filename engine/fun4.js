@@ -216,7 +216,7 @@ function say2(s, id, arg, res) {
 }
 
  
-const ev = (job, title, text, choices, f4) => ({ kind: "event", tag: JB[job].tag, title, text, onChoose: "f4", f4: { job, ...f4 }, f4c: 1, choices: choices.map((c) => ({ eff: {}, text: "", ...c })) });
+const ev = (job, title, text, choices, f4) => ({ kind: "event", tag: JB[job].tag, title, text, onChoose: "f4", f4: { job, ...f4 }, f4c: 1, ...(job === "chicken" ? { noKin: 1, noLead: true } : {})  , choices: choices.map((c) => ({ eff: {}, text: "", ...c })) });
  
 const TAG_BEST = { cam: "hear", drop: "drill", up: "hear", top: "ease", low: "drill", miss: "hear", fresh: "hear", old: "ease", press: "ease", exam: "drill", tired: "ease", quiet: "hear", hab: "drill", adult: "ease" };
 export const TAGS = TAG_BEST;

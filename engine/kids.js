@@ -12,7 +12,7 @@
 import * as FIT from "./fit.js";  
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
-import * as SYN from "./syn.js";
+import * as SYN from "./syn.js"; import * as SAY from "./say.js";
 import * as LOVE from "./love.js"; const JS = (s, ban, jon) => (LOVE.jonOf(s.fam?.spouse, s) ? jon : ban);
 import * as SPO from "./spouse.js";
 import { CHAR, jo, log, addMoney, kidAidScene, addAff } from "./core.js";
@@ -153,11 +153,11 @@ function linesFor(s, k, st) {
   const P = spData(k.sp)?.kids?.find((x) => x.slot === k.slot), T = typesD()[k.type]?.lines?.[st] || [];
   const own = k.sp && P && P.type === k.type ? P.lines?.[st] || [] : [];
   const hasSib = (s.fam.kids || []).length > 1;
-  const L = [...own, ...T].map((x) => (typeof x === "string" ? x : x && x.t && (!x.sib || hasSib) ? x.t : null)).filter(Boolean);
+  const L = [...own, ...T, ...(SAY.M().kid?.[st] || [])].map((x) => (typeof x === "string" ? x : x && x.t && (!x.sib || hasSib) ? x.t : null)).filter(Boolean);
   return L.length ? L : LINES0[st];
 }
  
-export function sayOf(s, k, salt = "") { const st = stageOf(s, k).k, L = linesFor(s, k, st); return fill(s, L[hn(`${s.seed}|${k.id}|${s.t}|${salt}`) % L.length], k); }
+export function sayOf(s, k, salt = "") { const st = stageOf(s, k).k, L = linesFor(s, k, st); return fill(s, SAY.cyc(s, `kd:${k.id}:${salt}`, L), k); }  
 export function habitOf(s, k) { const P = spData(k.sp)?.kids?.find((x) => x.slot === k.slot); return fill(s, (P && P.type === k.type && P.habit) || typeInfo(k.type).habit, k); }
  
 export function view(s) {

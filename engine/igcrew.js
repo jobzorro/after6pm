@@ -5,7 +5,7 @@
  
  
 import { CHAR, jo, log, ensureRel, addAff, isRomanceable } from "./core.js";
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as SAY from "./say.js";
 
 export const CW = { on: !(typeof process !== "undefined" && process.env?.IGCREW === "0"), host: "s015", comeF: 200, gap: 3, p: 0.5,
   wait: { live: 3, beef: 4, fight: 5, make: [2, 5] }, beefF: 2000, pd: [1, 2], moim: { f: 1000, gap: 8, first: 8, cost: 3 }, near: { f: 5000 },
@@ -141,8 +141,8 @@ export function canHi(s, id) { const C = ens(s.ins), x = C.p[id]; if (x?.st === 
 export function hi(s, id) {
   const why = canHi(s, id); if (why) return { ok: false, msg: why }; const C = ens(s.ins), x = C.p[id], c = CHAR[id], n = (C.hT === s.t ? C.hN : 0) + 1; C.hT = s.t; C.hN = n;
   if (x) x.hi = s.t; else (C.ch = C.ch || {})[id] = s.t; s.hp = clamp(s.hp - CW.hi.hp, 0, s.hpMax); const cold = x && ["cold", "fight"].includes(x.st), g = addAff(s, id, cold ? 1 : CW.hi.aff); s.rel[id].last = s.t;
-  const L = cold ? J().cold : P(id)?.dm || [c.lines?.hello, c.lines?.gift, c.lines?.date].filter(Boolean), k = Math.abs(s.t * 7 + id.charCodeAt(3)) % L.length;
-  return { ok: true, msg: `${c.name}: ${L[k]}`, lines: [`${c.name} 호감 +${g}`, `스태미너 −${CW.hi.hp}`] };
+  const L = cold ? J().cold : [...(P(id)?.dm || [c.lines?.hello, c.lines?.gift, c.lines?.date].filter(Boolean)), ...(SAY.M().ig_dm || [])];
+  return { ok: true, msg: `${c.name}: ${SAY.fresh(s, "ig:" + (cold ? "c" : id), L)}`, lines: [`${c.name} 호감 +${g}`, `스태미너 −${CW.hi.hp}`] };
 }
 export function canAsk(s, id) {
   const C = ens(s.ins), x = C.p[id], A = CW.ask; if (!x || !P(id)) return "-"; if (["cold", "fight", "end"].includes(x.st)) return "지금은 서먹해요"; if (x.st === "beef") return "싸우는 컨셉 중이에요";

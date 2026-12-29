@@ -637,7 +637,7 @@ export function undWarn(s, sc, id) {
   sc.choices = [...sc.choices, { t: `${W.t} (업의 이해도 덕분)`, eff: W.eff, text: W.text }];
   return sc;
 }
-const AB_EV_CD = 6, AB_WINTER = [11, 12, 1, 2], AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1, "생일 파티 소동": 1, "새벽 2시의 단체 손님": 1, "촬영이라더니": 1 };
+const AB_EV_CD = 6, AB_WINTER = [11, 12, 1]  , AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1, "생일 파티 소동": 1, "새벽 2시의 단체 손님": 1, "촬영이라더니": 1 };
  
 export const AB_PARTY = { on: !(typeof process !== "undefined" && process.env?.ABPARTY === "0"), after: 3, cd: 10, all: 4, cdAll: 12 };  
 export function partyV(s, u, n) {  
@@ -656,13 +656,15 @@ export function partyV(s, u, n) {
     { t: "촬영이라더니", x: `${u.name} 게스트가 '조용한 촬영'이라며 예약했다. 오후 3시, 조명과 스피커를 든 스무 명이 엘리베이터를 탔다. 관리실에서 전화가 왔다.`, c: [{ t: "상업 촬영 요금을 청구한다", check: { stat: "lang", dc: 45 }, ok: { text: "촬영 대행사가 군말 없이 추가 요금을 냈다.", eff: ok20 }, ng: { text: "\"촬영이 파티는 아니잖아요.\" 별점 1개와 환불 요구가 왔다.", eff: bad(-0.05) } }, { t: "관리실에 사과하고 촬영을 일찍 끝내게 한다", eff: sorry, text: "음료 박스를 들고 관리실에 갔다. 촬영 팀은 두 시간 일찍 짐을 쌌다." }] },
   ])[AB_PARTY.on ? n % 4 : 0];
 }  
+const cs1 = (e) => (e?.cash && !e.cashAs ? { ...e, cashAs: e.cash > 0 ? "에어씨앤씨 매출" : "에어씨앤씨 비용" } : e);
+export const abCash = (L) => L.map((c) => ({ ...c, ...(c.eff ? { eff: cs1(c.eff) } : {}), ...(c.ok ? { ok: { ...c.ok, eff: cs1(c.ok.eff) } } : {}), ...(c.ng ? { ng: { ...c.ng, eff: cs1(c.ng.eff) } } : {}) }));  
 function abEvent(s, r, u, dmgOnly) {
   const A = s.ab, cd = A.evCd || {}; if (Object.values(cd).includes(s.t)) return null;
   if ((s.sceneLater || []).some((q) => q?.tag === "에어씨앤씨" && q.title in AB_EV_T)) return null;  
   const L = [
     { t: "체크인 대소동", x: `밤 11시, ${u.name} 게스트가 도어락 앞에서 메시지를 보냈다. "The code doesn't work!!" 게스트는 스페인어만 쓴다.`, c: [{ t: "영상통화로 직접 안내한다", check: { stat: "lang", dc: 50 }, ok: { text: "손짓 반, 영어 반. 문이 열렸다. 후기에 'Super kind host' 가 달렸다.", eff: { mental: 2 } }, ng: { text: "결국 택시 타고 달려갔다. 새벽 1시 귀가.", eff: { hp: -12, mental: -5 } } }, { t: "근처 호텔을 잡아 주고 환불", eff: { cash: -Math.round(u.adr * 3), mental: -2 }, text: "돈으로 해결했다. 별점은 지켰다." }] },
     { t: "파티 금지 위반", dmg: 1, x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: { cash: Math.round(20 * SYN.pi(s)) } }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: { mental: -3, cash: -Math.round(5 * SYN.pi(s)) }, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
-    { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: {}, text: "답글 없는 숙소는 노출이 조금 준다." }] },
+    { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: { abs_star: -0.02, abs_uid: +String(u.id).slice(1) || 0 }, text: "읽기만 하고 창을 닫았다. 다음 손님이 별을 하나 덜 줬다. 이유는 '답이 없는 숙소'였다." }] },
     { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text:   "게스트가 웃으며 사진을 찍었다." }] },
   ];
   const pN = A.evN?.party || 0, cdOf = (x) => (x.t === "파티 금지 위반" && AB_PARTY.on && pN >= AB_PARTY.after ? (pN >= AB_PARTY.all ? AB_PARTY.cdAll : AB_PARTY.cd) : AB_EV_CD);  
@@ -670,7 +672,7 @@ function abEvent(s, r, u, dmgOnly) {
   if (!L2.length) return null;
   let e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
   const party = e.t === "파티 금지 위반"; if (party) { e = partyV(s, u, pN); if (AB_PARTY.on) A.evN = { ...(A.evN || {}), party: pN + 1 }; }  
-  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c, now: true   }, party ? "ab_party" : "");
+  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: abCash(e.c), now: true   }, party ? "ab_party" : "");
 }
 export function value(s) { if (ABZ.on()) return ABZ.value(s);   return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }

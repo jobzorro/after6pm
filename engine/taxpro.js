@@ -187,7 +187,7 @@ function bScene(s) {
   const intro = again ? `5월이 또 다가온다. 채 세무사에게서 메시지가 왔다. "작년에 생각해 본다고 하셨죠. 올해는 정해요." 노트북을 들고 카페로 갔다. 홈택수 내역과 밤마다 정리한 엑셀 한 장.`
     : known ? `러닝 모임 끝나고 커피 한 잔. 채 세무사가 물었다. "근데 투잡 세금은 어떻게 하고 있어요?" 다음 주, 노트북을 들고 갔다. 홈택수에서 받은 카드·현금영수증 내역과, 밤마다 정리한 엑셀 한 장.`
       : `동기 하나가 세무사 연락처를 넘겨줬다. 프리랜서 세무사 채윤정, 동네 러닝 모임을 이끄는 사람이란다. 카페에서 처음 만난 채 세무사가 인사도 짧게 물었다. "투잡 세금은 어떻게 하고 있어요?" 노트북을 열었다. 홈택수에서 받은 카드·현금영수증 내역과, 밤마다 정리한 엑셀 한 장.`;
-  return ev(s, { title: again ? "채 세무사의 두 번째 질문" : "노트북과 엑셀 한 장", tag: "세무", cine: again ? undefined : "tx_excel", onChoose: "tx_b", txCard: "t_base",
+  return ev(s, { title: again ? "채 세무사의 두 번째 질문" : "노트북과 엑셀 한 장", tag: "세무", bg: "cafe", cine: again ? undefined : "tx_excel", onChoose: "tx_b", txCard: "t_base",
     text: intro + `\n\n채 세무사가 엑셀을 한참 내리더니 말한다. "정리는 잘하셨네요. 근데 이 줄은 경비가 아니고, 이 줄은 빠졌어요. 지금 고르세요. 제대로 갈지, 운에 맡길지."` + (again ? "" : cardTxt("t_base")),
     choices: [
       { t: `"제대로 가겠습니다" (분기마다 ${TXK.feeQ}만 · 5월 ${TXK.feeMay}만${x.hid > 0 ? ` · 빠진 신고 고쳐 내기 ${won(Math.round(x.hid * TXK.fix))}` : ""})`, eff: {}, text: `채 세무사가 노트북을 돌려 앉았다. "좋아요. 신고는 제가 해요. 수수료는 신고하는 달에만 받아요."` },
@@ -205,7 +205,7 @@ function corpScene(s) {
   const tbl = `\n\n[계산표 · 작년 숫자]\n투잡 매출 ${won(C.rev)} · 이익 ${won(C.P)} · 생활비로 꺼내 쓸 몫 ${Math.round(TXK.share * 100)}%\n개인으로: 종합소득세(월급과 합친 누진) 약 ${won(C.pTax)}${C.pro ? ` + 세무사 비용 ${won(C.pFee)} = 약 ${won(C.pSum)}` : " (혼자 신고)"}\n법인으로: 법인세 약 ${won(C.cTax)} + 꺼낼 때 세금 ${won(C.cDiv)} + 기장료 ${won(C.cFee)}(매달 ${C.fee}만) = 약 ${won(C.cSum)} · 첫해는 설립비 ${won(TXK.corpSet)}을 더해 약 ${won(C.cFirst)}\n꼭 알 것: 법인 통장 돈은 내 돈이 아니다. 남은 ${won(C.keepIn)}은 법인에 있고, 꺼낼 때 다시 세금.`;
   const cOpt = { t: `법인을 세운다 (기장료 매달 ${C.fee}만 · 설립비 ${won(TXK.corpSet)})`, eff: {}, text: "등기 서류에 도장을 찍었다. 법인 통장이 하나 생겼다. 이제 투잡 이익은 그 통장에 쌓인다.", key: "corp" };
   const pOpt = { t: again ? "개인으로 계속 간다" : "1~2년 더 개인으로", eff: {}, text: `"그럼 ${again ? "개인으로 가요. 장부는 계속 깔끔하게." : "1년 더 봐요."}" 채 세무사가 파일을 닫았다.`, key: "pers" };
-  return ev(s, { title: again ? "법인, 다시 계산해 볼까요?" : "법인으로 갈까요?", tag: "세무", cine: again ? undefined : "tx_corp", onChoose: "tx_corp", txCard: "t_corp", txCmp: C,
+  return ev(s, { title: again ? "법인, 다시 계산해 볼까요?" : "법인으로 갈까요?", tag: "세무", bg: "desk", cine: again ? undefined : "tx_corp", onChoose: "tx_corp", txCard: "t_corp", txCmp: C,
     text: who + tbl + (again ? "" : cardTxt("t_corp")), choices: corpFirst ? [cOpt, pOpt] : [pOpt, cOpt] });  
 }
 

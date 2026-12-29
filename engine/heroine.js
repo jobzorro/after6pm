@@ -84,7 +84,7 @@ function fire(s, id, ev0, notes, scenes, silent) {
   const d = DEF[id], H = s.hl[id], c = CHAR[id], x = s.rel?.[id], ev = evx(s, id, ev0);
   const t0 = (H.L[ev.k] = silent ? H.plan[ev.k] : s.t);
   if (H.away === ev.k || ev.back) delete H.away;
-  if (ev.away != null) setAway(H, ev.away, t0);
+  if (ev.away != null && !(ev.away !== 0 && babyHome(s, id))) setAway(H, ev.away, t0);
   if (silent && typeof H.away === "number" && H.away > 0 && H.away <= s.t) delete H.away;  
   if (ev.solo && H.end == null) H.sp = ev.k;  
   if (silent) { if (H.sp) soloApply(s, id, null, true); return; }
@@ -283,11 +283,14 @@ function exScene(s, id) {
 }
 
  
+const FAR_WED = 24;
 function setEnd(s, id, end, e, out) {
   const d = DEF[id], H = s.hl[id], x = s.rel[id], c = CHAR[id], came = H.end === "back" || H.mem?.fb != null;  
+  if (end === "far" && babyHome(s, id)) { H.end = "back"; H.endT = s.t; H.mem.fb = s.t; delete H.sp; delete H.solo; delete H.away; out.push(`${jo(c.name, "이", "가")} 떠날 뻔했는데 아이를 생각해 남기로 했다`); return; }  
   H.end = end; H.endT = s.t; delete H.sp; delete H.solo; delete H.home;
   if (end === "far") { if (e?.away != null && e.away !== 0) setAway(H, e.away, s.t); else { const So = (d.life || []).map((ev) => ev.solo).find((q) => q && (q.end || "far") === "far"); H.away = -1; if (So && So.away != null) setAway(H, So.away, s.t); if (H.away == null) H.away = -1; }   if (x) x.dateT = s.t; out.push(`${jo(c.name, "이", "가")} 멀리 떠났다 · 지도에서 사라져요`); log(s, `${jo(c.name, "이", "가")} 멀리 떠났다. 연락과 찾아가기로 이어 간다.`, "love"); }
-  else if (end === "with") { H.home = 1; delete H.away; }
+  if (end === "far" && x?.spouse && H.away === -1) setAway(H, FAR_WED, s.t);  
+  if (end === "far") {} else if (end === "with") { H.home = 1; delete H.away; }
   else if (end === "letgo") { if (came && e?.away == null) delete H.away; else letgoAway(s, id, e);   if (x?.lover) { partLove(s, id, d.ends?.letgo?.why || "보내 주기로 했다.", "letgo", e?.keep ?? d.ends?.letgo?.keep ?? HLV.keep); out.push(`${jo(c.name, "과", "와")} 이별`, "멘탈 −6"); } }
   else delete H.away;  
 }
@@ -306,7 +309,7 @@ function extra(s, id, e, out) {
   if (e.hev) H.hev = Math.max(H.hev || 0, e.hev);  
   if (e.lock) { H.lock = H.lock || {}; for (const [k, v] of Object.entries(e.lock)) H.lock[k] = s.t + v; }
   if (e.shift) for (const [k, v] of Object.entries(e.shift)) if (H.plan?.[k] != null && H.L?.[k] == null) H.plan[k] = Math.max(s.t + 1, H.plan[k] + v);
-  if (e.end) setEnd(s, id, e.end, e, out); else if (e.away != null) setAway(H, e.away, s.t);
+  if (e.end) setEnd(s, id, e.end, e, out); else if (e.away != null && !(e.away !== 0 && babyHome(s, id))) setAway(H, e.away, s.t);
   if (e.wed) s.sceneQ.unshift(weddingScene(s, id, true));  
 }
 export const HL_CHOOSE = {
@@ -323,6 +326,7 @@ export const HL_CHOOSE = {
 };
 
  
+const babyHome = (s, id) => s.rel?.[id]?.spouse && s.fam?.spouse === id && !!(s.fam.pregnant || (s.fam.kids || []).some((k) => s.t - k.born < 12));
 export function month(s, notes, scenes) {
   if (!s.hl) return; const X = box(s);
   for (const [id, H] of Object.entries(s.hl)) { try {
@@ -330,7 +334,8 @@ export function month(s, notes, scenes) {
     for (const ev of d.life || []) if (ev.sync && H.L[ev.k] == null && H.plan?.[ev.k] > s.t && s.t >= ev.at[0] && syncOn(s, ev.sync)) H.plan[ev.k] = s.t;  
     if (x?.helper && isHidden(s, id)) { x.helper = null; notes.push(`${jo(c.name, "이", "가")} 멀리 떠나 투잡을 도와주지 못하게 됐다`); }
     if (typeof H.away === "string" && H.L?.[H.away] != null) H.away = s.t + HLV.awayLate;  
-    if (typeof H.away === "number" && H.away > 0 && H.away <= s.t) { delete H.away; H.mem.back = s.t; if (H.end === "far") { H.end = "back"; H.endT = s.t; H.mem.fb = s.t; } if (x) notes.push(`${jo(c.name, "이", "가")} 돌아왔다`); }
+    const babyIn = isAway(s, id) && babyHome(s, id); if (babyIn) H.away = s.t;  
+    if (typeof H.away === "number" && H.away > 0 && H.away <= s.t) { delete H.away; H.mem.back = s.t; if (H.end === "far") { H.end = "back"; H.endT = s.t; H.mem.fb = s.t; } if (x) notes.push(babyIn ? `${jo(c.name, "이", "가")} 짐을 싸서 돌아왔다. 아이는 같이 키우기로 했다` : `${jo(c.name, "이", "가")} 돌아왔다`); }
     if (H.loans?.length) { for (const l of H.loans.filter((q) => q.due <= s.t)) { s.cash += l.amt; addMoney(s, "inc", "돌려받은 돈", l.amt); notes.push(`${jo(c.name, "이", "가")} 빌려 간 ${l.amt}만을 갚았다`); } H.loans = H.loans.filter((q) => q.due > s.t); }
     for (const ev of d.life || []) if (H.L[ev.k] == null && H.plan?.[ev.k] != null && H.plan[ev.k] <= s.t) fire(s, id, ev, notes, scenes, false);
     if (H.sp && H.end == null) soloApply(s, id, notes, false);

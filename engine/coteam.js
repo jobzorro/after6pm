@@ -196,7 +196,8 @@ export function rankIdxOf(c) {
 }
  
 export function aboveTalk(s, id) {
-  const c = CHAR[id]; if (!c?.team || c.rank === "boss") return null;
+  const c = CHAR[id]; if (!c) return null; const my = s.co?.rank ?? 0;
+  if (!c.team || c.rank === "boss") return my >= Math.max(c.rank === "junior" ? 2 : 4, rankIdxOf(c)) && isNowMate(s, id) && !(c.team && newcomer(s)) ? { open: [], opts: [] } : null;  
   if ((s.co?.rank ?? 0) < rankIdxOf(c)) return null;
   return MOVE().above?.[c.rank] || null;
 }

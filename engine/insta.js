@@ -710,7 +710,7 @@ export const UP = { boomP: 0.04, fitBoom: 1.5, fitCons: 1, offCons: -4, fan: 1, 
 const HB_FIT = { run: ["fit"], climb: ["fit"], soccer: ["fit"], cook: ["food"], wine: ["food"], travel: ["travel"], camp: ["travel"], lingo: ["travel"], photo: ["fashion", "space"], flower: ["space"], board: ["space"], book: ["career"], write: ["career"], code: ["career"], mentor: ["career"], band: [], tarot: [] };
 export function upFits(s, src) { const I = s.ins, tp = I?.cc?.topic; if (!tp) return false; if (tp === "daily") return true; const [k, v] = String(src).split(":"); if (k === "hobby") return (HB_FIT[v] || []).includes(tp) || (TOPICS[tp]?.hobby || []).includes(v); if (k === "beauty") return tp === "fashion"; if (k === "drink") return tp === "food"; if (k === "item") return (IT_FIT[IT.slotOf(v) || IT.BY[v]?.cat] || []).includes(tp); return false; }
 const IT_FIT = { cloth: ["fashion"], wrist: ["fashion"], ring: ["fashion"], scent: ["fashion"], bag: ["career"], gear: ["career"], ride: ["travel"], final: ["career"], memo: [], pocket: [], life: [] };  
-export const bragPic = (s, src) => IGP.bragPic(s, src);  
+export const bragSay = (s, src, p) => IGP.bragSay(s, src, p); export const bragPic = (s, src) => IGP.bragPic(s, src);  
 export const upOn = (s) => !!(s.ins?.cc && (s.sj?.active || []).includes("insta") && !banned(s)) && !(IG_RPG_ON && s.ins?.rpg && !RPG.gateDone(s.ins.rpg));  
  
 export function upScene(s, src, where, title, text) { if (!upOn(s) || !IGP.hasBrag(src)) return null; const fit = upFits(s, src);

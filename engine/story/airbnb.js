@@ -167,7 +167,7 @@ function pickEvent(s, r) {
   if (!e) return null;
   if (!X.seen.includes(e.id)) X.seen.push(e.id);
   X.evT = s.t; X.evN++; X.lastU = e.u?.id || null; s._absEv = { id: e.id, u: e.u?.id || null };
-  return { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, ...(e.bg ? { bg: e.bg } : {}), onChoose: "abs_ev", choices: e.c };
+  return { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, ...(e.bg ? { bg: e.bg } : {}), onChoose: "abs_ev", choices: AB.abCash(e.c) };
 }
 
 const unitOf = (s) => { const id = s._absEv?.u || s.sx?.airbnb?.lastU; return s.ab.units.find((u) => u.id === id) || null; };

@@ -242,7 +242,7 @@ function evList(s) {
       x: "인별 광고에 낯익은 소파가 떴다. 그때 그 쇼핑몰이다. 우리 공간에서 찍은 사진 마흔 장이 상세 페이지에 걸려 있다. 벽지엔 조명 테이프 자국, 러그엔 행거 바퀴 자국이 남았다. 같은 업체가 \"지난번처럼요\" 하고 또 예약을 넣었다.",
       c: [{ t: `상업 촬영 요금표를 따로 만들고 이번부터 제대로 받는다 (벽지·러그 복구 ${won(m(u, 0.12))})`, eff: { prs_cash: -m(u, 0.12), stat: { num: 0.5 }, prs_set: "shootDone" }, text: "요금 두 배, 스태프 인원 제한, 가구 원위치. 업체는 군말 없이 결제했다. 지난번 벽지와 러그는 내 돈으로 갈았다." },
           { t: "지난번 차액과 복구비까지 청구한다", check: { stat: "talk", dc: 55 }, ok: { text: "차액이 입금됐다. 상세 페이지 맨 아래에 '장소 협찬' 한 줄이 붙었다.", eff: { prs_cash: m(u, 0.04), prs_buzz: 4, prs_set: "shootDone" } }, ng: { text: "\"그런 안내는 못 봤는데요.\" 예약은 취소됐고 테이프 자국은 내 돈으로 지웠다.", eff: { prs_cash: -m(u, 0.2), mental: -5, prs_set: "shootDone" } } }] },
-    { id: "c03", ph: "crisis", rep: true, ok: () => !!base && [7, 8].includes(s.cal), room: base, t: "반지하의 장마",
+    { id: "c03", ph: "crisis", rep: true, ok: () => !!base && [6, 7].includes(s.cal)  , room: base, t: "반지하의 장마",
       x: `장마 사흘째 밤, ${base?.name || "지하 지점"} 계단으로 빗물이 흘러든다. 바닥이 찰방거린다. 내일 오후 2시 돌잔치 예약이 있다.`,
       c: [{ t: `양수기·제습기 대여하고 밤새 퍼낸다 (${won(m(u, 0.12))})`, check: { stat: "hands", dc: 45 }, ok: { text: "새벽 5시, 바닥이 말랐다. 돌잔치는 아무 일 없다는 듯 열렸다.", eff: { prs_cash: -m(u, 0.12), hp: -12, prs_fix: 1 } }, ng: { text: "벽지 아래까지 물이 찼다. 결국 예약을 옮겼다.", eff: { prs_cash: -m(u, 0.25), hp: -12, prs_rating: -0.06 } } },
           { t: `예약을 환불하고 업체를 부른다 (${won(m(u, 0.28))})`, eff: { prs_cash: -m(u, 0.28), prs_rating: -0.03, mental: -3 }, text: "\"돌잔치를 어디서 하라고요.\" 사과 문자를 몇 번이나 고쳐 썼다." }] },

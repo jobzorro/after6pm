@@ -52,6 +52,7 @@ function pool(s, job, o) {
 const resting = (s, job) => (job === "pr" ? !(s.pr?.rooms || []).some((x) => x.status === "open") : job === "airbnb" ? !(s.ab?.units || []).length : job === "ucafe" ? !(s.uc?.stores || []).length : job === "chicken" ? !(s.chicken?.stores || []).length : job === "club" ? !s.club?.kind : false);
  
 export function snap(s) { if (!on() || !s.ord) return; for (const job of Object.keys(s.ord)) { const o = s.ord[job]; if (o && o.t === s.t && o.on && OL(s, job)?.[o.i]) o.m = met(s, parse(OL(s, job)[o.i][2])) ? 1 : 0; } }
+const board = (s, job, v) => { const J = { buying: s.buying, carwash: s.carwash, tarot: s.tarot, webnovel: s.webnovel, vibe: s.vibe }[job], h = J?.hist; if (h?.length && typeof h.at(-1) === "number") { h[h.length - 1] += v; if (typeof J.last?.profit === "number") J.last.profit += v; if (job === "buying") J.cum = (J.cum || 0) + v; } };  
  
 export function month(s, notes) {
   if (!on()) return 0; const act = s.sj?.active || [], P = X.pi(s), N = s.mk?.nj || {}; let sum = 0; s.ord ||= {};
@@ -59,7 +60,7 @@ export function month(s, notes) {
     if (!ORDERS[job]) continue; const o = (s.ord[job] ||= { u: [], s: s.t   }); o.a = o.a == null ? N[job] || 0 : o.a * 0.7 + (N[job] || 0) * 0.3;
     if (o.t === s.t && o.i != null && o.on) {
       const L = OL(s, job)[o.i];
-      if (o.m ?? met(s, parse(L[2]))) { X.pay(s, LABEL, o.rw); if (s.mk?.nj?.[job] != null) s.mk.nj[job] += o.rw; sum += o.rw; s.ord.n = (s.ord.n || 0) + 1; notes.push(`특별 주문 「${L[0]}」 해냈어요. +${X.won(o.rw)}`); }
+      if (o.m ?? met(s, parse(L[2]))) { X.pay(s, LABEL, o.rw); if (s.mk?.nj?.[job] != null) s.mk.nj[job] += o.rw; board(s, job, o.rw); sum += o.rw; s.ord.n = (s.ord.n || 0) + 1; notes.push(`특별 주문 「${L[0]}」 해냈어요. +${X.won(o.rw)}`); }
       else notes.push(`특별 주문 ${X.jo(`「${L[0]}」`, "은", "는")} 이번엔 못 맞췄어요. 괜찮아요, 부탁은 또 와요.`);
     }
   }
@@ -68,7 +69,7 @@ export function month(s, notes) {
   return sum;
 }
  
-const CHK = /^(ps_meet|by_cs|by_quote|by_order|tu_trial|tu_find|tu_class|tu_report|cw_gear|cw_wash|wn_write|wn_plot|wn_reader|tr_read)$/, PRE = { by_order: "by_quote" };
+const CHK = /^(pr_reply|ab_reply|by_book|ps_meet|by_cs|by_quote|by_order|tu_trial|tu_find|tu_class|tu_report|cw_gear|cw_wash|wn_write|wn_plot|wn_reader|tr_read)$/, PRE = { by_order: "by_quote" };
 const able = (s, id) => !CHK.test(id) || !X.can(s, id) || (PRE[id] && !X.can(s, PRE[id]));
  
 export function fresh(s, notes) {

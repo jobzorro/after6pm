@@ -3,7 +3,7 @@
  
  
  
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as SAY from "./say.js";
 import * as WL from "./wedline.js";  
 const PT = GEN.PLACE_TALK || {};
  
@@ -116,7 +116,7 @@ export function scene(s, r, id, key, X) {
   if (work && wb.length) { const w = fit(r.pick(wb), 2); const fr = PT.workFan?.[theyBan ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, fit(r.pick(mid), 1), fit(r.pick(nb.length ? nb : bad), 0)]; }
   else opts = [fit(r.pick(good), 2), fit(r.pick(mid), 1), fit(r.pick(badL), 0)];
    
-  if (!theyBan && kind0 !== "lover" && c.likes?.length && r.chance(0.3)) { const lk = r.pick(c.likes); const L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: `${String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name)}${/^(app|chat|market)$/.test(key) ? "" : " 눈이 반짝였다."}`, q: 2, lk }; }
+  if (!theyBan && kind0 !== "lover" && c.likes?.length && r.chance(0.3)) { const lk = r.pick(c.likes); const L = X.TRE.like; opts[1] = { t: SAY.about(s, lk, meBan), re: `${String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name)}${/^(app|chat|market)$/.test(key) ? "" : " 눈이 반짝였다."}`, q: 2, lk }; }
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]);
   const base = 3 + s.st.charm / 25;
   x.pa = { ...(x.pa || {}), [key]: seen + 1 }; x.pl = key; x.plT = s.t; if (!x.pm) x.pm = key;  
@@ -127,8 +127,8 @@ export function scene(s, r, id, key, X) {
  
  
 const okQ = (o, ban) => !!(o && (ban ? o.qb || o.q : o.q) && STY.every((k) => o.a?.[k]?.t && o.a[k].re) && o.a?.off?.t);
-function pickQ(L, rec, r) {  
-  const a = L.filter((o) => !rec.includes(o.id)); if (a.length) return r.pick(a);
+function pickQ(L, rec, r, s, key) {  
+  const pr = (s?.say?.["pq:" + key] || []); let a = L.filter((o) => !rec.includes(o.id)); { const b = a.filter((o) => !pr.includes(o.id)); if (b.length) a = b; }   if (a.length) { const o = r.pick(a); if (s) (s.say ||= {})["pq:" + key] = [...pr.filter((x) => x !== o.id), o.id].slice(-4); return o; }
   const b = L.slice().sort((p, q) => rec.indexOf(p.id) - rec.indexOf(q.id))[0]; return b && rec[rec.length - 1] !== b.id ? b : null;
 }
 const WORKQ = /회사|업무|회의|야근|보고서|팀장|연봉/, AGAIN = /지난번|지난주|저번|지난달|또 |이번에도|오늘도|(?<!오)늘 |평소|그때|도 (?:나)?왔/;
@@ -141,7 +141,8 @@ function sceneQ(s, r, id, key, X) {
   const good = P.good || [], mid = P.mid || [], bad = P.bad || [], wb = bad.filter((o) => o.k === "work"), nb = bad.filter((o) => o.k !== "work");
   if (!good.length || !mid.length || !bad.length) return null;
   const rec = x.pq || [], sty = X.styleOf(c);
-  const life0 = X.HL.isAway?.(s, id) ? "" : X.HL.cur(s, id, "hello"), life = life0 && r.chance(0.45) ? (isAsk(life0) ? beforeAsk(life0) : life0) : "";  
+  const life0 = X.HL.isAway?.(s, id) ? "" : X.HL.cur(s, id, "hello"), lfH = (GEN.MORE_TALK && life0 && hashN(life0)) || 0, lf = x.lf?.h === lfH ? x.lf : null, lfOk = !lf || lf.n < 2 || s.t - lf.t >= 12, life = life0 && r.chance(0.45) && lfOk ?   (isAsk(life0) ? beforeAsk(life0) : life0) : "";  
+  if (life) x.lf = { h: lfH, n: (lf?.n || 0) + 1, t: s.t };
   const hks = life ? [] : hooksOf(s, r, id, kind0, key, X), newbie = hks.includes("me_hbNew");
   let qa = null, pre = "";
   for (const h of hks) {  
@@ -152,7 +153,7 @@ function sceneQ(s, r, id, key, X) {
   if (!qa && !life && r.chance(0.85)) {
     let L = (PQA[key] || []).filter((o) => okQ(o, theyBan) && (!o.rel || o.rel.includes(kind)) && !((newbie || !seen) && AGAIN.test(theyBan ? o.qb || o.q : o.q)) && !(kind0 === "exco" && seen && /_1$/.test(o.id)));  
     if (work || !working) { const n = L.filter((o) => !WORKQ.test(o.a.off.t)); if (n.length > 1) L = n; }  
-    qa = pickQ(L, rec, r);
+    qa = pickQ(L, rec, r, s, key);
   }
   const fit = (o, q, ban = theyBan) => ({ t: fill(meBan ? o.tb || o.t : o.t, m), re: fill(ban ? o.rb || o.re : o.re, m), q });
   const add = (re, q) => mixMan(re, manner(r, c, q, on), r);  
@@ -164,13 +165,13 @@ function sceneQ(s, r, id, key, X) {
     opts = [[sty.fit, 2], [sub, 1], ["off", 0]].map(([k, q2]) => { const o = fit(qa.a[k], q2); o.re = add(o.re, q2); o.k = k; return o; });
     x.pq = [...rec, qa.id].slice(-QA_MEM);
   } else {
-    const S0 = own && c.lines?.hello ? [c.lines.hello] : stateOf((kind === "lover" && X.jonOf?.(id, s) && P.open?.lover_p) || (kind0 === "exco" && seen ? P.open?.plain : P.open?.[kind]) || P.open?.plain), S1 = seen ? S0 : S0.filter((t) => !AGAIN.test(t)), S = seen || S1.length ? S1 : [];  
+    const MO = kind0 === "mentor" && seen && !own && !theyBan && !on ? SAY.M().mentor_open || [] : [];   const S0 = own && c.lines?.hello ? [c.lines.hello] : [...MO, ...stateOf((kind === "lover" && X.jonOf?.(id, s) && P.open?.lover_p) || (kind0 === "exco" && seen ? P.open?.plain : P.open?.[kind]) || P.open?.plain)], S1 = seen ? S0 : S0.filter((t) => !AGAIN.test(t)), S = seen || S1.length ? S1 : [];  
     const W = (PT.workFan?.open || []).filter((t) => !isAsk(t));
-    open = life || [pre, newbie ? "" : work && W.length && r.chance(0.4) ? r.pick(W) : S.length ? r.pick(S) : ""].reverse().filter(Boolean).join(" ");
+    open = life || [pre, newbie ? "" : work && W.length && r.chance(0.4) ? r.pick(W) : S.length ? SAY.fresh(s, "po:" + key, S, r) : ""].reverse().filter(Boolean).join(" ");
     const ban = life ? !isJon(life) : theyBan, badL = working ? bad : nb.length ? nb : bad, g = (o, q) => { const z = fit(o, q, ban); z.re = mixMan(z.re, manner(r, c, q, on), r); return z; };
     if (work && wb.length) { const w = fit(r.pick(wb), 2, ban), fr = PT.workFan?.[ban ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, g(r.pick(mid), 1), g(r.pick(nb.length ? nb : bad), 0)]; }
-    else opts = [g(r.pick(good), 2), g(r.pick(mid), 1), g(r.pick(badL), 0)];
-    if (!ban && kind0 !== "lover" && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; }  
+    else opts = [g(SAY.fresh(s, "pg2", good, r), 2), g(SAY.fresh(s, "pg1", mid, r), 1), g(SAY.fresh(s, "pg0", badL, r), 0)];
+    if (!ban && kind0 !== "lover" && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: SAY.about(s, lk, meBan), re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; }  
   }
   open = fill(open, m);
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]), base = 3 + s.st.charm / 25;

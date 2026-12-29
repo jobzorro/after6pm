@@ -381,7 +381,7 @@ export function refresh(s, r) {
     if (Q.some((x) => x?.kind === "year") || (s.t - p.t0 < 3 && Q.some((x) => x?.kind === "story" && x.cine))) continue;
     p.shock = s.t; if (pastShock(s, job)) continue; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } }  
   if (!(s.co.quit || s.co.fired)) {
-    const [pLo, pHi] = D.CO_PPL[s.co.type] || [3, 5], pool = r.shuffle(coworkers(s).filter((id) => !s.rel[id]?.spouse)).slice(0, r.int(pLo, pHi));  
+    const [pLo, pHi] = D.CO_PPL[s.co.type] || [3, 5], pool = r.shuffle(coworkers(s).filter((id) => !s.rel[id]?.spouse && !WL.cutOf(s, id) && !HL.isHidden(s, id)  )).slice(0, r.int(pLo, pHi));  
     for (const sp of Object.values(s.spot)) for (const id of pool) { const i = sp.indexOf(id); if (i >= 0) sp.splice(i, 1); }
      
     const L = D.coSpots(s.co.type).filter((sp) => !(sp.lockRank !== undefined && (s.co.rank || 0) < sp.lockRank)).map((sp) => sp.id), full = (k) => (s.spot[k] || []).length > 0;
@@ -423,7 +423,7 @@ function hbGo(s, r, id) {
     if (c.length) { const x = r.pick(c), f = (v) => (typeof v === "string" ? v.replaceAll("{모임}", h.n) : v); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x, title: f(x.title), text: f(x.text) }); } }
   if (!scene && r.chance(0.25)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_" + id && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 10)); if (c.length) { const x = r.pick(c); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x }); } }
   if (INS.upOn(s) && INS.upFits(s, "hobby:" + id)) INS.bragNote(s, "hobby:" + id);  
-  return { lines, msg: h.desc, scene, pic: INS.bragPic(s, "hobby:" + id) };  
+  const pic = INS.bragPic(s, "hobby:" + id); return { lines, msg: (pic && INS.bragSay(s, "hobby:" + id, pic)) || h.desc, scene, pic };  
 }
 export function month(s, r, notes) {
   coachMonth(s, notes);

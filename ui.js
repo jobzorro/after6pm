@@ -68,7 +68,7 @@ import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js";
 import * as CMR from "./engine/jobs/club_more.js";  
 import * as RLU from "./shop_rule_ui.js";  
 import * as MKT from "./engine/prmkt.js"; import * as MKU from "./pr_mkt_ui.js";   import * as F3 from "./engine/first3.js"; import * as F3U from "./first3_ui.js";   import * as QR from "./engine/qrule.js"; import * as QRU from "./qrule_ui.js";   import * as ODU from "./order_ui.js";  
-import * as BIGU from "./bigev_ui.js";   import * as F4U from "./fun4_ui.js";  
+import * as FDU from "./feed_ui.js";   import * as BIGU from "./bigev_ui.js";   import * as F4U from "./fun4_ui.js";  
 import * as TXMG from "./tax_mg_ui.js";  
 import * as TSTU from "./taste_ui.js";  
 import * as CMG from "./jobs/club_mg_ui.js";  
@@ -274,7 +274,7 @@ function offBg(sc) {
 }
 function sceneBg(sc, lead) {  
   const fam = sc.who && (S.rel[sc.who]?.spouse || S.rel[sc.who]?.lover), last = !ui.lastSpot || (ui.lastSpot === "home" && sc.who && !fam) ? null : coBg(SPOT_BG[ui.lastSpot] || ui.lastSpot);
-  const cands = [sc.kind === "wedding" ? "wedding" : null, sc.bg, !sc.who && lead ? XR.EXTRA[lead]?.bg : null, ownBg(sc), offBg(sc), sc.who && S.rel[sc.who]?.spouse ? "home" : null  , last, PAGE_BG[ui.page], sc.who ? charSpot(sc.who) || hangBg(sc.who) : null, "street", "alley"];
+  const cands = [sc.kind === "wedding" ? "wedding" : null, sc.bg, !sc.who && lead ? XR.EXTRA[lead]?.bg : null, ownBg(sc), offBg(sc), PLAT.textBg(sc)  , sc.bgd  , sc.who && S.rel[sc.who]?.spouse ? "home" : null  , last, PAGE_BG[ui.page], sc.who ? charSpot(sc.who) || hangBg(sc.who) : null, "street", "alley"];
   for (const k of cands) if (k && BG.has(k)) return bgUrl(k);
   return "";
 }
@@ -1250,6 +1250,7 @@ const roleX = (id) => E.PL.roleAt(S, id) || XR.EXTRA[id]?.role || "";
  
 const RESID = { parents: ["x04", "x05"] };
 function residOf(k) {
+  if (k === "parents" && !E.parentsOn(S)) return [];  
   if (RESID[k]) return RESID[k]; { const pr = E.PL.residAt(S, k); if (pr.length) return pr; }   if (S.co.quit || S.co.fired || (S.co.cid || "first") !== "first") return [];  
   const t = S.co.type; if (t === "startup") return k === "opendesk" ? ["x03"] : [];
   return k === (t === "big" ? "exec" : "meeting") ? ["x01"] : [];
@@ -1261,7 +1262,7 @@ function placeStage(bgKey, title, ppl, sub, extraCls = "") {
   const show = ppl.length > CAP ? Array.from({ length: CAP }, (_, i) => ppl[(off + i) % ppl.length]) : ppl;
   const res = residOf(bgKey).filter((id) => XR.EXTRA[id] && BODY[id]), N = show.length + res.length;  
   return `<div class="pstage ${extraCls} ${N ? "" : "empty"}" style="${bg ? `background-image:url(${bg})` : ""}">
-    <div class="ptop"><b>${title}</b><span>${sub ?? (ppl.length ? `${ppl.length}명 있음` : res.length ? (bgKey === "parents" ? "부모님이 계신다" : `${esc(jo(roleX(res[0]) || XR.EXTRA[res[0]].name, "이", "가"))} 있다`) : "오늘은 조용함")}</span></div>
+    <div class="ptop"><b>${title}</b><span>${sub ?? (ppl.length ? `${ppl.length}명 있음` : res.length ? (bgKey === "parents" ? "부모님이 계신다" : `${esc(jo(roleX(res[0]) || XR.EXTRA[res[0]].name, "이", "가"))} 있다`) : bgKey === "parents" && !E.parentsOn(S) ? "비어 있는 본가" : "오늘은 조용함")}</span></div>
     <div class="crowd ${N >= 2 ? (ppl.length > CAP && N % 2 ? "a6st a6so" : "a6st") : ""}">${res.map((id, i) => `<button class="pfig" data-xfig="${id}" style="--i:${i};--n:${N}">${bodyImg(id, bodySrc(id, bgKey === "parents" ? "smile" : "neutral", "full"), 100)}<span class="pn">${esc(XR.EXTRA[id].name)}</span>${roleX(id) ? `<span class="say">${esc(roleX(id))}</span>` : ""}</button>`).join("")}${show.map((id, i) => personFig(id, i + res.length, N)).join("")}</div>
     ${ppl.length > CAP ? `<button class="more tjx-stmore" data-stmore="${esc(bgKey)}" aria-label="다음 사람 보기">+${ppl.length - CAP}명 ›</button>` : ""}</div>`;
 }
@@ -1821,7 +1822,7 @@ function pgPeople() {
   const info = ui.osInfo === "people" ? `<div class="card os-info">${lvtOn() ? `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 친해질수록 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 설레는 사람의 마음은 숫자 대신 표정과 답장(신호)으로만 보여요. 가까워졌어도 오래 말을 안 하면 뜨뜻미지근해져요. 연인은 한 달만 못 만나도 서운해해요.</div>` : `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 호감 20·45·70에서 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 연인은 두 달 넘게 데이트를 안 하면 멀어져요.</div>`}
     <div class="small" style="margin-top:6px">아는 사람 ${known.length}명 · 이번 판 등장 ${S.cast.length}명 · 인물 도감 ${PD.dexCount(meta(), E.CHAR)}/${CHARS_N}</div>
     ${fam.spouse || fam.kids.length ? `<div class="row wrap os-tags" style="margin-top:6px">${fam.spouse ? `<span class="tag pink">배우자 ${esc(E.CHAR[fam.spouse].name)} · ${esc(fam.spouseType)}</span>` : ""}${fam.kids.map((k) => `<span class="tag green">${esc(k.name)} ${Math.floor((S.t - k.born) / 12)}살</span>`).join("")}<span class="tag">가족 행복 ${Math.round(fam.happy)}</span>${E.kidAid(S) ? `<span class="tag gold">나라 지원 달마다 ${E.kidAid(S)}만</span>` : ""}<span class="tag">부모님 건강 ${Math.round(fam.parents)}</span></div>` : ""}</div>` : "";
-  return `<div class="os-chiprow"><div class="filters hscroll">${[["all", `전체 ${known.length}`], ["love", "연애"], ["friend", "친한 사이"], ["helper", "조력 가능"], ["client", "손님"], ...(known.some((id) => ALM.groupOf(S, id)) ? [["old", "옛 회사"]] : [])].map(([k, n]) => `<button class="${(ui.filter || "all") === k ? "on" : ""}" data-filter="${k}">${n}</button>`).join("")}</div><button class="os-ib${info ? " on" : ""}" data-osinfo="people" aria-label="설명 보기">${ic("info")}</button></div>${info}
+  return `${FDU.strip({ ...f4Ctx(), face: (id) => img(faceSrc(id, "smile")) })}<div class="os-chiprow"><div class="filters hscroll">${[["all", `전체 ${known.length}`], ["love", "연애"], ["friend", "친한 사이"], ["helper", "조력 가능"], ["client", "손님"], ...(known.some((id) => ALM.groupOf(S, id)) ? [["old", "옛 회사"]] : [])].map(([k, n]) => `<button class="${(ui.filter || "all") === k ? "on" : ""}" data-filter="${k}">${n}</button>`).join("")}</div><button class="os-ib${info ? " on" : ""}" data-osinfo="people" aria-label="설명 보기">${ic("info")}</button></div>${info}
   ${list.length ? (() => { const h0 = (id) => Math.round(S.rel[id].aff / 20) <= 0 && !S.rel[id].lover && !S.rel[id].spouse, L1 = list.filter((id) => !h0(id)), L0 = list.filter(h0); return `${L1.length ? `<div class="os-plist">${L1.map(personRow).join("")}</div>` : ""}${L0.length ? `<details class="os-pfold"${L1.length ? "" : " open"}><summary>아직 인사만 한 ${L0.length}명 ▾</summary><div class="os-plist">${L0.map(personRow).join("")}</div></details>` : ""}`; })() : `<div class="card muted">${known.length ? "이 분류에 맞는 사람이 아직 없어요." : "아직 아는 사람이 없어요. 지도에서 '???'에게 말을 걸어 보세요."}</div>`}`;
 }
  
@@ -2436,13 +2437,14 @@ function sjNo() {
  
 function resumeChain() { if (S && (S.pending || S.sceneQ?.length)) continueChain(); else render(); }
  
-const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story" || !!x.f3);  
+const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story" || !!x.f3 || x.id === "life_30th"  );  
 const endLeft = () => !!S && !S.over && !!S.ended && !FIN_ON && (endKeep(S.pending) || (S.sceneQ || []).some(endKeep));
 function continueChain() {
   if (S.car?.shop && !S.pending && !S.over && !S.ended) { S.car.shop = 0; save(); return CU.carShop(gcx(), continueChain); }  
   if (S.over && (S.pending || S.sceneQ?.length)) { S.pending = null; S.sceneQ = []; save(); }  
   if (S.ended && !S.over) {  
     const keep = endKeep; const n0 = (S.pending ? 1 : 0) + (S.sceneQ?.length || 0);
+    if (RD.isR1(S)) { const nm = S.cal % 12 + 1, L = [S.pending, ...(S.sceneQ || [])].filter((x) => x && !keep(x) && (x.pace === "keep" || (!x.onChoose && x.id && x.choices?.length > 1 && (!x.when?.months?.length || x.when.months.includes(nm))))); if (L.length) S.sceneLater = [...(S.sceneLater || []), ...L.map((x) => ({ ...x, _lt: x._lt ?? S.t }))]; }  
     if (S.pending && !keep(S.pending)) S.pending = null; S.sceneQ = (S.sceneQ || []).filter(keep);
     if (n0 !== (S.pending ? 1 : 0) + S.sceneQ.length) save();
   }
@@ -3687,6 +3689,7 @@ function shellNow() {
   } catch (e) { console.warn("[시작 화면 적기]", e); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") shellNow(); });
+{ let t0 = 0; ST.onFail.fn = () => { if (Date.now() - t0 < 180000) return; t0 = Date.now(); toast(["저장이 안 됐어요"], "브라우저 저장 공간이 꽉 찼거나 막혀 있어요. 이 창을 닫으면 여기까지가 사라질 수 있어요."); }; }  
 ST.init().then(async () => {
   META_C = await ST.getMeta();
   if (location.hash.length > 1) await GDATA.late(); else setTimeout(() => GDATA.late().catch(() => {}), 0);  

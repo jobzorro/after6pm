@@ -17,7 +17,7 @@ import { atLoc, atSpot, OFF_AT } from "./place_at.js";   import * as SPO from ".
 import * as WED from "./wed.js";  
 import * as PR from "./pr.js";
 import * as CS from "./cs.js";
-import * as SJ from "./sj.js"; import * as SL from "./slot15.js";   import * as PTK from "./ptalk.js"  ;
+import * as SJ from "./sj.js"; import * as SL from "./slot15.js";   import * as SAY from "./say.js"; import * as SAYZ from "./say.js"; import * as FEED from "./feed.js"; import * as PTK from "./ptalk.js"  ;
 import * as INS from "./insta.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
@@ -396,6 +396,7 @@ function refreshSpots(s) {
     let cands = loc === "office" ? coOpenSpots(s) : Object.values(D.SPOTS).filter((sp) => sp.loc === loc || sp.alt === loc);
     if (!rel && c.meetAt?.length) cands = Object.values(D.SPOTS).filter((sp) => c.meetAt.includes(sp.id) && spotOpen(s, sp.id));  
     if (loc !== "office") cands = cands.filter((sp) => !(sp.id === "app" && (rel?.lover || !isRomanceable(s, c) || Object.values(s.rel).some((x) => x.lover || x.spouse))) && !(sp.id === "kids" && !PTK.isParent(c)));  
+    if (loc !== "office") { const o = cands.filter((sp) => spotOpen(s, sp.id)); if (o.length) cands = o; else if (rel) continue; if (FIT.grown(s, c)) cands = cands.filter((sp) => !["univ", "academy", "library"].includes(sp.loc)); }  
      
     if (!cands.length) continue;
     const sp = r.pick(cands.filter((x) => x.id !== "home").length ? cands.filter((x) => x.id !== "home") : cands);
@@ -521,7 +522,7 @@ export function applyEff(s, eff, who) {
   const r = R(s);
   const HD = eff.flag === "house" && s.house.type !== "own" ? houseDeal(s) : null;  
   if (HD) { if (HD.avail < HD.down) { s._sceneText = "통장을 탈탈 털어도 계약금이 모자랐다. 계약은 없던 일이 됐다."; return [...out, "계약금이 모자라 집을 사지 못했다"]; } eff = { ...eff, cash: -HD.down, cashAs: "집 계약금·세금" }; }
-  if (eff.cash) { s.cash += eff.cash; addMoney(s, eff.cash > 0 ? "inc" : "exp", eff.cashAs || "그 밖의 일", Math.abs(eff.cash)); if (!eff.cashAs) (s.month.etc ||= []).push([eff.cash > 0 ? 1 : 0, etcN || "생활", Math.abs(eff.cash)]);     out.push(`돈 ${eff.cash > 0 ? "+" : ""}${won(eff.cash)}`); }
+  if (eff.cash) { s.cash += eff.cash; addMoney(s, eff.cash > 0 ? "inc" : "exp", eff.cashAs || "그 밖의 일", Math.abs(eff.cash)); if (s.buying && /^구매대행 /.test(eff.cashAs || "")) { if (eff.cash > 0) s.buying.mRev = (s.buying.mRev || 0) + eff.cash; else s.buying.mCost = (s.buying.mCost || 0) - eff.cash; }   if (!eff.cashAs) (s.month.etc ||= []).push([eff.cash > 0 ? 1 : 0, etcN || "생활", Math.abs(eff.cash)]);     out.push(`돈 ${eff.cash > 0 ? "+" : ""}${won(eff.cash)}`); }
   if (eff.hp) { s.hp = clamp(s.hp + eff.hp, 0, s.hpMax); out.push(`스태미너 ${sgn(eff.hp)}`); }
   if (eff.mental) { s.mental = clamp(s.mental + eff.mental, 0, 100); out.push(`멘탈 ${sgn(eff.mental)}`); }
   if (eff.eye && !(s.co.quit || s.co.fired) && !LVE.on(s)) { const e = eff.eye > 0 ? eff.eye * eyeMult(s) : eff.eye; s.co.eye = clamp(s.co.eye + e, 0, 100); out.push(`회사 눈치 ${sgn(Math.round(e))}`); }
@@ -564,7 +565,7 @@ const sgn = (x) => (x > 0 ? "+" : "") + (Math.round(x * 10) / 10);
 export function eyeMult(s) { return D.COMPANY_TYPES[s.co.type].eye * mod(s, "eyeMult", 1) * (s.cs.nick === "real" ? 1.4 : 1) * (SYN.on(s, "real_face") ? 1.2 : 1); }
  
 const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에어씨앤씨 오픈", "치킨 창업비", "무인카페 기계 교체", "무인카페 출입 인증기"]), CAP_IN = new Set(["지점 양도·보증금", "권리금 매각", "에어씨앤씨 숙소 양도"  , "무인카페 양도", "보증금 회수", "치킨 양수도", "파티룸 엑시트"]);  
-const SIDE_OPEX = ["파티룸 환불", "파티룸 꾸미기"  , "청소팀 월급", "명의 용돈", "미등록 숙박 과태료", "공동 코치 몫", "환불", "마케팅 대행", "인별 비용", "인별 공구 환불", "가구·소품 교체", "벌금·과태료", "가맹점 분쟁"];  
+const SIDE_OPEX = ["파티룸 환불", "파티룸 사고 수리", "에어씨앤씨 꾸미기"  , "파티룸 꾸미기"  , "청소팀 월급", "명의 용돈", "미등록 숙박 과태료", "공동 코치 몫", "환불", "마케팅 대행", "인별 비용", "인별 공구 환불", "가구·소품 교체", "벌금·과태료", "가맹점 분쟁"];  
  
 function etcRows(M, receipt) {
   receipt.etc = [[], []]; for (const d of [0, 1]) { const m = {}; for (const [k, n, v] of M.etc || []) if (k === d) m[n] = (m[n] || 0) + v; const L = Object.entries(m).sort((a, b) => b[1] - a[1]); receipt.etc[d] = L.length > 5 ? [...L.slice(0, 4), ["그 외", L.slice(4).reduce((a, x) => a + x[1], 0)]] : L; }
@@ -647,7 +648,9 @@ export function act(s, id, arg) {
   if (bOk) { const b = D.BEAUTY.find((x) => x.k === arg) || D.BEAUTY[0], up = !res.scene && !s.pending ? INS.upScene(s, "beauty:" + b.k, `단골 ${b.sh || b.n}`, "새로 꾸민 날", `${b.sh || b.n}에서 나오는 길. 쇼윈도에 비친 내가 꽤 괜찮다. 인별에 올려 볼까?`) : null; if (up) res.scene = openScene(s, up); else INS.bragNote(s, "beauty:" + b.k); }
    
   if (id === "drink" || id === "drink_fancy") { const pk = id === "drink_fancy" ? "rooftop" : BARX.ON() ? BARX.keyOf(arg) : "pub", src = pk === "rooftop" ? "drink_fancy" : "drink:" + pk; res.pic = res.pic || INS.bragPic(s, src); INS.bragNote(s, src); }
-  if (id === "run_crew") { res.pic = res.pic || INS.bragPic(s, "hobby:run"); INS.bragNote(s, "hobby:run"); }  
+  if (id === "run_crew") { res.pic = res.pic || INS.bragPic(s, "hobby:run"); INS.bragNote(s, "hobby:run"); }
+  FEED.dress(s, id, res);  
+   
   return res;
 }
 
@@ -989,7 +992,7 @@ export function talkTo(s, id, at) {
   if (rel && (rel.talks[s.t] || 0) >= 2) { const b = busyOf(c, rel, s); return { ok: false, msg: b ? `${c.name}: "${b}" (이번 달엔 충분히 이야기했다)` : "이번 달엔 충분히 이야기했다" }; }
   if (D.QRULE_ON) QR.met(s); s.ap -= 1; s.hp = clamp(s.hp - 2 * QR.hpP(s), 0, s.hpMax); socialMental(s);
   { const sp = PL.spotOfPerson(s, id); if (sp) { try { PL.chain(s, sp); } catch (e) { console.warn(e); } } }  
-  if (!rel) { ensureRel(s, id); s.rel[id].talks[s.t] = 1; return { ok: true, scene: openScene(s, meetScene(s, id)), lines: [] }; }
+  if (!rel) { ensureRel(s, id); s.rel[id].talks[s.t] = 1; const hk = Object.keys(s.spot || {}).find((k) => k.startsWith("hb_") && s.spot[k].includes(id)), hn = hk && D.HOBBIES[hk.slice(3)]?.n; return { ok: true, scene: openScene(s, meetScene(s, id, hn && !(CHAR[id].hobby === hk.slice(3)) ? `${/모임$/.test(hn) ? hn : hn + " 모임"} 쉬는 시간. 옆자리에 앉은 사람과 처음 인사를 나눴다. ` : "")), lines: [] }; }  
   rel.talks[s.t] = (rel.talks[s.t] || 0) + 1; rel.last = s.t;
   { const hb = HL.beat(s, id, "talk"); if (hb) return { ok: true, scene: openScene(s, hb), lines: [] }; }  
   const arc = nextArc(s, id, false, at || PL.spotOfPerson(s, id)); if (arc) return { ok: true, scene: openScene(s, arc), lines: [] };
@@ -1015,10 +1018,10 @@ const h3On = (c, rel, s) => { const h = s && c ? HL.h3ok(s, c.id) : null; return
 function loveHello(c, rel, s) {
   if (!s || !c || !rel || !(rel.lover || rel.spouse)) return "";
   const L = (GEN.LOVE_HELLO || {})[c.id], pool = ((L && (rel.spouse ? L.spouse : L.lover)) || []).filter(Boolean); if (!pool.length) return "";
-  const hc = HL.cur(s, c.id, "hello"), hj = HL.cur(s, c.id, "job"); if (hc && HL.isAway(s, c.id)) return hc; const jobMv = !!(hc && hj && hj !== c.job);  
+  const hc = HL.cur(s, c.id, "hello"), hj = HL.cur(s, c.id, "job"); if (HL.isAway(s, c.id)) return hc && !/^안녕하/.test(hc) && s.t % 3 === 0 ? hc : SAY.cyc(s, "aw:" + c.id, SAY.pool(s, SAY.M().ping?.[LOVE.jonOf(c.id, s) ? "jon" : "ban"]?.far)) || hc || pool[0];   const jobMv = !!(hc && hj && hj !== c.job);  
   const h3 = h3On(c, rel, s) && c?.lines?.hello3;  
-  const P = [...(hc && !rel.spouse && !/^안녕하/.test(hc) ? [hc] : []), ...(h3 && !jobMv ? [h3] : []), ...pool];
-  return P[(s.t + hashStr(c.id)) % P.length];
+  const P = [...(hc && !rel.spouse && !/^안녕하/.test(hc) ? [hc] : []), ...(h3 && !jobMv ? [h3] : []), ...pool, ...(rel.spouse ? SAY.pool(s, SAY.M().hello?.[LOVE.jonOf(c.id, s) ? "jon" : "ban"]) : [])];
+  return SAY.cyc(s, "hi:" + c.id, P);  
 }
 const GROWN_HI = { y: ["오랜만이에요. 저 이제 출근해요.", "학교 다닐 때 생각나네요. 요즘은 월요일이 제일 무서워요.", "요즘 어떻게 지내요? 저는 회사 적응 중이에요.", "명함 생겼어요. 아직 어색해요."], b: ["오랜만이다. 나 이제 출근해.", "요즘 어떻게 지내? 나는 회사 적응 중.", "명함 생겼어. 아직 어색하다."], ny: ["안녕하세요. 저 올해부터 출근해요.", "회사 다닌 지 얼마 안 됐어요. 아직 어색해요.", "명함 생긴 지 얼마 안 됐어요."], nb: ["안녕. 나 올해부터 출근해.", "회사 다닌 지 얼마 안 됐어. 아직 어색해."] };  
 export function helloOf(c, rel, s, noLove) { if (s && c) { const wh = WL.hello(s, c.id); if (wh) return wh; }  
@@ -1037,12 +1040,13 @@ const fillMeSc = (s, sc) => { const f = (t) => (typeof t === "string" ? fillMe(s
 function roleTalk(s, r, id, ovr) {  
   const c = CHAR[id], rel = s.rel[id]; if (!c.rank || s.co.quit || s.co.fired || LVE.on(s)) return null;  
   if (FIT.isCoWorker(id) && !CT.isNowMate(s, id)) return null;  
-  const band = rel.aff >= 45 ? "high" : rel.aff >= 20 ? "mid" : "low", T = CT.aboveTalk(s, id) || RT.by?.[id]?.[band] || RT.roles?.[c.rank]?.[band];  
+  const band = rel.aff >= 45 ? "high" : rel.aff >= 20 ? "mid" : "low", AB = CT.aboveTalk(s, id), AX = AB ? SAY.M() : null, ABN = AX?.above_open?.[c.rank]?.[band], ABP = AX?.above_pick?.[c.rank]?.[band], ab1 = band === "low" || (CT.newcomer(s) && s.t - s.co.newT < 12), T = AB && ABN && ABP ? { open: [...(ab1 ? AB.open : []), ...ABN], opts: [...(ab1 ? AB.opts : []), ...ABP] } : AB || RT.by?.[id]?.[band] || RT.roles?.[c.rank]?.[band];  
   if (!T?.opts?.length) return null;
   const nm = callName(s, c), f = (t) => String(t || "").replace(/\{name\}/g, nm).replace(/\{who\}/g, c.name);
-  const raw = ovr || !T.open?.length ? "" : r.pick(T.open), RQ = D.PT_QA_ON && raw ? GEN.ROLE_QA?.[raw] : null;  
+  const RX = SAY.M(), bk = RT.by?.[id]?.[band] || AB ? null : c.rank, OP = [...(T.open || []), ...(bk ? RX.role_open?.[bk]?.[band] || [] : [])], raw = ovr || !OP.length ? "" : SAY.fresh(s, "ro:" + id, OP, r), RQ = D.PT_QA_ON && raw ? GEN.ROLE_QA?.[raw] : null;  
   const base = 3 + s.st.charm / 25, open = ovr || f(raw);
-  const order = (RQ?.length === 3 ? RQ : T.opts).map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  const XO = [...T.opts, ...(bk ? RX.role_pick?.[bk]?.[band] || [] : [])], OPT = XO.length > 3 ? [2, 1, 0].map((q) => SAY.fresh(s, `rp${q}:${id}`, XO.filter((o) => o.q === q))).filter(Boolean) : T.opts;  
+  const order = (RQ?.length === 3 ? RQ : OPT.length === 3 ? OPT : T.opts).map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   return { kind: "event", who: id, expr: rel.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${open ? `{${id}}"${open}" ` : ""}무슨 말을 할까? (회사에서 어떤 사이인지 떠올려 보세요)`, onChoose: "talk_pick", ...(PL.spotOfPerson(s, id) ? {} : { bg: "desk" })  , tq: order.map((o) => o.q), role: c.rank, ...(RQ?.length === 3 ? { rq: 1 } : {}),
     choices: order.map((o) => ({ t: f(o.t), eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: f(o.re) })) };
 }
@@ -1084,6 +1088,8 @@ function talkScene(s, r, id, at) {
  
  
  
+ 
+function noneLine(s, id) { const c = CHAR[id], x = s.rel[id], n = c.name, f = (L) => SAY.pool(s, L).map((t) => SAY.say(t, { n }, jo)); if (x?.lover || x?.spouse) return `${jo(n, "이", "가")} 옆에 와 앉는다.`; if (x?.exT != null) return SAY.fresh(s, "ex", f(SAY.M().ex)) || `${jo(n, "과", "와")} 눈이 마주쳤다.`; return (x?.aff >= 45 && SAY.fresh(s, "none", f(SAY.M().none))) || (x?.aff >= 45 ? `${jo(n, "이", "가")} 먼저 손을 흔든다.` : `${jo(n, "과", "와")} 눈이 마주쳤다.`); }
 function plainTalkQ(s, r, id) {
   const c = CHAR[id], rel = s.rel[id], sty = styleOf(c), T12 = D.LOVE_TENSION_ON, base = 3 + s.st.charm / 25, STY = ["솔직", "다정", "농담", "진지"];
   const wh = WL.hello(s, id), tl = !wh && T12 && r.chance(0.55) ? LOVE.talkLine(s, id, { noAsk: true }) : null,   SAY = tl ? TRE.say?.[tl.k] : null, on = SAY && STY.every((k) => SAY[k]?.length) && SAY.off?.length;
@@ -1095,13 +1101,13 @@ function plainTalkQ(s, r, id) {
   else {
     const near = !!(rel?.lover || rel?.spouse), like = c.likes?.length && !near ? r.pick(c.likes) : null, dis = c.dislikes?.length && !near ? r.pick(c.dislikes) : null, A = TRE.askA || {};  
     const ask = (k, q) => { const L = A[k]; if (!L?.length) return null; const o = r.pick(L), z = r.pick(q ? o.a : o.x); return { t: me(o), q, re: add(re(z), q) }; };
-    const about = (w) => (meBan ? `"요즘 ${w} 어때? 나 요즘 관심 생겼어."` : `"요즘 ${w} 어때요? 저 요즘 관심 생겼어요."`), LS = (k) => (ban && TRE[k + "B"]?.length ? TRE[k + "B"] : TRE[k]) || [], fl = (x, w) => String(x || "\"…아, 네.\"").replace(/\{[ld]k\}/g, w).replace(/\{n\}/g, c.name);
+    const about = (w) => SAYZ.about(s, w, meBan), LS = (k) => (ban && TRE[k + "B"]?.length ? TRE[k + "B"] : TRE[k]) || [], fl = (x, w) => String(x || "\"…아, 네.\"").replace(/\{[ld]k\}/g, w).replace(/\{n\}/g, c.name);
     const a = ask(sty.fit, 2), b = ask(like ? sty.fit : other, 1), z = dis && r.chance(0.6) ? { t: about(dis), q: 0, dk: dis, re: add(fl(r.pick(LS("dis")), dis), 0) } : ask(r.pick(STY.filter((k) => k !== sty.fit && k !== sty.sub)), 0);
     opts = [like ? { t: about(like), q: 2, lk: like, re: `${fl(r.pick(LS("like")), like)} ${r.chance(0.5) && TRE.likeN?.length ? r.pick(TRE.likeN) : PTK.manner(r, c, 2, false)}`.trim() } : a, b, z]; if (opts.some((o) => !o)) return null;
   }
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
   return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, onChoose: "talk_pick", tq: order.map((o) => o.q),
-    text: `${on ? `{${id}}"${tl.l}" 뭐라고 답할까? (어떤 사람인지 떠올려 보세요)` : `${wh ? `{${id}}"${wh}"` : rel?.lover || rel?.spouse ? `${jo(c.name, "이", "가")} 옆에 와 앉는다.` : rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`}`,
+    text: `${on ? `{${id}}"${tl.l}" 뭐라고 답할까? (어떤 사람인지 떠올려 보세요)` : `${wh ? `{${id}}"${wh}"` : noneLine(s, id)} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`}`,
     choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: o.re, ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
 }
 function plainTalk(s, r, id) {
@@ -1127,7 +1133,7 @@ function plainTalk(s, r, id) {
   const reOf = (o) => o.q === 2 ? [o.lk ? fl(pk(TRE.like, `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`), o) : mid(), pk(TRE.likeN, "눈이 반짝였다. 이야기가 30분 넘게 이어졌다.")]
     : o.q === 1 ? [mid(), pk(TRE.fitN, "무난하게 웃으며 이야기를 나눴다.")]
     : [o.dk ? fl(pk(TRE.dis, "\"…아, 네.\""), o) : pk(TRE.off, "\"…아, 네.\""), pk(TRE.offN, "대화가 어색하게 끊겼다. 다음엔 다른 얘기를 해 보자.")];
-  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${tl12 ? `{${id}}"${tl12}" ` : ""}${rel?.lover || rel?.spouse ? `${jo(c.name, "이", "가")} 옆에 와 앉는다.` : rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
+  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${tl12 ? `{${id}}"${tl12}" ` : ""}${noneLine(s, id)} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
     choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: reOf(o).join(" "), ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
 }
  
@@ -1318,7 +1324,7 @@ function personAct0(s, id, kind, arg) {
     s.mental = clamp(s.mental + 2, 0, 100);
     pvCount(s, id); { const tr = turnScene(s, id, "meetup"); if (tr) return { ok: true, scene: openScene(s, tr), lines: [`호감 +${g}`, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup")], msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` }; }  
     if (!RD.loveOpen(s) && heartOpen(s, id) && !viaDash(s, id) && rel.aff >= 70 && !rel.tz && !s.fam.spouse) { rel.tz = s.t; const T = TEASE[(Number(String(id).replace(/\D/g, "")) || 0) % TEASE.length](c.name); return { ok: true, lines: [`호감 +${g}`], msg: T }; }
-    if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = D.PT_QA_ON ? LOVE.talkLine(s, id, { noAsk: true })?.l : LOVE.talkLine(s, id);   return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || c.lines?.date || "오늘 재밌었어요."}"` }; }  
+    if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = D.PT_QA_ON ? LOVE.talkLine(s, id, { noAsk: true })?.l : LOVE.talkLine(s, id);   return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || SAY.fresh(s, "mt:" + id, [...(c.lines?.date ? [c.lines.date] : []), ...SAY.pool(s, SAY.M().meet?.[PTK.isJon(c.lines?.date || c.lines?.hello || "요.") ? "jon" : "ban"])]) || "오늘 재밌었어요."}"` }; }  
     const cfHint = heartOpen(s, id) && !rel.lover && !rel.spouse && !s.fam.spouse && rel.aff >= 70 && !viaDash(s, id) ? (RD.loveOpen(s) ? "마음이 닿은 것 같다 · 이제 고백할 수 있어요" : "마음이 닿은 것 같다") : "";
     return { ok: true, lines: [`호감 +${g}`, cfHint, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), hit ? `좋아하는 ${r.pick(c.likes)} 이야기로 신났다` : ""].filter(Boolean), msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` };
   }
@@ -1392,7 +1398,7 @@ export const helperPower = (s, effect) => helpers(s, effect).reduce((a, h) => a 
 
 export function becomeLover(s, id, out) {
   for (const [oid, x] of Object.entries(s.rel)) if (x.lover && oid !== id) { endLove(s, oid, "새 사람이 생겼다는 걸 눈치챘다.", "left"); out.push(`${jo(CHAR[oid].name, "과", "와")} 이별`); }
-  const rel = s.rel[id]; rel.lover = true; rel.loverSince = s.t; rel.dateT = s.t; XBK.onStart(s, id); if (rel.heart == null) rel.heart = s.t;  
+  const rel = s.rel[id]; rel.lover = true; rel.loverSince = s.t; rel.dateT = s.t; if (s.spot?.app) s.spot.app = s.spot.app.filter((x) => x !== id);   XBK.onStart(s, id); if (rel.heart == null) rel.heart = s.t;  
   HL.onLover?.(s, id); if (D.LOVE_TENSION_ON) LOVE.onLover(s, id);  
   s.mental = clamp(s.mental + 10, 0, 100); out.push(`${jo(CHAR[id].name, "과", "와")} 연인이 됐다`, "멘탈 +10");
   log(s, `${jo(CHAR[id].name, "과", "와")} 사귀기 시작했다.`, "love");
@@ -1464,7 +1470,7 @@ export function relDemo(s, kind, id, opt = {}) {
   return null;
 }
  
-function endLove(s, id, why, kind = "drift", keep = 30, hurt = 12) { const rel = s.rel[id]; XBK.onEnd(s, id, kind); rel.lover = false; rel.aff = Math.min(rel.aff, keep); rel.exT = s.t; rel.exKind = kind; s.mental = clamp(s.mental - hurt, 0, 100); log(s, `${CHAR[id].name}: ${why}`, "love"); }
+function endLove(s, id, why, kind = "drift", keep = 30, hurt = 12) { const rel = s.rel[id]; XBK.onEnd(s, id, kind); wedClear(s); rel.lover = false; rel.aff = Math.min(rel.aff, keep); rel.exT = s.t; rel.exKind = kind; s.mental = clamp(s.mental - hurt, 0, 100); log(s, `${CHAR[id].name}: ${why}`, "love"); }
 export const partLove = (s, id, why, kind, keep) => endLove(s, id, why, kind || "letgo", keep ?? 55, 6);
 
 export function weddingScene(s, id) {
@@ -1496,7 +1502,9 @@ function marry(s, id) {
     void need;
   }
   log(s, `${jo(c.name, "과", "와")} 결혼했다. 배우자는 ${s.fam.spouseType}.`, "love");
+  wedClear(s);
 }
+const wedClear = (s) => { delete s.flags.wedding_planned; delete s.flags.wedPaid; };  
 
  
  
@@ -1529,7 +1537,7 @@ export function choose(s, i) {
   const lines = applyEff(s, res.eff, sc.who);
   try { lines.push(...sceneStat(s, sc, ch, okv)); } catch (e) { console.warn(e); }
   if (sc.kind === "arc" && sc.who) { s.rel[sc.who].stage = Math.max(s.rel[sc.who].stage, sc.stage); if (okv !== false) (s.rel[sc.who].mem = s.rel[sc.who].mem || {})[sc.stage] = i; }  
-  if (sc.kind === "wedding" && ch.wed) { marry(s, sc.who); try { HL.onWed(s, sc.who); } catch (e) { console.warn(e); } const FT = fireTargets(s), hx = s.ng?.hard ? 1.25 : 1, eok = (v) => Math.round(v * hx / 100) / 100 + "억";   lines.push(`파이어 목표 ${eok(FT.single)} → ${eok(FT.married)}`); s.sceneQ.unshift(story("목표가 바뀌었다", `둘이 살 집, 언젠가 태어날 아이, 양가 부모님. 가계부를 다시 짜 보니 혼자일 때 ${eok(FT.single)}이던 파이어 목표가 ${eok(FT.married)}이 됐어요. ${hx > 1 ? "더 넓은 집, 매달 꺼내 쓸 돈까지 다시 셌다." : "집은 12억에서 15억짜리로, 매달 꺼내 쓸 돈은 600만에서 830만으로."} 대신 이제 같이 버는 사람, 저녁에 손을 보태 줄 사람이 있다(행동력 +${s.fam.spouseType === "동업형" ? 4 : 3}).`)); }
+  if (sc.kind === "wedding" && ch.wed) { marry(s, sc.who); try { HL.onWed(s, sc.who); } catch (e) { console.warn(e); } const FT = fireTargets(s), hx = s.ng?.hard ? 1.25 : 1, eok = (v) => Math.round(v * hx / 100) / 100 + "억";   lines.push(`파이어 목표 ${eok(FT.single)} → ${eok(FT.married)}`); s.sceneQ.unshift(Object.assign(story("목표가 바뀌었다", `${(s.fam.kids || []).length ? "다시 넓혀야 할 집, 쑥쑥 크는 아이" : (s.age || 0) >= 44 ? "둘이 살 집, 둘이 보낼 긴 저녁" : "둘이 살 집, 언젠가 태어날 아이"}, ${parentsOn(s) ? "양가 부모님" : `${CHAR[sc.who]?.name || "배우자"}의 부모님`}. ${  ""}가계부를 다시 짜 보니 혼자일 때 ${eok(FT.single)}이던 파이어 목표가 ${eok(FT.married)}이 됐어요. ${hx > 1 ? "더 넓은 집, 매달 꺼내 쓸 돈까지 다시 셌다." : "집은 12억에서 15억짜리로, 매달 꺼내 쓸 돈은 600만에서 830만으로."} 대신 이제 같이 버는 사람, 저녁에 손을 보태 줄 사람이 있다(행동력 +${s.fam.spouseType === "동업형" ? 4 : 3}).`), { noKin: 1, noLead: 1, bg: "home" }  )); }
   if (sc.onChoose) { const extra = SCENE_FN[sc.onChoose]?.(s, r, i, okv, sc); if (extra) lines.push(...extra); }
   MGP.after(s, sc, i, okv, lines);  
   if (ch.up && INS.upOn(s)) { try { lines.push(...INS.quickPost(s, r, ch.up, /^hobby_/.test(sc.where || "") ? D.HOBBIES[sc.where.slice(6)]?.n : "")); } catch (e) { console.warn(e); } }  
@@ -2461,7 +2469,8 @@ function companyMonth(s, r, notes, scenes) {
    
   const lastG = co.grades.at(-1) || "B";
   const lay = 0.001 * D.COMPANY_TYPES[co.type].layoff * ("CD".includes(lastG) ? 3 : 1) * (s.era.slump ? 6 : 1) * H40.layAge(s) * (mod(s, "layoffGuard", 0) ? 0.5 : 1) * (s.era.winter ? 3 : 1);  
-  if (r.chance(H40.layCap(s, lay))) { const b = salary(s) * 6 || 1800; co.fired = true; for (let k = scenes.length - 1; k >= 0; k--) if (scenes[k]?.onChoose === "co_ev" || scenes[k]?.onChoose === "h40") scenes.splice(k, 1); s.cash += b; addMoney(s, "inc", "위로금", b); scenes.push(H40.layScene(s, b, won) || story("권고사직", `구조조정 명단에 이름이 있었다. 위로금 ${won(b)}. 재취업 면접은 공유오피스에서 볼 수 있다.`)); log(s, "권고사직을 받았다.", "work"); }  
+  const laid = r.chance(H40.layCap(s, lay));  
+  if (laid && !(co.quit || co.fired)) { const b = salary(s) * 6 || 1800; co.fired = true; for (let k = scenes.length - 1; k >= 0; k--) if (scenes[k]?.onChoose === "co_ev" || scenes[k]?.onChoose === "h40") scenes.splice(k, 1); s.cash += b; addMoney(s, "inc", "위로금", b); scenes.push(H40.layScene(s, b, won) || story("권고사직", `구조조정 명단에 이름이 있었다. 위로금 ${won(b)}. 재취업 면접은 공유오피스에서 볼 수 있다.`)); log(s, "권고사직을 받았다.", "work"); }  
   else if (!(co.quit || co.fired)) H40.month(s, notes, scenes);  
 }
  
@@ -2472,7 +2481,7 @@ function coEvChoose(s, r, id, i) {
   const f = (k, v, n) => { co[k] = clamp(co[k] + v, 0, 100); out.push(`${n} ${v > 0 ? "+" : ""}${v}`); };
   if (id === "weak") { if (i === 0) { s.apNext -= 2; out.push(`커리어 +${gainStat(s, "career", 5).toFixed(1)}`, "다음 달 행동력 −2"); } else { co.capC = true; s.mental = clamp(s.mental - 6, 0, 100); out.push("올해 평가 C 이하", "멘탈 −6"); } co.weak = i === 1; }
   if (id === "reloc") {
-    if (i === 0) { co.remote = mod(s, "relocResist", 0) ? 9 : 18; f("boss", 10, "팀장 호감"); f("perf", 10, "회사 성과"); out.push(`${co.remote}개월 지방 근무 · 행동력 −1${BE.on() ? " (첫 석 달은 −2)" : ""}`); log(s, "지방 사업장으로 발령났다.", "work"); }
+    if (i === 0) { co.remote = mod(s, "relocResist", 0) ? 9 : 18; f("boss", 10, "팀장 호감"); f("perf", 10, "회사 성과"); out.push(`${co.remote}개월 지방 근무 · 행동력 −1${BE.on() ? " (첫 석 달은 −2)" : ""}`); log(s, "지방 사업장으로 발령났다.", "work"); fixCoSpots(s); s.bangs = (s.bangs || []).filter((b) => b.rg !== "company");   }
     else if (i === 1) { f("boss", -25, "팀장 호감"); f("perf", -15, "회사 성과"); co.capC = true; out.push("올해 평가 C 이하"); }
     else { co.resume = clamp((co.resume || 0) + 40, 0, 100); f("boss", -10, "팀장 호감"); out.push("헤드헌터 제안 +"); }
   }
@@ -2575,7 +2584,7 @@ export function divorce(s, scenes, title = "이혼", text = (LOVE.jonOf(s.fam?.s
   let rest = half; { const c = Math.min(rest, Math.max(0, s.cash)); s.cash -= c; rest -= c; const iv = Math.min(rest, Math.max(0, s.invest)); s.invest -= iv; rest -= iv; if (rest > 0) addLoan(s, "재산분할 대출", rest, 0.045, true); }
   addMoney(s, "exp", "이혼 재산분할", half); if (title === "이혼") text += half > 0 ? ` 모은 것의 절반, ${jo(won(half), "을", "를")} 나눴다.` : " 나눌 재산은 남아 있지 않았다.";   if (rest > 0) text += ` 현금으로 모자란 ${jo(won(rest), "은", "는")} 대출을 받아 건넸다.`;
   s.rel[id].spouse = false; s.rel[id].aff = 10; s.fam.spouse = null; s.fam.lowHappy = 0; s.fam.happy = 40;
-  s.fam.pregnant = null;  
+  wedClear(s); s.fam.pregnant = null;  
   XBK.onDivorce(s, id); s.rel[id].exT = s.t; s.rel[id].exKind = "drift";  
   scenes.push(story(title, text));
   log(s, "이혼했다.", "love");
@@ -2800,8 +2809,8 @@ function checkPerks(s, scenes) {
     let ok = false; try { ok = p.test(s); } catch (e) {}
     if (!ok) continue;
     s.me.perks.push(p.id); log(s, `특전 카드 「${p.n}」${jo(p.n, "을", "를").slice(p.n.length)} 얻었다 (${p.got})`, "good");
-    scenes.push({ ...story(`특전 카드 · ${p.n}`, `${p.got}! "${p.line}"
-효과: ${p.pro}. 다음 인생에 이 카드를 가져갈 수도 있어요.`), tag: "특전", perk: p.id, cine: D.PERK_CINE[p.id] || null, who: p.id === "p_family" ? s.fam.spouse : null, pace: "keep" });
+    scenes.push({ ...story(`특전 카드 · ${p.n}`, `${p.got}! {지문}"${p.line}"
+효과: ${p.pro}. 다음 인생에 이 카드를 가져갈 수도 있어요.`), tag: "특전", noLead: 1, perk: p.id, cine: D.PERK_CINE[p.id] || null, who: p.id === "p_family" ? s.fam.spouse : null, pace: "keep" });
   }
 }
  

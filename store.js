@@ -37,7 +37,8 @@ async function call(method, path, body, keepalive) {
 }
 const lsKey = (n) => LS + (user && mode === "local" ? user.id + "_" : "") + n;
 function lsGet(n) { try { const t = localStorage.getItem(lsKey(n)); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
-function lsSet(n, v) { try { if (v === null) localStorage.removeItem(lsKey(n)); else localStorage.setItem(lsKey(n), JSON.stringify(v)); } catch (e) {} }
+function lsSet(n, v) { try { if (v === null) localStorage.removeItem(lsKey(n)); else localStorage.setItem(lsKey(n), JSON.stringify(v)); return true; } catch (e) { if (v !== null) onFail.fn?.(); return false; } }
+export const onFail = { fn: null };  
 
  
 export async function list() {

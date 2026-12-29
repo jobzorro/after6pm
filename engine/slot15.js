@@ -205,6 +205,7 @@ export const SL_CHOOSE = {
     const S = sc?.sl || {}, k = S.ks?.[i], old = S.job;
     if (!k || !old || !SJ.isActive(s, old)) { s._sceneText = "한 우물을 더 파 보기로 했다. 메모장은 다시 서랍으로."; return [`${N(old)} 계속`]; }
     const m0 = Math.max(0, s.t - Math.max(SJ.backT0(s, old), s.sj.onT?.[old] ?? -1e9));  
+    if (!SJ.mainPlay(k) || SJ.isActive(s, k) || SJ.startLock(s)) { s._sceneText = "막상 옮기려니 아직 때가 아니었다. 하던 일을 그대로 한다."; return [`${N(old)} 계속`]; }  
     const L = windDown(s, old), st = SJ.stop(s, old);
     if (!st.ok) { s._sceneText = `아직은 정리할 게 남았다. ${st.msg}`; return []; }
     if (!SJ.isFound(s, k)) SJ.found(s, k, "갈아타며");

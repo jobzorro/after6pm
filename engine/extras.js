@@ -47,14 +47,15 @@ const kindOf = (id) => (CHAR[id] ? "char" : EXTRA[id] ? "extra" : "bit");
  
 const OTHER_BOSS = [/(?:총무|보안|생산|재무|영업|홍보|콘텐츠|브랜드|교육 |거점 |센터 |창구 |다른 팀 |옆 팀 |모시던 |(?<![가-힣])옛 |(?<![가-힣])전 )팀장/g];
  
-const JOB_TAGS = new Set(["타로", "화상과외", "컨설팅", "파티룸", "펫시팅", "구매대행", "바이브코딩", "출장 세차", "무인카페", "웹소설", "치킨", "취미 개척", "평일 낮"]);
+const JOB_TAGS = new Set(["타로", "화상과외", "컨설팅", "파티룸", "펫시팅", "구매대행", "바이브코딩", "출장 세차", "무인카페", "웹소설", "치킨", "취미 개척", "평일 낮", "이달의 큰 저녁"]);
 const QUIET = /^(?:히든|포기를 배우다|동네|옛 동료|송별|손님)/;  
 const noKin = (sc) => !!sc?.noKin || (JOB_TAGS.has(sc?.tag) && !sc?.spk && !/본가|우리 (엄마|아빠|어머니|아버지)/.test(sc?.text || ""));
+const kinGone = (s) => !!s?.fam && (s.flags?.parentGone != null || !((s.fam.parents || 0) > 0));  
 const bossFace = (s, sc) => { if (sc?.who && CHAR[sc.who]?.rank === "boss") return sc.who; return bossIn(s, sc) || "c101"; };
 function lastHit(res, text) { let best = -1; for (const re of res) { re.lastIndex = 0; let m; while ((m = re.exec(text))) { best = Math.max(best, m.index + m[0].length); if (!m[0].length) re.lastIndex++; } } return best; }
 function findPerson(text, s, sc, bitsOk) {
   let best = null;
-  const nk = noKin(sc);
+  const nk = noKin(sc) || kinGone(s);
   for (const R of RULES) { if ((R.kind === "bit" && !bitsOk) || (nk && (R.id === "x04" || R.id === "x05"))) continue; if (sc?.tag === "웹소설" && !sc?.spk && (R.id === "x01" || R.id === "x03")) continue;   if (JOB_TAGS.has(sc?.tag) && !sc?.spk && (R.id === "x02" || R.id === "x09" || R.id === "x11") && !String(sc?.text || "").includes(EXTRA[R.id]?.name)) continue;   const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, id: R.id, kind: R.kind }; }
   const KN = new Set((s?.fam?.kids || []).map((k) => k?.name).filter(Boolean));  
   for (const id of castIds(s, sc)) { const c = CHAR[id]; if (!c?.name || c.name.length < 2) continue; const p = lastHit([sc?.who !== id && (JOB_TAGS.has(sc?.tag)   || KN.has(c.name.slice(1)) || COMMON.has(c.name.slice(1)) || !s?.rel?.[id]) ? fullRe(c.name) : nameRe(c.name)], text); if (p >= 0 && (!best || p > best.p)) best = { p, id, kind: "char" }; }
@@ -128,7 +129,7 @@ export function leadOf(s, sc, segs) {
   if ((segs || []).some((x) => x.k === "s")) return null;  
   const bitSpan = []; for (const R of RULES) if (R.kind === "bit") for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { bitSpan.push([m.index, m.index + m[0].length]); if (!m[0].length) re.lastIndex++; } }
   const inBit = (a, b) => bitSpan.some(([x, y]) => a >= x && b <= y);  
-  const nk = noKin(sc); let best = null; for (const R of RULES) { if (R.kind !== "extra" || (nk && (R.id === "x04" || R.id === "x05"))) continue; for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { if (!inBit(m.index, m.index + m[0].length)) { if (!best || m.index < best.p) best = { p: m.index, id: R.id }; break; } if (!m[0].length) re.lastIndex++; } } }
+  const nk = noKin(sc) || kinGone(s); let best = null; for (const R of RULES) { if (R.kind !== "extra" || (nk && (R.id === "x04" || R.id === "x05"))) continue; for (const re of R.re) { re.lastIndex = 0; let m; while ((m = re.exec(sc.text))) { if (!inBit(m.index, m.index + m[0].length)) { if (!best || m.index < best.p) best = { p: m.index, id: R.id }; break; } if (!m[0].length) re.lastIndex++; } } }
   if (best) { const id = coSwap(s, sc, best.id, sc.text); return CHAR[id] || EXTRA[id] ? id : null; }
   return null;
 }
