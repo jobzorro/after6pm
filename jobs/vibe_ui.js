@@ -17,7 +17,7 @@ export default {
   icons: { vb_build: "spark", vb_fix: "wrench", vb_sell: "mega", vb_study: "book", vb_meet: "users", vb_agent: "users" },
   tile: (S) => { const V = S.vibe, L = liveN(S); return L.length ? `앱 ${L.length}개 · ${L.reduce((a, x) => a + (x.users || 0), 0).toLocaleString("ko-KR")}명 · 유지보수 ${V.rets.length}` : `Lv${V.lv} · 진행 ${V.projects.length}건`; },
   side: (S) => `바이브코딩 Lv${S.vibe.lv}`,
-  quick: (S) => { const V = S.vibe; if (VB.fixNeed(S) > V.fx && VB.fixNeed(S) - V.fx >= 1) return "vb_fix"; return V.projects.length || mainA(S) ? "vb_build" : "vb_sell"; },
+  quick: (S) => { const V = S.vibe; if (!VB.VW.on() && VB.fixNeed(S) > V.fx && VB.fixNeed(S) - V.fx >= 1) return "vb_fix"; return V.projects.length || mainA(S) ? "vb_build" : "vb_sell"; },
   defaultArg(S, id) {
     const V = S.vibe;
     if (id === "vb_build") { const p = V.projects.slice().sort((a, b) => (a.own ? 1 : 0) - (b.own ? 1 : 0) || (a.due ?? 99) - (b.due ?? 99))[0]; const own = V.projects.find((x) => x.own && x.own !== "app"); const M = mainA(S); return (own || p)?.id || (M ? (M._old ? "app" : `upd:${M.id}`) : undefined); }  
@@ -33,6 +33,7 @@ export default {
   auto(c) { const V = c.S.vibe;
     if (/-vbapps/.test(location.hash)) setTimeout(() => vbAppsTest(c), 0);
     { const m = /-vbsc_(launch-(?:hit|buzz|meh|flop)|flop|server|clone|aiprice|pilot|wall|game|boom|cb|tree|cls1|cls2|late|nfsc|ago|flopq)(?=-|$)/.exec(location.hash); if (m) setTimeout(() => { const S = c.S; while (S.pending) c.E.choose(S, 0); const sc = VB.appTestScene(S, c.E.R(S), m[1]); c.render(); if (sc) { c.E.openScene(S, sc); c.afterRes({}); } }, 300); }  
+    { const m = /-(vw_[a-z]?\w+|vu_\d+)(?:\.(\d))?(?:\.(\d))?(?=-|$)/.exec(location.hash); if (m) setTimeout(() => { const S = c.S; while (S.pending) c.E.choose(S, 0); const sc = VB.VW.demo(S, m[1] === "vw_ask" ? "ask" : m[1], +(m[2] || 0), +(m[3] || 0)); c.render(); if (sc) { c.E.openScene(S, sc); c.afterRes({}); } }, 350); }  
     { const sg = location.hash.match(/-vbs([1-5])/); if (sg) { vbStageTest(c, +sg[1], /-vbunlock/.test(location.hash)); return; } }  
     Object.assign(V, { tool: 1, tech: 30, lv: 3, site: true, refs: 5, rep: 30, delivered: 4, projects: [], cases: { academy: 2, fit: 1, shop: 1, salon: 0 } }); V.rets.push({ id: "R90", nm: "학원 출결 앱", ind: "academy", fee: 35, t: 0 }); V.apps = [{ id: "A1", nm: "학원 출결 앱", who: "academy", prob: "att", pay: "sub", ai: false, st: "live", vd: "meh", users: 18, price: 2, buzz: 10, clW: 0, clN: 0, t0: 0, best: 18 }]; delete V.app;  
     const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = VB.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); },  
@@ -70,12 +71,12 @@ export default {
       ${meter(p.done, p.need, "var(--blue)")}
       <div class="row" style="margin-top:6px"><span class="small grow">진도 <b>${Math.min(p.done, p.need)}/${p.need}</b> <span class="tiny muted">(한 번에 약 ${sp.toFixed(1)}칸)</span></span>${p.lock ? "" : `<button class="btn sm gold" data-act="vb_build" data-arg="${p.id}">코디로 만들기 ⚡1</button>`}</div></div></div>`).join("");
      
-    const rets = `<div class="card"><div class="row"><b class="grow">유지보수·버그</b><span class="small">이번 달 <b class="${V.agent || V.fx >= need ? "good" : "bad"}">${V.agent ? "하청" : `${V.fx}/${need}`}</b></span></div>
+    const rets = `<div class="card"><div class="row"><b class="grow">유지보수·버그</b><span class="small">이번 달 <b class="${V.agent || VB.VW.on() || V.fx >= need ? "good" : "bad"}">${V.agent ? "하청" : VB.VW.on() ? "코디가 해요" : `${V.fx}/${need}`}</b></span></div>
       <div class="row wrap tiny" style="margin-top:4px;gap:4px">${V.rets.map((t) => `<span class="tag ${VB.domOn(S) && !VB.retIsDom(S, t) ? "red" : "green"}">${esc(t.nm)} 월 ${won(Math.round(t.fee * VB.mHeat(S)))}${VB.retIsDom(S, t) && VB.retFee(S, t) > t.fee ? ` → 재계약 때 ${won(Math.round(VB.retFee(S, t) * VB.mHeat(S)))}` : ""}</span>`).join("") || '<span class="muted">유지보수 계약 없음. Lv2부터 납품하면 가끔 계약을 원해요</span>'}${V.as > 0 ? `<span class="tag gold">무상 AS ${Math.ceil(V.as)}건</span>` : ""}${V.debt > 0 ? `<span class="tag red">기술 부채 ${V.debt}달</span>` : ""}</div>
       ${VB.domOn(S) ? `<div class="tiny" style="margin-top:4px">도메인 계약 <b>${V.rets.filter((t) => VB.retIsDom(S, t)).length}</b>건 / 도메인 밖 <b class="${V.rets.some((t) => !VB.retIsDom(S, t)) ? "bad" : ""}">${V.rets.filter((t) => !VB.retIsDom(S, t)).length}</b>건${V.rets.some((t) => !VB.retIsDom(S, t)) ? `(해지 위험 ↑ 달마다 +${Math.round(VB.retOutQuit(S) * 100)}%p)` : ""} <span class="muted">· 새 계약은 내 도메인 건 납품에서 나오고, 월 유지보수비는 ${VB.VB_CH.x.renew}달마다 재계약 때 이해도를 따라 올라요. 한 도메인에 ${VB.VB_CH.x.retPer[0]}건, 이해도 ${VB.VB_CH.x.hiU}부터 ${VB.VB_CH.x.retPer[1]}건(해지도 줄어요)</span></div>` : ""}
       ${V.debt > 0 ? '<div class="tiny bad" style="margin-top:4px">예전 버전에 묶어 둔 코드: 유지보수 +1칸, 장애·해지 위험 ↑. DB·API·보안 공부 한 번에 3달씩 줄어요.</div>' : ""}
-      <details style="margin-top:4px"><summary class="tiny muted" style="cursor:pointer">계약 ${V.rets.length}/${VB.maxRets(S)}건 · 자세히 ▾</summary><div class="tiny muted">건당 0.5칸, 내 앱 1칸 이상. 밀리면 계약이 끊기고 앱 사용자가 떠나요.</div></details>
-      ${V.agent ? "" : `<div class="acts" style="padding:0;margin-top:6px">${actRow("vb_fix")}</div>`}</div>`;
+      <details style="margin-top:4px"><summary class="tiny muted" style="cursor:pointer">계약 ${V.rets.length}/${VB.maxRets(S)}건 · 자세히 ▾</summary><div class="tiny muted">${VB.VW.on() ? "평소 관리는 코디가 하고, 그 값은 AI 비용으로 나가요." : "건당 0.5칸, 내 앱 1칸 이상. 밀리면 계약이 끊기고 앱 사용자가 떠나요."}</div></details>
+      ${V.agent || VB.VW.on() ? "" : `<div class="acts" style="padding:0;margin-top:6px">${actRow("vb_fix")}</div>`}</div>`;
      
     const app = V.lv < 2 && !VBSU.appsOf(S).length ? "" : `${VBSU.appsCard(c)}${VBSU.drawerCard(c)}`;
      

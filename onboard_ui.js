@@ -29,9 +29,9 @@ export const firstMonth = (S) => obOn(S) && T(S) === 0;
 
  
 const UNLOCK = {
-  1: [["운동", "헬스장에서 운동해요. 체력이 곧 다음 달 행동력이에요", "gym"], ["동료와 점심", "회사 사람과 인연을 쌓아요", "users"], ["사람 화면", "만난 사람들이 여기에 모여요", "users"]],
-  2: [["취미 모임", "지도의 호수 공원에서 하나 골라 가입해요", "music"], ["꾸미기 · 한잔", "매력과 멘탈을 챙겨요", "glass"], ["유료 강의", "돈을 내고 능력치를 빨리 올려요. 홈의 '기타' 칸에 있어요", "book"]],
-  3: [["투잡 탐색", "너튜브·리포트로 어떤 투잡이 있는지 알아봐요", "search"], ["본가", "지도 아래 '지도 밖'의 '본가' 단추로 다녀올 수 있어요", "home"]],
+  1: [["운동", "헬스장으로 갑시다. 체력이 곧 다음 달 행동력입니다.", "gym"], ["동료와 점심", "밥 한 끼를 같이 먹으며 인맥을 만듭시다.", "users"], ["사람 화면", "아는 사람들 명단이에요. 만난 사람들은 여기에 모입니다.", "users"]],
+  2: [["취미 모임", "호수 공원에서 하나 골라서 가입하세요. 여러 사람들을 만나볼 수 있습니다.", "music"], ["꾸미기 · 한잔", "꾸미고, 가끔 한잔! 매력과 멘탈을 챙기세요.", "glass"], ["유료 강의", "돈을 내면서 능력치를 빠르게 올릴 수 있습니다. 홈의 '기타' 칸에 있어요.", "book"]],
+  3: [["투잡 탐색", "너튜브, 리포트부터 확인하세요. 어떤 투잡들이 있는지 알아봅시다.", "search"], ["본가", "지도 아래 '본가', 가끔은 집에도 얼굴을 비추세요.", "home"]],
   4: [["지도의 투잡 장소", "지도 '투잡 골목'에서 직접 가 보면 그 투잡 이해도가 올라요", "pin"]],
   5: [["선배·인터뷰·세미나", "해 본 사람에게 묻고, 선배를 찾아가 100%까지 파고들어요", "msg"], ["소개팅 앱", "썸까지는 갈 수 있어요", "heart"]],
   6: [["궁합 카드 · 준비하기", "이해도 100%인 투잡마다 내 역량과 얼마나 맞는지 보여 줘요", "spark"]],
@@ -133,9 +133,9 @@ export function questWin(c) {
 const miniOn = () => { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } };  
 const TOUR = [
    
-  [".top .apbar", "행동력", "한 달에 할 수 있는 일의 수예요. 행동마다 ⚡만큼 줄어요."],
-  [".ob-q", "퀘스트", "이번 달에 할 일 하나예요. 누르면 어디서 하는지 알려 줘요."],
-  ["[data-end]", "다음 달", "행동력을 다 쓰면 눌러요. 월급이 들어오고 한 달이 지나가요."],
+  [".top .apbar", "행동력", "한 달에 할 수 있는 일의 수예요. 행동마다 ⚡만큼 줄어듭니다."],
+  [".ob-q", "퀘스트", "뭘 해야 할지 모르겠으면 이것부터. 누르면 실행하는 곳에 데려다줍니다."],
+  ["[data-end]", "다음 달", "행동력을 다 쓰면 눌러요. 월급이 들어오고 한 달이 지나갑니다."],
 ];
 export const tourDue = (S) => obOn(S) && T(S) === 0 && !S.obTour && (S.ng?.n || 1) <= 1;
 export function tour(c) {
@@ -211,10 +211,10 @@ export const rulesDue = (S) => TUT_ON && obOn(S) && T(S) === 1 && (S.ng?.n || 1)
 export function rulesCard(c) {
   document.querySelector(".ob-tour")?.remove();
   const ov = document.createElement("div"); ov.className = "ob-tour tjx-rules"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "살아남는 규칙"); document.body.appendChild(ov);
-  ov.innerHTML = `<div class="ob-tour-box tjx-rules-box"><div class="ob-tour-k">살아남는 규칙</div><b>이 인생이 끝나는 건 딱 두 가지예요</b>
-    <ul><li><b>🔥 번아웃 3번</b><span>멘탈이 바닥나면 번아웃이 와요. 홈 멘탈 옆 ●●● 칸이 다 차면 끝. 멘탈 30 밑이면 쉬기부터.</span></li>
-    <li><b>💳 카드값 연체 3달</b><span>현금이 모자라 카드값이 밀리면 연체가 쌓여요. 3달이면 개인회생. 비상금을 조금은 남겨 두세요.</span></li></ul>
-    <p>회사에서 잘려도 인생은 계속돼요. 다만 투잡을 하면 회사가 눈치챌 수 있으니, 회사 일은 꼭 채우세요.</p>
+  ov.innerHTML = `<div class="ob-tour-box tjx-rules-box"><div class="ob-tour-k">살아남는 규칙</div><b>망하는 길은 딱 두 가지입니다.</b>
+    <ul><li><b>🔥 번아웃 3번</b><span>멘탈이 바닥나면 번아웃이 찾아옵니다. 홈의 ●●●이 다 차면 끝. 멘탈이 30 밑이면 일단 쉬거나 멘탈을 회복하는 행동을 선택하셔야 해요.</span></li>
+    <li><b>💳 카드값 연체 3달</b><span>카드값이 3개월 밀리면 개인회생입니다. 비상금은 남겨 두세요. 개인회생에 이르면 게임 오버니까요!</span></li></ul>
+    <p>회사에서 잘려도 인생은 계속됩니다. 그래도 회사 일은 잘 해 놓고 퇴근하시기 바랍니다. 투잡하는 티는 생각보다 잘 납니다. 조심, 또 조심하세요!</p>
     <div class="ob-tour-r"><button class="btn sm gold" data-obrules>알겠어요</button></div></div>`;
   ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); c.S.obRul = 1; c.save?.(); if (cueNow(c.S, c.E)) c.render(); };  
 }
@@ -227,6 +227,6 @@ export function sjStreet(c) {
     return `<div class="ob-pl ${f ? "full" : ""}"><span class="ob-pl-ic">${ic(j.ic)}</span><div class="grow"><b>${esc(P[k][0])}</b><span class="tiny muted"> · ${esc(j.n)}${n ? ` · ${n}번 가 봄` : ""}</span>${meter(it, 100, f ? "var(--green)" : "var(--gold)")}<span class="tiny ${f ? "good" : "muted"}">이해도 ${it}%${f ? " · 후보" : ""}</span></div>
       ${f ? `<span class="tag">100%</span>` : `<button class="btn sm ${why ? "" : "gold"}" data-act="sj_visit" data-arg="${k}" ${why ? `data-why="${esc(why)}"` : ""}>${been ? "이번 달 ✓" : "가 보기 ⚡1"}</button>`}</div>`; };
   return `<div class="row"><button class="btn sm" data-region="">‹ 지도</button><b style="font-size:17px">투잡 골목</b><span class="tiny muted" style="margin-left:6px">한 곳에 한 달 한 번</span></div>
-    <div class="card small" style="margin-top:8px;line-height:1.6">화면으로만 보면 모르지. 그 투잡을 하는 곳에 직접 가 보면 <b class="gold">이해도</b>가 올라요. 100%가 된 투잡만 <b>8개월 차부터</b> 시작할 수 있어요.</div>
+    <div class="card small" style="margin-top:8px;line-height:1.6">화면으로만 보면 몰라요. 현장 가 본 사람이 이깁니다. 직접 가 보면 <b class="gold">이해도</b>가 올라갑니다.</div>
     <div class="ob-pls">${ks.map(card).join("")}</div>`;
 }

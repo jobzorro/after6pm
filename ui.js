@@ -356,11 +356,13 @@ function doAct(id, arg) {
   if (id === "drink" && D.BAR_ON && arg !== undefined) ui.lastSpot = E.BAR.spotOf(arg);  
   if (a.pick && arg === undefined) return pickFor(id);
   if (MGJ[id] && mgDue(MGJ[id][0]) && !E.canAct(S, id, arg) && mgKeys(MGJ[id][0]).some((k) => MG[k])) return mgOffer(id, arg);  
-  const res = E.act(S, id, arg);
+  let res = E.act(S, id, arg);
   if (!res.ok) { toast([], res.msg); return; }
+  if (id === "pr_manage") { const rm = S.pr.rooms.find((x) => x.id === arg); let n = 1; while (rm && n < 12 && !S.pending && rm.status === "open" && rm.ap < PR.needAp(S, rm)) { const x = E.act(S, id, arg); if (!x.ok) break; n++; res = { ...x, lines: sumLines([...(res.lines || []), ...(x.lines || [])]) }; } }  
   OBU.note(S, id, arg, E);  
   afterRes(res); if (id === "pr_post" && !S.pending) MKU.askWin(mkCtx());
 }
+const sumLines = (L) => { const M = new Map(), R = /[+−]\d+(?:\.\d+)?/g, num = (t) => (t[0] === "−" ? -1 : 1) * +t.slice(1); for (const t0 of L) { const t = String(t0), k = t.replace(/[+−]?\d+(?:\.\d+)?/g, "#"), v = (t.match(R) || []).map(num), o = M.get(k); M.set(k, { t, v: o ? v.map((x, i) => x + (o.v[i] || 0)) : v }); } return [...M.values()].map(({ t, v }) => { let i = 0; return t.replace(R, () => { const x = Math.round(v[i++] * 10) / 10; return `${x < 0 ? "−" : "+"}${Math.abs(x)}`; }); }); };  
 function talkTo(id) { const at = (ui.talkAt?.id === id ? ui.talkAt.sp : null) || E.PL.spotOfPerson(S, id); if (at) ui.lastSpot = atBg(at); const r = E.talkTo(S, id, at); if (r?.ok) OBU.note(S, "talk", id, E); return r; }
  
 const f3Ctx = () => ({ S, F3, esc, openWin, closeWin, save, render, toast, fx: (k) => FX.play(k), sasu: E.CHAR[E.sasuOf(S)]?.name || "사수" }), qrCtx = () => ({ S, QR, esc, openWin, closeWin, side: (id) => ORD_SIDE(id) }), ORD_SIDE = (id) => /^(pr_|cs_|in_|ab_|uc_)/.test(id) || !!REG.byAct(id);  
@@ -864,7 +866,7 @@ function loveSc(sc) {
   let rom = false; try { rom = E.heartOpen(S, w) && E.isRomanceable(S, c); } catch (e) {}
   return rom && (sc.kind === "arc" || sc.kind === "meet" || sc.onChoose === "talk_pick");
 }
-function hintsOf(sc) { if (loveSc(sc)) return []; try { return E.choiceHints(S, sc); } catch (e) { return []; } }
+function hintsOf(sc) { if (loveSc(sc) || ["case", "trio", "user", "again"].includes(sc.gu?.k) || sc.vw?.k === "ask") return [];   try { const h = E.choiceHints(S, sc); return h.every(Boolean) ? [] : h;   } catch (e) { return []; } }
 
  
  
@@ -1350,7 +1352,7 @@ function pgPR() {
     <div><div class="k">지점</div><div class="v">${pr.rooms.length}곳</div></div></div>
     ${more(`관리 행동력 ${r1(have)}/${r1(need)} · 노하우 ${Math.round(pr.know || 0)} · 지표 더 보기`, `<div class="kv">
     <div><div class="k">관리 행동력</div><div class="v ${have < need ? "bad" : ""}">${r1(have)}/${r1(need)}</div></div>
-    <div><div class="k">운영 노하우</div><div class="v">${Math.round(pr.know || 0)}</div></div>
+    <div><div class="k">운영 노하우</div><div class="v">${Math.round(pr.know || 0)}</div></div>${E.GU.count(S, "pr") ? `<div><div class="k">사정을 알아본 손님</div><div class="v">${E.GU.count(S, "pr")}팀</div></div>` : ""}
     <div><div class="k">규모의 경제</div><div class="v">×${D.scaleF(pr.rooms.length || 1)}</div></div>
     <div${PR.bundle(S).n >= 2 ? ' style="grid-column:span 2"' : ""}><div class="k">묶음 효과</div><div class="v ${PR.bundle(S).n >= 2 ? "good" : "muted"}">${PR.bundle(S).n >= 2 ? `예약 +${Math.round(PR.bundle(S).occ * 100)}% · 관리비 −${Math.round(PR.bundle(S).cost * 100)}%` : "2곳부터"}</div></div>
     <div><div class="k">물가</div><div class="v">×${(S.pi || 1).toFixed(2)}</div></div>
@@ -1439,9 +1441,9 @@ function roomCard(rm) {
     ${rm.status === "open" ? (() => { const RK = D.PR_REVIEW, top = (rm.reviews || 0) >= RK.top.n && rm.rating >= RK.top.star, un = Math.round(rm.unrep || 0); return `<div class="row small"><span>후기 <b>${rm.reviews}</b>/${RK.top.n}${top ? ' <span class="tag gold">상위 노출</span>' : ""} · <span class="${un > RK.unrep.max ? "bad" : "muted"}">답글 ${un}${un > RK.unrep.max ? " · 별점 깎이는 중" : ""}</span></span><span class="grow"></span><button class="btn sm" data-act="pr_reply" data-arg="${rm.id}" ${un >= 1 ? "" : "disabled"}>답글 ⚡1</button></div>`; })() : ""}
     <div class="tiny muted">${rm.size}평 · ${rm.floor === -1 ? "지하" : rm.floor + "층"} · 최대 <b>${PR.pplOf(rm.size)}명</b>${PR.capOf(rm.size) > 15 ? ` · 대형 단체 1건 ${rm.price}만 / 작은 모임 1건 ${Math.round(PR.smallPrice(S, rm))}만${PR.capOf(rm.size) >= 40 ? " · 대형 단체는 평소 드문드문, 12월에 몰려요" : ""}` : " · 작은 방은 평소 예약이 꾸준해요"}</div>
     <div class="row wrap"><span class="small">월세 ${won(rm.rent)} <span class="muted">(평당 ${r1(rm.rent / (rm.size || 20))}만)</span></span><span class="grow"></span><span class="small muted">${PR.capOf(rm.size) > 15 ? "대형 단체 1건" : "예약 1건"}</span><div class="stepper"><button data-price="${rm.id}:-1">−</button><b>${rm.price}만</b><button data-price="${rm.id}:1">+</button></div></div>
-    ${rm.status === "open" ? `<div class="row"><span class="small">이번 달 관리 <b class="${rm.ap < need ? "bad" : "good"}">${r1(rm.ap)}/${r1(need)}</b></span><span class="grow"></span><button class="btn sm" data-act="pr_manage" data-arg="${rm.id}">관리 ⚡1</button><button class="btn sm" data-act="pr_promo" data-arg="${rm.id}">${MKT.on() ? "사진 다시 찍기" : "홍보 사진"} ⚡1</button></div>${MKU.pageRow(mkCtx(), rm)}` : rm.self ? `<button class="btn sm" data-act="pr_setup" data-arg="${rm.id}">셀프 공사 ⚡1</button>` : ""}
+    ${rm.status === "open" ? `<div class="row"><span class="small">이번 달 관리 <b class="${rm.ap < need ? "bad" : "good"}">${r1(rm.ap)}/${r1(need)}</b></span><span class="grow"></span><button class="btn sm" data-act="pr_manage" data-arg="${rm.id}">관리 ⚡${Math.max(1, Math.ceil(PR.needAp(S, rm) - rm.ap))}</button><button class="btn sm" data-act="pr_promo" data-arg="${rm.id}">${MKT.on() ? "사진 다시 찍기" : "홍보 사진"} ⚡1</button></div>${MKU.pageRow(mkCtx(), rm)}` : rm.self ? `<button class="btn sm" data-act="pr_setup" data-arg="${rm.id}">셀프 공사 ⚡1</button>` : ""}
     ${rm.status === "open" && D.BIZ2_ON ? BZ2U.card(jctx(), "pr", rm)   : rm.status === "open" ? (() => { const I = PR.moveInfo(S, rm);   return `<div class="row wrap small"><span class="${I.bad || I.due ? "bad" : "muted"}">이 자리 ${rm.months < 12 ? `<b>${rm.months + 1}개월 차</b>` : `<b>${I.y}년 차</b> · ${esc(I.txt)}`}${I.stale ? ` · 식상함 예약 −${I.stale}%` : ""}${I.due ? " · 옮길 때가 됐어요" : ""}</span><span class="grow"></span>${I.why ? `<span class="bad">양도 안 됨: ${esc(I.why)} · 폐업하면 보증금−원상복구 <b>${won(I.total)}</b>뿐이에요</span><button class="btn sm" data-close-room="${rm.id}">폐업</button>` : `<span>지금 넘기면 약 <b>${won(I.total)}</b> <span class="muted">(보증금 ${won(I.dep)} + 권리금 ${won(I.key)})</span></span><button class="btn sm" data-close-room="${rm.id}">양도</button>`}</div>`; })() : ""}
-    ${rm.status === "open" && D.BIZ2_ON ? "" : more(rm.status === "open" ? "컨셉 바꾸기" : "컨셉 바꾸기·양도", `<div class="row"><select data-concept="${rm.id}" class="btn sm">${Object.entries(D.CONCEPTS).map(([k, v]) => `<option value="${k}" ${k === rm.concept ? "selected" : ""}>${v.n}${k === rm.concept ? "" : " (변경 공사)"}</option>`).join("")}</select><span class="grow"></span>${rm.status === "open" ? "" : `<button class="btn sm danger" data-close-room="${rm.id}">양도(${won(PR.resale(S, rm))})</button>`}</div>`)}</div>`  , true  , "room", lowAp ? `<button class="btn sm" data-act="pr_manage" data-arg="${rm.id}">관리 ⚡1</button>` : "");
+    ${rm.status === "open" && D.BIZ2_ON ? "" : more(rm.status === "open" ? "컨셉 바꾸기" : "컨셉 바꾸기·양도", `<div class="row"><select data-concept="${rm.id}" class="btn sm">${Object.entries(D.CONCEPTS).map(([k, v]) => `<option value="${k}" ${k === rm.concept ? "selected" : ""}>${v.n}${k === rm.concept ? "" : " (변경 공사)"}</option>`).join("")}</select><span class="grow"></span>${rm.status === "open" ? "" : `<button class="btn sm danger" data-close-room="${rm.id}">양도(${won(PR.resale(S, rm))})</button>`}</div>`)}</div>`  , true  , "room", lowAp ? `<button class="btn sm" data-act="pr_manage" data-arg="${rm.id}">관리 ⚡${Math.max(1, Math.ceil(PR.needAp(S, rm) - rm.ap))}</button>` : "");
 }
 function scalePanel() {
   const pr = S.pr, n = pr.rooms.length, sys = pr.sys;
@@ -3030,9 +3032,9 @@ function renderWiz() {
     const avs = AVATARS(w.gender); if (!w.avatar?.startsWith("p" + w.gender)) w.avatar = avs[0] || null;  
     const pw = () => { try { return portraitDataURL(w.look, w.gender, "smile", 5); } catch (e) { return ""; } };
     let src = bodyOr(w.avatar, "smile", "half", pw) ?? artOr(w.avatar, "smile", pw);
-    body = `<h2>나는 누구일까요</h2><div class="small muted">성별과 나이, 얼굴을 정해 주세요. 능력치는 다음 단계에서 룰렛으로 정해요.</div>
+    body = `<h2>나는 누구일까요?</h2><div class="small muted">성별과 얼굴을 정해 주세요. 능력치는 다음 장에서 룰렛으로 정합니다.</div>
       <div class="seg"><button class="${w.gender === "M" ? "on" : ""}" data-g="M">남자 · 27세</button><button class="${w.gender === "F" ? "on" : ""}" data-g="F">여자 · 27세</button></div>
-      <div class="card small">${ngNext(meta()) <= 1 ? "<b class=\"gold\">먼저 30세까지 3년을 살아요.</b> 3년 결산에서 역량·자산·인연 순위로 등급을 받고, 이 인생을 50세까지 이어 갈지, 보상을 받고 다시 시작할지 골라요." : `<b class="gold">${ngNext(meta())}회차 · 27세부터 50세까지 23년.</b> 연애와 결혼, 판이 바뀌는 큰 사건이 열려요.`}<div class="tiny muted" style="margin-top:4px">${w.gender === "F" ? "2025년 9월에 입사해 1년 4개월, 학자금을 다 갚았어요. 이제부터 시작이에요." : "복학해서 4학년을 마치고 바로 취업에 성공했어요. 군대 동기들과 대학 친구들이 지인으로 있습니다."}</div></div>
+      <div class="card small">${ngNext(meta()) <= 1 ? "<b class=\"gold\">먼저, 서른까지 3년간 게임을 맛봐 봅시다.</b> 3년 결산에서 역량, 자산, 인연 순위로 성적표를 받습니다. 그리고 50세까지 갈지, 보상을 챙겨 2회차를 다시 시작할지 정합니다." : `<b class="gold">${ngNext(meta())}회차 · 27세부터 50세까지 23년.</b> 연애와 결혼, 판이 바뀌는 큰 사건이 열려요.`}<div class="tiny muted" style="margin-top:4px">${w.gender === "F" ? "입사 1년 4개월, 드디어 학자금을 다 갚았습니다. 독하게 아끼며 살아왔어요. 이제부터 버는 것은 다 내 돈, 이제부터 진짜 시작이랍니다." : "군대를 다녀와서 복학을 하고, 27살에 대학을 졸업했습니다. 넉넉지 않은 집안 사정 탓에 빠르게 취업하겠다는 일념으로 취업 준비에 매진하여 막 취업에 성공했어요. 장밋빛 인생이 기다릴 줄 알았겠죠? 하지만 이제 시작이에요."}</div></div>
       ${u?.nick ? `<div class="card small">닉네임 <b class="gold">${esc(u.nick)}</b>${((w) => { w = String(w ?? ""); const ch = w.charCodeAt(w.length - 1); if (ch < 0xac00 || ch > 0xd7a3) return "로"; const f = (ch - 0xac00) % 28; return f && f !== 8 ? "으로" : "로"; })(u.nick)} 살아요. 닉네임은 사이트 계정에서 바꿀 수 있어요.</div>` : `<input placeholder="이름 (비우면 아무 이름)" value="${esc(w.name)}" data-name maxlength="8">`}
       <div class="seg agepick" hidden>${(w.gender === "F" ? [25, 26, 27] : [27, 28, 29]).map((a, i) => `<button class="${w.age === a ? "on" : ""}" data-age="${a}"><b>${a}세 · ${i + 1}년 차</b><span class="tiny">${["기본", "능력치↑ · 특전 1장", "능력치↑↑ · 특전 1장"][i]}</span></button>`).join("")}</div>
       <div class="tiny muted" hidden>나이가 많을수록 시작 돈·경력·룰렛 능력치가 더 좋고 특전 카드도 받아요. 대신 파이어까지 남은 시간은 줄어요. 젊을 때만 좋은 점도 있다는 소문이 있어요. (${w.gender === "F" ? 48 : 50}세까지 ${(w.gender === "F" ? 48 : 50) - w.age}년)</div>
@@ -3040,7 +3042,7 @@ function renderWiz() {
   } else if (w.step === 2) {
     const cur = w.rolls[w.pick];
     canNext = !!cur;
-    body = `<h2>타고난 능력치 룰렛</h2><div class="small muted">룰렛은 ${rollMax === 2 ? "두 번" : rollMax + "번"}까지 돌릴 수 있고${rollMax > 2 ? "(전생의 감)" : ""}, 앞 결과로 무를 수도 있어요. 능력치는 200까지 크고, 처음엔 다들 낮아요.</div>
+    body = `<h2>타고난 능력치 룰렛</h2><div class="small muted">인생은 운발, ${rollMax === 2 ? "두 번" : rollMax + "번"}의 기회${rollMax > 2 ? "(전생의 감)" : ""}로 좋은 능력치를 뽑아 봅시다. 만약 앞의 능력치가 아까우면 한 번 무르기도 가능합니다. 너무 낮게 나온다고 실망하지 마세요, 여러분은 고작 신입사원에 불과합니다.</div>
       <div class="radarbox" data-radar>${radar([{ v: cur || Object.fromEntries(D.STAT_KEYS.map((k) => [k, 0])), c: LAYER.now }])}</div>
       <div class="row">${w.rolls.length < rollMax ? `<button class="btn gold grow" data-roll>${!w.rolls.length ? "룰렛 돌리기" : w.rolls.length === rollMax - 1 ? "한 번 더 돌리기 (마지막)" : `한 번 더 돌리기 (${rollMax - w.rolls.length}번 남음)`}</button>` : ""}</div>
       ${w.rolls.length >= 2 && w.rolls.length >= rollMax ? `<div class="row" style="flex-wrap:wrap">${w.rolls.map((r0, i) => i === w.pick ? "" : `<button class="btn grow" data-rpick="${i}">${i < w.pick ? "무르기: " : "다시 "}${i + 1}번째 결과로 (합 ${Object.values(r0).reduce((a, b) => a + b, 0)})</button>`).join("")}</div><div class="tiny muted">지금 쓰는 결과: ${w.pick + 1}번째 · 합 ${Object.values(w.rolls[w.pick]).reduce((a, b) => a + b, 0)}</div>` : ""}`;
@@ -3048,7 +3050,7 @@ function renderWiz() {
     const prev = wizStats(w, 2), now = wizStats(w, 3);
     canNext = !!w.major;
     const grp = (g) => `<div class="sec">${g}</div><div class="pick">${Object.entries(D.MAJORS).filter(([, m]) => m.g === g).map(([k, m]) => `<button class="${w.major === k ? "on" : ""}" data-major="${k}"><b>${m.n}</b><span class="tiny muted">${Object.entries(m.stat).map(([s, v]) => `${D.STATS[s]} +${v}`).join(", ")}</span></button>`).join("")}</div>`;
-    body = `<h2>전공</h2><div class="small muted">전공에 따라 능력치가 조금 바뀌고, 나중에 고를 직무와 궁합이 생겨요. 겉으로 안 보이는 영향도 조금 있어요.</div>
+    body = `<h2>전공</h2><div class="small muted">전공에 따라 능력치가 바뀌며, 나중에 고를 직무와 궁합도 생깁니다. 우리의 인생과 비슷하죠? 한번 정해진 것들이 잊을 만하면 따라붙으며 인생을 좌지우지하잖아요?</div>
       <div class="radarbox">${radar([{ v: prev, c: LAYER.base, fill: "22" }, { v: now, c: LAYER.now }])}</div><div class="chips" style="justify-content:center">${diffChips(prev, now)}</div>
       ${grp("문과")}${grp("이공")}${grp("예체")}`;
   } else if (w.step === 4) {
@@ -3056,7 +3058,7 @@ function renderWiz() {
     if (w.job && !D.JOBS[w.job].co.includes(kind)) w.job = null;
     const prev = wizStats(w, 3), now = wizStats(w, 4);
     canNext = !!w.job;
-    body = `<h2>첫 회사와 직무</h2><div class="small muted">회사와 직무에 따라 능력치가 조금 바뀌어요. 전공과 맞는 직무는 가점, 먼 직무는 감점이에요.</div>
+    body = `<h2>첫 회사와 직무</h2><div class="small muted">회사가 먼저, 직무는 그다음에 정합니다. 둘 다 능력치와 연관이 있어요. 전공과 맞는 직무는 가점, 먼 직무는 감점을 받아요. 냉정하죠? 대학 4년간 쌓인 경험과 마인드셋을 무시하지 말자고요!</div>
       <div class="radarbox">${radar([{ v: prev, c: LAYER.base, fill: "22" }, { v: now, c: LAYER.now }])}</div><div class="chips" style="justify-content:center">${diffChips(prev, now)}</div>
       <div class="sec">회사</div><div class="pick">${Object.entries(D.COMPANY_TYPES).map(([k, c]) => `<button class="${w.company === k ? "on" : ""}" data-co="${k}"><b>${c.n}</b><span class="tiny muted">월급 ${c.pay}만 · 겸업 눈치 ×${c.eye}</span><span class="tiny muted">최고 ${D.RANKS[c.top].n}까지 · 구조조정 ${c.layoff >= 1.5 ? "잦음" : c.layoff <= 0.2 ? "거의 없음" : "보통"}</span></button>`).join("")}</div>
       <select class="btn" data-coname style="width:100%">${D.COMPANY_TYPES[w.company].names.map((n) => `<option ${w.companyName === n ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -3065,7 +3067,7 @@ function renderWiz() {
     const prev = wizStats(w, 4), now = wizStats(w, 5);
     canNext = w.traits.length === 2;
     body = `<h2>성향 카드</h2><div class="small">${D.TRAITS.length}장 중 4장이 나와요. 2장을 고르세요.</div>
-      <div class="small muted">앞면엔 역량만 보여요. 카드마다 <b class="gold">숨은 특성 ${Math.min(...D.TRAITS.map((x) => x.hid.length))}~${Math.max(...D.TRAITS.map((x) => x.hid.length))}개</b>가 있고, 회사·투잡을 하며 하나씩 드러나요. 단서 단어로 짐작해 보세요.</div>
+      <div class="small muted">겉에 보이는 것은 역량뿐입니다. <b class="gold">숨은 특성</b>이 더 있는데, 이것은 일해 보고 굴러 봐야 제대로 알게 됩니다. 인생 역시 그렇잖아요. 대신 단서를 단어로 드리니 한번 유추해 보세요.</div>
       <div class="radarbox">${radar([{ v: prev, c: LAYER.base, fill: "22" }, { v: now, c: LAYER.now }])}</div>
       <div class="tcards">${w.pool.map((id) => `<button class="${w.traits.includes(id) ? "on" : ""}" data-tr="${id}">${traitCard(D.TRAITS.find((t) => t.id === id))}</button>`).join("")}</div>
       <div class="row"><button class="btn grow" data-reroll-tr ${w.reroll ? "" : "disabled"}>다시 뽑기 (${w.reroll}번 남음)</button><button class="btn grow" data-undo-tr ${w.undo && w.prevPool ? "" : "disabled"}>무르기 (${w.undo}번 남음)</button></div>
@@ -3116,12 +3118,12 @@ function renderWiz() {
 }
 function showIntro() {
   const ea = RD.endAgeOf(S), r1 = RD.isR1(S);
-  openWin(`<h2>${E.ageNow(S)}세 ${S.cal}월, 퇴근 후 인생이 시작됩니다 <button class="x" data-close>✕</button></h2><div class="intro">
-    ${E.startMono(S.ng?.n || 1) ? `<p class="muted" style="font-style:italic">${esc(E.startMono(S.ng.n))}</p>` : ""}<p><b class="gold">행동력</b> 한 달에 할 수 있는 일의 횟수예요. 행동을 고를 때마다 줄어요.</p>
-    <p><b>다음 달</b> 행동력을 다 쓰면 맨 아래 <b>다음 달</b>을 눌러요. 월급이 들어오고 한 달이 지나가요.</p>
-    <p><b class="gold">목표</b> ${r1 ? (S.ob ? `${ea}세 3년 결산에서 역량·자산·인연을 1회차 플레이어 안의 순위로 매겨 등급을 받아요. 그때 50세까지 이어 갈지, 보상을 받고 다시 시작할지 골라요.` : `${ea}세 결산에서 순자산 ${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join(" · ")}. 그때 50세까지 이어 갈지, 특전을 받고 다시 시작할지 골라요.`) : `${ea}세까지 순자산 ${E.fireTargets(S).single / 10000}억(결혼하면 ${E.fireTargets(S).married / 10000}억).`} 파산하거나 번아웃이 세 번 오면 끝나요.</p>${S.ob ? `<p><b class="gold">투잡</b> 이해도 100%인 투잡을 8개월 차부터 시작해요.</p>` : ""}
+  openWin(`<h2>${E.ageNow(S)}세 ${S.cal}월, 퇴근 후 새로운 인생이 시작됩니다. <button class="x" data-close>✕</button></h2><div class="intro">
+    ${E.startMono(S.ng?.n || 1) ? `<p class="muted" style="font-style:italic">${esc(E.startMono(S.ng.n))}</p>` : ""}<p><b class="gold">행동력</b> 한 달에 할 수 있는 일의 횟수입니다. 행동을 하나 고를 때마다 줄어듭니다. 아껴 씁시다.</p>
+    <p><b>다음 달</b> 행동력을 다 썼을 때, 맨 아래 <b>다음 달</b>을 누릅시다. 월급이 들어오고, 한 달이 지나갑니다.</p>
+    <p><b class="gold">목표</b> ${r1 ? (S.ob ? `${ea}살에 3년 결산이 있습니다. 역량, 자산, 인연을 1회차 플레이어 안의 순위들로 매겨 등급을 받습니다. 그리고 50세까지 이어서 해 볼지, 아니면 보상을 받고 2회차 인생을 시작할지를 정합니다.` : `${ea}세 결산에서 순자산 ${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join(" · ")}. 그때 50세까지 이어 갈지, 특전을 받고 다시 시작할지 골라요.`) : `${ea}세까지 순자산 ${E.fireTargets(S).single / 10000}억(결혼하면 ${E.fireTargets(S).married / 10000}억).`} 게임이 실패하는 규칙은 단순합니다. 파산하거나, 번아웃을 세 번 이상 경험할 때. 이것만 조심합시다.</p>${S.ob ? `<p><b class="gold">투잡</b> 아무거나 덥석 하지 말고, 충분히 다른 투잡들도 알아본 다음에 골라 봅시다.</p>` : ""}
     ${(S.ng?.n || 1) >= 3 ? `<p><b class="gold">이번 생에 따라온 것</b> ${RD.perkList(S.ng.n).map((x) => esc(x[0])).join(" · ")}</p>` : ""}
-    <p class="tiny muted" style="margin-top:10px">지도·회사·투잡 이야기는 그 화면에 처음 들어갈 때 한 줄씩 알려 드려요.</p></div>
+    <p class="tiny muted" style="margin-top:10px">지도, 회사, 투잡에 대한 이야기는 순서대로 차근히 알려 드리도록 하겠습니다.</p></div>
     <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>시작하기</button>`, (el) => el.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { closeWin(); if ((S.ng?.n === 2 || S.ng?.r5) && !S.unlockSeen) { S.unlockSeen = 1; save(); return FK.unlock(fkCtx(), { btn: "시작한다", line: `${S.ng.n}회차는 처음부터 전부 열려 있습니다.${S.ng.r5?.text ? `<br>들고 온 것: <b style="color:#f6cf6b">${S.ng.r5.text}</b>` : ""}`, done: sasuFirstGo }); } sasuFirstGo(); }), false, true);
 }
  
@@ -3414,6 +3416,7 @@ function autoTest(n) {
   if (h.includes("-guide")) { S.flags.noProbation = false; S.sj.active = []; S.flags.coActs = 2; }
   if (h.includes("-wed") || h.includes("-lover")) { const ids = Object.keys(E.CHAR).filter((k) => E.isRomanceable(S, E.CHAR[k])); const id = (h.match(/-sp_(c\d{3})/) || [])[1] || ids[0];   E.ensureRel(S, id); if (h.includes("-wed")) { Object.assign(S.rel[id], { spouse: true, aff: 72 }); S.fam.spouse = id; S.fam.spouseType = "응원형"; S.fam.marriedT = S.t; if (h.includes("kid") && !h.includes("-kid_")) { S.fam.kids.push({ born: S.t - 3, name: "하린" }); E.KD.fix(S); } } else Object.assign(S.rel[id], { lover: true, loverSince: S.t, aff: 66 }); if (h.includes("-aff")) { E.ensureRel(S, ids[2]); Object.assign(S.rel[ids[2]], { affair: true, aff: 64 }); S.fam.affair = { who: ids[2], t: S.t, sus: 42, crisisT: S.t, used: [], asked: false }; } if (h.includes("two")) { E.ensureRel(S, ids[1]); Object.assign(S.rel[ids[1]], { lover: true, loverSince: S.t, aff: 55 }); } S.apMax = E.calcApMax(S); S.ap = S.apMax; }
   render();
+  { const m = /-gu_([a-z]+(?:_[a-z0-9]+)?)(?:\.(\d))?(?:\.(\d))?(?=-|$)/.exec(h), j = h.includes("-carwash") ? "carwash" : h.includes("-airbnb") ? "airbnb" : h.includes("-tarot") ? "tarot" : h.includes("-webnovel") ? "webnovel" : "pr"; if (m) { S.pending = null; S.sceneQ = []; const sc = E.GU.demo(S, j, m[1], +(m[2] || 0), +(m[3] || 0)); if (sc) { E.openScene(S, sc); render(); showScene(); } } }  
   if (h.includes("desktest") && D.CSDESK_ON && CS.deskTest) { CS.deskTest(S); S.ap = Math.max(S.ap, 6); S.mgT = { ...(S.mgT || {}), cs: S.t }; render(); }  
   { const m = D.CSDESK_ON && CS.deskTestStage && h.match(/-stage([1-4])/); if (m) { const sc = CS.deskTestStage(S, +m[1], h.includes("-unlock")); if (sc) { S.pending = sc; render(); showScene(); } else render(); } }  
   { const m = D.CSDESK_ON && CS.adInfo && h.match(/-ad(self|ag|no)(free)?(mk)?(up)?/); if (m && S.cs?.open) { if (m[3]) S.cs.agency = S.cs.agency || "tb"; else if (m[1] === "ag") S.cs.agency = null; if (m[1] === "self") { S.st.mkt = Math.max(S.st.mkt || 0, 75); S.cs.ch.insta.f = Math.max(S.cs.ch.insta.f || 0, 500); } else S.st.mkt = Math.min(S.st.mkt || 0, 30); if (m[1] !== "no") { CS.setPolicy(S, `desk:ad:${m[1]}:${m[4] ? 30 : m[2] ? 50 : 100}`); for (let i = 0; i < (m[4] ? 9 : 3); i++) { S.ap = 0; if (m[2] && S.cs.c2) { S.cs.c2.cases = []; S.cs.c2.wait = []; } E.endMonth(S); let k = 0; while ((S.pending || S.sceneQ?.length) && k++ < 80) { if (!S.pending) E.nextQueuedScene(S); if (S.pending) E.choose(S, 0); } } S.sj.tipNew = []; } ui.page = "cs"; render(); } }  

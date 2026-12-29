@@ -7,6 +7,7 @@
  
  
  
+import * as GU from "./guest.js";  
 import * as D from "../defs.js";
 import { atWork } from "../leave.js";  
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl, clientOk } from "../core.js";
@@ -706,6 +707,7 @@ export default {
       else if (s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (C.gear < B.gear.low ? 2 : 1) * (lack ? 1.5 : 1) * mod(s, "cwRisk", 1) * (1 - noteK(C) * R.note.risk))) { C.evT = s.t; const pool = ["complain", ...(mine + resDone > 0 ? ["tar", "scratch", ...(C.gear < B.gear.low ? ["scratch", "scratch"] : [])] : []), ...(needWaste(C) && C.dump ? ["water"] : [])]; const id = r.pick(pool); scenes.push(ev(s, r, id, id === "water" ? C.bases.find((b) => !b.drain && b.cust > 0) : r.pick(live))); }
     }
     if (!busy() && profit < 0) { const ps = prepScene(s, C, co); if (ps) scenes.push(ps); }  
+    GU.month(s, "carwash", notes, scenes, C.months);  
      
     if (!co) { const n = C.bases.length, cu = C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0), L = B.lv;   C.lv = n >= L[2][0] && cu >= L[2][1] ? 3 : n >= L[1][0] && cu >= L[1][1] ? 2 : n >= L[0][0] && cu >= L[0][1] ? 1 : 0; } else C.lv = 4;
     stageTick(s, notes, scenes);  

@@ -5,6 +5,7 @@
 import * as D from "../defs.js";
 import { atWork } from "../leave.js";  
 import { addMoney, log, won, jo, gainStat, mod, applyEff, CHAR, pushUnl } from "../core.js";
+import * as GU from "./guest.js";  
 import { hashStr } from "../rng.js";
 import * as SYN from "../syn.js";
 import * as MGP from "../mg_phase.js";  
@@ -1531,6 +1532,7 @@ export default {
     if (!ev && !lsc) ev = outScene(s, r);
     if (!ev && !lsc && r.chance(0.3)) ev = pickEvent(s, r);
     if (ev) scenes.push(ev); else if (!lsc && rpgOn(s)) oldTick(s, scenes);  
+    GU.month(s, "webnovel", notes, scenes, W.hist.length);  
     W.last = { up, need, miss: need - up, rev, tail: tailInc, ip: ipInc, cost, newF, fans: wk ? Math.round(wk.fans) : 0 };
     const profit = rev + tailInc + ipInc - cost;
     W.hist.push(profit); if (W.hist.length > 24) W.hist.shift();

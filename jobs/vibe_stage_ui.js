@@ -316,12 +316,13 @@ export function page(c) {
 
    
   const domCnt = V.rets.filter((t) => VB.retIsDom(S, t)).length, outCnt = V.rets.length - domCnt;
-  const rets = !showRet ? "" : card("ret", "유지보수", `계약 ${V.rets.length}/${VB.maxRets(S)}건 · 이번 달 <b class="${V.agent || V.fx >= need ? "good" : "bad"}">${V.agent ? "하청" : `${V.fx}/${need}칸`}</b>`,
+  const wkL = (S) => { const w = VB.VW.now(S); return w ? `<div class="a6vb-one" data-vbwk>코디가 붙잡은 일: <b>${esc(w.n)}</b></div>` : ""; }, pcL = (S) => { const p = Math.round((VB.VW.pace(S) - 1) * 100); return p ? `<div class="a6vb-one" data-vbpc>만들기 속도 <b class="${p > 0 ? "good" : "bad"}">${p > 0 ? "+" : "−"}${Math.abs(p)}%</b></div>` : ""; };  
+  const rets = !showRet ? "" : card("ret", "유지보수", `계약 ${V.rets.length}/${VB.maxRets(S)}건 · ${V.agent ? '<b class="good">하청</b>' : VB.VW.on() ? `코디 관리비 <b>${won(VB.VW.feeOf(S, need))}</b>` : `이번 달 <b class="${V.fx >= need ? "good" : "bad"}">${V.fx}/${need}칸</b>`}`,
     `<div class="row wrap tiny" style="margin-top:4px;gap:4px">${V.rets.map((t) => `<span class="tag ${VB.domOn(S) && !VB.retIsDom(S, t) ? "red" : "green"}">${esc(t.nm)} 월 ${won(Math.round(t.fee * VB.mHeat(S)))}${VB.retIsDom(S, t) && VB.retFee(S, t) > t.fee ? ` → 재계약 때 ${won(Math.round(VB.retFee(S, t) * VB.mHeat(S)))}` : ""}</span>`).join("")}${V.as > 0 ? `<span class="tag gold">무상 AS ${Math.ceil(V.as)}건</span>` : ""}${V.debt > 0 ? `<span class="tag red">기술 부채 ${V.debt}달</span>` : ""}</div>
-    <div class="a6vb-one">${V.rets.length ? "건당 0.5칸, 내 앱 1칸 이상. 밀리면 계약이 끊기고 앱 사용자가 떠나요." : "아직 계약이 없어요. 납품하면 가끔 매달 맡기고 싶다는 곳이 생겨요."}</div>
-    ${V.debt > 0 ? '<div class="tiny bad" style="margin-top:4px">예전 버전에 묶어 둔 코드: 유지보수 +1칸, 장애·해지 위험 ↑. 공부 한 번에 3달씩 줄어요.</div>' : ""}
+    <div class="a6vb-one">${V.rets.length ? VB.VW.on() ? "평소 관리는 코디가 하고, 그 값은 달마다 AI 비용으로 나가요." : "건당 0.5칸, 내 앱 1칸 이상. 밀리면 계약이 끊기고 앱 사용자가 떠나요." : "아직 계약이 없어요. 납품하면 가끔 매달 맡기고 싶다는 곳이 생겨요."}</div>${wkL(S)}${pcL(S)}
+    ${V.debt > 0 ? '<div class="tiny bad" style="margin-top:4px">예전 버전에 묶어 둔 코드: 관리비 ↑, 장애·해지 위험 ↑. 공부 한 번에 3달씩 줄어요.</div>' : ""}
     ${VB.domOn(S) ? more(`도메인 계약 ${domCnt}건 · 밖 ${outCnt}건${outCnt ? ` (해지 위험 +${Math.round(VB.retOutQuit(S) * 100)}%p)` : ""}`, `<div class="tiny muted">새 계약은 내 도메인 건 납품에서 나오고, 월 유지보수비는 ${VB.VB_CH.x.renew}달마다 재계약 때 이해도를 따라 올라요. 한 도메인에 ${VB.VB_CH.x.retPer[0]}건, 이해도 ${VB.VB_CH.x.hiU}부터 ${VB.VB_CH.x.retPer[1]}건(해지도 줄어요). 도메인 밖 계약은 해마다 해지 위험이 커져요.</div>`, "a6vb-box") : ""}
-    ${V.agent || !(need > 0 || V.as > 0) ? "" : `<div class="acts" style="padding:0;margin-top:6px">${actRow("vb_fix")}</div>`}
+    ${V.agent || VB.VW.on() || !(need > 0 || V.as > 0) ? "" : `<div class="acts" style="padding:0;margin-top:6px">${actRow("vb_fix")}</div>`}
     ${showAgent ? `<div class="acts" style="padding:0;margin-top:6px"${at("agent")}>${actRow("vb_agent", undefined, V.agent ? "하청 계약 해지" : "하청 개발자 계약(반복 수입 30% + 월 50만, 투잡 칸 +1)")}${nw("agent")}</div>` : ""}`);
 
    

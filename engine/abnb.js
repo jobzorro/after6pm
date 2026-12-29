@@ -1,5 +1,6 @@
  
  
+import * as GU from "./jobs/guest.js";  
 import * as D from "./defs.js";
 import { atWork } from "./leave.js";  
 import { addMoney, log, mod, won, gainStat, applyEff, creditRoom, addLoan, helperPower, addAff, CHAR, jo } from "./core.js";
@@ -147,7 +148,7 @@ export function contract(s, id, reg) {
   const total = L.dep + L.setup + regFee, lack = total - s.cash;
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 2000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= total; addMoney(s, "exp", "에어씨앤씨 오픈", total);
-  const n = A.units.length + 1, R = D.AB_REGIONS[L.rk];
+  let n = 1; while (A.units.some((x) => String(x.name).startsWith(n + "호 "))) n++;   const R = D.AB_REGIONS[L.rk];
   const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n}${R.n.includes(D.AB_TYPES[L.ty].n) ? "" : " " + D.AB_TYPES[L.ty].n}`  , reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * houseF(L) * SYN.pi(s)), ...(D.AB_SEAS2_ON ? { piA: SYN.pi(s) } : {}), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
   if (reg === "legal" && L.owner === true && L.trap !== undefined) { u.regT = s.t + AB_ENTRY.regWait; u.trapSeen = !!L.doc; if (!L.trap) delete u.trap; } else delete u.trap;  
   const carryMsg = ABZ.onOpen(s, u);  
@@ -288,6 +289,7 @@ export function month(s, r, notes, scenes) {
   if (!sup && A.super) notes.push("슈퍼호스트 배지를 잃었다(별점 4.8·후기 10개)");
   A.super = !!sup; A.superM = A.super ? (A.superM || 0) + 1 : 0;  
   total += ABT.tick(s, r, notes, scenes, n0);  
+  GU.month(s, "airbnb", notes, scenes, Math.max(0, ...A.units.map((u) => u.months || 0)));  
   DAYAB.month(s, r, notes, scenes); total += A._dayM || 0; A._dayM = 0;  
   ABZ.month(s, r, notes, scenes, n0);  
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
@@ -680,3 +682,4 @@ export function todos(s) {
   const owed = (A.names || []).filter((h) => h.debt > 0); if (owed.length) t.push({ lv: 2, text: `명의 용돈 밀림 ${owed.length}명 · ${won(owed.reduce((a, h) => a + h.debt, 0))}`, go: "airbnb", at: ["[data-abpay]", `[data-aim="ablaw"]`] });
   return t;
 }
+GU.use({ nbAdd });  

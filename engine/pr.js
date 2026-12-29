@@ -10,6 +10,7 @@ import { JOBEV } from "../gen/data.js";
 import * as RD from "./round.js";
 export const PR_R1 = { occ: 1   }; if (typeof process !== "undefined" && process.env?.PRR1) PR_R1.occ = +process.env.PRR1;
 const PR_KOCC = (typeof process !== "undefined" && +process.env?.PRK) || D.PR_K;  
+import * as GU from "./jobs/guest.js";  
 import * as MKT from "./prmkt.js";  
 import * as PW from "./prwave.js";  
 import * as RVW from "./review.js";  
@@ -669,6 +670,7 @@ export function month(s, r, notes, scenes) {
    
   if (open.length && s.t - pr.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "partyroom"); if (ev) { pr.evT = s.t; scenes.push(ev); } }
   if (MKT.on()) MKT.monthEnd(s, r, notes, scenes, { igJob: s.ins?.f || 0 });  
+  GU.month(s, "pr", notes, scenes, Math.max(0, ...pr.rooms.map((x) => x.months || 0)));  
   DAYPR.month(s, r, notes, scenes); total += pr.dayM || 0; pr.dayM = 0;  
   pr.profitHist.push(Math.round(total)); if (pr.profitHist.length > 24) pr.profitHist.shift();
    

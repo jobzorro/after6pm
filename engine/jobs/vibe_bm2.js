@@ -5,6 +5,7 @@
 import * as D from "../defs.js";
 import { jo, won } from "../core.js";
 import * as BM from "./vibe_bm.js";
+import * as VW from "./vibe_work.js";  
 
 export const on = () => !!D.VB_BM2_ON && BM.on();
 export const K = {
@@ -46,7 +47,7 @@ export function tick(s, r, scenes, apps, notes) {
   if (scenes.some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || (s.sceneQ || []).some((x) => x?.kind === "event" || x?.tag === "바이브코딩") || s.pending?.kind === "event") return;
   const V = s.vibe; if (s.t - (V.vcT ?? -99) < (V.vcG || K.gap[0])) return;
   const L = apps.filter((x) => live(x) && s.t - (x.lt ?? x.t0 ?? s.t) >= K.app0).sort((a, b) => (a.vcT ?? -99) - (b.vcT ?? -99)), A = L.find((x) => !x.fq) || L[0]; if (!A) return;  
-  V.vcT = A.vcT = s.t; V.vcG = r.int(K.gap[0], K.gap[1]);
+  V.vcT = A.vcT = s.t; V.vcG = r.int(...(VW.on() ? VW.VW.voice : K.gap));  
   const reqOk = !A.fq && reqL(A).some((x) => !has(A, x)), badOk = !A.fq && BAD.some(([, f]) => !has(A, f));
   const w = r.range(0, 1), bad = 0.25 + 0.1 * Math.min(3, A.cmp || 0);
   if (reqOk && w < 0.45) scenes.push(reqScene(s, r, A));

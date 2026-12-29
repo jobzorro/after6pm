@@ -97,7 +97,7 @@ html.app .title.a6t{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(
 .a6t-tour .a6t-pic{aspect-ratio:16/10;border-radius:14px;background:#141233 center/cover no-repeat;position:relative;overflow:hidden}
 .a6t-tour .a6t-pic i{position:absolute;bottom:0;height:92%;aspect-ratio:240/540;background-size:300% 200%;background-position:0 0;background-repeat:no-repeat;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .a6t-tour h3{margin:0;font-size:18px;word-break:keep-all}.a6t-tour h3 span{color:var(--gold)}
-.a6t-tour p{margin:0;font-size:14px;line-height:1.65;color:#cfd2ea;word-break:keep-all;min-height:4.95em}
+.a6t-tour p{margin:0;font-size:14px;line-height:1.65;color:#cfd2ea;word-break:keep-all;min-height:4.95em}.a6t-tour p.a6t-z{min-height:0;margin-top:2px;color:var(--gold);font-weight:700}
 .a6t-tour .a6t-dots{display:flex;gap:5px}.a6t-tour .a6t-dots i{height:4px;flex:1;border-radius:3px;background:#ffffff22}.a6t-tour .a6t-dots i.on{background:var(--gold)}
 .a6t-ends{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .a6t-ends span{font-size:12px;border-radius:999px;padding:3px 10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
@@ -138,7 +138,7 @@ export function html(c, o = {}) {
   const last = live[0] || null, runs = m.runs || [], hasRuns = runs.length > 0;
   const mode = hasRuns ? "ng" : last ? "cont" : "first";
   const collected = c.n.album + c.n.mg + c.n.dex > 0;
-  const target0 = D.FIRE_TARGET.single, years = D.endAge("M") - 27;
+  const target0 = D.FIRE_TARGET.single;
   const jobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer"))  .map(([k, j]) => SHORT[k] || j.n);
   const marq = jobs.map(esc).join(" · ") + " · ";
   const othL = saved.filter((x) => x !== last).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.slot - b.slot), others = othL.length;
@@ -167,7 +167,7 @@ export function html(c, o = {}) {
   const slotsBtn = saved.length ? `<button class="a6t-line" data-others>저장 칸 관리 · ${saved.length}/${slots.length}칸</button>` : "";  
   const row = mode === "ng" ? `<div class="a6t-rowb${slotsBtn ? " a6t-n3" : ""}">${slotsBtn}<button class="a6t-line" data-mgre>미니게임 연습</button><button class="a6t-line" data-dex>인물 도감</button></div>`
     : mode === "cont" ? `<div class="a6t-rowb">${slotsBtn}<button class="a6t-line" data-new>새 인생 시작</button></div>`
-    : `<button class="a6t-line" data-tour>어떤 게임인지 30초만 보기</button>`;
+    : `<button class="a6t-line" data-tour>어떤 게임인지 30초 만에 알아보기</button>`;
   const foot = [u ? `<span class="a6t-who">${esc(u.nick || u.id)}님의 저장 칸</span>` : "", c.ttl ? `<span class="a6t-who" title="대표 칭호 · 인생 앨범에서 바꿔요">◆ ${esc(c.ttl)}</span>` : "",  
     `<button data-install ${c.app.canInstall() ? "" : "hidden"}>앱으로 설치</button>`, c.app.isIOS() ? `<button data-ios>아이폰 홈 화면에 추가</button>` : ""].filter(Boolean).join("");
   return { mode, last, othL, saved, empty, hasRuns, html: `<div class="title a6t a6t-is-${mode}${o.intro ? " a6t-intro" : ""}">
@@ -176,8 +176,8 @@ export function html(c, o = {}) {
     <div class="a6t-cast" data-a6cast aria-hidden="true">${o.cast ? castHtml(o.cast, o.url) : ""}</div>
     <div class="a6t-pb">
       <h1 class="a6t-logo">After <span>6</span>PM</h1>
-      <div class="a6t-sub">파이어족을 꿈꾸는 퇴근 후 사장님</div>
-      <div class="a6t-tag2">회사 다니며 투잡으로 ${won(target0)} 모아 은퇴하기. 3년 차에 갈림길이 오는 ${years}년짜리 인생 한 판.</div>
+      <div class="a6t-sub">파이어족을 꿈꾸는, 퇴근 후 사장님</div>
+      <div class="a6t-tag2">투자, 투잡, 가족과 회사 일. 우리는 여러 순간마다 선택을 하며 행복한 삶을 위해 나아갑니다. ${D.endAge("M")}세까지 ${won(target0)}, 빠르게 모아 은퇴해 봅시다.</div>
       <div class="a6t-marq" aria-label="투잡 ${jobs.length}개: ${jobs.map(esc).join(", ")}"><span aria-hidden="true">${marq}${marq}</span></div>
       ${ngLine}${contCard}${othCards}
       ${mode === "ng" ? ngBtn : mode === "first" ? `<button class="a6t-gold" data-new>새 인생 시작</button>` : ""}
@@ -279,8 +279,8 @@ function slotsWin(c, last, begin) {
  
 function startWin(c, slot) {
   c.openWin(`<h2>새 인생 시작 <button class="x" data-close>✕</button></h2><div class="small muted">어떻게 시작할까요? 어느 쪽이든 같은 규칙으로 살아요.</div>
-    <div class="a6t-ch"><button class="a6t-rec" data-a6quick><b>추천 캐릭터로 바로 시작</b><span>성별과 이름만 정하면 첫 달로 가요. 능력치·전공·직무·성향 카드는 한 번씩 뽑아 드려요.</span></button>
-    <button data-a6wiz><b>직접 만들기 (5단계)</b><span>능력치 룰렛, 전공, 회사와 직무, 성향 카드를 하나씩 골라요.</span></button></div>`, (w) => {
+    <div class="a6t-ch"><button class="a6t-rec" data-a6quick><b>추천 캐릭터로 바로 시작</b><span>성별과 이름만 고르면 바로 출근합니다. 나머지는 뽑기, 인생은 원래 랜덤이잖아요.</span></button>
+    <button data-a6wiz><b>직접 만들기 (5단계)</b><span>능력치 룰렛, 전공, 회사와 직무, 성향 카드를 하나씩 고릅니다.</span></button></div>`, (w) => {
     w.querySelector("[data-a6wiz]").onclick = () => { c.closeWin(); c.act.wizard(slot); };
     w.querySelector("[data-a6quick]").onclick = () => quickWin(c, slot);
   }, false, true);
@@ -301,19 +301,19 @@ function quickWin(c, slot) {
 
  
 function tourWin(c, onStart) {
-  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")).length, nPpl = Object.keys(c.CHAR).length;
+  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")).length;
   const ppl = pickCast(c);
   const P = [
-    { bg: "img/bg/desk.webp", who: [], h: `낮에는 <span>회사원</span>`, t: `27세 직장인으로 시작해요. 한 달에 한 번씩 행동력을 받아 회사 일, 공부, 취미, 사람 만나기에 나눠 써요. 평가와 승진도 내 몫이에요.` },
-    { bg: "img/bg/partyroom.webp", who: [], h: `퇴근 후에는 <span>사장님</span>`, t: `투잡은 ${nJobs}가지. 회사 소문이나 취미에서 발견하고, 두 개까지 굴릴 수 있어요. 투잡마다 규칙과 골칫거리가 달라요. 회사에 들키지 않는 것도 실력이에요.` },
-    { bg: "img/bg/dinner.webp", who: ppl, h: `사람 <span>${nPpl}명</span>, 인생은 판마다 달라요`, t: `동네에서 사람을 만나 친구, 스승, 연인이 돼요. 결혼하면 목표가 커지지만 손도 늘어요. 큰 순간은 화보로 앨범에 남아요.` },
-    { bg: "img/keyvisual.webp", who: [], h: `목표는 순자산 <span>${target}</span> 파이어`, t: `내 집과, 꺼내 써도 줄지 않는 돈을 합쳐 ${target}. 1회차는 27세부터 30세까지 3년이에요. 4개월 차에 투잡이 열리고, 30세에 역량·자산·인연 순위로 결산해요. 2회차부터 ${D.endAge("M")}세까지 ${D.endAge("M") - 27}년, 본격적인 삶을 살아요. 한번 재미지게 살아 보십시다!` },
+    { bg: "img/bg/desk.webp", who: [], h: `낮에는 <span>회사원</span>`, t: `스물일곱 살, 직장인의 삶을 살게 됩니다. 한 달에 쓸 수 있는 행동력은 정해져 있습니다. 일을 할지, 공부할지, 사람을 만날지, 투잡에 시간을 투자할지 고르셔야 합니다. 다 해 보겠다고요? 그것은 불가능하죠!` },
+    { bg: "img/bg/partyroom.webp", who: [], h: `퇴근 후에는 <span>사장님</span>`, t: `투잡은 현재 ${nJobs}가지, 회사 소문, 취미 등에서 하나하나씩 알게 됩니다. 투잡마다 규칙과 고민점, 이슈 사항이 모두 다릅니다. 그리고 회사에 소문나면 안 되죠. 이것저것 따질 것 많아요. 우리 인생처럼.` },
+    { bg: "img/bg/dinner.webp", who: ppl, h: `인연은 <span>다양하게</span> 만들어집니다`, t: `수많은 사람들과 어떻게 엮일지 모르고, 인생은 판마다 다릅니다. 동네에서 만난 사람이 친구도 되고, 스승도 되고, 연인도 돼요. 결혼하게 되면 파이어 목표도 증가하지만, 그 대신 버는 손도 하나 늘어납니다. 큰 순간들은 화보로 앨범에 남아요. 같이 인연과 추억을 만들어 볼까요?` },
+    { bg: "img/keyvisual.webp", who: [], h: `목표는 순자산 <span>${target}</span> 파이어`, t: `${target}을 만들어 봅시다. 1회차는 30세까지 3년간 하며, 게임의 맛을 봅니다. 30세 때 역량과 자산, 인연 순위로 성적표를 받고, 2회차부터 ${D.endAge("M")}세까지 본격적인 삶을 살게 됩니다. 한번 재미지게 살아 봅시다!`, z: "Zorro의 한마디: 사표는 넣어 두시고, 퇴근부터 합시다!" },
   ];
   let at = 0;
   const paint = () => c.openWin(`<div class="a6t-tour"><h2>After 6PM은 이런 게임 <button class="x" data-close>✕</button></h2>
     <div class="a6t-pic" style="background-image:url(${P[at].bg})">${P[at].who.map((x, i) => `<i style="left:${8 + i * 30}%;background-image:url(${bodyUrl(c, x.id)});${x.g === "M" ? "height:100%" : ""}"></i>`).join("")}</div>
     <div class="a6t-dots">${P.map((_, i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("")}</div>
-    <h3>${P[at].h}</h3><p>${esc(P[at].t)}</p>
+    <h3>${P[at].h}</h3><p>${esc(P[at].t)}</p>${P[at].z ? `<p class="a6t-z">${esc(P[at].z)}</p>` : ""}
     <div class="row">${at ? `<button class="btn" data-a6prev style="padding:12px 14px">이전</button>` : ""}<button class="btn gold grow" data-a6next style="padding:12px">${at < P.length - 1 ? `다음 (${at + 1}/${P.length})` : onStart ? "새 인생 시작" : "닫기"}</button></div></div>`, (w) => {
     const pv = w.querySelector("[data-a6prev]"); if (pv) pv.onclick = () => { at--; paint(); };
     w.querySelector("[data-a6next]").onclick = () => { if (at < P.length - 1) { at++; return paint(); } c.closeWin(); if (onStart) onStart(); };

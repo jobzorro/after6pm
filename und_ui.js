@@ -5,6 +5,7 @@
 import { plain as tagOff } from "./engine/extras.js";  
 import * as D from "./engine/defs.js";
 import * as UND from "./engine/und.js";
+import * as GU from "./engine/jobs/guest.js";  
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (v) => Math.round(v || 0).toLocaleString();
@@ -55,7 +56,9 @@ export function undCard(s, key, opt = {}) {
     ${how ? `<details class="a6und-how"><summary class="tiny muted">어떻게 오르나 ▾</summary><div class="tiny muted">${esc(how)} 등급 문턱은 모든 투잡이 같아요(${UND.LADDER.ranks.slice(1).map(([v, n]) => `${n} ${num(v)}`).join(" · ")}, 그 뒤로는 ${num(UND.LADDER.dan)}점마다 한 단).</div></details>` : ""}</div>`;
 }
  
-export function boardCard(s, key) { if (!D.UND_ON || !UND.isNew(key)) return ""; const I = UND.info(s, key); return I && I.on ? undCard(s, key) : ""; }
+export function boardCard(s, key) { const G = shelfCard(s, key); if (!D.UND_ON || !UND.isNew(key)) return G; const I = UND.info(s, key); return (I && I.on ? undCard(s, key) : "") + G; }
+ 
+export function shelfCard(s, key) { const H = GU.shelf(s, key); if (!H || !H.n) return ""; return `<div class="card" data-gushelf="${key}"><details><summary class="row" style="cursor:pointer;list-style:none"><b>${esc(H.t)}</b><span class="grow"></span><span class="small muted">${H.n}개 · ${esc(H.L[0].n)} ▾</span></summary>${H.L.map((x) => `<div style="margin-top:9px"><b class="small">${esc(x.n)}</b><div class="small muted" style="margin-top:2px">${esc(x.d)}</div></div>`).join("")}</details></div>`; }
 
  
 export function homeTag(s, key) { if (!D.UND_ON) return ""; const I = UND.info(s, key); if (!I || !I.has) return ""; css(); return ` · <i class="a6und-tg">${esc(I.rank.n)}</i>`; }

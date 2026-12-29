@@ -13,6 +13,8 @@ import * as BM from "./vibe_bm.js";
 export { BM };
 import * as BM2 from "./vibe_bm2.js";  
 export { BM2 };
+import * as VW from "./vibe_work.js";  
+export { VW };
 import * as VO from "./vibe_own.js";  
 import * as VBS from "./vibe_stage.js";  
 import { VB_ALT } from "../vb_alt.js";  
@@ -547,7 +549,7 @@ function rpgTick(s, r, notes, scenes) {
   if (!R.po.game && V.lv >= 2 && s.t - (R.gq ?? -99) >= G.gameRe && !busy()) {  
     const h = (s.hb?.joined || []).find((x) => VR.GAME_HOBBY.includes(x)), who = h ? null : Object.keys(s.rel || {}).find((id) => (s.rel[id]?.aff || 0) >= G.gameAff && !isGone(s, id) && s.rel[id].exT == null && (CHAR[id]?.likes || []).includes("게임"));  
     if (h || who) { R.gq = s.t; scenes.push(VR.gameScene(h ? `${D.HOBBIES[h]?.n || "모임"} 뒤풀이에서` : `${jo(CHAR[who].name, "과", "와")} 밥을 먹다가`)); } }
-  if (!busy()) for (const f of wallsNow(s)) { const I = wallInfo(s, f); if (I && I.ready && !I.wait) { (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }).re = s.t + 1; scenes.push(wallScene(s, f, I)); break; } }
+  if (!busy()) for (const f of wallsNow(s)) { const I = wallInfo(s, f); if (I && I.ready && !I.wait) { (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }).re = s.t + 1; const W = R.wl[f], sc = wallScene(s, f, I); W.tr = W.trn === I.n ? (W.tr || 0) + 1 : 0; W.trn = I.n; if (W.tr) { const l = VW.line(s, "wall2"); if (l) sc.text = `${l} ${sc.text}`; } scenes.push(sc); break; }   }
   treeTick(s, notes, scenes, busy);  
   lateTick(s, notes, scenes, busy);  
   if (s.cal === 11 && R.jY !== s.year) { const L = Object.keys(R.gxp).filter((f) => VR.FIELDS[f] && VR.gLv(R, f) >= 10); if (L.length) { R.jY = s.year; const fee = Math.round(G.judge * Math.min(2, L.length) * SYN.pi(s)); income(s, "바이브코딩 강의", fee); notes.push(`바이브코딩: ${L.slice(0, 2).map(FN).join("·")} 출강·심사를 맡았다 · +${won(fee)}`); log(s, `바이브코딩 출강·심사 ${won(fee)}`, "work"); } }
@@ -787,6 +789,7 @@ export function makeOffer(s, r, ch, dom, t = s.t, km = 1) {
   if (dom) price = r5(price * domPriceMul(s, dom));
   if (price > 0 && CV.curveOn("vibe")) price = Math.max(5, r5(price * CV.heat(s, "vibe")));  
   if (compOn("a") && (ch === "post" || ch === "pkg")) price = r5(price * Math.max(VB_COMP_K.a.cutLo, 1 - VB_COMP_K.a.cut * compYr(s)));  
+  if (VW.on() && ch !== "friend") { const k = fixNeed(s); price = r5(price * VW.payOf(k)); need = Math.round(need * VW.needOf(k)); }  
   if (price > 0) price += r5(need * VB_APP.ai.work * pi);  
   const bid = compOn("a") && ch !== "friend" ? Math.round(VB_COMP_K.a.n0 + VB_COMP_K.a.nYr * compYr(s) + r.int(0, 2)) : 0;
   const o = { id: "O" + (++V.seq), ch, ind, ...(bid ? { bid } : {}), nm: VR.VB_RPG_ON && V.rpg ? rpgName(V.rpg, r, ind, dom, t) : dom ? `${DOMS[dom].n} ${r.pick(DOMS[dom].jobs)}` : `${INDS[ind].n} ${r.pick(INDS[ind].jobs)}`, price, need, due: Math.ceil(need / 1.2) + 2, exp: 2, ...(dom ? { dom } : {}) };
@@ -1006,9 +1009,9 @@ function evPool(s) {
   ];
 }
  
-const altNext = (V, k) => { const A = (V.altN ||= {}), n = A[k] || 0; A[k] = n + 1; const L = VB_ALT[k] || []; return n % (L.length + 1) ? L[n % (L.length + 1) - 1] : null; };
+const altNext = (V, k) => { const A = (V.altN ||= {}), n = A[k] || 0; A[k] = n + 1; const L = VB_ALT[k] || (k === "e14" ? VW.ban().map((x) => ({ t: x.title, x: x.text, c: x.choices })) : []); return n % (L.length + 1) ? L[n % (L.length + 1) - 1] : null; };
 function altDress(s, e, a) {
-  if (!a) return e; const A = topApp(s), f = (t) => String(t || "").split("{fee}").join(won(r5(30 * SYN.pi(s)))).split("{who}").join(WHO[A?.who]?.n || "한 업종");
+  if (!a) return e; const A = topApp(s), f = (t) => String(t || "").split("{fee}").join(won(r5(30 * SYN.pi(s)))).split("{who}").join(WHO[A?.who]?.n || "한 업종").split("{앱}").join(A?.nm || "앱").split("{돈}").join(won(A ? Math.round(mrr(s, A) * 0.6) : 0));  
   return { ...e, t: a.t, x: f(a.x), c: e.c.map((c, i) => { const q = a.c[i]; return !q ? c : { ...c, t: f(q.t), ...(c.ok ? { ok: { ...c.ok, text: f(q.ok) }, ng: { ...c.ng, text: f(q.ng) } } : { text: f(q.text) }) }; }) };
 }
 function vbEvent(s, r, force) {
@@ -1022,7 +1025,7 @@ function vbEvent(s, r, force) {
     if (!L.length) return null;
     e = r.pick(L);
   }
-  if (!V.seen.includes(e.id)) V.seen.push(e.id); V.seenT[e.id] = s.t; if (VB_ALT[e.id]) e = altDress(s, e, altNext(V, e.id));
+  if (!V.seen.includes(e.id)) V.seen.push(e.id); V.seenT[e.id] = s.t; if (VB_ALT[e.id] || (e.id === "e14" && VW.ban(s).length)) e = altDress(s, e, altNext(V, e.id));
   s._vbEv = { id: e.id, ...(topApp(s) ? { app: topApp(s).id } : {}) };
   return { kind: "event", tag: "바이브코딩", title: e.t, text: e.x, choices: e.c, ...(e.onChoose ? { onChoose: e.onChoose } : {}) };
 }
@@ -1261,6 +1264,7 @@ export default {
       const live = !!topApp(s); if (!V.projects.length && !live) return "만들 게 없어요. 의뢰를 먼저 받으세요"; if (!openProj(V).length && !live) return "검수 답을 기다리는 중이에요. 재작업은 다음 달부터"; return null; }
     if (id === "vb_meet") { const dm = domOf(V); if (!dm.on) return "아직은 만들 줄만 알면 돼요"; if (!dm.picks.length) return "도메인을 먼저 고르세요"; if (dm.picks.includes(arg) ? (dm.u[arg] || 0) >= 100 : dm.picks.every((k) => (dm.u[k] || 0) >= 100)) return "이해도가 꽉 찼어요"; if (!meetPick(s, arg)) return `이번 분기 모임은 다녀왔어요(도메인마다 ${VB_CH.dom.meetGap}달에 한 번)`; return null; }
     if (id === "vb_sell") { const ch = arg && CH[arg] ? arg : "friend"; if (V.lv < CH[ch].lv) return `${jo(CH[ch].n, "은", "는")} Lv${CH[ch].lv}부터`; if (ch === "pkg" && !V.niche) return "업종을 먼저 정하세요(한 업종 사례 3건)"; if (V.offers.length >= 5) return "의뢰함이 꽉 찼어요"; return null; }
+    if (id === "vb_fix" && VW.on()) return "코디가 저절로 해 둬요";
     if (id === "vb_fix") return fixNeed(s) > 0 || V.as > 0 ? null : "고칠 게 없어요(유지보수 계약·내 앱이 생기면)";
     if (id === "vb_iv") { if (!BM.on() || maxApps(s) < 1) return "지금은 쓸 수 없어요"; if (V.ivT === s.t) return "이번 달 인터뷰는 했어요"; if (arg && !WHO[arg]) return "누구를 만날지 골라요"; if (BM.ivLeft(s, WHO[arg] ? arg : ivWho(s), planCards(s).prob.map((x) => x.k)) === 0) return "그 사람에게는 다 물어봤어요"; }  
     if (id === "vb_devm") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; if (V.rpg.mt === s.t) return "이번 달 개발자 밋업은 다녀왔어요"; if (!studyF(s, arg)) return "아직 해 본 분야가 없어요"; }  
@@ -1271,7 +1275,7 @@ export default {
     const V = s.vibe;
     if (id === "vb_build") {
       V.builds++;
-      const u = Math.round(boost * speed(s) * 10) / 10;
+      const u = Math.round(boost * speed(s) * VW.pace(s) * 10) / 10;
       gainStat(s, "num", 0.3); V.aiUse = Math.round(((V.aiUse || 0) + u) * 10) / 10;  
       const [a0, aid] = String(arg ?? "").split(":"), tA = aid ? (V.apps || []).find((x) => x.id === aid) : a0 === "app" || a0 === "appdom" ? topApp(s) : null;
       if (a0 === "appdom" && tA && canSpecApp(s, tA)) {
@@ -1284,7 +1288,7 @@ export default {
         const A = tA && onAir(tA) ? tA : topApp(s); if (!A) return { lines: ["앱이 없어요"], msg: "" };
         if (!A.web && BM.reviewed(A) && r.chance(VB_F30.store.updRej))   return { lines: [`'${A.nm}' 업데이트 심사 거절: 이번 기능은 다음에`], msg: "\"최소 기능 요건 미달.\" 같은 기능을 지난달엔 통과시켜 줬다." };
         A.buzz = Math.min(60, A.buzz + 10 * u); A.upd = (A.upd || 0) + 1; const fq = BM2.featStep(s, A, u);  
-        return { lines: [`'${A.nm}' 기능 업데이트 (화제 +${Math.round(10 * u)})`, ...fq], msg: r.pick(["\"정기 결제 알림 기능 넣어 줘.\" 코디가 20분 만에 만들었다. 테스트는 내가 두 시간.", "사용자 요청 게시판의 1등 기능을 넣었다. 댓글에 하트가 달렸다."]) };
+        return { lines: [`'${A.nm}' 기능 업데이트 (화제 +${Math.round(10 * u)})`, ...fq], msg: VW.line(s, "build") || r.pick(["\"정기 결제 알림 기능 넣어 줘.\" 코디가 20분 만에 만들었다. 테스트는 내가 두 시간.", "사용자 요청 게시판의 1등 기능을 넣었다. 댓글에 하트가 달렸다."]) };
       }
       const p = curProj(V, arg); const first = p.own === "site" && p.done === 0, firstPaid = !p.own && V.delivered === 0 && p.done === 0 && !V.seen.includes("e04");
       p.done = Math.round((p.done + (VR.VB_RPG_ON && V.rpg && !p.own ? rpgU(s, p, u) : u)) * 10) / 10;  
@@ -1292,7 +1296,7 @@ export default {
       if (VR.VB_RPG_ON && V.rpg && !p.own) lines.push(...gxpAdd(s, p.f, VR.VB_RPG.xp.build));  
       if (p.done >= p.need) deliver(s, r, p, lines);
       if (V.ask) { const k = V.ask.k, L = askScene(s, r), sc = L?.[0]; if (L?.[1]) (s.sceneQ = s.sceneQ || []).unshift(L[1]); if (sc) return { lines, msg: k === "store" ? "앱 장터에 올리고 사흘을 기다렸다." : (V.apps || []).find((x) => x.id === V.ask?.id)?.web ? "주소를 열었다. 이제 사람들이 정한다." : (BM.upMsg((V.apps || []).find((x) => x.id === V.ask?.id)) || "앱 장터에 올렸다. 이제 사람들이 정한다."), scene: sc }; }
-      const msg = r.pick(["\"예약 버튼을 화면 아래에 크게. 색은 가게 간판처럼.\" 코디가 타자를 친다.", "코디가 300줄을 썼다. 나는 그중 세 줄을 고쳤다. 그 세 줄이 제일 오래 걸렸다.", employed(s) ? "퇴근 지하철에서 프롬프트를 다듬고, 집에 오자마자 실행." : "지하철에서 프롬프트를 다듬고, 집에 오자마자 실행.", "\"로그인 안 한 사람은 못 보게 해 줘.\" 이번엔 보안까지 말로 챙겼다."]);
+      const msg = VW.line(s, "build") || r.pick(["\"예약 버튼을 화면 아래에 크게. 색은 가게 간판처럼.\" 코디가 타자를 친다.", "코디가 300줄을 썼다. 나는 그중 세 줄을 고쳤다. 그 세 줄이 제일 오래 걸렸다.", employed(s) ? "퇴근 지하철에서 프롬프트를 다듬고, 집에 오자마자 실행." : "지하철에서 프롬프트를 다듬고, 집에 오자마자 실행.", "\"로그인 안 한 사람은 못 보게 해 줘.\" 이번엔 보안까지 말로 챙겼다."]);
       if (first) { V.seen.push("e01"); V.seenT.e01 = s.t; return { lines, msg, scene: firstSite() }; }
       if (firstPaid && p.ch !== "friend") { const sc = vbEvent(s, r, "e04"); if (sc) return { lines, msg, scene: sc }; }
       return { lines, msg };
@@ -1347,7 +1351,7 @@ export default {
     for (const A of liveApps(s)) if (A.hold > 0) { if (A.hold >= 99) A.hold = VB_F30.store.holdM; A.hold--; if (A.hold <= 0) { trN(s, "rs"); notes.push(`재심사 통과! ${jo(`'${A.nm}'`, "이", "가")} 앱 장터에 올라갔다`); scenes.push(...launchAll(s, r, A)); } else notes.push(`'${A.nm}' 재심사 대기(${A.hold}달)`); }
      
     if (V.agent) { let left = 2 * speed(s); for (const p of V.projects.slice()) { if (left <= 0) break; if (p.lock) continue; const u = Math.min(left, p.need - p.done); p.done += u; left -= u; V.aiUse = (V.aiUse || 0) + u; if (p.done >= p.need - 0.01) { const ls = []; deliver(s, r, p, ls); notes.push(`하청 개발자: ${ls.join(" · ")}`); if (V.ask) { const L = askScene(s, r); if (L) scenes.push(...L); } } } const tA = topApp(s); if (left > 0 && tA) tA.buzz = Math.min(60, tA.buzz + 5 * left); }
-    const need = fixNeed(s), q = V.agent || need <= 0 ? 1 : clamp(V.fx / need, 0, 1);
+    const need = fixNeed(s), q = V.agent || need <= 0 || VW.on()   ? 1 : clamp(V.fx / need, 0, 1);
      
     for (const p of V.projects.slice()) {
       if (p.own) continue;
@@ -1418,6 +1422,7 @@ export default {
     if (r.chance(0.06)) { const old = toolCost(s); V.tp = clamp(V.tp * r.pick([0.8, 1.2, 1.3, 1.5]), 0.7, 1.8); if (V.tool) notes.push(`코디 구독료 변경: 월 ${won(old)} → ${won(toolCost(s))}`); }
     if (V.tqT > 0 && --V.tqT === 0) V.tq = 1;
     const ai = appCost(s); ai.call = aiCall; ai.total = ai.tool + ai.work + ai.call; V.aiLast = ai; V.aiUse = 0;
+    if (VW.on()) { ai.keep = V.agent ? 0 : VW.feeOf(s, need); ai.total += ai.keep; V.as = Math.max(0, Math.floor(V.as * 5) / 10 - 0.5); }  
     expense(s, "바이브코딩 AI 비용", ai.total);
     expense(s, "바이브코딩 도구·서버", srv + (V.tool || liveApps(s).length ? Math.round(1 * pi) : 0));
     if (V.agent) expense(s, "바이브코딩 하청", Math.round(agentRate(s) * (ret + mr + onceIn) + 50 * pi));
@@ -1486,6 +1491,7 @@ export default {
     if (VR.VB_RPG_ON && !V.rpg) openTick(s, scenes);  
     if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes);  
     VO.tick(s, scenes);  
+    VW.month(s, notes, scenes);  
     BM2.tick(s, r, scenes, liveApps(s).filter(onAir), notes);  
     return Math.round(profit);
   },
@@ -1495,7 +1501,7 @@ export default {
   slot: (s) => !!s.vibe?.agent,
   todos(s) {
     const V = s.vibe, t = [], n = fixNeed(s);
-    if (n > 0 && V.fx < n) t.push({ lv: V.fx < n * 0.5 ? 2 : 1, text: `바이브코딩 유지보수 ${V.fx}/${n}`, at: "vb_fix" });
+    if (n > 0 && V.fx < n && !VW.on()) t.push({ lv: V.fx < n * 0.5 ? 2 : 1, text: `바이브코딩 유지보수 ${V.fx}/${n}`, at: "vb_fix" });
     for (const p of V.projects) { if (p.own) { if (p.own !== "app") t.push({ lv: 1, text: `${p.nm} 만들기 ${p.done}/${p.need}`, at: `vb_build:${p.id}` }); } else if (p.due <= 0) t.push({ lv: 2, text: `${p.nm} 마감 ${p.due < 0 ? "지남" : "이번 달"} ${p.done}/${p.need}`, at: `vb_build:${p.id}` }); }
     if (V.offers.length) t.push({ lv: 0, text: `바이브코딩 의뢰 ${V.offers.length}건 답장 대기`, at: "[data-vbtake]" });
     if (V.dom?.on && !V.dom.picks.length) t.push({ lv: 1, text: "바이브코딩 도메인 고르기(화면의 '도메인' 칸)", at: "[data-vbdompick]" });
@@ -1522,6 +1528,7 @@ export default {
     if (e.vb_hide) V.hide = 1;
   },
   choose: {
+    vb_work: (s, r, i, ok, sc) => VW.choose(s, i, sc),  
     vb_cls(s, r, i, ok, sc) { return clsPick(s, i, sc); },
     vb_late(s, r, i, ok, sc) { return latePick(s, i, sc); },  
     vb_rpg(s, r, i, ok, sc) {  
@@ -1660,7 +1667,7 @@ export default {
   ],
   perks: [
     { id: "p_vb_prompt", n: "말로 짜는 손", line: "프롬프트 한 줄이 설계도다", pro: "바이브코딩 완성 속도 +15%", m: { vbSpeed: 1.15 }, got: "외주 납품 120건", test: (s) => (s.vibe?.delivered || 0) >= 120 },
-    { id: "p_vb_ops", n: "새벽 3시의 평정심", line: "장애 알림에도 심박수가 그대로다", pro: "내 앱 장애 피해 절반", m: { vbOps: 0.5 }, got: "버그 잡기 200번 + 내 앱 유료 사용자 72명", test: (s) => (s.vibe?.fixes || 0) >= 200 && liveApps(s).some((A) => (A.users || 0) >= 72) },
+    { id: "p_vb_ops", n: "새벽 3시의 평정심", line: "장애 알림에도 심박수가 그대로다", pro: "내 앱 장애 피해 절반", m: { vbOps: 0.5 }, got: "급한 일 12번 먼저 알아보기 + 내 앱 유료 사용자 72명", test: (s) => ((s.vibe?.fixes || 0) >= 200 || (s.vibe?.wk?.ok || 0) >= 12) && liveApps(s).some((A) => (A.users || 0) >= 72) },
   ],
   perkCine: { p_vb_prompt: "vb_lv2", p_vb_ops: "vb_app" },
   synergy: [
@@ -1702,3 +1709,4 @@ MGP.reg("vibe5", {
   news: "유지보수 메시지를 처음으로 급한 순서대로 나눠 고쳤다.",
   demo: (s) => ({ job: "vibe", up: 3, ind: s.vibe?.niche || "", n: Math.max(2, s.vibe?.rets?.length || 0) }),
 });
+VW.use({ apps: (s) => liveApps(s).filter((A) => onAir(A) && A.st === "live").sort((a, b) => (b.users || 0) - (a.users || 0)) });  

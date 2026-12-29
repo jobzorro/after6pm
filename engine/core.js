@@ -47,7 +47,7 @@ import * as IT from "./items.js";
 import * as CAR from "./car.js";  
 import * as ABSTG from "./jobs/abnb_stage.js";  
 import * as RGN from "./regnew.js";   import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; import * as F3 from "./first3.js";   import * as QR from "./qrule.js";    
-import * as BE from "./bigev.js";   import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
+import * as BE from "./bigev.js";   import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as GU from "./jobs/guest.js"; import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {};  
@@ -1546,7 +1546,7 @@ export function choose(s, i) {
   if (sc.kind === "event" && !/^(sj_|f3|f4|pm$|tst|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || ""))   { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   try { PL.afterChoose(s); } catch (e) { console.warn(e); }  
   if (D.FUN4_ON && res.text) { const m = /^([\s\S]*?[.!?"”])\s*(여섯 달|6개월|반년|석 달|1년) 뒤[,]?\s+([\s\S]+)$/.exec(res.text); if (m && !(ch.outs || ch.stake)) { (s.aft ||= []).push({ t: s.t + { "여섯 달": 6, "6개월": 6, 반년: 6, "석 달": 3, "1년": 12 }[m[2]], h: String(sc.title || "").slice(0, 24), x: m[3], ...(sc.wvJob ? { j: sc.wvJob } : {}) }); if (s.aft.length > 8) s.aft.shift(); res = { ...res, text: m[1] }; } }  
-  return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? MGP.label(s, okv)   || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
+  return { text: FIT.fork(s, res.text || ""), lines: lines.filter((l) => !/^\S+ \+0(\.0)?$/.test(l))  , ok: okv, check: ch.check ? MGP.label(s, okv)   || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
 }
 const LOC_REST = 36, LIFE_REST = 24, CO_REST = 24;  
  
@@ -1866,8 +1866,8 @@ SCENE_FN.be = (s, r, i, okv, sc) => BE.choose(s, i, sc); BE.use({ emp: (s) => !(
 SCENE_FN.lj = (s, r, i, okv, sc) => LJB.choose(s, i, sc); LJB.use({ names: (j) => D.SIDEJOBS[j]?.n || j });  
 SCENE_FN.ucp = (s, r, i, okv, sc) => UCP.choose(s, i, sc); UCP.use({ open: openScene, won, active: (s) => SJ.isActive(s, "ucafe"), pay: (s, v) => { s.cash += v; addMoney(s, "inc", "새벽 당번 수고비", v); }, stat: (s, k, v) => gainStat(s, k, v), log: (s, t, k) => log(s, t, k) });  
 SCENE_FN.pm = (s, r, i, okv, sc) => PMS.choose(s, i, sc, okv); PMS.use({ open: openScene, apply: (s, e) => applyEff(s, e), log: (s, t, k) => log(s, t, k), has: (s, k) => (k === "parents" ? parentsOn(s) && !careLong(s) : F4.has(s, k)), away: (s, k) => (k === "parents" ? !reqHas(s, "parents") : /^(partner|kid)/.test(k || "") ? BE.spFar(s) : false) });
-SCENE_FN.f4 = (s, r, i, okv, sc) => F4.choose(s, i, sc, okv); F4.use({ won, hold: (s) => QR.cur(s)?.hold && !s.qr.pp, open: openScene, can: canAct, name: (id) => D.ACTIONS[id]?.n || id, pi: (s) => SYN.pi(s), log: (s, t, k) => log(s, t, k), emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s), workLeft: (s) => Math.max(0, workNeed(s) - (s.co.workDone || 0)),
-  money: (s, job, v) => { s.cash += v; const n = REG.JOBS.find((x) => x.key === job)?.money || {}; if (v) addMoney(s, v > 0 ? "inc" : "exp", (v > 0 ? n.inc : n.exp)?.[0] || "투잡 활동비", Math.abs(v)); },
+SCENE_FN.f4 = (s, r, i, okv, sc) => F4.choose(s, i, sc, okv); SCENE_FN.guest = (s, r, i, okv, sc) => GU.choose(s, i, sc);   F4.use({ won, hold: (s) => QR.cur(s)?.hold && !s.qr.pp, open: openScene, can: canAct, name: (id) => D.ACTIONS[id]?.n || id, pi: (s) => SYN.pi(s), log: (s, t, k) => log(s, t, k), emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s), workLeft: (s) => Math.max(0, workNeed(s) - (s.co.workDone || 0)),
+  money: (s, job, v) => { s.cash += v; const n = REG.JOBS.find((x) => x.key === job)?.money || GU.MONEY[job] || {}; if (v) addMoney(s, v > 0 ? "inc" : "exp", (v > 0 ? n.inc : n.exp)?.[0] || "투잡 활동비", Math.abs(v)); },
   has: (s, k) => (k === "crew" ? !!s.chicken?.stores?.some((x) => x.crew >= 1) : k === "spouse" ? !!s.fam.spouse && !BE.spFar(s) : k === "partner" ? (s.fam.spouse ? !BE.spFar(s) : false) || Object.values(s.rel).some((x) => x.lover) : k === "kid" ? (s.fam.kids?.length || 0) > 0 : k === "kidS" || k === "kidB" ? !!s.fam.kids?.some((x) => { const a = (s.t - x.born) / 12; return k === "kidS" ? a >= 4 && a < 12 : a >= 1 && a < 10; }) : k === "parents" ? reqHas(s, "parents") && !careLong(s) : true) });  
 SCENE_FN.f3 = (s, r, i, okv, sc) => F3.choose(s, i, sc); F3.use({ log: (s, t) => log(s, t, "life"), debt, ppl: pplCount, rank: (s) => D.RANKS[s.co?.rank || 0]?.n || "", jo });   SCENE_FN.sj_rule = (s, r, i, okv, sc) => RULE.choose(s, i, sc);   SCENE_FN.sj_mgp = (...a) => MGP.choose(...a); SCENE_FN.sj_mgpc = (...a) => MGP.chooseCard(...a); QR.use({ emp: (s) => !(s.co.quit || s.co.fired) && !LVE.on(s) }); ORD.use({ won, jobOf, jo, ap: apCost, can: (s, id) => { const P = REG.byAct(id); return P?.can ? P.can(s, id) : null; }, pi: (s) => SYN.pi(s), pay: (s, n, v) => { s.cash += v; addMoney(s, "inc", n, v); } });   MGP.use({ won, jo, log, mgStat, mgTrust, pi: (s) => SYN.pi(s), jobs: () => REG.JOBS });    
 for (const [k, fn] of Object.entries(MK_CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("mk_")) console.warn(`[시장] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; }
@@ -2930,7 +2930,7 @@ export { C40, G45, SAGA, S2G, SEAT, TEV }; export { SL };
 export const regAvail = (s) => PL.avail(s);
 export const regAsk = (s, k) => PL.ask(s, k);
 export { PL };
-export { MGP };  
+export { GU };   export { MGP };  
 export { BARX as BAR };  
 export const isMateNow = (s, id) => CT.isNowMate(s, id), sasuNowOf = (s) => CT.sasuNow(s), bossTitleOf = (c) => CT.bossTitle(c);  
 export const bossNow = (s) => CT.bossOf(s);  

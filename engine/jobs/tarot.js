@@ -11,6 +11,7 @@ import * as UND from "../und.js";
 import * as TRR from "../tr_rpg.js";  
 import * as TREE from "../tree.js";  
 import * as TT from "../tr_tree.js";  
+import * as GU from "./guest.js";  
 import { atWork } from "../leave.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -258,7 +259,7 @@ function pickEvent(s, r) {
  
  
  
-export const TR_GC = { on: !(typeof process !== "undefined" && process.env?.TRGC === "0"), lv: 4, gap: 3, back: 0.35, bk: [12, 24], dc: { firm: 45, more: 42 } };
+export const TR_GC = { on: !(typeof process !== "undefined" && process.env?.TRGC === "0"), lv: 4, gap: 3, gapG: 6  , back: 0.35, bk: [12, 24], dc: { firm: 45, more: 42 } };
 const GC_FX = {
   firm: { ok: { tr_reg: 1, tr_rev: 3, tr_rep: 1, mental: -2 }, ng: { tr_rep: -2, mental: -4 } },
   bal: { tr_rev: 2, mental: -1 },
@@ -464,7 +465,7 @@ function gcTick(s, r, scenes) {
   const T = s.tarot; if (!TR_GC.on || (T.lv || 0) < TR_GC.lv) return null;
   if (scenes.some((x) => x?.tag === "타로" || x?.kind === "event") || (s.sceneQ || []).some((x) => x?.tag === "타로")) return null;
   const G = (T.gc = T.gc || { t: -99, s: [] });
-  if (s.t - (G.t ?? -99) < TR_GC.gap) return null;
+  if (s.t - (G.t ?? -99) < (GU.on() && GU.ready("tarot") && s.age < GU.GU.split   ? TR_GC.gapG : TR_GC.gap)) return null;
   if (G.b && s.t >= G.b.at) { const g = GC.find((x) => x.id === G.b.id); delete G.b; if (g) { G.t = s.t; return gcBackScene(s, g); } }
   return gcScene(s, r);
 }
@@ -775,6 +776,7 @@ export default {
     const ev = f30Event(s, r) || (T.lv >= 1 ? pickEvent(s, r) : null); if (ev) scenes.push(ev);
     if (TRR.TR_RPG_ON && !T.rpg) openTick(s, scenes, !!ev);  
     if (rpgOn(s)) rpgMonth(s, notes, scenes, !!ev);  
+    GU.month(s, "tarot", notes, scenes, T.months);  
     const gc = ev ? null : gcTick(s, r, scenes); if (gc) scenes.push(gc);  
     return profit;
   },
