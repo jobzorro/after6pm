@@ -6,6 +6,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, creditRoom, addLoan, salary, spouseIncome, monthlySpend, quitCompany, debt, pushUnl, jo } from "../core.js";
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import { makeDay } from "./dayjob.js";  
 const offCo = (s) => !!(s.co?.quit || s.co?.fired);  
  
@@ -445,7 +446,7 @@ function scene(s, id, st, extra = {}) {
     e16: { t: "오토 운영의 배신", x: `${offCo(s) ? "석 달간" : "본업 프로젝트로 석 달간"} ${nm}을 점장에게 맡겼다. 정산표를 보니 매출이 달마다 ${Math.round((1 - CH_TXT.auto) * 100)}%씩 덜 나왔다. 점장은 아무 일도 없었다는 얼굴이다. 직원은 매출을 올릴 이유가 없다.`,
       c: [{ t: "주말마다 매장에 복귀해 직접 운영한다", eff: { hp: -10, eye: 3 }, text: "토요일 오후, 튀김기 앞에 다시 섰다. 직원들 눈빛이 달라졌다." },
         { t: "일별 목표 매출 인센티브 제도를 만든다", eff: { stat: { num: 1 } }, text: "\"하루 180만 넘으면 다 같이 보너스.\" 점장이 처음으로 매출표를 봤다." }] },
-    e17: { t: "튀김기가 멈췄다", x: `금요일 오후 5시, ${nm} 튀김기 두 대 중 한 대가 온도를 못 올린다. 본사 수리 기사는 월요일에 온다고 한다. 주문 알림은 6시부터 몰린다.`,
+    e17: { t: "튀김기가 멈췄다", x: (id === "e17" && GU.slot(GU.alt(s, "chicken", "fryer", 1), { 매장: nm })) || `금요일 오후 5시, ${nm} 튀김기 두 대 중 한 대가 온도를 못 올린다. 본사 수리 기사는 월요일에 온다고 한다. 주문 알림은 6시부터 몰린다.`,
       c: [{ t: `사설 기사를 야간 출장으로 부른다 (${won(Math.round(E2.fryer.fix * pi(s)))})`, eff: { item: "ch_fryer" }, text: "밤 8시에 기사님이 왔다. 고장 난 한 대를 압력 튀김기로 바꿔 달았다. 기사님이 치킨 한 마리를 들고 갔다." },
         { t: "남은 한 대로 메뉴를 줄여 버틴다", eff: { hp: -6 }, text: "순살과 사이드를 품절로 돌렸다. 대기 70분. \"다음엔 다른 데 시킬게요\" 리뷰가 달렸다." },
         { t: "주말 장사를 접고 월요일을 기다린다", eff: { hp: E2.fryer.hp }, text: "금요일 밤에 간판 불을 껐다. 몸은 쉬었고 통장은 못 쉬었다." }] },
@@ -499,13 +500,13 @@ function choose4(s, i, st, id, out, rate, spend, P) {
 function renew4(s, st, cost, yr) {
   const n = s.chicken.renewN || 0, third = Math.round(cost / 30) * 10;
   return { kind: "event", tag: "치킨", title: `${yr}년 차 리뉴얼 공문`, onChoose: "ch_renew", f4c: 1, f4r: { id: st.id, cost, third },
-    text: [`${st.name} 가맹 ${yr}년 차. 본사 공문이 왔다. "브랜드 이미지 통일을 위해 매장을 새로 꾸며 주십시오." 견적 ${won(cost)}. 마지막 장에 '미이행 시 재계약 심사에 반영'이라고 작게 적혀 있다.`, `${yr}년 차 공문이다. 지난번 공문과 날짜만 다르다. 견적은 날짜만 다르지 않다. ${won(cost)}.`, `본사 담당자가 줄자를 들고 왔다. ${st.name} 의자를 재고 간판을 재고 나를 봤다. "이제 바꾸실 때가 됐죠?" ${won(cost)}이란다.`][n % 3],
+    text: (n >= 3 && GU.slot(GU.alt(s, "chicken", "redo"), { 매장: st.name, 년차: yr, 비용: won(cost) }))   || [`${st.name} 가맹 ${yr}년 차. 본사 공문이 왔다. "브랜드 이미지 통일을 위해 매장을 새로 꾸며 주십시오." 견적 ${won(cost)}. 마지막 장에 '미이행 시 재계약 심사에 반영'이라고 작게 적혀 있다.`, `${yr}년 차 공문이다. 지난번 공문과 날짜만 다르다. 견적은 날짜만 다르지 않다. ${won(cost)}.`, `본사 담당자가 줄자를 들고 왔다. ${st.name} 의자를 재고 간판을 재고 나를 봤다. "이제 바꾸실 때가 됐죠?" ${won(cost)}이란다.`][n % 3],
     choices: [{ t: "시키는 대로 싹 바꾼다", sub: `두 해 동안 주문 +8% · ${won(cost)}, 공사하는 달 주문 −15%`, eff: {}, text: "새 간판에 불이 들어왔다. 손님이 물었다. \"여기 새로 생긴 집이에요?\" 네, 하고 말았다." },
       { t: "간판과 의자만 바꾸자고 버틴다", sub: `두 해 동안 주문 +4% · ${won(third)}, 다음 가맹 갱신비가 절반 더 붙는다`, eff: {}, text: "담당자가 줄자를 접었다. \"본사에는 제가 말해 볼게요.\" 말해 본다는 말은 적어 둔다는 뜻이다." },
       { t: "낡은 채로 간다고 답한다", sub: "돈이 안 나가고 별점 +0.05 · 주문 −3%, 한 해 뒤 갱신을 거절당할 수 있다", eff: {}, text: "그 주에 온 손님이 의자에 앉더니 말했다. \"여긴 그대로네.\" 좋은 뜻이었다." }] };
 }
 function renew4Choose(s, st, i, o, out) {
-  const C = s.chicken, R3 = CH_F30.renew; C.renewN = (C.renewN || 0) + 1; F4.mem(s, "chicken", "renew", i);
+  const C = s.chicken, R3 = CH_F30.renew; C.renewN = (C.renewN || 0) + 1; F4.mem(s, "chicken", "renew", i); if (i) C.rnNo = 1;  
   const fresh = (b) => { if (D.BIZ2_ON) st.rnM = st.months; st.freshM = R3.boostM; if (b !== R3.boost) st.frB = b; else delete st.frB; st.old = false; st.refuseT = undefined; out.push(`두 해 동안 주문 +${Math.round(b * 100)}%`, ...CKT.gain(C, s.t)); };
   if (i === 0) { payBig(s, st, o.cost, out); fresh(R3.boost); st.rating = clamp(st.rating + 0.05, 3.4, 5); st.lost = (st.lost || 0) + 0.15; out.push("공사하는 달 주문 −15%"); C.rfUp = 0; }
   else if (i === 1) { payBig(s, st, o.third, out); fresh(R3.boost / 2); C.rfUp = 1; out.push("다음 가맹 갱신비 +50%"); }
@@ -527,7 +528,7 @@ function flagScene(s, st) {
 function renewScene(s, st, mode) {
   const R3 = CH_F30.renew, cost = renewCost(s, st); s._chRn = { id: st.id, cost, mode };
   if (mode === "deny") return { kind: "event", tag: "치킨", title: "재계약 거절 통보", onChoose: "ch_renew",
-    text: `${st.name}: 본사가 재계약 거절을 통보했다. 리뉴얼을 안 한 매장은 브랜드 기준 미달이라고. 계약 만료까지 석 달.`,
+    text: `${st.name}: 본사가 재계약 거절을 통보했다. 리뉴얼을 안 한 매장은 브랜드 기준 미달이라고. 다음 계약은 없다고 한다.`,
     choices: [{ t: `지금이라도 리뉴얼한다 (${won(Math.round(cost * R3.late))})`, eff: {}, text: "공사 가림막을 쳤다. 처음부터 할 걸 그랬다." }, { t: "간판을 내리고 폐점한다", eff: {}, text: "마지막 주문을 튀겼다." }] };
   if (F4.on()) return renew4(s, st, cost, Math.round(st.months / 12));
   const yr = Math.round(st.months / 12), again = st.months > R3.every;  
@@ -980,7 +981,7 @@ export default {
     else if (dg.lv >= 2 && s.t - C.riskT >= ((C.rkN || 0) >= CH_RISK.from ? CH_RISK.gap2 : CH_RISK.gap) && C.stores.length) { C.riskT = s.t; C.rkN = (C.rkN || 0) + 1; const quit = C.rkN >= CH_RISK.from ? { net: C.stores.reduce((a, st) => a + sellPrice(s, st, CH_EASE.f) - Math.min(st.loan || 0, C.loan || 0), 0) } : null; const w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0]; scenes.push(scene(s, "risk", w, { why: C.lossRun ? `치킨집 적자 ${C.lossRun}개월째.` : `통장이 매달 ${won(dg.burn)}씩 줄고 있다. 버틸 수 있는 건 약 ${Math.round(dg.runway)}개월.`, fire: sellPrice(s, w, 0.6), quit })); }
     else if (r.chance(CH_LATE.on && C.stores.length && Math.max(...C.stores.map((x) => x.months)) >= CH_LATE.from ? CH_LATE.p : 0.13)) { const e = pickEvent(s, r); if (e) scenes.push(e); }  
     { C._dm = 1; C._dv = 0; DAYCH.month(s, r, notes, scenes, chDayGood); const dv = C._dv; delete C._dm; delete C._dv; if (dv) { total += dv; C.profitCum += dv; C.hist[C.hist.length - 1] += dv; } }  
-    F4.month(s, "chicken", notes, scenes); treeTick(s, total, notes, scenes);  
+    F4.month(s, "chicken", notes, scenes); if (C.stores.length) GU.month(s, "chicken", notes, scenes, Math.max(0, ...C.stores.map((x) => x.months || 0)));   treeTick(s, total, notes, scenes);  
     return total;
   },
   value(s) { const C = s.chicken; if (!C?.stores) return 0; return -(C.famDebt || 0)   + C.stores.reduce((a, st) => a + Math.max(Math.round(st.dep + (sellPrice(s, st) - st.dep) * CH_NWK), st.dep + Math.round(st.equip * Math.max(0, 1 - st.months / 60))), 0); },  

@@ -58,7 +58,8 @@ export function undCard(s, key, opt = {}) {
  
 export function boardCard(s, key) { const G = shelfCard(s, key); if (!D.UND_ON || !UND.isNew(key)) return G; const I = UND.info(s, key); return (I && I.on ? undCard(s, key) : "") + G; }
  
-export function shelfCard(s, key) { const H = GU.shelf(s, key); if (!H || !H.n) return ""; return `<div class="card" data-gushelf="${key}"><details><summary class="row" style="cursor:pointer;list-style:none"><b>${esc(H.t)}</b><span class="grow"></span><span class="small muted">${H.n}개 · ${esc(H.L[0].n)} ▾</span></summary>${H.L.map((x) => `<div style="margin-top:9px"><b class="small">${esc(x.n)}</b><div class="small muted" style="margin-top:2px">${esc(x.d)}</div></div>`).join("")}</details></div>`; }
+export function shelfCard(s, key) { const H = GU.shelf(s, key), PN = key === "petsit" ? GU.notes(s) : []; if (PN.length) return `<div class="card" data-psnote="1"><b>📒 수첩에 적어 둔 것</b>${PN.map((x, i) => `<div class="small muted" style="margin-top:4px">${esc(x)} · <b>${GU.noteTips(s)[i]}</b></div>`).join("")}</div>` + shelf0(H, key); return shelf0(H, key); }
+function shelf0(H, key) { if (!H || !H.n) return ""; return `<div class="card" data-gushelf="${key}"><details><summary class="row" style="cursor:pointer;list-style:none"><b>${esc(H.t)}</b><span class="grow"></span><span class="small muted">${H.n}개 · ${esc(H.L[0].n)} ▾</span></summary>${H.L.map((x) => `<div style="margin-top:9px"><b class="small">${esc(x.n)}</b><div class="small muted" style="margin-top:2px">${esc(x.d)}</div></div>`).join("")}</details></div>`; }
 
  
 export function homeTag(s, key) { if (!D.UND_ON) return ""; const I = UND.info(s, key); if (!I || !I.has) return ""; css(); return ` · <i class="a6und-tg">${esc(I.rank.n)}</i>`; }

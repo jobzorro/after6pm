@@ -7,7 +7,7 @@
 import * as D from "../defs.js";
 import * as SYN from "../syn.js";
 import { CHAR, won, addMoney, log, jo } from "../core.js";
-import * as CL from "./club.js";
+import * as CL from "./club.js"; import * as AG from "./club_again.js";
 
 export const G2 = { run: 3, mul: 1.5, pay: [2, 10], fill: 3, again: 6, maxAsk: 3 };
 export const Y1 = { iv: [1, 3], ivMax: 2, sp: [4, 6], jt: [8, 11], cash: 30, need: 3 };
@@ -101,12 +101,13 @@ export const isJoint = (sc, i) => sc?.onChoose === "cl_y1" && (sc.y1 === "jt" ||
  
 export function scene(s) {
   const C = s.club; if (!on() || !C?.kind) return null; const Y = C.y1 || {}, A = Y.ask || {}, q = C.g2q;
-  if (!C.g2 && !q?.no && (C.capRun || 0) >= G2.run && C.members >= CL.CL_BAL.thin && (!q || (q.n < G2.maxAsk && s.t - q.t >= G2.again))) return g2Scene(s);
-  if (C.g2 && !C.g2.ev && s.t - C.g2.t >= 3) return g2Later(s);
-  if (!A.sp && win(s, Y1.sp)) return sponScene(s);
-  if (!A.jt && win(s, Y1.jt) && C.members >= 5) return jointScene(s);
-  if (!Y.all && (Y.in || 0) >= Y1.need && Y.sp && Y.jt) return nameScene(s);
-  if (C.pal && (C.pal.n || 0) < 3 && s.t - C.pal.t >= 12 && C.members >= CL.CL_BAL.thin) return jointScene(s, true);
+  if (!C.g2 && !q?.no && (C.capRun || 0) >= G2.run && C.members >= CL.CL_BAL.thin && (!q || (q.n < G2.maxAsk && s.t - q.t >= G2.again))) { const m = money2(s), X = K(s), w = Math.max(5, Math.min(30, (C.wait || 0) + 4)); return AG.two(s, "g2", g2Scene(s), { w, X: X.n, a: m.a, how: X.venue ? "같은 자리를 한 시간 먼저 쓰면 한 반을 더 열 수 있다." : "요일을 하나 더 잡으면 한 반을 더 열 수 있다." }); }
+  const many = AG.many(s);  
+  if (C.g2 && !C.g2.ev && s.t - C.g2.t >= 3 && !many) return AG.two(s, "g2e", g2Later(s), { L: LEAD[C.g2.l].t });
+  if (!many && !A.sp && win(s, Y1.sp)) return AG.two(s, "sp", sponScene(s));
+  if (!many && !A.jt && win(s, Y1.jt) && C.members >= 5) return AG.two(s, "jt", jointScene(s), { n: PAL[C.kind] || "옆 동네 모임" });
+  if (!many && !Y.all && (Y.in || 0) >= Y1.need && Y.sp && Y.jt) return AG.two(s, "nm", nameScene(s), { K: K(s).n });
+  if (C.pal && (C.pal.n || 0) < 3 && s.t - C.pal.t >= 12 && C.members >= CL.CL_BAL.thin) { const far = s.t - (C.pal.ht ?? C.pal.t) > 24; return AG.two(s, "jt.again", jointScene(s, true), { n: PAL[C.kind] || "옆 동네 모임", far: far ? "예전" : "작년" }); }
   return null;
 }
 export function tick(s, cap) { const C = s.club; if (!on() || !C?.kind) return; C.capRun = C.members >= cap ? (C.capRun || 0) + 1 : 0; if (C.g2?.f > 0) C.g2.f--; }
@@ -117,7 +118,7 @@ export function note(s, notes) {
  
 export const CHOOSE = {
   cl_g2(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key; if (!C?.kind) return [];
-    if (k === "open") { s.sceneQ = [leadScene(s), ...(s.sceneQ || [])]; return []; }
+    if (k === "open") { s.sceneQ = [AG.two(s, "g2l", leadScene(s)), ...(s.sceneQ || [])]; return []; }
     if (k === "fee") { C.fi = Math.min(CL.CL_BAL.fees.length - 1, (C.fi ?? 1) + 1); C.g2q.no = 1; return [`월 회비 ${won(CL.feeOf(s))}`]; }
     return []; },
   cl_g2l(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key; if (!C?.kind || C.g2 || !LEAD[k]) return []; const pay = payBase(s); C.g2 = { t: s.t, l: k, pay, f: G2.fill }; C.capRun = 0; log(s, `${jo(K(s).n, "이", "가")} 2기를 열었다.`, "work"); return [`정원 ${cap1(s)} → ${CL.capOf(s)}명`, `반장 수고비 매달 ${won(g2Pay(s))}`]; },

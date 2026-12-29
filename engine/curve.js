@@ -8,7 +8,7 @@ export const CURVE = {
    
   vibe: { on: true, up: 1.6, hold: 18, tau: 48, lo: D.VB_OWN_ON ? 0.7 : 0.9 },    
    
-  insta: { on: true, up: 1, hold: 144, tau: 48, lo: 0.78 },  
+  insta: { on: true, up: 1, hold: 144, tau: 48, lo: 0.68 },  
 };
 for (const k of Object.keys(CURVE)) if (ENV["CV_" + k]) Object.assign(CURVE[k], JSON.parse(ENV["CV_" + k]));
 export const curveOn = (job) => !!D.CURVE_ON && !!CURVE[job]?.on;

@@ -5,11 +5,12 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, pushUnl, jo, mod } from "../core.js";  
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import * as SJ from "../sj.js";
 import * as CG from "./club_guest.js";  
 import * as CPN from "./club_pn.js";
 import * as CLT from "./club_late.js";    
-import * as CMR from "./club_more.js";  
+import * as AG from "./club_again.js";   import * as CMR from "./club_more.js";  
 import * as UND from "../und.js";  
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -54,7 +55,7 @@ export const waveKinds = (s) => (s.hb?.joined || []).filter((k) => KINDS[k]?.ven
 export function fromWave(s) {
   const k = waveKinds(s)[0], K = KINDS[k], C = s.club; if (!K || !C || C.kind) return null;
   const lead = SJ.hbLv(s, k) >= SJ.HB_KNOWALL, n0 = Math.round((s.hb.cnt[k] || 0) * CL_BAL.seed);
-  C.kind = k; C.members = lead ? clamp(n0 + 4, 12, 16) : clamp(n0 + 2, 3, 10); C.sat = lead ? 75 : 65; C.months = 0;
+  AG.open(C); C.kind = k; C.members = lead ? clamp(n0 + 4, 12, 16) : clamp(n0 + 2, 3, 10); C.sat = lead ? 75 : 65; C.months = 0;
   log(s, `${jo(K.n, "을", "를")} 내 파티룸으로 데려왔다. 첫 회원 ${C.members}명.`, "work");
   return { k, n: K.n, m: C.members, lead };
 }
@@ -158,7 +159,7 @@ function ev(s, r) {
         { t: "눈감는다", eff: {}, text: "사람이 많아 보이는 건 좋다. 남는 돈이 없다." }] },
   ];
    
-  const pool = L.filter((y) => y.id !== "split" || C.members >= 15), S = (C.evS = C.evS || {});
+  const pool = L.filter((y) => (y.id !== "split" || C.members >= 15) && !(y.id === "couple" && s.t - (s.s2g?.club?.y?.y_couple ?? -99) < 24)  ), S = (C.evS = C.evS || {});
   let fresh = pool.filter((y) => S[y.id] == null);
   if (!fresh.length) { const old = Math.min(...pool.map((y) => S[y.id])); fresh = pool.filter((y) => S[y.id] === old); }
   const e = r.pick(fresh); S[e.id] = s.t;
@@ -209,8 +210,8 @@ export function qtDue(s) {
 export function qtScene(s, force) {  
   const C = s.club, Q = CL_QT, slow = qtSlow(s), id = force || (slow ? YR_ORDER[(C.qt?.sl || 0) % YR_ORDER.length]   : QT_ORDER[(C.qt?.n || 0) % QT_ORDER.length]), X = (id === "sig" ? QT_SIG[C.kind] : QT_ALL[id]) || QT_ALL.new;
   if (!force) C.qt = { ...(C.qt || {}), n: (C.qt?.n || 0) + 1, t: s.t, ...(slow ? { sl: (C.qt?.sl || 0) + 1 } : {}) };
-  const c = Math.max(5, Math.round(Q.big * pi(s) / 5) * 5);
-  return { kind: "event", tag: "취미 모임", title: slow && !force ? `올해의 모임 · ${X[0].replace(/^분기 /, "")}` : `이번 분기 모임 · ${X[0]}`, text: X[1], bg: "cafe", onChoose: "cl_qt", clQt: id,
+  const c = Math.max(5, Math.round(Q.big * pi(s) / 5) * 5), AW = !force && (id === "out" || id === "year") ? AG.more(s, id) : null;  
+  return { kind: "event", tag: "취미 모임", title: slow && !force ? `올해의 모임 · ${X[0].replace(/^분기 /, "")}` : `이번 분기 모임 · ${X[0]}`, text: AW?.x || X[1], bg: "cafe", onChoose: "cl_qt", clQt: id,
     choices: [{ t: `${X[2]} (−${won(c)})`, cost: c, eff: { cash: -c, cashAs: "모임 비용", hp: Q.hp }, text: X[3] }, { t: X[4], eff: { mental: 1 }, text: X[5] }] };
 }
 
@@ -267,7 +268,7 @@ export default {
     const C = s.club, B = CL_BAL, P = pi(s);
     if (id === "cl_open") {
       const ks = openKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
-      C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0)  ; C.sat = 65; C.months = 0;
+      AG.open(C); C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0)  ; C.sat = 65; C.months = 0;
       log(s, `${jo(K.n, "을", "를")} 만들었다. 첫 회원 ${C.members}명.`, "work");
       return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: (s.hb?.cnt?.[k] || 0) >= B.need ? "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" : "친한 사람 셋에게 메시지를 보냈다. \"나 모임 하나 만들었는데 자리만 채워 줘.\"", ...(() => { const d = CLT.dayScene(s); return d ? { scene: d } : {}; })()   };
     }
@@ -335,16 +336,18 @@ export default {
     C.lv = C.fullRun >= CL_STG.stgRun ? 3 : C.members >= fullOf(s) && C.months >= CL_STG.stgM3 ? 2 : C.members >= B.thin ? 1 : 0;  
     stageTick(s, notes, scenes);  
     if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
-    if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
+    if (thin && C.months >= 3) if (C.last.left > 0) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 이번 달에 ${C.last.left}명이 나갔어요.`); else if (C.months % 6 === 0) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요.`);
     if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${CMR.on() && !C.g2 && !C.g2q?.no && capTop(s) ? "한 반을 더 만들면 받을 수 있어요." : capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.")   : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`);  
-    const alone = C.members === 0 && CPN.due(s);    
+    CPN.quiet(s, notes); const alone = C.members === 0 && CPN.due(s);    
     if (C.members === 0 && C.months >= 4 && !alone) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (CPN.due(s) && !scenes.some((x) => x.kind === "event")) scenes.push(CPN.scene(s));  
-    else if (!scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CPN.after(s))) ;  
+    else if (!scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CPN.after(s, notes))) ;  
     else if (D.CLUBMORE_ON && !scenes.some((x) => x.kind === "event") && ((x) => x && scenes.push(x))(CMR.scene(s))) ;  
     else if (qtDue(s) && !scenes.some((x) => x.kind === "event") && !(s.sceneLater || []).some((x) => x?.onChoose === "cl_gst")  ) { const yf = yrFold(s); if (yf) notes.push(yf.note); else scenes.push(qtScene(s)); }  
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
+    if (C.kind && !scenes.some((x) => x.kind === "event")) { const as = AG.scene(s); if (as) scenes.push(as); }
     if (C.kind && !scenes.some((x) => x.kind === "event")) { const ls = CLT.scene(s); if (ls) scenes.push(ls); }  
+    if (C.kind) GU.month(s, "club", notes, scenes, C.months);  
     C.run = 0; C.promo = 0; C.after = 0;
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     UND.fxNote(s, "club", C, notes, UND_NOTE);  
@@ -374,3 +377,4 @@ export default {
   ],
   info: { inc: "회원 20명이면 월 0~30만"  , hours: "주 1회 저녁" },
 };
+GU.use({ clubCap: capOf });  

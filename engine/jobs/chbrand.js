@@ -4,7 +4,7 @@
  
 import * as D from "../defs.js";
 import * as F4 from "../fun4.js"; import * as CKT from "../ck_tree.js";  
-import * as SYN from "../syn.js";
+import * as SYN from "../syn.js"; import * as GU from "./guest.js";  
 import * as UND from "../und.js";  
 import { addMoney, log, won, jo } from "../core.js";
 
@@ -185,7 +185,7 @@ export function renewScene(s, r) {
   ch.push({ t: "다른 브랜드 제안서를 들고 본사와 협상한다 (말빨 판정)", check: { stat: "talk", dc: CHB_BAL.dc }, ok: { text: "\"다른 데서 제안이 왔다고요?\" 본사가 물류 단가를 내렸다. 재계약했다.", eff: { cash: -fee } }, ng: { text: "\"조건은 똑같습니다, 사장님.\" 얻은 것 없이 재계약했다.", eff: { cash: -fee, mental: -3 } }, chbA: "nego", fitV: avgFit(cur(s)) * 1.01 });
   return { kind: "event", tag: "가맹 계약", title: "가맹 계약 갱신", onChoose: "chb_ev", chb: "renew",
     tbl: { head: ["간판", "주문", ...(sv ? ["우리 동네", `${B.fcst}년 뒤`] : [])], rows: [cur(s), ...others].map((k) => ({ c: [BRANDS[k].n + (k === cur(s) ? " (지금)" : ""), pct(demOf(s, k) - 1), ...(sv ? [fitT(fitBy(sv.mix, k)), fitT(fitBy(sv.next, k))] : [])] })), more: `${[...new Set(C.stores.map(areaOf))].map((a) => `${AREAS[a].n}\n${fitLines(s, a)}`).join("\n\n")}\n\n안 맞는 브랜드도 입소문을 쌓으면 차이의 절반 남짓은 메워져요.` },
-    text: `${jo(name(s), "과", "와")} 맺은 계약이 이번 달에 끝난다. ${BRANDS[others[0]].n}과 ${BRANDS[others[1]].n}에서 제안서가 와 있다. 다음 계약은 ${Math.round(B.term[0] / 12)}~${Math.round(B.term[1] / 12)}년이다.\n(계약이 끝나서 위약금은 없어요. 바꾸면 공사하는 달 주문 −${Math.round(CHB_BAL.lost * 100)}%, 단골 일부가 떠나요)`,
+    text: `${GU.slot(GU.alt(s, "chicken", "renew", 1), { 브랜드: name(s), 제안1: BRANDS[others[0]].n, 제안2: BRANDS[others[1]].n }) || `${jo(name(s), "과", "와")} 맺은 계약이 이번 달에 끝난다. ${BRANDS[others[0]].n}과 ${BRANDS[others[1]].n}에서 제안서가 와 있다.`} 다음 계약은 ${Math.round(B.term[0] / 12)}~${Math.round(B.term[1] / 12)}년이다.\n(계약이 끝나서 위약금은 없어요. 바꾸면 공사하는 달 주문 −${Math.round(CHB_BAL.lost * 100)}%, 단골 일부가 떠나요)`,
     choices: ch, chbSv: !!sv };
 }
  

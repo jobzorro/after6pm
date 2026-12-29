@@ -1361,7 +1361,7 @@ export const PS_REAL_ON = SIDECOST_ON && !((typeof process !== "undefined" && pr
  
 export const TU_REAL = { k: [1, 1, 1.1, 1.25, 1.3], top: 2.1, ren: { revAt: 60, revN: 160, star: [4.3, 4.75] }, dem: { p: 0.09, max: 3, ap: 6, lam: 0.04, lamMax: 0.5, par: -8, gone: 0.05 }, slump: { lam: 0.45, ref: 0.4, churn: 0.03, reform: 8, exam: 3, ipsi: 8 } };
  
-export const PS_REAL = { k: [1.05, 1.15, 1.25], top: 1.4, ren: { revAt: 150, revN: 400, star: [4.3, 4.7] }, rival: { at: 12, p: 0.05, gap: 40, cut: 0.15, mo: 12, lose: 0.3, fit: 800, fitLose: 0.1 } };
+export const PS_REAL = { k: [1.05, 1.15, 1.25], top: 1.45  , ren: { revAt: 150, revN: 400, star: [4.3, 4.7] }, rival: { at: 12, p: 0.05, gap: 40, cut: 0.15, mo: 12, lose: 0.3, fit: 800, fitLose: 0.1 } };
 if (typeof process !== "undefined") for (const [e, o] of [["TUR", TU_REAL], ["PSR", PS_REAL]]) if (process.env?.[e]) for (const [k, v] of Object.entries(JSON.parse(process.env[e]))) if (v && typeof v === "object" && !Array.isArray(v)) Object.assign(o[k], v); else o[k] = v;  
 const _ren = (R, rev, star) => Math.max(0, Math.min(1, (rev - R.revAt) / R.revN)) * Math.max(0, Math.min(1, (star - R.star[0]) / (R.star[1] - R.star[0])));
 

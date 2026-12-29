@@ -6,6 +6,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo, R } from "../core.js";
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import * as SJ from "../sj.js";  
 import * as F4 from "../fun4.js";   import * as UND from "../und.js";  
 import { RD } from "../round.js";   import * as TD from "./tutoring_data.js";  
@@ -667,7 +668,7 @@ function saveNote(s, st) {
   syncFit(T, X); return !N;
 }
 function shutScene(s, st, tr, card) {
-  return { kind: "event", tag: "화상과외", title: "아이가 입을 닫았다",
+  return { kind: "event", tag: "화상과외", title: "아이가 입을 닫았다", tuSt: st.id,  
     text: `${studLabel(st)} · ${tr.n}. ${tr.shut}\n\n수업 노트에 한 줄이 남았다. "${tr.n} × ${card} 금지."`,
     choices: [{ t: "수업안을 다시 본다", eff: { mental: -2 }, text: "그 칸을 바꿔야 한다. 바꿔도 마음이 열리는 데는 시간이 걸린다." }, { t: "한 달만 더 지켜본다", eff: { mental: -1 }, text: "숙제율 그래프가 바닥에 붙어 있다." }] };
 }
@@ -680,7 +681,7 @@ function gateScene(s) {
 }
 function gradScene(st) {
   return { kind: "event", tag: "화상과외", title: "오래 맡은 학생", now: 1,
-    text: `${BOOK && st.nm ? `${jo(st.nm, "이", "가")} 수능을 마쳤다. ${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르쳤다.` : `${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르친 학생이 수능을 마쳤다.`} 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
+    text: `${BOOK && st.nm ? `${jo(st.nm, "이", "가")} 수능을 마쳤다. ${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르쳤다.` : `${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르친 학생이 수능을 마쳤다.`} 처음 화면에 뜬 얼굴은 지금보다 앞머리가 짧았다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
     choices: [{ t: "노트 맨 앞에 이름 대신 별표를 그린다", eff: { mental: 4 }, text: "다음에 비슷한 아이가 오면 이 장부터 펼칠 것이다." }, { t: "\"밥은 네가 사라\"", eff: { mental: 3 }, text: "웃는 얼굴이 화면에서 사라졌다. 저녁 8시 타임이 비었다." }] };
 }
  
@@ -1144,7 +1145,7 @@ export function ledBack(s, p) {
  
 const TUP = {
   key: K, prefix: "tu_", hubName: "화상과외", ledRec, ledBack,  
-  init: (s) => ({ ...(D.TU_STAGE_ON ? { sg: { sn: 1, nw: {}, op: {} } } : {}), v: 1, lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
+  init: (s) => ({ ...(D.TU_STAGE_ON ? { sg: { sn: 1, nw: {}, op: {} } } : {}), v: 1, t0: s.t  , lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
     msgs: 0, prep: 0, cut: 0.2, expo: 1, buzz: 0, ad: false, agent: false, ai: false, autoRep: false, series: false, mid: false, adult: false, exam: false, wait: false, feeUp: false,
     rec: 0, mats: 0, matT: [], gtot: 0, bst: null, grads: [], ipUp: -1, ipDown: -1, lic: 0, licT: -99, classes: 0, rep: 0, repT: -99, taxed: 0, yr: 0, hist: [], last: null, seen: {}, evT: -99, mon: 0, streak: 0, low: 0, everMax: 0, far: 0, gm: [], started: false, rest: 0,
     fit: 100, evN: 0, evNext: null, evWarn: false, evPrep: 0, studyN: 0,  
@@ -1407,7 +1408,7 @@ const TUP = {
     }
     if (TUSTG) stgTick(s, notes, scenes);  
     if (BOOK && scenes.length < 3) { const a = arcScene(s); if (a) scenes.push(a); }  
-    if (F4.on()) { sibTick(s, notes); F4.month(s, K, notes, scenes); }  
+    if (F4.on()) { sibTick(s, notes); F4.month(s, K, notes, scenes); } if (T.studs?.length) GU.month(s, "tutoring", notes, scenes, s.t - SJ.backT0(s, "tutoring"));    
     return net;
   },
 

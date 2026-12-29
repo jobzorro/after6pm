@@ -1,6 +1,7 @@
  
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
+import * as GU from "./jobs/guest.js";  
 import * as BIG from "./big.js";
 import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl, jo, clientOk, clientCareer, heartOpen } from "./core.js";
 import * as RD from "./round.js";  
@@ -149,6 +150,15 @@ const FORM_SHIFT = [
   "포트폴리오를 내라는 공고가 문과 직무에도 붙기 시작했다. 양식도 회사마다 다르다.\n\n작년 자료를 열어 봤다. 절반은 다시 써야 한다.",
 ];
  
+export const SHIFT = { a: [12, 7, 0], hp: -8, cash: 12, rev: 3 };
+function shiftScene(s, fm) {
+  const x = GU.alt(s, "cs", "shift"); if (!x) return null; const c = Math.round(SHIFT.cash * SYN.pi(s)), F = CS_CH.form, now = Math.round(fm.a);
+  return { kind: "event", tag: "컨설팅", title: "전형이 또 바뀌었다", text: `${x.x}\n\n전형 대응도가 ${now}${now % 10 === 0 || [3, 6].includes(now % 10) ? "으로" : "로"} 떨어졌다.`, bg: "consult", onChoose: "cs_ev", ev: "ch_shift", best: [], choices: [
+    { t: "밤을 새워 직접 풀어 본다", sub: `전형 대응도 +${SHIFT.a[0]} (지금 ${now}) · 스태미너 −${-SHIFT.hp}`, eff: { hp: SHIFT.hp }, text: x.r[0] },
+    { t: "겪고 온 멘티에게 밥을 사고 듣는다", sub: `전형 대응도 +${SHIFT.a[1]} · 밥값 ${won(c)}`, eff: { cash: -c, cashAs: "컨설팅 광고·수수료" }, text: x.r[1] },
+    { t: "하던 자소서에 집중한다", sub: `후기 +${SHIFT.rev}개 · 대응도는 그대로 ${now}`, eff: {}, text: x.r[2] }] };
+}
+ 
 function chMonth(s, r, pass, notes, scenes, fail = 0) {
   const cs = s.cs, L = CS_CH.live, C = CS_CH.cold, P = CS_CH.prem, F = CS_CH.form, K = CS_CH.k;
   if (!cs.passHist) { cs.passHist = []; cs.passT0 = s.t; }  
@@ -168,7 +178,7 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
   if (cs.open && s.t >= F.from + 2 && cs.formSeen && !cs.formOn && !scenes.length) { cs.formOn = true; scenes.push(chStory("컨설팅", "묻는 것이 달라졌다", "이번 시즌 공고를 훑었다. 자소서 칸이 없는 공고가 눈에 띄게 늘었다. 과제, 역량 검사, 포트폴리오.\n\n문의하는 사람은 그대로 있다. 다만 묻는 것이 달라졌다. \"과제 전형도 봐 주시나요?\" 본 적이 없다고는 말하지 못했다.", "consult", [`자소서 수요 해마다 −${Math.round(F.perYear * K * 100)}%, 최대 −${Math.round(Math.min(F.cap, F.max * K) * 100)}%`, `전형 대응도 ${Math.round(fm.a)}: 대응도만큼만 새 전형 문의를 받아요`])); }
   if (s.t >= F.from) {
     if (fm.shiftT == null) fm.shiftT = Math.max(s.t, F.from) + r.int(F.shift[0], F.shift[1]);
-    else if (s.t >= fm.shiftT) { fm.shiftT = s.t + r.int(F.shift[0], F.shift[1]); fm.a = Math.max(0, (fm.a || 0) - F.shiftCut); fm.n = (fm.n || 0) + 1; if (D.CSDESK_ON) dkShake(s, notes); if (D.CS2_ON && cs.c2) cs.c2.und = Math.max(0, (cs.c2.und || 0) * (1 - B2.und.shift)); if (cs.open) scenes.push(chStory("컨설팅", "전형이 또 바뀌었다", FORM_SHIFT[fm.n % FORM_SHIFT.length], "consult", [`전형 대응도 −${F.shiftCut} (지금 ${Math.round(fm.a)})`, "새 전형 연구로 다시 따라가야 해요"])); }
+    else if (s.t >= fm.shiftT) { fm.shiftT = s.t + r.int(F.shift[0], F.shift[1]); fm.a = Math.max(0, (fm.a || 0) - F.shiftCut); fm.n = (fm.n || 0) + 1; if (D.CSDESK_ON) dkShake(s, notes); if (D.CS2_ON && cs.c2) cs.c2.und = Math.max(0, (cs.c2.und || 0) * (1 - B2.und.shift)); if (cs.open) scenes.push(shiftScene(s, fm) || chStory("컨설팅", "전형이 또 바뀌었다", FORM_SHIFT[fm.n % FORM_SHIFT.length], "consult", [`전형 대응도 −${F.shiftCut} (지금 ${Math.round(fm.a)})`, "새 전형 연구로 다시 따라가야 해요"])); }
   }
    
   if (!cs.cold) cs.cold = { at: Math.max(r.int(C.first[0], C.first[1]), s.t + r.int(C.warn + 2, 30)), len: r.int(C.len[0], C.len[1]), warned: false, on: false, n: 0 };
@@ -630,6 +640,7 @@ export function month(s, r, notes, scenes) {
   if (cs.open && cs.agency === "cn" && !cs.agGone && !scenes.length) { const k = cs.agMk || 0, e = MK_EV[k]; if (e && s.t - (cs.agT ?? s.t) >= e.at) { cs.agMk = k + 1; scenes.push({ kind: "event", tag: "투잡", title: e.title, text: e.text, onChoose: "cs_ag", ag: "mk", agK: k, bg: "cowork", best: [], choices: e.choices.map((c) => ({ t: c.t, eff: c.eff, text: String(c.text || "").replace("월 10만 원", `월 ${won(Math.round(10 * SYN.pi(s)))}`)   })) }); } }
   const AGX = agOf(s); if (cs.open && AGX?.oops && !scenes.length && r.chance(AGX.oops)) scenes.push({ kind: "event", tag: "투잡", title: "엉뚱한 글이 올라갔다", onChoose: "cs_ag", ag: "oops", bg: "cowork", best: [], text: `${AGX.n}가 올린 이번 주 글 제목은 '취업 잘 되는 MBTI 순위 TOP 5'. 내 이름이 박혀 있다. 댓글에 '컨설턴트가 이런 글을?'이 달렸다.`, choices: [{ t: "당장 내리고 대행사에 항의한다", eff: { mental: -2 }, text: "글은 내려갔다. 다음 달 문의는 조금 빠질 것이다." }, { t: "그냥 둔다, 조회수는 조회수다", eff: {}, text: "조회수는 올랐다. 문의 전환은 안 됐다." }] });
   if (rpgLive(s)) { rpgMonth(s, notes, scenes); treeTick(s, notes, scenes); }  
+  if (cs.open) GU.month(s, "cs", notes, scenes, s.t - SJ.backT0(s, "cs"));  
   if (MT.ON) MT.month(s, notes, scenes, mtH(s));  
   const profM = cs.monthRev - (cs.ads || 0) - (D.CSDESK_ON ? adFeeOf(s) : 0) - agCost; if (D.CS2_ON) c2Ease(s, profM, notes);  
   return profM;
@@ -731,6 +742,7 @@ export function csEvChoose(s, i, ok) {
   if (id === "rpg_wall") return rpgWallChoose(s, i);  
   if (MT.ON && String(id).startsWith("mt_")) return MT.choose(s, i, mtH(s));  
   if (id === "c2_lectbig") return c2LectBigChoose(s, i);  
+  if (id === "ch_shift") { if (i === 2) { cs.reviews = (cs.reviews || 0) + SHIFT.rev; return [`후기 +${SHIFT.rev}개`]; } cs.form.a = Math.min(100, (cs.form.a || 0) + SHIFT.a[i]); return [`전형 대응도 +${SHIFT.a[i]} (지금 ${Math.round(cs.form.a)})`]; }  
   if (id === "ch_note") return [...(s.pending?.chNote || [])];  
   const P = Math.round(D.CS_PRODUCTS.edit.price * D.CS_PRICE[LP(s)].mult * (cs.lv >= 4 ? 1.3 : 1) * 10);
   const cash = (v, k) => { s.cash += v; addMoney(s, v > 0 ? "inc" : "exp", k, Math.abs(v)); out.push(`돈 ${v > 0 ? "+" : "−"}${won(Math.abs(v))}`); };
@@ -1183,7 +1195,7 @@ export function c2Rate(s, f, tier, o = {}) {
   return x;
 }
  
-const mtH = (s) => ({ free: (tier) => c2Free(s, tier), sell: (f, tier) => c2Sell(s, f, tier), dueT: (c) => c2DueT(s, { int: (a) => a }, c.f, c.co, c.tier), gap: (c) => (c.f === "public" || c.tier === "mini" ? 0 : c2Gap(c.co, c.job, c.spec)), ptStage: (pk) => ptStage(s, pk), take: (c) => c2Accept(s, c.id).ok });
+const mtH = (s) => ({ free: (tier) => c2Free(s, tier), sell: (f, tier) => c2Sell(s, f, tier), dueT: (c) => c2DueT(s, { int: (a) => a }, c.f, c.co, c.tier), gap: (c) => (c.f === "public" || c.tier === "mini" ? 0 : c2Gap(c.co, c.job, c.spec)), ptStage: (pk) => ptStage(s, pk), take: (c) => c2Accept(s, c.id).ok, mv: (dry) => { const cs = s.cs, L = cs.niches.slice(), n0 = cs.niche; if (L.includes("career")) return false; const ok = setNiche(s, "career").ok && c2Gate(s, "move", "std").ok; if (dry || !ok) { cs.niches = L; cs.niche = n0; } return ok; }   });
 export const mtHandle = mtH;
 function c2Take(s, c) { const cs = s.cs, c2 = c2of(s), fee = c.fee; c2.cases.push(c); s.cash += fee; addMoney(s, "inc", "컨설팅", fee); cs.monthRev += fee; cs.clients++; c2.st.n++; c2.st.rev += fee; if (MT.ON) MT.onCase(s, c); if (c.f === "move" || c.bl?.some((b) => b.k === "quitfirst")) mgEv8(s, c);   }
 export function c2Accept(s, id) {
@@ -2299,15 +2311,23 @@ const MG_CS = {
  
 export const CS8_MG = { great: 0.1, good: 0.05 };
 let MGPm = null;
-function mgEv8(s, c) { if (!MGPm || !MT.ON || !D.CS2_ON) return; const P = C2D.PEOPLE[c.pk], role = `${(P?.n || "").replace(/\s*이직$/, "")} ${C2D.JOBS[c.job]?.n || ""}`.trim(); MGPm.event(s, "cs8", { job: "cs", cid: c.id, n: c.nm || "", role }, s.year); }
+function mgEv8(s, c) { if (!MGPm || !MT.ON || !D.CS2_ON) return; const P = C2D.PEOPLE[c.pk], role = `${(P?.n || "").replace(/\s*이직$/, "")} ${C2D.JOBS[c.job]?.n || ""}`.trim(); MGPm.event(s, "cs8", { job: "cs", cid: c.id, n: c.nm || "", role }, Math.floor(s.t / 36));   }
 const mg8Case = (s, d) => { const c2 = s.cs?.c2; return c2 ? [...(c2.cases || []), ...(c2.inbox || [])].find((x) => x.id === d?.cid) || null : null; };
 const mg8Pb = (s, d, v, L) => { const c = mg8Case(s, d); if (!c || !v) return; c.pb = (c.pb || 0) + v; L.push(`${c.nm || d.n || "멘티"}: 설득이 조금 쉬워요`); };
+const CS8_TX = [
+  { t: (n) => `${n}의 이직 고민`, x: (n1) => `이직 상담을 맡은 ${n1} 묻는다. "언제 지원하고, 언제 사표를 내야 할까요? 솔직히 내일이라도 그만두고 싶어요." 메모장에는 성과급 나오는 달과 마감 달이 적혀 있다.` },
+  { t: () => "가방에 든 봉투", x: (n1) => `${n1} 상담 중에 가방에서 봉투를 꺼낸다. 겉에 '사직서'라고 적혀 있다. 귀퉁이가 닳은 걸 보니 꽤 오래 들고 다녔다. "날짜만 쓰면 돼요. 언제로 쓸까요?" 볼펜 뚜껑은 벌써 열려 있다.` },
+  { t: () => "송별회 식당", x: (n1) => `${n1} 식당 사진을 보내 왔다. "여기서 송별회 하려고요. 고기가 괜찮대요." 어느 회사에 넣었냐고 물었다. 아직 안 넣었다고 한다. 예약은 다음 달 셋째 주 금요일이다.` },
+  { t: () => "두 회사가 같은 주에", x: (n1) => `${n1} 숨을 고르고 말한다. "최종 면접이 두 군데인데 같은 주예요. 연차는 이틀 남았고요. 그 주에 우리 팀 마감도 있어요." 달력 한 칸에 글씨가 세 줄이다. 넷째 줄에는 '치과'라고 적혀 있다.` },
+  { t: () => "팀장이 밥을 사 준 날", x: (n1) => `${n1} 풀이 죽어서 왔다. "오늘 팀장님이 밥을 사 주셨어요. 내년에 너만 믿는다고요." 면접은 다음 주다. 달력을 보니 성과급 나오는 날에 동그라미가 있고, 그 옆에 작게 '미안'이라고 적혀 있다.` },
+  { t: () => "입사일을 당겨 달래요", x: (n1) => `${n1} 메일을 보여 준다. 붙은 회사에서 2주 안에 올 수 있느냐고 묻는다. 지금 회사는 한 달 전에 말해야 한다. "그냥 내일 말하고 모레 안 나오면 안 돼요?" 처우 이야기는 아직 한 줄도 안 왔다.` },
+];
 MG_CS.cs8 = { job: "cs", kind: "ev", stat: "career", tag: "이직 고민", name: () => "환승 이직술",
   head: (s, d) => `${d.n || "멘티"}의 이직 고민`, sub: (s, d) => `${d.role ? d.role + " · " : ""}언제 지원하고, 언제 사표를 낼지 같이 정해야 한다.`,
   gain: "타이밍을 잘 잡아 주면 이 멘티의 설득이 조금 쉬워져요. 못 잡아도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ n: d.n || "", role: d.role || "" }),
-  scene: (s, d) => { const n = d.n || "멘티"; return { title: `${n}의 이직 고민`, bg: "consult",
-    text: `이직 상담을 맡은 ${jo(n, "이", "가")} 묻는다. "언제 지원하고, 언제 사표를 내야 할까요? 솔직히 내일이라도 그만두고 싶어요." 메모장에는 성과급 나오는 달과 마감 달이 적혀 있다.`,
+  scene: (s, d) => { const n = d.n || "멘티", X = CS8_TX[Math.floor(s.t / 36) % CS8_TX.length]; return { title: X.t(n), bg: "consult",
+    text: X.x(jo(n, "이", "가"), n),  
     yes: "멘티의 달력을 펴고 같이 따져 본다", no: "원칙만 짧게 알려 준다", noText: "\"환승 이직이에요. 붙고 나서 내세요.\" 한 줄 답장을 보냈다." }; },
   great: (s, d, L) => mg8Pb(s, d, CS8_MG.great, L), good: (s, d, L) => mg8Pb(s, d, CS8_MG.good, L),
   said: (s, d, t) => ({ great: "공고 많은 달에 지원하고, 처우가 정해진 뒤 성과급까지 받고 사표를 내는 달력이 나왔다. 멘티가 달력을 사진으로 찍어 갔다.", good: "지원할 달은 정했다. 사표 낼 달은 처우를 보고 다시 정하기로 했다.", mid: "달력은 같이 봤는데 날짜가 자꾸 어긋났다. 원칙만 다시 적어 줬다.", fail: "달력이 엉켰다. 멘티는 \"일단 그만두고 생각할래요\"라며 전화를 끊었다." }[t] || ""),

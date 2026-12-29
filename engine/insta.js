@@ -5,6 +5,7 @@
 import * as D from "./defs.js";
 import { addMoney, log, gainStat, mod, applyEff, won, ensureRel, addAff, openScene, CHAR, jo } from "./core.js";
 import * as SYN from "./syn.js";
+import * as GU from "./jobs/guest.js";  
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js";  
 import { hashStr, makeRng } from "./rng.js";
@@ -652,7 +653,7 @@ export function act(s, r, id, arg, boost = 1) {
     feedPush(s, kind, g, hit, pc ? pc.cell : fk);
     const px = pc ? IPL.posted(s, pc, vir, plH(s)) : id === "in_reel" && IPL.IG_PLAT_ON ? { lines: [], first: false, cg: IPL.cgPost("reels", I.cc.topic, hashStr(`${I.seed}:rl:${s.t}:${I.reels}`), { hit: vir, f: I.f, used: IPL.usedOf(I) })?.file } : null;  
     if (px) { lines.push(...px.lines); if (I.feed[0]) { I.feed[0].cl = pc ? pc.cell : "reels"; if (px.cg) I.feed[0].cg = px.cg; }
-      const ps = pc && px.scene ? IPL.postScene(pc, px.scene, plH(s), px.cg) : null; if (ps) { if (s.pending) s.sceneQ.push(ps); else openScene(s, ps); } }  
+      const ps = pc && px.scene ? IPL.postScene(pc, px.scene, plH(s), px.cg) : null; if (ps && px.scene === "hit") { const bt = GU.alt(s, "insta", `boom_${pc.cell}`, 1); if (bt) ps.text = bt; }   if (ps) { if (s.pending) s.sceneQ.push(ps); else openScene(s, ps); } }  
     if (FACES[I.cc.face].eye && company(s) && !pfFx(s).noEye) lines.push(...applyEff(s, { eye: fk === "reels" || fk === "vlog" ? 1.5 : 0.7 }));
     if (SYN.on(s, "insta_pr")) { for (const rm of s.pr.rooms) if (rm.status === "open") rm.buzz = Math.min(100, (rm.buzz || 0) + 2 + I.f / 4000); lines.push("파티룸 입소문 +"); }
     gainStat(s, fk === "reels" || fk === "vlog" ? "mkt" : "sense", 0.3);
@@ -777,6 +778,7 @@ function gongAfter(s, r, notes, scenes) {
 function applyIg(s, r, ig, sc, out) {
   const I = s.ins; if (!ig) return;
   { const b = {}; for (const k of ["eye", "hp", "mental", "ap"]) if (ig[k]) b[k] = ig[k]; if (Object.keys(b).length) out.push(...applyEff(s, b)); }
+  if (ig.fallV != null && I.fall) I.fall.v = ig.fallV;  
   if (ig.cons) { I.cons = clamp(I.cons + ig.cons, 0, 100); out.push(`일관성 ${ig.cons > 0 ? "+" : "−"}${Math.abs(ig.cons)}`); }
   if (ig.fan) { I.fan = clamp(I.fan + ig.fan, 0, 100); out.push(`팬심 ${ig.fan > 0 ? "+" : "−"}${Math.abs(ig.fan)}`); }
   if (ig.ctrv) { const cu = tx(s, "ctrvUp"), cv = cu && ig.ctrv > 0 ? Math.max(1, Math.round(ig.ctrv * (1 + cu))) : ig.ctrv; I.ctrv = clamp(I.ctrv + cv, 0, 100); out.push(`논란 ${cv > 0 ? "+" : "−"}${Math.abs(cv)}`); }  
@@ -1121,6 +1123,11 @@ function evList(s, r) {
   return L;
 }
  
+function fallScene(s, notes) {
+  const I = s.ins, F = GU.pack("insta", "fall"); if (!F || I.fall || !CV.curveOn("insta") || CV.ageOf(s, "insta") < CV.CURVE.insta.hold + 12) return null; I.fall = { t: s.t, v: 0 }; { const k = notes.findIndex((x) => /새 얼굴을 찾기 시작/.test(x)); if (k >= 0) notes.splice(k, 1); }   const P = SYN.pi(s), a = CV.ageOf(s, "insta"), p = Math.round((1 - CV.heatAt("insta", a) / CV.heatAt("insta", a - 12)) * 100);  
+  return EV("fall", F.t, `${F.x}\n\n협찬 단가가 작년보다 ${Math.max(1, p)}% 내려갔다.`, [C(F.c[0].t, { fan: 20, mental: 5, eng: 0.4, fallV: 0 }, F.c[0].r), C(F.c[1].t, { cost: Math.round(150 * P), fp: 12, fcap: 12000, fadd: 500, fallV: 1 }, F.c[1].r), C(F.c[2].t, { cash: Math.round(260 * P), mental: -8, fallV: 2 }, F.c[2].r)], { rec: null });
+}
+ 
 const eraBrk = (big, ev) => { if (big && ev.choices?.[0]) ev.choices[0].eff = { ...(ev.choices[0].eff || {}), brk: ["mkt", "sense"], stat: { charm: 2 } }; return ev; };  
 function eraJackpot(s, r) {
   const I = s.ins, T = I.trend; if (!T || !I.cc) return null;
@@ -1192,7 +1199,8 @@ export function month(s, r, notes, scenes = []) {
   if (I.f >= F30.ad.askF && r.chance(F30.ad.askP)) { const o = (I.offers || []).find((x) => !x.hid && !x.asked && x.cat !== "any_bad"); if (o) addDm(s, r, "hidead", { oid: o.id }); }
    
   subMonth(s, notes);
-  if (CV.ageOf(s, "insta") > CV.CURVE.insta.hold) CV.yearNote(s, "insta", I, notes, { hold: (y) => `인별: 시작한 지 ${y}년. 단가는 작년 그대로예요.`, down: (y, p) => `인별: 시작한 지 ${y}년. 광고주들이 새 얼굴을 찾기 시작했어요. 단가가 작년보다 ${p}% 내려갔어요.`, floor: (y) => `인별: 시작한 지 ${y}년. 새 얼굴이 많아도 오래 본 계정을 찾는 광고주는 남아 있어요.` });
+  if (CV.ageOf(s, "insta") > CV.CURVE.insta.hold) CV.yearNote(s, "insta", I, notes, { hold: (y) => `인별: 시작한 지 ${y}년. 단가는 작년 그대로예요.`, down: (y, p) => I.fall && s.t - I.fall.t > 0 ? `인별: 시작한 지 ${y}년. 협찬 단가가 작년보다 ${p}% 더 내려갔어요.` : `인별: 시작한 지 ${y}년. 광고주들이 새 얼굴을 찾기 시작했어요. 단가가 작년보다 ${p}% 내려갔어요.`, floor: (y) => `인별: 시작한 지 ${y}년. 새 얼굴이 많아도 오래 본 계정을 찾는 광고주는 남아 있어요.` });
+  if (I.fall && !I.fall.e && s.t - I.fall.t >= 12) { I.fall.e = 1; const l = GU.pack("insta", "fall")?.echo?.[I.fall.v]; if (l) notes.push(`인별: ${l}`); }  
    
   const caught = adCheck(s, r);
    
@@ -1211,12 +1219,14 @@ export function month(s, r, notes, scenes = []) {
       notes.push(`인별: ${TREND_NOTE[N.n % TREND_NOTE.length](`${TOPICS[N.topic].n} × ${FMTS[N.fmt].n}`)} 일관성 +${k.cons} · 팬심 +${k.fan}`); }  
   }
    
+  if (!mine) mine = fallScene(s, notes);  
   if (!mine) mine = eraJackpot(s, r);
   if (!mine && !scenes.some((x) => x?.kind === "event")) { try { mine = CREW.month(s, r, crewH(s)); if (mine) I.ev.t = s.t; } catch (e) { console.warn("[인플루언서]", e); } }
   if (!mine) mine = pickEvent(s, r, scenes);
   if (mine) scenes.push(mine);
   if (IG_RPG_ON && I.rpg) rpgMeme(s, notes, scenes);  
   if (IG_RPG_ON && I.rpg) rpgTick(s, notes, scenes);  
+  GU.month(s, "insta", notes, scenes, s.t - SJ.backT0(s, "insta"));  
    
   if (SYN.on(s, "face") && !pfFx(s).noEye) applyEff(s, { eye: 1.5 });  
   const lv = lvOf(I.f); if (lv > I.lv) { notes.push(`인별 ${D.INSTA_LV[lv - 1].n} 계정 달성!`); log(s, `인별 팔로워 ${fmt(I.f)}명, ${D.INSTA_LV[lv - 1].n} 계정`, "work"); }
@@ -1505,6 +1515,8 @@ function memePost(s, I, fk, cu, kind, g, lines) {
 }
 function memeScene(s, M) {
   const R = s.ins.rpg, heard = R.mmH === M.id, dc = 45 - (heard ? RPG.IG_G3.rumor.dc : 0), st = M.tw || "sense";
+  const Z = GU.alt(s, "insta", "meme", 1); if (Z) { const mt = (t) => String(t).replace(/'\{밈\}'/g, "{밈}").replace(/\{밈(?::([^/{}]+)\/([^{}]+))?\}/g, (_, a, b) => (a ? jo(`'${M.n}'`, a, b) : `'${M.n}'`));  
+    return EV("chal", "밈 붐", `${heard ? "귀띔받은 그 밈이 진짜로 떴다. " : ""}${mt(Z.x)}`, [C("그대로 따라 한다", { fp: 3, fcap: 2500, cons: -6, mm: "copy" }, mt(Z.copy)), CK("내 컨셉으로 비틀어 올린다", st, dc, [mt(Z.tw), { fp: 8, fcap: 6000, fadd: 120, cons: 3, mm: "tw" }], [mt(Z.ng), { cons: -3, mm: "ng" }]), C("패스한다", { cons: 2, mm: "pass" }, mt(Z.pass))], { rec: (s.st[st] || 0) >= dc - 5 ? 1 : 2 }); }
   return EV("chal", "밈 붐", `${heard ? "귀띔받은 그 밈이 진짜로 떴다. " : ""}요즘 탐색 탭이 온통 ${jo(`'${M.n}'`, "이다", "다")}. 같은 음악, 같은 구도가 끝없이 올라온다. 따라 하면 노출은 좋겠지만, 내 컨셉과 어떻게 엮을지는 내 몫이다.`, [
     C("그대로 따라 한다", { fp: 3, fcap: 2500, cons: -6, mm: "copy" }, "평범하게 묻혔다."),
     CK("내 컨셉으로 비틀어 올린다", st, dc, ["\"이걸 이렇게 바꾸네\" 탐색 탭에 걸렸다.", { fp: 8, fcap: 6000, fadd: 120, cons: 3, mm: "tw" }], ["어정쩡했다. 둘 다 아닌 게시물.", { cons: -3, mm: "ng" }]),

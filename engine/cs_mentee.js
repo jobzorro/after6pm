@@ -12,7 +12,7 @@ import * as GEN from "../gen/data.js";
 import * as C2D from "./cs_data.js";
 import * as SYN from "./syn.js";
 import { hashStr as fnv } from "./rng.js";
-import { addMoney, won } from "./core.js";  
+import { addMoney, won, jo } from "./core.js";  
 
 export const ON = !!D.CS_MENTEE_ON;
 const NODE = typeof process !== "undefined" && !!process.versions?.node && typeof document === "undefined";
@@ -328,7 +328,7 @@ export function newInq(s, c) {
   const rels = TX().ref || [], rl = rels.length ? rels[hsh(s, `rl:${c.id}`) % rels.length] : null;
   c.rf = a.id; c.pb = BAL.ref.pb; if (rl) { c.rl = rl.relN; c.rli = rels.indexOf(rl); } a.refN = (a.refN || 0) + 1; M.refT = s.t; M.sq.push({ k: "ref", cid: c.id, by: a.id });
 }
-export function backSq(s, b, c, mode) { if (!ready()) return; const M = of(s); if (mode === "no") { if (s.t - (M.noT ?? -99) < 12) return; M.noT = s.t; }   M.sq.push({ k: "back", mid: b.mid || 0, cid: c ? c.id : 0, mode, side: b.side ? 1 : 0 }); }
+export function backSq(s, b, c, mode) { if (!ready()) return; const M = of(s); if (mode === "no") { if (s.t - (M.noT ?? -99) < 30) return; M.noT = s.t; }   M.sq.push({ k: "back", mid: b.mid || 0, cid: c ? c.id : 0, mode, side: b.side ? 1 : 0 }); }
  
 export function ghost(s) { const M = of(s), nm = nameFor(s, "g" + s.t + ":" + M.seq), m = { id: ++M.seq, n: nm.n, g: nm.g, k: "c2", f: "total", tr: "std", pk: "lib", co: ["aff", "midm", "retail"][hsh(s, `gc:${M.seq}`) % 3], j: ["sales", "plan", "mkt", "hr"][hsh(s, `gj:${M.seq}`) % 4], t0: s.t - 52, t: s.t - 48, r: 1, bl: "vague" }; m.si = sitPick(s, "g" + m.id, "vague", "lib"); m.w = [m.co, m.j]; M.L.push(m); return m; }
 const findCase = (s, cid) => { const c2 = s.cs.c2; if (!c2 || !cid) return [null, ""]; const a = (c2.inbox || []).find((c) => c.id === cid); if (a) return [a, "in"]; const b = c2.cases.find((c) => c.id === cid); return b ? [b, "on"] : [null, ""]; };
@@ -347,7 +347,7 @@ function backScene(s, q, H) {
   const X = L[hsh(s, `bk:${m.id}`) % L.length], sit = sitOf(m), v = { who: m.n, ago: agoOf(s, m.rt || m.t), yrs: `${yrsOf(s, m.rt || m.t)}년`, oldsit: sit?.tag || "", oldwhere: whereOf(m, won0), fixn: C2D.TAGS?.[(RVFIX[m.bl] || "head")] || "두괄식·소제목" };
   const ch = [];
   if (q.mode !== "no" && !c) return null;  
-  if (q.mode === "no") ch.push([fill(X.no, v), fill(X.no_t, v), "no"]);
+  if (q.mode === "no") { if (H.mv?.(true)) ch.push(["\"그럼 이직 상담, 오늘부터 연다. 첫 손님 해.\"", `소개 글에 한 줄을 넣었다. '이직 상담도 봅니다.' ${jo(m.n, "이", "가")} 제일 먼저 하트를 눌렀다.`, "mv"]); ch.push([fill(X.no, v), fill(X.no_t, v), "no"]); }
   else { const free = at === "in" && H.free(c.tier) > 0;
     if (at === "on" || free) ch.push([fill(X.take, v), fill(X.take_t, v), at === "on" ? "keep" : "take"]);
     if (!won0 && X.hear && (at === "on" || free)) ch.push([fill(X.hear, v), fill(X.hear_t, v), at === "on" ? "hear" : "hear+take"]);
@@ -361,6 +361,7 @@ export function choose(s, i, H) {
   const sc = s.pending, q = sc?.mt || {}, op = q.ops?.[i] || "", out = [], [c, at] = findCase(s, q.cid);
   if (sc.ev === "mt_third") { s.mental = clamp(s.mental - 2, 0, 100); out.push("멘탈 −2"); return out; }
   if (op === "meal") { const a = byId(s, q.by); s.cash -= q.meal; addMoney(s, "exp", "경조사·모임", q.meal); out.push(`돈 −${won(q.meal)}`); if (a) { a.ml = s.t; a.ct = s.t; a.cn = (a.cn || 0) + 1; if (a.rv === undefined && setReview(s, a)) { s.cs.reviews += 1; out.push(`${a.n}: 후기를 남겨 줬어요`); } else { s.cs.reviews += BAL.ref.mealRev; out.push(`${a.n}: 후기에 한 줄을 더 썼어요`); } } return out; }
+  if (op === "mv" && H.mv?.()) { const o = byId(s, q.mid); s.cs.c2.back.push({ t: s.t + 1, mid: q.mid }); if (o) o.bk = 1; out.push("이직 상담을 열었어요"); return out; }
   if (op.includes("hear") && c) { c.pb = (c.pb || 0) + BAL.back.hear; out.push("이번에는 설득이 조금 쉬워요"); }
   if (op.includes("take") && c && at === "in") { const r = H.take(c); if (r) out.push(`${c.nm} · ${C2D.FIELDS[c.f]?.n || ""} ${C2D.TIER_N[c.tier]}으로 받았어요`); }
   else if (op === "keep" && c && at === "in") out.push(`${c.nm}: 문의함에 올려 뒀어요`);

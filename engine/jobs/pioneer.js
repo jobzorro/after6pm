@@ -6,6 +6,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, jo, gainStat, pushUnl, quitCompany, monthlySpend } from "../core.js";
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import * as EVD from "./pioneer_ev.js";  
 import * as P2 from "./pioneer2.js";  
 import { MN2, ACTIONS2, CHOOSE2 } from "./pioneer2_ev.js";
@@ -90,7 +91,7 @@ export const PN_BAL = {
 export const OLD = { side: 0.45, full: 0.97, dev: 0.29, fame: 0.7 };  
 { const o = env("PNO"); if (o) Object.assign(OLD, o); }
  
-export const CO = { side: 0.8 };
+export const CO = { side: 0.8, all: 0.85 }; if (typeof process !== "undefined" && process.env?.PNALL) CO.all = +process.env.PNALL;  
 { const o = env("PNCO"); if (o) Object.assign(CO, o); }
  
 export const DEV = {
@@ -111,7 +112,7 @@ export const isOld = (s) => !!grp(s)?.old;
 export const atCo = (s) => !(s.co?.quit || s.co?.fired);
 const devN = (s) => Object.keys(s.pioneer?.dev || {}).length;
 export const oldK = (s) => (!isOld(s) ? 1 : atCo(s) ? OLD.side : OLD.full + OLD.dev * devN(s));
-export const coK = (s) => (isOld(s) || !atCo(s) || (s.pioneer?.g || 0) >= 5 ? 1 : CO.side);  
+export const coK = (s) => (isOld(s) ? 1 : (!atCo(s) || (s.pioneer?.g || 0) >= 5 ? 1 : CO.side) * CO.all);  
 export const wayOf = (g) => { const w = g?.way || {}; return { w: WAYS.w.L[w.w] || WAYS.w.L.cafe, p: WAYS.p.L[w.p] || WAYS.p.L.work, m: WAYS.m.L[w.m] || WAYS.m.L.play }; };
 const UB = () => PN_BAL.up;
 export const fitK = (g, H) => { if (!H?.like || !g?.way) return 1; let n = 0; for (const k of ["w", "p", "m"]) if (H.like[k] === g.way[k]) n++; return 1 + 0.06 * n; };
@@ -389,6 +390,7 @@ export default {
     if (D.PN4_ON) P4.month(s, r, notes, scenes);  
     if (D.PN3_ON) P3.month(s, r, notes, scenes);    
     stageTick(s, notes, scenes); P5.teachEnd(s, notes);
+    GU.month(s, "pioneer", notes, scenes, T.months);  
     if ((T.g || 0) >= 3 && g.fans >= PN_MG3.fans && s.t - (+s.mgp?.once?.pioneer3 || -99) >= PN_MG3.gap && u01(`${s.seed}:${s.ng?.n || 1}:pn3:${s.t}`) < PN_MG3.p) mg3(s, 0);  
     const profit = Math.round((T.mo.inc - T.mo.exp) * 10) / 10; T.cum += profit; T.months++;
     T.last = { fans: g.fans, inN: stay, outN: out, meets: T.meetM, rev: Math.round(T.mo.inc), cost: Math.round(T.mo.exp), profit: Math.round(profit), Q: Math.floor(T.Q), wsQ: Math.floor(T.wsQ) };
@@ -396,8 +398,9 @@ export default {
     if (profit <= 5 && T.months <= 30 && g.fans >= 3 && T.months % 3 === 0) notes.push(`취미 개척: 이번 달 남은 돈 ${won(Math.max(0, Math.round(profit)))} · 대신 ${r.pick(["처음 온 사람이 다음 달에 친구를 데려온대요", "단톡방이 밤늦게까지 시끄러웠어요", "모임 사진이 누군가의 프로필 사진이 됐어요", "\"이번 주도 해요?\"라는 말을 세 번 들었어요"])}`);
     if (isOld(s) && atCo(s) && !s.co?.move && G >= 3 && s.t - T.goT >= GO.gap && s.cash + (s.invest || 0) >= monthlySpend(s) * GO.emer && !scenes.some((x) => x.kind === "event")) scenes.push(goScene(s));
     else if (g.fans >= 3 && !(D.PN3_ON && T.fromCl && !T.x3?.f3 && s.t - (g.t0 ?? -99) < 6)   && s.t - T.evT >= B.ev.gap && r.chance(B.ev.p + (D.PN2_ON ? P2.P2B.evAdd : 0)) && !scenes.some((x) => x.kind === "event")) { T.evT = s.t; scenes.push(ev(s, r)); }
+    if (!isOld(s) && P5.earlyDue(s) && !scenes.some((x) => x.kind === "event")) scenes.push(P5.earlyScene(s));  
     if (T.meetM >= 2 && g.fans >= 3 && r.chance(B.op.p)) { const o = addOp(s, r); if (o) notes.push(`취미 개척: 의견 카드 · ${o.who}: "${o.tx}"`); }
-    if ((T.ops || []).length >= 3 && T.months % 3 === 0) notes.push(`취미 개척: 반영 안 한 의견이 ${T.ops.length}장. 회원들이 조금 지루해해요.`);
+    if ((T.ops || []).length >= 3 && T.months % 3 === 0 && rare(s, "ops", 12)) notes.push(`취미 개척: 반영 안 한 의견이 ${T.ops.length}장. 회원들이 조금 지루해해요.`);
     { const k = T.moK || {}; T.pas = s.fullJob === "pioneer" && devN(s) >= PASV.dev ? Math.round((k[MN.kit] || 0) + (k[MN.media] || 0) + (k[MN.cls] || 0) * PASV.cls + (k[MN.fee] || 0) * PASV.fee) : 0; T.moK = {}; }
     T.meetM = 0; T.mo = { inc: 0, exp: 0 };
     T.hist.push(profit); if (T.hist.length > 24) T.hist.shift();
@@ -454,14 +457,22 @@ function mg3(s, n) {
   const who = (T.mem || []).filter((m) => m && m.nm && !m.gone).slice(-6).map((m) => m.nm);
   MGP.event(s, "pioneer3", { job: "pioneer", g: n, hob: g.old ? "" : g.hb || "", nm: g.nm || "", who }, s.t);
 }
+ 
+const rwOf = (s, d) => { const L = GU.pack("pioneer", "rulebook"), T = s.pioneer; if (!L?.length) return null; if (d.rw == null) { d.rw = T?.rwN || 0; if (T) T.rwN = d.rw + 1; } return d.rw ? L[(d.rw - 1) % L.length] : null; };  
+const rbOf = (s, d) => { if (d.rb == null) { const T = s.pioneer; d.rb = Math.min(2, T?.rbN || 0); if (T) T.rbN = (T.rbN || 0) + 1; } return RB[d.rb]; };
+const RB = [
+  { t: "첫 공식 규칙서", x: (nm) => `${nm} 하면 내 이름이 나온다. 따라 하는 모임도 하나둘 생긴다. 원조라면 규칙서가 있어야 한다는 말이 나왔다. 회원들이 넣고 싶은 규칙을 한 장씩 써 왔다.` },
+  { t: "규칙서 두 번째 판", x: (nm) => `첫 규칙서는 접힌 자리가 닳아서 두 줄이 안 읽힌다. 하필 제일 많이 싸우는 두 줄이다. ${nm} 회원들이 새 종이를 들고 왔다. 지난번에 떨어진 규칙을 이름만 바꿔 다시 낸 사람도 있다.` },
+  { t: "규칙서 세 번째 판", x: (nm) => `모르는 동네의 모임에서 규칙서를 한 부 보내 달란다. 받아 보니 ${nm} 규칙서를 베낀 것에 빨간 줄이 잔뜩 그어져 있다. 고친 데가 우리 것보다 나은 줄도 있다. 회원들이 분해하며 새 규칙을 써 왔다.` },
+];
 MGP.reg("pioneer3", {
   job: "pioneer", kind: "ev", stat: "talk", tag: "규칙서", name: () => "원조 규칙서",
   head: (s, d) => (d.g ? `${GR[d.g] || "다음 등급"}가 된 달, 규칙서를 만든다` : "모임이 커져 규칙서를 다시 쓴다"),
   sub: (s, d) => `「${d.nm || "내 모임"}」 회원들이 넣고 싶은 규칙을 한 장씩 들고 왔다.`,
   gain: "재미·안심·새 얼굴을 다 맞추면 사람이 붙어요. 못 맞춰도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ hob: d.hob || "", nm: d.nm || "", who: d.who || [] }),
-  scene: (s, d) => ({ title: d.g ? "첫 공식 규칙서" : "규칙서를 다시 쓰는 날", bg: "studio",
-    text: d.g ? `「${d.nm || "내 모임"}」 하면 내 이름이 나온다. 따라 하는 모임도 하나둘 생긴다. 원조라면 규칙서가 있어야 한다는 말이 나왔다. 회원들이 넣고 싶은 규칙을 한 장씩 써 왔다.` : `「${d.nm || "내 모임"}」 회원이 늘었다. 처음 정한 규칙이 안 맞는다는 말이 나온다. 회원들이 새 규칙을 한 장씩 써 왔다.`,
+  scene: (s, d) => ({ title: d.g ? rbOf(s, d).t : rwOf(s, d)?.t || "규칙서를 다시 쓰는 날", bg: "studio",
+    text: d.g ? rbOf(s, d).x(`「${d.nm || "내 모임"}」`) : rwOf(s, d) ? GU.slot(rwOf(s, d).x, { 모임: `「${d.nm || "내 모임"}」` }) : `「${d.nm || "내 모임"}」 회원이 늘었다. 처음 정한 규칙이 안 맞는다는 말이 나온다. 회원들이 새 규칙을 한 장씩 써 왔다.`,
     yes: "한 장씩 읽고 넣을지 정한다", no: "다 넣어 둔다", noText: "받은 규칙을 다 붙였다. 벽이 종이로 빽빽해졌다. 다들 한 번씩 읽고 지나갔다." }),
   great(s, d, L) { const T = s.pioneer, g = grp(s); if (!T || !g?.made) return; g.fans += PN_MG3.fans2; L.push(`모이는 사람 +${PN_MG3.fans2}`, fmL(addFame(s, PN_MG3.fame))); },
   good(s, d, L) { const g = grp(s); if (!g?.made) return; g.fans += 1; L.push("모이는 사람 +1"); },
@@ -474,3 +485,5 @@ MGP.reg("pioneer3", {
   news: "모임 규칙서를 처음으로 회원들과 같이 만들었다.",
   demo: (s) => { const g = grp(s); return { job: "pioneer", g: 3, hob: g && !g.old ? g.hb || "" : "", nm: g?.nm || "퇴근길 놀이터 퍼즐", who: (s.pioneer?.mem || []).slice(-6).map((m) => m.nm).filter(Boolean) }; },
 });
+export function rare(s, k, n) { const L = (s.pioneer.nl ||= {}); if (s.t - (L[k] ?? -99) < n) return false; L[k] = s.t; return true; }  
+GU.use({ pnName: (s) => hobOf(grp(s))?.n || "이 취미" });  

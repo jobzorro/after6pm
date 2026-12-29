@@ -7,6 +7,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk, txPick, txOk } from "../core.js";  
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import * as SJ from "../sj.js";
 import { has as hasItem } from "../items.js";  
 import { LATE_PET, SOLO_EV } from "./petsit_data.js";  
@@ -64,6 +65,12 @@ function book(s, r) {
   C.clash = !(s.co.quit || s.co.fired) && C.homes.some((h) => h.wk && !(SPX.ON && h.dg)) && r.chance(B.clash + (s.co.crunchM ? 0.25 : 0)) ? 1 : 0;
 }
 const insCut = (C) => [1, 0.5, 0.15][C.ins || 0];  
+const ALT_IT = { ps_scale: " 그날 휴대용 체중계를 샀다. 다음 방문부터 몸무게도 같이 적는다.", ps_bag: " 약통·수건·간식을 한데 넣은 돌봄 가방을 따로 꾸렸다." };
+function altEv(s, e, hn) {  
+  const L = GU.pack("petsit", "alt2")?.[e.id]; if (!L?.length || s._psForce) return e; const N = (s.petsit.evN ||= {}), n = N[e.id] || 0; N[e.id] = n + 1; const W = n % (L.length + 1) ? L[(n % (L.length + 1)) - 1] : null; if (!W) return e;
+  const it = (x) => ALT_IT[x?.item] || "";
+  return { ...e, t: W.t, x: W.x.replace(/\{집\}/g, hn), c: e.c.map((c, i) => { const w = W.c[i]; return !w ? c : c.check ? { ...c, t: w.t, ok: { ...c.ok, text: w.ok + it(c.ok.eff) }, ng: { ...c.ng, text: w.ng } } : { ...c, t: w.t, text: w.r + it(c.eff) }; }) };
+}
 function ev(s, r, home) {
   if (SPX.ON && home && s._psForce !== "late" && SPX.hasEv(home) && r.chance(SPX.PS_SP.spEvP)) return SPX.spEvent(s, r, home, { ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 });  
   const C = s.petsit, P = pi(s), hn = home?.n || "단골 집", vet = psHelp(s, "ps_vet"), vd = Math.round(15 * Math.min(1, vet)), vn = helpName("ps_vet", "동물보건사"), ud = home && UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0  , L = [
@@ -103,6 +110,7 @@ function ev(s, r, home) {
   ];
   let e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || (s.t - (C.lateT ?? -99) >= 3 && !lateYr(s, C)))));  
   if (e.id === "late") { C.lateT = s.t; e = lateDress(s, e, hn, home); }  
+  e = altEv(s, e, hn);  
   s._psEv = { id: e.id, h: home?.id, ...(e.pro ? { pro: 1 } : {}) };
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
 }
@@ -312,8 +320,15 @@ export default {
       const f = Math.round(V.fit * pi(s)); s.cash -= f; addMoney(s, "exp", "펫시팅 비용", f); C.mem = Math.round(C.mem * (1 - V.fitLose)); C.rating = clamp(C.rating + 0.05, 3.2, 5); return [`시설비 −${won(f)}`, `유치원 회원 −${m0 - C.mem}명`, "별점 +0.05"];
     },
     ps_solo: () => [],  
-    ps_ev(s, r, i, ok) {
+    ps_note(s, r, i, ok, sc) {  
+      const C = s.petsit, E = s._psEv || {}, h = C.homes.find((x) => x.id === E.h), out = [], fit = GU.useNote(s, i, sc); if (fit == null) return out;
+      const v = fit ? GU.PNT.tr : GU.PNT.bad.tr; if (h) { h.trust = clamp(h.trust + v, 0, 100); out.push(`그 집 신뢰 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
+      if (fit) { C.rating = clamp(C.rating + GU.PNT.star, 3.2, 5); out.push(`별점 +${GU.PNT.star.toFixed(2)}`); if (E.id === "med") { const w = Math.round(10 * pi(s)); s.cash += w; addMoney(s, "inc", "펫시팅 수입", w); out.push(`돈 +${won(w)}`); } } else { s.mental = clamp(s.mental + GU.PNT.bad.mental, 0, 100); s.hp = clamp(s.hp + GU.PNT.bad.hp, 0, 100); out.push(`멘탈 −${-GU.PNT.bad.mental}`, `스태미너 −${-GU.PNT.bad.hp}`); }
+      if (fit && SPX.ON && E.id === "sp") SPX.learn(s, h, fit, out); return out;
+    },
+    ps_ev(s, r, i, ok, sc) {
       const C = s.petsit, B = PS_BAL, id = s._psEv?.id, h = C.homes.find((x) => x.id === s._psEv?.h), out = [], P = pi(s);
+      if (s._psEv?.nt != null && i === s._psEv.nt && sc?.psBack) { GU.openNote(s, sc); return out; }  
       if (id === "sp") return SPX.ON ? SPX.spChoose(s, i, ok, h) : out;  
       const tr = (v) => { if (h) { h.trust = clamp(h.trust + v, 0, 100); out.push(`그 집 신뢰 ${v > 0 ? "+" : ""}${v}`); } }, star = (v) => { C.rating = clamp(C.rating + v, 3.2, 5); out.push(`별점 ${v > 0 ? "+" : ""}${v.toFixed(2)}`); }, lose = () => { if (h) { C.homes = C.homes.filter((x) => x !== h); out.push("그 가구가 떠났어요"); } }, pay = (v) => { const c = Math.round(v * P * insCut(C)); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); out.push(`돈 −${won(c)}${C.ins ? " (보험 적용)" : ""}`); };
       if (id === "door") { if (i === 2 || ok === false) { tr(-15); star(-0.08); C.missed++; } else tr(4); }
@@ -350,10 +365,10 @@ export default {
     const risk = C.homes.filter((h) => h.wk > 0 && !(SPX.ON && h.dg)), bad = risk.filter((h) => !h.pre);
     const crisis = SPX.ON && !scenes.some((x) => x.kind === "event") ? SPX.crisisDue(s, r, C.homes) : null;  
     if (SPX.ON) SPX.mkCards(s, r, stageOf(s), gateOpen(C), AREA, HOME_N);
-    if (crisis) { C.evT = s.t; scenes.push(SPX.spEvent(s, r, crisis.h, { q: crisis.q, first: 1, ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 })); }
+    if (crisis) { C.evT = s.t; scenes.push(GU.withNote(s, SPX.spEvent(s, r, crisis.h, { q: crisis.q, first: 1, ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 }))); }
     else if (C.clash && risk.length && atWork(s) && (s.t - (C.lateT ?? -99) < 3 || lateYr(s, C))) notes.push(lateNote(s));  
     else if (C.clash && risk.length && atWork(s) && !scenes.some((x) => x.kind === "event")) { C.lateT = s.t; const sv = s._psForce; s._psForce = "late"; scenes.push(evOf(s, r, r.pick(risk), "late")); s._psForce = sv; C.evT = s.t; }
-    else if (risk.length && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (bad.length ? B.ev.noMeetX : 1) * Math.max(0.4, 1 - C.edu * 0.08) * mod(s, "psRisk", 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, bad.length ? r.pick(bad) : r.pick(risk))); }
+    else if (risk.length && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (bad.length ? B.ev.noMeetX : 1) * Math.max(0.4, 1 - C.edu * 0.08) * mod(s, "psRisk", 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(GU.withNote(s, ev(s, r, bad.length ? r.pick(bad) : r.pick(risk)))); }
      
     if (!C.gift && (s.sj?.rp?.petsit?.sen || 0) >= 2 && C.homes.length < B.homes[Math.min(3, C.lv)]) { C.gift = s.t + 1; const h = { id: "H" + (++C.seq), n: "선배가 넘겨준 집 · 노령묘 한 마리 집", trust: 60, pre: true, since: s.t, wk: 0, done: 0 }; C.homes.push(h); const nm = CHAR.c125?.name || "선배"; notes.push(`펫시팅: ${nm} 선배가 자기 단골 한 집을 넘겨줬어요. "사진은 세 장이에요. 밥그릇, 화장실, 그리고 아이."`); log(s, `${nm} 선배에게 단골 한 집을 넘겨받았다.`, "work"); }
      
@@ -378,7 +393,7 @@ export default {
         const V = D.PS_REAL.rival; if (C.proT == null) C.proT = s.t;
         if (C.mem >= 8 && s.t - C.proT >= V.at && s.t - (C.rvT ?? -99) >= V.gap && r.chance(V.p) && !scenes.some((x) => x.kind === "event")) { C.rvT = s.t; scenes.push(rivalScene(s)); }
       }
-      if (C.staff > 0 && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (lack ? 2 : 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, null)); }
+      if (C.staff > 0 && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (lack ? 2 : 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(GU.withNote(s, ev(s, r, C.homes.length ? C.homes[(s.t * 7 + C.homes.length) % C.homes.length] : null))); }  
     }
     if (!scenes.some((x) => x.kind === "event")) { const so = soloScene(s); if (so) scenes.push(so); }  
     if (fix) { s.cash -= fix; addMoney(s, "exp", "펫시팅 비용", fix); profit -= fix; }
@@ -388,6 +403,7 @@ export default {
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     UND.fxNote(s, "petsit", C, notes, UND_NOTE);  
     stageTick(s, notes, scenes);  
+    GU.month(s, "petsit", notes, scenes, C.months);  
     return profit;
   },
   value(s) { const C = s.petsit; return C?.g?.place ? Math.round((C.dep || 0) + ((C.invest || 0) - (C.dep || 0)) * 0.35 + (isPro(s) ? Math.max(0, (C.hist.slice(-6).reduce((a, b) => a + b, 0) / 6) * 18) : 0)) : 0; },
@@ -458,7 +474,7 @@ export function soloScene(s, force) {
 
 function rivalScene(s) {
   const V = D.PS_REAL.rival, f = won(Math.round(V.fit * pi(s)));
-  return { kind: "event", tag: "펫시팅", title: "길 건너에 불이 켜졌다", onChoose: "ps_rival", text: "길 건너 1층에 프랜차이즈 강아지 유치원이 문을 열었다. 통유리에 수영장까지 있다. 개업 기념으로 석 달 반값이라고 한다. 우리 회원 보호자 둘이 그 앞에 서 있었다.", choices: [
+  return { kind: "event", tag: "펫시팅", title: "길 건너에 불이 켜졌다", onChoose: "ps_rival", text: GU.alt(s, "petsit", "across", 1) || "길 건너 1층에 프랜차이즈 강아지 유치원이 문을 열었다. 통유리에 수영장까지 있다. 개업 기념으로 석 달 반값이라고 한다. 우리 회원 보호자 둘이 그 앞에 서 있었다.", choices: [
     { t: `값을 맞춘다 (유치원 값 −${Math.round(V.cut * 100)}%, ${V.mo}달)`, eff: { mental: -2 }, text: "가격표를 새로 붙였다. 아이들은 그대로인데 통장은 얇아졌다." },
     { t: "지금 값을 지킨다 (떠날 사람은 떠난다)", eff: { mental: -4 }, text: "\"거기가 더 싸서요. 죄송해요.\" 남은 보호자들은 값 이야기를 꺼내지 않았다." },
     { t: `시설을 손본다 (−${f})`, eff: { hp: -5 }, text: "미끄럼 방지 바닥을 새로 깔고 낮잠 방을 따로 냈다. 사진을 보내자 하트가 줄줄이 달렸다." },
@@ -475,7 +491,7 @@ function dgRun(s, r, notes) {
       const fx = SPX.visitFx(s, h, stageOf(s)), rev = Math.round(B.wk * D.psK(C, stageOf(s)) * psFlat(stageOf(s))   * P * (B.peak.includes(s.cal) ? 1.15 : 1) * (1 + fx.prem)), base = Math.round(rev * B.fee + B.travel * P), cost = base + Math.round((rev - base) * (1 - B.pro.visitNet));
       s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); net += rev - cost;
       h.trust = clamp(h.trust + B.trust.visit * SPX.PS_SP.dg.trust, 0, 100); if (r.chance(Math.min(0.95, 0.35 + h.trust / 300) * 0.5)) C.reviews++; } }
-  if (n) notes.push(`펫시팅: 맡긴 집 방문 ${n}주를 직원이 다녀왔어요. 남은 돈 ${won(net)}.`);
+  if (n && C.dgN !== n) { C.dgN = n; notes.push(`펫시팅: 맡긴 집 방문 ${n}주를 직원이 다녀왔어요. 남은 돈 ${won(net)}.`); }  
   return net;
 }
 
@@ -526,3 +542,4 @@ const MG3 = {
   demo: (s) => { const h = s.petsit?.homes?.find((x) => SPX.ON && !SPX.isBase(x)); return h ? { job: "petsit", h: h.id, sp: h.sp, an: h.an || "", pet: h.pet || "" } : { job: "petsit", sp: "small", an: "토끼", pet: "보리" }; },
 };
 export const mgReady = import("../mg_phase.js").then((M) => { MGPm = M; M.reg("petsit2", MG2); M.reg("petsit3", MG3); return true; }).catch(() => false);  
+GU.use({ psSp: (h) => (SPX.ON ? SPX.spOf(h) : "cat") });  

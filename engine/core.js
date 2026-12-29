@@ -1683,6 +1683,7 @@ function paceScenes(s, list, yearSc) {
   const out = !!(s.co.quit || s.co.fired);
   const live = (x) => {  
     if (shownSince(x)) return false;
+    if (x.tuSt != null && !(s.tutoring?.studs || []).some((q) => q.id === x.tuSt)) return false;  
     if ((life(x) || office(x)) && !sceneOk(s, x)) return false;
     if (x.when?.req?.length && x.when.req.some((k) => !(k[0] === "!" ? !reqHas(s, k.slice(1)) : k.split("|").some((q) => reqHas(s, q))))) return false;  
     if (x.id === "fam_p_nag" && (s.fam?.spouse || Object.values(s.rel).some((q) => q.lover))) return false;
@@ -2326,8 +2327,10 @@ function coStale(s, sc) { if (s.era?.pandemic > 0 && sc?.id && NO_GATHER.has(sc.
   if (sc.ev === "trend") return false;  
   return CO_ONLY.has(oc) || (!sc.kind && sc.where === "office") || !!sc.emp || (oc === "c40" && sc.tag === "회사" && sc.stem !== "etc");  
 }
+ 
+function jobStale(s, sc) { const c = sc?.onChoose, j = c === "guest" ? sc.gu?.j : c === "ps_ev" || c === "ps_note" ? "petsit" : null; return !!j && !!D.SIDEJOBS[j] && !SJ.isActive(s, j) && !(j === "pr" && s.pr?.rooms?.length); }
 export function nextQueuedScene(s) {  
-  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "al_boss" && !s.co?.move) continue;   if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))  ) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue;   if (sc.choices?.length) return openScene(s, sc); }
+  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "al_boss" && !s.co?.move) continue;   if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))   || jobStale(s, sc)) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue;   if (sc.choices?.length) return openScene(s, sc); }
   return null;
 }
 

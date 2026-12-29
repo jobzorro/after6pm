@@ -2,6 +2,7 @@
 import * as D from "./defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, helperPower, mod, pushUnl } from "./core.js";  
 import * as SYN from "./syn.js";
+import * as GU from "./jobs/guest.js";  
 import * as SJ from "./sj.js";  
 import * as UND from "./und.js";  
 import * as PRE from "./uc_pre.js";  
@@ -66,7 +67,7 @@ export function contract(s, id, o) {
   const q = quote(s, L, o), lack = q.total - s.cash;
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 4000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= q.total; addMoney(s, "exp", "무인카페 오픈", q.total);
-  const n = U.stores.length + 1, A = D.UC_AREAS[L.ak];
+  const n = U.no = Math.max(U.no || 0, U.stores.length, ...U.stores.map((x) => +(String(x.name).match(/^(\d+)호/)?.[1] || 0))) + 1, A = D.UC_AREAS[L.ak];  
   const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: startPrice(s, L.ak), rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: true, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0, t0: s.t, stV: 1, cum: 0, cupsT: 0 };
   U.stores.push(st); U.listings = U.listings.filter((x) => x !== L); if (D.UC_SHELF_ON) SH.ensure(s, st);  
   log(s, `${st.name} 무인카페 오픈 (${o.machine === "buy" ? "기계 구매" : "기계 렌탈"}). ${won(q.total)}`, "work");
@@ -184,6 +185,7 @@ export function month(s, r, notes, scenes) {
   if (U.stores.length && !U.beanUp && r.chance(0.015)) { U.beanUp = 6; notes.push("국제 원두값 급등! 6개월 동안 원두·우유 원가 +35%"); }
   if (D.UC_SHELF_ON) SH.monthEnd(s);  
   BZ2.ucMonth(s, r, notes, scenes, n0);  
+  if (U.stores.length) GU.month(s, "ucafe", notes, scenes, Math.max(0, ...U.stores.map((x) => x.months || 0)));  
   U.hist.push(Math.round(total)); if (U.hist.length > 24) U.hist.shift();
   return total;
 }
@@ -192,7 +194,7 @@ export function month(s, r, notes, scenes) {
  
 export const UC_EVX = { on: !envOff("UCEV") };
 function ucEvList(s, st, rev) {
-  const pi = SYN.pi(s), hot = [6, 7, 8].includes(s.cal), shut = st.night === false, nm = st.name;
+  const pi = SYN.pi(s), hot = [5, 6, 7].includes(s.cal)  , shut = st.night === false, nm = st.name;
   return {
     theft: [
       { t: "먹튀 영상", x: `${nm} CCTV에 결제 안 하고 음료만 들고 가는 학생 셋이 찍혔다. 이번 달만 다섯 번째.`, c: [{ t: "가게에 경고문과 영상 캡처를 붙인다", eff: { mental: -2 }, text: "먹튀가 줄었다. 대신 동네 맘카페에 '무서운 카페' 글이 올라왔다." }, { t: "경찰에 신고한다", eff: { mental: -4 }, text: "부모님이 찾아와 사과하고 음료값을 냈다." }] },

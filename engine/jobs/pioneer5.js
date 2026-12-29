@@ -8,6 +8,7 @@
 import * as D from "../defs.js";
 import { log, won, jo, gainStat, CHAR, ensureRel, meetScene, isGone, mod } from "../core.js";
 import * as SYN from "../syn.js";
+import * as GU from "./guest.js";  
 import * as HL from "../heroine.js";
 import * as PN from "./pioneer.js";
 import * as P4 from "./pioneer4.js";
@@ -51,7 +52,7 @@ export const GR5 = (s, n) => (n === 3 ? W5(s).job : PN.GR[n]);
 export const devOf = (s) => (solo(s) ? DEV5[wk(s)] : PN.DEV);
 export const has = (s, k) => !!s.pioneer?.dev?.[k];
 export const jobName = (s) => { const T = s.pioneer, g = T?.groups?.[0]; return (g && TX[wk(s)]?.hob?.[g.hb]?.n) || PN.hobOf(g)?.n || ""; };
-const co5 = (s) => (!PN.atCo(s) || (s.pioneer?.g || 0) >= 5 ? 1 : PN.CO.side);
+const co5 = (s) => (!PN.atCo(s) || (s.pioneer?.g || 0) >= 5 ? 1 : PN.CO.side) * PN.CO.all;
 
  
 const J = { 을: ["을", "를"], 이: ["이", "가"], 은: ["은", "는"], 과: ["과", "와"], 으로: ["으로", "로"], 이랑: ["이랑", "랑"] };
@@ -123,7 +124,7 @@ function tryExp(s, r, id, boost) {
   if (c) PN.book(s, "exp", MN5.ex, c); y.o.d = id; y.o.ok = ok ? 1 : 0;
   const old = y.c[id]?.v || 0, L = []; let tx;
   if (ok) { y.c[id] = { v: Math.min(3, old + 1), t: s.t }; PN.addFame(s, X.fame); PN.addSkill(s, X.sk1 * 0.5); addReg(s, X.fans * (1 + old * 0.5)); if (!solo(s)) g.fresh += 1; L.push(old ? `먹혔다 · '${e.n}' 칸이 커졌다` : `먹혔다 · 지도에 '${e.n}' 칸이 생겼다`, `달마다 +${won(cellV(s, id))}`);
-    tx = o.m === "new" ? fmt(s, e.ok) : o.m === "fix" ? `지난번엔 망했던 일이다. 무엇이 틀렸는지 적어 둔 덕에 순서를 바꿔 봤다. 이번엔 됐다.` : `먹혔던 걸 두 배로 벌였다. 손은 두 배로 바빴고, 찾는 사람도 그만큼 늘었다.`; }
+    tx = o.m === "new" ? fmt(s, e.ok) : o.m === "fix" ? `지난번엔 망했던 일이다. 무엇이 틀렸는지 적어 둔 덕에 순서를 바꿔 봤다. 이번엔 됐다.` : GU.alt(s, "pioneer", "grow") || `먹혔던 걸 두 배로 벌였다. 손은 두 배로 바빴고, 찾는 사람도 그만큼 늘었다.`; }
   else { if (!old) y.c[id] = { v: 0, t: s.t }; else y.c[id].t = s.t; PN.addSkill(s, X.sk1); L.push(old ? `안 커졌다 · '${e.n}' 칸은 그대로다` : `망했다 · 지도의 '${e.n}' 칸을 막아 뒀다`, "실력 +"); tx = o.m === "new" ? fmt(s, e.ng) : o.m === "fix" ? "다시 해 봐도 안 됐다. 이건 방법 탓이 아니었다." : NG_GROW; }
    
   const t = taste(s), un = [...t.love, t.hate].filter((k) => !y.kn[k]), k = un.length ? un[hashN(`${s.seed}:rx:${s.t}`) % un.length] : t.love[s.t % 2], up = t.love.includes(k), CL = TX[y.k].clue[k], P = up ? CL.up : CL.dn;
@@ -132,7 +133,7 @@ function tryExp(s, r, id, boost) {
 }
  
 function epTick(s, notes) { const y = Y(s), e = epOf(s);
-  { let c = null; for (const [id, x] of Object.entries(y.c)) if (x.v > 1 && s.t - x.t >= EXB().cool && (!c || x.t < c[1].t)) c = [id, x]; if (c) { c[1].v--; c[1].t = s.t - EXB().again; const E = expOf(s, c[0]); if (E) notes.push(`취미 개척: '${E.n}' 칸이 조금 식었다. 다들 익숙해진 모양이다.`); } }  
+  { let c = null; for (const [id, x] of Object.entries(y.c)) if (x.v > 1 && s.t - x.t >= EXB().cool && (!c || x.t < c[1].t)) c = [id, x]; if (c) { c[1].v--; c[1].t = s.t - EXB().again; const E = expOf(s, c[0]); if (E && PN.rare(s, "cool", 18)) notes.push(`취미 개척: '${E.n}' 칸이 조금 식었다. 다들 익숙해진 모양이다.`); } }  
   if (y.ep == null) { y.ep = e; return; } if (y.ep !== e) { y.ep = e; y.kn = {}; y.rx = ""; notes.push("취미 개척: 요즘은 다른 사람들이 찾아온다. 좋아하는 것도 전과 다르다."); } }
 
  
@@ -214,12 +215,19 @@ export const cineOf = (s, n) => (n >= 5 ? (["make", "log"].includes(wk(s)) ? `pn
  
 const evL = (s) => TX[wk(s)].ev || [];
 export const evTeach = (s) => (D.PNW_ON && !PN.isOld(s) && Y(s) && (s.pioneer.months || 0) >= 3 ? (TX.teach.ev || []).filter((e) => s.pioneer.evS?.[e.id] == null && (!["tc_cert", "tc_sleep", "tc_twin"].includes(e.id) || s.pioneer.groups[0].fans >= 6)).map((e) => ({ ...e, t: fmt(s, e.t), x: fmt(s, e.x), c: e.c.map((c) => fc(s, c)) })) : []);  
-export function evScene(s, id) { const e = Object.values(TX).flatMap((t) => t.ev || []).find((x) => x.id === id); return e ? { kind: "event", tag: "취미 개척", title: fmt(s, e.t), text: fmt(s, e.x), bg: "studio", choices: e.c.map((c) => fc(s, c)) } : null; }
+ 
+export const EARLY = { from: 2, to: 26, gap: 3 };
+const sold = (y, T) => (T.last?.rev || 0) > 0, EL_OK = { pe_mk_01: sold, pe_mk_03: sold, pe_lg_01: (y) => y.n >= 4, pe_lg_03: (y, T) => sold(y, T) && (T.g || 0) >= 2  , pe_cr_01: (y) => y.n >= 3, pe_cr_03: (y) => y.n >= 3, pe_tc_01: (y, T) => (T.groups[0].meets || 0) >= 4, pe_tc_03: (y, T) => (T.groups[0].meets || 0) >= 4 && !["vibe", "boulder", "impro"].includes(T.groups[0].hb)   };  
+const earlyL = (s) => { const S = s.pioneer.evS || {}; return (GU.pack("pioneer", "early")?.[wk(s)] || []).filter((e) => S[e.id] == null && !(e.co && !PN.atCo(s)) && (!EL_OK[e.id] || EL_OK[e.id](Y(s), s.pioneer))); };
+export const earlyDue = (s) => { const T = s.pioneer, m = T.months || 0; return !!D.PNW_ON && !PN.isOld(s) && !!Y(s) && m >= EARLY.from && m <= EARLY.to && s.t - Math.max(T.evT ?? -99, T.elT ?? -99) >= EARLY.gap && earlyL(s).length > 0; };
+export function earlyScene(s) { const T = s.pioneer, e = earlyL(s).sort((a, b) => u01(`${s.seed}:pe:${a.id}`) - u01(`${s.seed}:pe:${b.id}`))[0]; T.elT = s.t; (T.evS = T.evS || {})[e.id] = s.t; return dress(s, e); }
+const dress = (s, e) => ({ kind: "event", tag: "취미 개척", title: fmt(s, e.t), text: fmt(s, e.x), bg: "studio", choices: e.c.map((c) => fc(s, c)) });
+export function evScene(s, id, again) { const A = again ? GU.pack("pioneer", "again")?.[id] : null; if (A) return dress(s, A); const e = Object.values(TX).flatMap((t) => t.ev || []).find((x) => x.id === id); return e ? { kind: "event", tag: "취미 개척", title: fmt(s, e.t), text: fmt(s, e.x), bg: "studio", choices: e.c.map((c) => fc(s, c)) } : null; }
  
 const EV_OK = { lg_reply: (y) => y.n >= 4, lg_oldhit: (y) => y.n >= 12, lg_wrong: (y) => y.n >= 10, lg_copy: (y) => y.n >= 16, lg_book: (y) => y.n >= 24, lg_star1: (y) => y.sub >= 60, lg_quit: (y) => y.n >= 20, cr_prev: (y) => y.n >= 8, cr_gone: (y, g) => !["vibe", "impro"].includes(g.hb), mk_shop: (y) => y.st >= 6, mk_market: (y) => y.st >= 6, mk_late: (y) => y.ord >= 3, mk_broken: (y, g) => y.n >= 6 && !["vibe", "zine", "plant"].includes(g.hb) };
 const EV_ONE = ["lg_quit", "lg_aunt", "lg_star1", "lg_book", "mk_post", "cr_aunt", "cr_kid"];
 function evPick(s) {  
-  const S = (s.pioneer.evS = s.pioneer.evS || {}), key = (e) => hashN(`${s.seed}:ev:${s.t}:${e.id}`), y = Y(s), g = s.pioneer.groups[0], L = evL(s).filter((e) => (!EV_OK[e.id] || EV_OK[e.id](y, g)) && !(S[e.id] != null && EV_ONE.includes(e.id))), f = L.filter((e) => S[e.id] == null), o = f.length ? f : L.filter((e) => s.t - S[e.id] >= PW_BAL.ev.again).sort((a, b) => S[a.id] - S[b.id]).slice(0, 3);
+  const S = (s.pioneer.evS = s.pioneer.evS || {}), key = (e) => hashN(`${s.seed}:ev:${s.t}:${e.id}`), y = Y(s), g = s.pioneer.groups[0], L = evL(s).filter((e) => (!EV_OK[e.id] || EV_OK[e.id](y, g)) && !(S[e.id] != null && EV_ONE.includes(e.id)) && S[`${e.id}:2`] == null  ), f = L.filter((e) => S[e.id] == null), o = f.length ? f : L.filter((e) => s.t - S[e.id] >= PW_BAL.ev.again).sort((a, b) => S[a.id] - S[b.id]).slice(0, 3);
   return o.sort((a, b) => key(a) - key(b))[0] || null;
 }
 export function eff(s, e, out) {
@@ -251,7 +259,7 @@ export function month(s, r, notes, scenes) {
     y.st -= sold; y.ord = G >= 3 ? Math.round((want - sold) * B.ord) : 0; y.n += sold; T.studs += sold * 0.45; if (sold) PN.book(s, "inc", MN5.make, sold * px);
     inN = r1(sold * B.fan * (W.keep || 1)); outN = r1(g.fans * (B.out + (want > sold * 1.6 && G >= 2 ? 0.02 : 0))); addReg(s, inN - outN); PN.addFame(s, sold * 0.012); ex = { sold, want, st: Math.floor(y.st) };
     if (G >= 4) PN.book(s, "inc", PN.MN.kit, T.fame * B.kit * (H.kit || 1) ** 0.6 * (W.kit || 1) ** 0.5 * C * P); if (G >= 5) PN.book(s, "inc", PN.MN.media, Math.max(0, (T.fame - 55) / 10) * B.adv * P);
-    if (want > sold && G >= 2 && s.t % 2 === 0) notes.push(`취미 개척: ${want - sold}명이 못 사고 돌아갔어요. ${G >= 3 ? "주문서에 이름을 적어 뒀어요." : "손이 모자라요."}`); else if (y.st > want * 2 && want > 0 && s.t % 3 === 0) notes.push(`취미 개척: 만들어 둔 것이 ${Math.floor(y.st)}개 남았어요. 알리는 일이 먼저예요.`);
+    if (want > sold && G >= 2 && s.t % 2 === 0) { if (PN.rare(s, "sold", 12)) notes.push(`취미 개척: ${want - sold}명이 못 사고 돌아갔어요. ${G >= 3 ? "주문서에 이름을 적어 뒀어요." : "손이 모자라요."}`); } else if (y.st > want * 2 && want > 0 && s.t % 3 === 0) notes.push(`취미 개척: 만들어 둔 것이 ${Math.floor(y.st)}개 남았어요. 알리는 일이 먼저예요.`);
   } else if (k === "log") {
     const gain = (did * B.sub0 + y.lib * B.subL) * itK(s) * (1 + T.fame / B.subF) * (W.grow || 1) * (H.vid || 1) ** 0.6 * (syn5(s, "pn_wn5") ? 1.15 : 1) * r.range(0.8, 1.2) * (did ? 1 : 0.6) * Math.max(0.05, 1 - y.sub / (B.cap[G] * (H.vid || 1) ** 0.4))  , out = y.sub * (B.out + (did ? 0 : B.idle) + B.stepO * (g.fi || 0)) * (has(s, "vault") ? 0.7 : 1) / (W.keep || 1) * r.range(0.8, 1.2);
     inN = Math.round(gain); outN = Math.round(out); y.sub = Math.max(0, y.sub + inN - outN); T.studs += inN; g.fans = Math.round(y.sub / 8); T.peakFans = Math.max(T.peakFans || 0, g.fans);
@@ -273,7 +281,9 @@ export function month(s, r, notes, scenes) {
   T.last = { fans: g.fans, inN, outN, meets: did, rev: Math.round(T.mo.inc), cost: Math.round(T.mo.exp), profit: Math.round(profit), Q: Math.floor(T.Q), wsQ: Math.floor(T.wsQ), ...ex };
   const quiet = !scenes.some((x) => x.kind === "event" || x.kind === "meet");
   if (quiet && y.hn == null && s.t - (g.t0 ?? s.t) >= 5 && g.fans >= 4) { const sc = hanui(s); if (sc) scenes.push(sc); }
-  else if (quiet && s.t - T.evT >= PW_BAL.ev.gap && r.chance(PW_BAL.ev.p)) { const e = evPick(s); if (e) { T.evT = s.t; T.evS[e.id] = s.t; scenes.push(evScene(s, e.id)); } }
+  else if (quiet && earlyDue(s)) scenes.push(earlyScene(s));
+  else if (quiet && s.t - T.evT >= PW_BAL.ev.gap && r.chance(PW_BAL.ev.p)) { const e = evPick(s); if (e) { const n = T.evS[e.id] != null; T.evT = s.t; T.evS[e.id] = s.t; if (n && GU.pack("pioneer", "again")?.[e.id]) T.evS[`${e.id}:2`] = s.t; scenes.push(evScene(s, e.id, n)); } }
+  GU.month(s, "pioneer", notes, scenes, T.months);  
   { const M = T.moK || {}, v = (M[PN.MN.kit] || 0) + (M[PN.MN.media] || 0) + (M[MN5.map] || 0) + (M[MN5.sub] || 0) + (k === "make" ? 0 : (y.ret || 0) * B.retP * P || 0); T.pas = s.fullJob === "pioneer" && Object.keys(T.dev || {}).length >= PN.PASV.dev ? Math.round(v) : G >= 4 ? Math.round(v * PW_BAL.pas) : 0; T.moK = {}; }
   T.meetM = 0; T.mo = { inc: 0, exp: 0 }; T.hist.push(profit); if (T.hist.length > 24) T.hist.shift();
   return profit;

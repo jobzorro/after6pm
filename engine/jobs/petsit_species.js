@@ -117,6 +117,10 @@ export function spChoose(s, i, ok, h) {
   const c = e.c[E.map?.[i] ?? i]; if (!c) return out;
   const R = c.check ? (ok ? c.ok : c.ng) : c, good = c.check ? !!ok : !c.bad, N = noteOf(s, k, true);
   if (h && R.tr) { h.trust = clamp(h.trust + R.tr, 0, 100); out.push(`그 집 신뢰 ${R.tr > 0 ? "+" : ""}${R.tr}`); }
+  return learn(s, h, good, out);
+}
+export function learn(s, h, good, out) {  
+  const E = s._psEv || {}, k = E.sp, S = SPECIES[k], e = S?.ev.find((x) => x.id === E.ev); if (!e) return out; const N = noteOf(s, k, true);
   const pt = good ? PS_SP.pts.good : PS_SP.pts.bad; out.push(`${S.n} 노트 +${pt}`); addPt(s, k, pt, out);
   if (!(N.lr || []).includes(e.id)) { N.lr = [...(N.lr || []), e.id]; out.push(`배운 것: "${e.learn}"`); }
   TIPS(k).forEach((t, j) => { if (t.ev === e.id) tipPut(s, k, j, out); });  

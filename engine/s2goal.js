@@ -198,7 +198,7 @@ function gapAfter(s, k, G) {
  
  
  
-function yrList(s, k, G) { const T = tags(s, k, G), Y = G.y || {}; return (def(k).yr || []).filter((e) => Y[e.id] == null && fits(G, e) && runOk(G, e) && (!e.in || e.in.some((x) => T.has(x))) && (!e.cal || e.cal.includes(s.cal))); }  
+function yrList(s, k, G) { const T = tags(s, k, G), Y = G.y || {}; return (def(k).yr || []).filter((e) => Y[e.id] == null && !(e.id === "y_couple" && s.t - (s.club?.evS?.couple ?? -99) < 24)   && fits(G, e) && runOk(G, e) && (!e.in || e.in.some((x) => T.has(x))) && (!e.cal || e.cal.includes(s.cal))); }  
 function yrReady(s, k, G) {
   if (!(def(k).yr || []).length || G.in == null || ageAt(s) >= S2G.yrTo) return false;  
   if (G.yn == null) G.yn = Math.max(G.in + between(s, k + "yf", S2G.yrFirst[0], S2G.yrFirst[1]), Math.round(((def(k).yrFrom ?? S2G.yrFrom) - (s.startAge ?? 27)) * 12) + between(s, k + "yf2", 0, 4));

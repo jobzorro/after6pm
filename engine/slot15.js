@@ -70,7 +70,7 @@ function jobMin(s, job, n = 12) {
   return m;
 }
 const stableSide = (s) => { const H = (s.hist || []).slice(-6); return H.length >= 6 && H.filter((h) => (h.side || 0) > 0).length >= OPEN.stable; };
-const busy = (s, scenes) => s.cal === 12 || scenes.length >= 2 || scenes.some((x) => x && (x.cine || x.kind === "year" || x.kind === "wedding" || x.unl));
+const busy = (s, scenes) => s.cal === 12 || scenes.filter((x) => x?.onChoose !== "guest"  ).length >= 2 || scenes.some((x) => x && (x.cine || x.kind === "year" || x.kind === "wedding" || x.unl));
 const yrsOf = (s, job) => Math.max(1, Math.round((s.t - SJ.backT0(s, job)) / 12));
 
  
