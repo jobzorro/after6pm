@@ -260,7 +260,7 @@ export const ACTIONS = {
   ab_clean: { n: "청소·턴오버", sn: "청소", track: "일", ap: 1, hp: 5, stat: { body: 0.2 }, desc: "체크아웃 뒤 청소·침구. 못 채우면 별점 하락" },
   ab_photo: { n: "사진·소개 다듬기", track: "일", ap: 1, hp: 2, desc: "사진·설명 품질 +(감각)" },
   ab_host: { n: "게스트 응대", track: "일", ap: 1, hp: 2, stat: { charm: 0.2 }, desc: "외국어로 응대. 성공하면 별점 +, 외국어 +" },
-  ...Object.fromEntries(["ab", "pr", "cw", "wn", "in", "cs", "cl", "pn", "tr", "vb", "uc", "tu", "ch"].flatMap((k) => [[k + "_odd", { n: "이달에만 하는 일", track: "일", ap: 1, hp: 2, hide: true, desc: "이달의 사정에 맞는 일" }], [k + "_inv", { n: "옛 손님 부르기", track: "일", ap: 1, hp: 1, hide: true, desc: "예전에 만난 한 사람을 다시 부른다" }]])),  
+  ...Object.fromEntries(["ab", "pr", "cw", "wn", "in", "cs", "cl", "pn", "tr", "vb", "uc", "tu", "ch", "by", "ps"].flatMap((k) => [[k + "_odd", { n: "이달에만 하는 일", track: "일", ap: 1, hp: 2, hide: true, desc: "이달의 사정에 맞는 일" }], [k + "_inv", { n: "옛 손님 부르기", track: "일", ap: 1, hp: 1, hide: true, desc: "예전에 만난 한 사람을 다시 부른다" }]])),  
   ab_reply: { n: "후기 답글 달기", track: "일", ap: 1, hp: 1, desc: "밀린 후기에 답글. 별점 +(슈퍼호스트 조건)" },
   ab_team: { n: "팀에 부르기", track: "사람", ap: 1, hp: 2, desc: "가까운 사람에게 숙소 일을 같이 하자고 해요(호감·말빨)" },
   ab_ask: { n: "명의 부탁하기", track: "사람", ap: 1, hp: 2, mental: -2, desc: "동료·친구에게 숙소 명의를 빌려 달라고 설득해요(호감·말빨)" },
@@ -1426,12 +1426,13 @@ export const TASTE_ON = _sw("TASTE", "taste");
 export const FUN4_ON = _sw("FUN4", "fun4");  
 export const F4AGE_ON = FUN4_ON && _sw("F4AGE", "f4age");  
 export const MID40_ON = _sw("MID40", "mid40");  
-const JF_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "chicken", "club", "pioneer", "vibe", "ucafe", "tarot", "tutoring"];  
+const JF_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "chicken", "club", "pioneer", "vibe", "ucafe", "tarot", "tutoring", "buying", "petsit"];  
 export const JF_JOBS = typeof process !== "undefined" && process.env?.JFJ ? process.env.JFJ.split(",") : [...JF_LIVE, ...(typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? [/-jfj_([a-z]+)/.exec(location.hash)?.[1]].filter((x) => x && !JF_LIVE.includes(x)) : [])];  
 const _jobs = (env, key, live) => { const e = typeof process !== "undefined" ? process.env?.[env] : null; if (e != null) return e.split(",").filter(Boolean); const m = typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? new RegExp(`-${key}_([a-z]+)`).exec(location.hash)?.[1] : null; return m && !live.includes(m) ? [...live, m] : live; };
 export const PLAY_JOBS = _jobs("PLJ", "plj", ["ucafe", "chicken", "vibe", "pioneer"]), WOUND_JOBS = _jobs("WDJ", "wdj", ["ucafe", "chicken", "vibe", "pioneer", "tutoring"]);  
+export const LOW3_JOBS = _jobs("L3J", "l3j", ["cs", "buying", "petsit"]);  
 export const JF_ON = _sw("JF", "jf");  
-const TEN_LIVE = ["pr", "webnovel", "insta", "cs", "carwash"];  
+const TEN_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "buying", "petsit"];  
 export const TEN_ON = _sw("TEN", "ten");  
 export const TEN_JOBS = typeof process !== "undefined" && process.env?.TENJ ? process.env.TENJ.split(",") : [...TEN_LIVE, ...(typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? [/-tenj_([a-z]+)/.exec(location.hash)?.[1]].filter((x) => x && !TEN_LIVE.includes(x)) : [])];  
 const ANS_LIVE = true;  

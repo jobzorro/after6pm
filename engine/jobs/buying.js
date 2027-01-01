@@ -5,6 +5,7 @@
  
  
  
+import * as GU from "./guest.js";  
 import * as D from "../defs.js";
 import { addMoney, log, won, jo, creditRoom, addLoan, helperPower, CHAR, ensureRel, addAff, pushUnl, mod } from "../core.js";  
 import * as SYN from "../syn.js";
@@ -333,6 +334,7 @@ function oneCand(s, r) { const B = s.buying, own = cats(B), cat = own.length ? o
 function goodCand(s, r) { const B = s.buying; if ((B.cands || []).length >= 4) return false; const it = oneCand(s, r); it.mg = Math.max(it.mg, 1.05); it.comp = Math.min(it.comp, 0.3); it.cert = Math.min(it.cert, 0.03); it.cp = 0; it.see = { mg: [it.mg, it.mg], comp: [it.comp, it.comp], ret: [it.ret, it.ret], cert: [it.cert, it.cert], life: [it.life, it.life] }; B.cands = [...(B.cands || []), it]; return true; }  
 const freshNow = (s) => { const B = s.buying; B.fresh = s.t; B.frW = 0; };  
 function addSpec(B, v) { const C = cats(B); for (const c of C) B.spec[c] = clamp((B.spec[c] || 0) + v / C.length, 0, 100); }
+GU.use({ bySpec: (B, v) => addSpec(B, v) });  
 function star(B, v) { B.rating = clamp(B.rating + v, 3.0, 5); }
 function payLoss(s, amt) {  
   const B = s.buying; let left = amt, late = false; const a = Math.min(B.rsv, left); B.rsv -= a; left -= a; const b = Math.min(B.wc, left); B.wc -= b; left -= b; if (left > 0.5) { s.cash -= left; late = true; } return late;
@@ -685,6 +687,7 @@ export default {
     BT.month(s, notes, scenes, { work: paidN + soldM + (pro?.served || 0) > 0, ret: retN, late: lateN });  
     BM.month(s, notes, scenes, sellers); BB.small(s, scenes);    
     UND.fxNote(s, "buying", B, notes, UND_NOTE);  
+    GU.month(s, "buying", notes, scenes, B.months);  
     return rev - cost;
   },
   value(s) { const B = s.buying; if (!B) return 0; if (BZ.on()) return BZ.value(s);   const h = (B.hist || []).slice(-6), avg = h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; return Math.round((B.wc || 0) + (B.rsv || 0) + tied(B) + stockVal(B) + (B.dep || 0) + (B.flt || 0) * 0.85 + (B.mode >= 4 ? Math.max(0, avg) * 18 : B.mode === 3 ? Math.max(0, avg) * 6 : 0)); },

@@ -6,7 +6,7 @@
  
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk, txPick, txOk } from "../core.js";  
-import * as SYN from "../syn.js";
+import * as SYN from "../syn.js"; import * as GEN from "../../gen/data.js";  
 import * as GU from "./guest.js";  
 import * as SJ from "../sj.js";
 import { has as hasItem } from "../items.js";  
@@ -458,7 +458,7 @@ function evOf(s, r, home, id) {
  
 export const PS_SOLO = { from: 36, gap: [10, 18], quiet: 2, end: 49.3 };
 export function soloScene(s, force) {
-  const C = s.petsit; if (!C || C.g?.staff) return null; const X = C.solo || {}, dn = X.d || {}, age = (s.startAge ?? 27) + s.t / 12;
+  const C = s.petsit, co = !!C?.g?.staff && C.staff > 0  ; if (!C || (co && !GEN.LOW3?.petsit_co?.keys)) return null; const X = C.solo || {}, dn = X.d || {}, age = (s.startAge ?? 27) + s.t / 12;
   const T = { s, C, m: C.months || 0, age, n: C.homes.length, reg: regulars(C) }, left = SOLO_EV.filter((e) => dn[e.id] == null);
   let e = force ? SOLO_EV.find((x) => x.id === force) : null;
   if (!force) {
@@ -467,7 +467,8 @@ export function soloScene(s, force) {
     e = left.find((x) => !x.ok || x.ok(T)); if (!e) return null;
     C.solo = { t: s.t, d: { ...dn, [e.id]: s.t } }; C.evT = s.t;
   }
-  if (!e) return null; const P = pi(s), old = C.homes.slice().sort((a, b) => (a.since ?? 0) - (b.since ?? 0))[0], f = (x) => String(x).replaceAll("{n}", T.n).replaceAll("{집}", old?.n || "오래 본 집");
+  if (!e) return null; if (co) { const q = GEN.LOW3.petsit_co[e.id] || {}; e = { ...e, ...q, c: e.c.map((c, i) => { const z = q.c?.[i] || {}; return { ...c, ...z, ...(c.ok ? { ok: { ...c.ok, ...(typeof z.ok === "string" ? { text: z.ok } : z.ok) }, ng: { ...c.ng, ...(typeof z.ng === "string" ? { text: z.ng } : z.ng) } } : {}) }; }) }; }
+  const P = pi(s), old = C.homes.slice().sort((a, b) => (a.since ?? 0) - (b.since ?? 0))[0], f = (x) => String(x).replaceAll("{n}", T.n).replaceAll("{집}", old?.n || "오래 본 집");
   return { kind: "event", tag: "펫시팅", title: f(e.t), bg: e.bg || "home", text: f(e.x), onChoose: "ps_solo", psSolo: e.id, choices: e.c.map((c) => { const m = c.cash ? Math.round(c.cash * P) : 0, k = m ? { cash: m, cashAs: m < 0 ? "펫시팅 비용" : "펫시팅 수입" } : {}; const o = { t: f(c.t).replace("{돈}", `${m < 0 ? "−" : "+"}${won(Math.abs(m))}`) };
     return c.check ? { ...o, check: c.check, ok: { text: f(c.ok.text), eff: { ...(c.ok.eff || {}) } }, ng: { text: f(c.ng.text), eff: { ...(c.ng.eff || {}) } } } : { ...o, ...(m < 0 ? { cost: -m } : {}), eff: { ...(c.eff || {}), ...k }, text: f(c.text) }; }) };
 }

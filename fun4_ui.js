@@ -1,7 +1,7 @@
  
  
 import { F4 as F4K, on, situView, nightView, nightGo, plan, wayView, faceName, start, workLeft } from "./engine/fun4.js";
-import * as PMS from "./engine/promise.js";  
+import * as L3 from "./engine/jobs/low3.js"; import * as PMS from "./engine/promise.js";  
 import * as JF from "./engine/jobfun.js"; import * as PLAY from "./engine/play.js";  
 import { runList } from "./order_ui.js";
 import * as ORD from "./engine/order.js";
@@ -16,6 +16,7 @@ const CSS = `
 .f4sit{display:block;width:100%;margin:0 0 10px;padding:8px 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-size:13px;line-height:1.5;text-align:left;word-break:keep-all}
 .f4sit small{display:block;font-size:12px;color:var(--gold);font-weight:800}
 .f4sit .up,.f4sit .dn{display:block;margin-top:2px;font-size:12px}.f4sit .up{color:var(--green)}.f4sit .dn{color:var(--red)}.f4sit .go{display:block;margin-top:6px}
+.l3sh{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px;border-bottom:3px solid var(--gold)}.l3sh i{flex:none;min-width:74px;padding:6px 8px;border:1px solid var(--line);border-radius:8px 8px 2px 2px;font-style:normal;font-size:12px;line-height:1.35;text-align:center}.l3sh b{display:block;font-size:12px;color:var(--gold)}
 .f4hm{display:flex;gap:6px;margin:0}
 .f4hm>button{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-size:12px;line-height:1.35;text-align:left;word-break:keep-all}
 .f4hm>button.m{flex:1;min-width:0}
@@ -78,11 +79,12 @@ function fallRow(c, job) { const f = JF.fallNow(c.S, job), P = JF.playOf(c.S, jo
 function jfTop(c, job) {
   if (JF.on()) { const v = c.S.sj?.active?.includes(job) ? JF.view(c.S, job) : null; if (v) { css(); return `${fallRow(c, job)}<div class="f4sit"><small>이달의 사정</small>${c.esc(v.t)}${v.up && !v.done && (v.first || /: /.test(v.up)) && !(JF.odd(c.S, job) && !v.first) ? `<span class="up">▲ ${c.esc(v.first ? v.up : v.up.split(": ")[0])  }</span>` : ""}${v.first && v.dn ? `<span class="dn">▼ ${c.esc(v.dn)}</span>` : ""}${jfBtn(c, job, v)}</div>${invBtn(c, job)}`; } return invBtn(c, job); } return "";  
 }
+const l3Top = (c, job) => { const L = L3.rows(c.S, job); if (!L.length) return ""; css(); return L.map(([n, t, sh]) => `<div class="f4sit"><small>${c.esc(n)}</small>${c.esc(t)}${sh ? `<span class="l3sh">${sh.map(([a, b]) => `<i><b>${c.esc(b)}</b>${c.esc(a)}</i>`).join("")}</span>` : ""}</div>`).join(""); };  
 const plTop = (c, job) => {  
   const p = PLAY.boardLine(c.S, job); if (!p) return ""; css(); return p.map((x) => `<div class="f4sit"><small>${c.esc(x[0])}</small>${c.esc(x[1])}</div>`).join("");
 };
 export function jobTop(c, job) {
-  if (!JOBS.includes(job)) return jfTop(c, job) + plTop(c, job);
+  if (!JOBS.includes(job)) return jfTop(c, job) + l3Top(c, job) + plTop(c, job);
   if (!on() || !JOBS.includes(job) || !c.S.sj?.active?.includes(job)) return ""; const { S, esc } = c, v = situView(S, job), w = wayView(S, job); let out = "";
   if (v) out += `<div class="f4sit"><small>이달의 사정</small>${esc(v.t)}${v.first && v.up ? `<span class="up">▲ ${esc(v.up)}</span>` : ""}${v.first && v.dn ? `<span class="dn">▼ ${esc(v.dn)}</span>` : ""}</div>`;
   if (w) {

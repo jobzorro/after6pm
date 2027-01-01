@@ -131,7 +131,7 @@ function doneLine(s, k, G) {
  
 function tags(s, k, G) {
   const T = new Set(); if (G.fin == null) T.add("@pre"); else T.add(quitOf(k, G) ? "@quit" : G.low ? "@low" : "@ok");
-  if (G.run) T.add(G.run.off != null ? "@off" : "@run"); if (isOut(s)) T.add("out"); if (alone(s)) T.add(parOk(s) ? "@alone" : "@gone"); for (const e of Object.keys(G.ev || {})) T.add("ev:" + e); for (const q of Object.keys(G.c || {})) if (G.c[q] > 0) T.add("c:" + q);     if (k === "tarot" && TR.treeOn(s) && s.tarot.rpg.tr.c1) T.add("@" + s.tarot.rpg.tr.c1.d);   return T;
+  if (G.run) T.add(G.run.off != null ? "@off" : "@run"); if (isOut(s)) T.add("out"); if (k === "buying" && s.jf?.buying?.my?.o?.length) T.add("@my");   if (alone(s)) T.add(parOk(s) ? "@alone" : "@gone"); for (const e of Object.keys(G.ev || {})) T.add("ev:" + e); for (const q of Object.keys(G.c || {})) if (G.c[q] > 0) T.add("c:" + q);     if (k === "tarot" && TR.treeOn(s) && s.tarot.rpg.tr.c1) T.add("@" + s.tarot.rpg.tr.c1.d);   return T;
 }
 const byOf = (G, T, by) => { for (const [f, v] of Object.entries(by || {})) if (G.f[f] || T.has(f)) return v; return null; };
 const KN = () => Object.fromEntries(Object.entries(CL.KINDS || {}).map(([k, v]) => [k, v.n]));

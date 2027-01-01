@@ -14,6 +14,7 @@
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import { h01 } from "./fun4.js";
+import * as L3 from "./jobs/low3.js";  
 
 export const TEN = { from: 84, cal: [1, 4, 6, 9], busy: [1, 6], old: [156, [4, 9]]  , see: 4, wide: 9, up: 1.6  , fall: [96, 40]  , cut: 0.35, gain: 0.15, year: 12 };
 export const JF = { rest: 14  , cap: 6  , backGap: 5   };
@@ -67,7 +68,8 @@ export const odd = (s, job) => { const d = ad()[job] && cur(s, job); return d?.a
 export const oddMsg = (s, job) => { const d = cur(s, job), L = d?.act?.r || []; return L.length ? ad()[job].fill(s, L[(peek(s, job).c.v || 0) % L.length]) : ""; };  
 
  
-const mk = (s, job, x, f) => {  
+export const mon = (s, job) => ad()[job]?.mon?.(s) || 0;
+export const mk = (s, job, x, f) => {  
   const A = ad()[job], F = (t) => A.fill(s, t, f);
   return { kind: "event", tag: A.tag, title: F(x.t), text: F(x.x), bg: x.bg || A.bg, view: x.bg || A.bg, id: `jf_${f.id}`, onChoose: "jf", stem: "sj", pace: "keep", _nofold: true, noKin: 1, noLead: true, jf: { j: job, ...f }, ...(f.who ? { who: f.who, noKin: 0 } : {}), choices: x.c.map((c) => ({ t: F(c.t), ...(c.sub ? { sub: F(c.sub) } : {}), eff: A.eff(c.e || {}), text: F(c.r) })) };
 };
@@ -81,12 +83,12 @@ export function playScene(s, job, arg) {
 const playMk = (s, job, x, arg, g) => { const sc = mk(s, job, x, { k: "play", id: x.id, ...ad()[job].pin(s, arg, x) }); if (g >= TEN.see && x.h) sc.text += `\n\n눈에 걸리는 말: ${ad()[job].fill(s, x.h, sc.jf).replace(/([가-힣])$/, "$1.")}`; return sc; };
 export const playOf = (s, job) => { const P = peek(s, job)?.pl; return ten(job) && P?.n ? { ...P, name: txt(job).playT?.n || "" } : null; };
  
-const fallOf = (job) => rows(job, "fall")[0];
-export const fallNow = (s, job) => { const f = peek(s, job)?.fl, x = f && fallOf(job); if (!x || !ten(job) || !f.st  ) return null; return s.t <= f.t + f.m ? { bad: 1, t: x.flaw, left: Math.min(f.m, f.t + f.m - s.t + 1) } : f.st === 3 && s.t < (f.u ?? -1) ? { bad: 0, t: x.up, left: f.u - s.t } : null; };
+const fallOf = (s, job) => { const L = rows(job, "fall"), id = peek(s, job)?.fl?.id; return L.length < 2 ? L[0] : L.find((x) => x.id === id) || L.find((x) => ad()[job].ok(s, x)) || (id ? L[0] : null);   };  
+export const fallNow = (s, job) => { const f = peek(s, job)?.fl, x = f && fallOf(s, job); if (!x || !ten(job) || !f.st  ) return null; return s.t <= f.t + f.m ? { bad: 1, t: ad()[job].fill(s, x.flaw, { it: f.it }), left: Math.min(f.m, f.t + f.m - s.t + 1) } : f.st === 3 && s.t < (f.u ?? -1) ? { bad: 0, t: ad()[job].fill(s, x.up, { it: f.it }), left: f.u - s.t } : null; };
 export const fallX = (s, job, c = TEN.cut) => { const f = fallNow(s, job); return !f ? 1 : f.bad ? 1 - c : 1 + TEN.gain; };  
 function fallMonth(s, job, notes, scenes, n0) {
-  const x = fallOf(job), A = ad()[job]; if (!ten(job) || !x || !A.mon) return false; const J = box(s, job), f = J.fl;
-  if (!f) { const m = A.mon(s); if (m < TEN.fall[0] + Math.floor(hs(s, "fall") * TEN.fall[1]) || m > 200 || busy(s) || (s.age === 38 && s.cal > 4) || s.age > 47 || scenes.length > n0) return false; J.fl = { t: s.t, i: 0, m: 6, st: 0 }; scenes.push(mk(s, job, x, { k: "fall", id: x.id, ...A.pin(s, null, x) })); return true; }
+  const x = fallOf(s, job), A = ad()[job]; if (!ten(job) || !x || !A.mon) return false; const J = box(s, job), f = J.fl;
+  if (!f) { const m = A.mon(s); if (m < TEN.fall[0] + Math.floor(hs(s, "fall") * TEN.fall[1]) || m > 200 || busy(s) || (s.age === 38 && s.cal > 4) || s.age > 47 || scenes.length > n0 || (A.fallIf && !A.fallIf(s, J))) return false; J.fl = { t: s.t, i: 0, m: 6, st: 0, id: x.id, ...(A.fallIt ? { it: A.fallIt(s, J) } : {}) }; scenes.push(mk(s, job, x, { k: "fall", id: x.id, ...A.pin(s, null, x) })); return true; }
   if (!f.st) { if (s.t - f.t > 12) J.fl = null;   return false; }
   const w = fallNow(s, job); if (w && f.t < s.t && A.fallCash !== 0) A.fallCash?.(s, w.bad ? -TEN.cut : TEN.gain, w, x, notes);
   if (f.st < 2 && s.t - f.t >= 3 && scenes.length <= n0) { f.st = 2; scenes.push(mk(s, job, x.mid, { k: "fmid", id: x.id, ...A.pin(s, null, x) })); return true; }
@@ -95,7 +97,8 @@ function fallMonth(s, job, notes, scenes, n0) {
 }
 export function firstScene(s, job, arg) {
   const pl = playScene(s, job, arg); if (pl) return pl;
-  const A = ad()[job], J = box(s, job); if (!A.firstIn(s, J) || (s.stat?.scenes || 0) - (J.sc0 ?? 0) >= (A.cap?.(s) ?? JF.cap)) return null;
+  const A = ad()[job], J = box(s, job); if ((s.stat?.scenes || 0) - (J.sc0 ?? 0) < (A.cap?.(s) ?? JF.cap)) { const q = L3.big(s, job, J); if (q) return q; }
+  if (!A.firstIn(s, J) || (s.stat?.scenes || 0) - (J.sc0 ?? 0) >= (A.cap?.(s) ?? JF.cap)) return null;
   const L = rows(job, "first").filter((x) => J.f[x.id] == null && (!x.cal || x.cal.includes(s.cal)) && A.ok(s, x)); if (!L.length) return null;
   const x = L.sort((a, b) => (b.cal ? 1 : 0) - (a.cal ? 1 : 0) || hs(s, a.id) - hs(s, b.id))[0]; J.f[x.id] = s.t;
   return mk(s, job, x, { k: "first", id: x.id, ...A.pin(s, arg, x) });
@@ -103,9 +106,8 @@ export function firstScene(s, job, arg) {
 
  
 export function month(s, job, notes, scenes, n0 = 0) {  
-  if (!on() || !ad()[job] || !s.sj?.active?.includes(job)) return; const A = ad()[job], J = box(s, job);
+  if (!on() || !ad()[job] || !s.sj?.active?.includes(job)) return; const A = ad()[job], J = box(s, job), fl = fallMonth(s, job, notes, scenes, n0)  ; if (L3.month(s, job, J, notes, scenes, n0) || fl) return;
   if (J.iv && s.t - J.iv.t >= 1) { const x = rows(job, "inv").find((y) => y.of === J.iv.of), of = J.iv.of, a = J.iv.t; J.iv = null; const fx = first(job, of); if (x && fx && A.fits(s, fx)) { J.b["iv_" + of] = s.t; J.bt = s.t; const y = J.p[of] === x.g ? x.got : x.miss; scenes.push(mk(s, job, { ...y, c: y.cs }, { k: "visit", id: "iv_" + of, of, iv: 1, ...A.pin(s, null, fx) })); return; } }  
-  if (fallMonth(s, job, notes, scenes, n0)) return;
   if (scenes.length > n0 || !A.backIn(s, J, nextCal(s)) || s.t - (J.bt ?? -99) < (A.backGap?.(s) ?? JF.backGap)) return;
   const C = [...A.backs(s, J), ...guests(s, job, J)]; if (!C.length) return;
   const v = (c) => (J.bk[c.k] ?? -50) + hs(s, "bk" + c.id) * 5 - (c.til ? 6 : 0)  ;  
@@ -145,23 +147,25 @@ export function choose(s, i, sc) {
   if (f.k === "fback") out.push(`${X?.up || "좋은 소문"} · 한 해 동안`);
   if (f.k === "play") { const P = (J.pl ||= { n: 0, g: 0, t: s.t, s: {} }), T = txt(f.j).playT || {}, c = X?.c?.[i], k = c?.k ?? 1, e = { ...(c?.e || {}) }; P.n++; if (k === 2) { if (P.g >= TEN.wide) for (const q of Object.keys(e)) if (typeof e[q] === "number" && e[q] > 0) e[q] = q === "star" ? Math.round(e[q] * TEN.up * 100) / 100 : Math.round(e[q] * TEN.up); P.g++; }
     out.push(k === 2 ? `${T.got || "맞혔다"} (${P.g}번째)` : k === 1 ? T.so || "그럭저럭" : T.no || "어긋났다"); if (k === 2 && P.g === TEN.see) out.push(T.lv1 || "이제 실마리가 보인다"); if (k === 2 && P.g === TEN.wide) out.push(T.lv2 || "눈이 더 트였다"); out.push(...A.give(s, e, f.u, f, true)); return money(out); }
+  if (f.k.startsWith("x_")) { const g = A.give(s, X?.c?.[i]?.e || {}, f.u, f, true); L3.pick(s, i, f, J, out); return money([...out, ...g]); }  
   out.push(...A.give(s, X?.c?.[i]?.e || {}, f.u, f, true)); return money(out);  
 }
 const money = (out) => out.map((x) => (typeof x === "string" ? x.replace(/^돈 −/, "이번 일로 돈 −") : x));
 function src(s, f) {  
-  if (f.k === "play") return rows(f.j, "play").find((x) => x.id === f.id); if (f.k === "fall") return fallOf(f.j); if (f.k === "fmid") return fallOf(f.j)?.mid; if (f.k === "fback") return { ...fallOf(f.j)?.back, up: fallOf(f.j)?.up };
+  if (f.k.startsWith("x_")) return L3.src(s, f);
+  if (f.k === "play") return rows(f.j, "play").find((x) => x.id === f.id); if (f.k === "fall") return fallOf(s, f.j); if (f.k === "fmid") return fallOf(s, f.j)?.mid; if (f.k === "fback") return { ...fallOf(s, f.j)?.back, up: fallOf(s, f.j)?.up };
   if (f.k === "first") return rows(f.j, "first").find((x) => x.id === f.id);
   if (f.iv) { const x = rows(f.j, "inv").find((y) => y.of === f.of); return x ? { c: (box(s, f.j).p[f.of] === x.g ? x.got : x.miss).cs } : null; }
   if (f.of) { const x = rows(f.j, "back").find((y) => y.of === f.of); return x && (box(s, f.j).p[f.of] === x.g ? x.got : x.miss); }
   return ad()[f.j].back?.(s, f) || null;
 }
  
-export const stale = (s, sc) => { const f = sc?.jf; return !!f && (!on() || !s.sj?.active?.includes(f.j) || !!ad()[f.j]?.stale?.(s, f)); };
+export const stale = (s, sc) => { const f = sc?.jf; return !!f && (!on() || !s.sj?.active?.includes(f.j) || !!ad()[f.j]?.stale?.(s, f) || L3.stale(s, f)); };
  
 export function demo(s, job, k, id, miss) {
   const A = ad()[job], J = box(s, job);
   if (k === "play") { const x = rows(job, "play").find((y) => y.id === id) || rows(job, "play")[0]; if (!x) return null; J.pl = { n: 6, g: miss ? 2 : 5, t: s.t, s: {} }; return playMk(s, job, x, null, J.pl.g); }
-  if (/^f(all|mid|back)$/.test(k)) { const x = fallOf(job); if (!x) return null; const i = +id || 0; J.fl = { t: s.t - (k === "fall" ? 0 : k === "fmid" ? 3 : 10), i, m: x.c[i].m, st: k === "fall" ? 0 : k === "fmid" ? 2 : 3, u: k === "fback" ? s.t + 13 : undefined }; return mk(s, job, k === "fall" ? x : k === "fmid" ? x.mid : { ...x.back, x: x.back.xv[i] }, { k, id: x.id, ...A.pin(s, null, x) }); }
+  if (/^f(all|mid|back)$/.test(k)) { const x = fallOf(s, job); if (!x) return null; const i = +id || 0; J.fl = { id: x.id, ...(A.fallIt ? { it: A.fallIt(s, J) } : {}), t: s.t - (k === "fall" ? 0 : k === "fmid" ? 3 : 10), i, m: x.c[i].m, st: k === "fall" ? 0 : k === "fmid" ? 2 : 3, u: k === "fback" ? s.t + 13 : undefined }; return mk(s, job, k === "fall" ? x : k === "fmid" ? x.mid : { ...x.back, x: x.back.xv[i] }, { k, id: x.id, ...A.pin(s, null, x) }); }
   if (k === "first") { const x = rows(job, "first").find((y) => y.id === id) || rows(job, "first")[0]; return x ? mk(s, job, x, { k, id: x.id, ...A.pin(s, null) }) : null; }
   if (k === "back") { const x = rows(job, "back").find((y) => y.of === id) || rows(job, "back")[0]; if (!x) return null; J.p[x.of] = miss ? (x.g + 1) % 3 : x.g; J.f[x.of] = s.t - 24; return mk(s, job, { t: x.t, bg: x.bg, ...(miss ? x.miss : x.got) }, { k, id: "b_" + x.of, of: x.of, ...A.pin(s, null) }); }
   if (k === "inv" || k === "visit") { const I = rows(job, "inv"); if (!I.length) return null; const x = I.find((y) => y.of === id) || I[0]; for (const y of k === "inv" ? [x, ...I.filter((z) => z !== x).slice(0, 2)] : [x]) { J.f[y.of] = s.t - 40; J.p[y.of] = miss ? (y.g + 1) % 3 : y.g; }

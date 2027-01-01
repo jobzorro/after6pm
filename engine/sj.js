@@ -250,7 +250,7 @@ export function start(s, job) {
 }
 export const resting = (s, job) => job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length;  
 function leaveFall(s, job) {  
-  const J = s.jf?.[job], f = J?.fl, B = s.pl?.[job], W = B?.w; if (J) J.iv = null;
+  const J = s.jf?.[job], f = J?.fl, B = s.pl?.[job], W = B?.w; if (J) { J.iv = null; if (J.th) J.th = null; if (J.hi?.due) J.hi.due = []; }  
   if (f) { if (!f.st) J.fl = null; else { f.st = 3; f.m = -999; f.u = 0; } }
   if (W) { if (W.c < 0) delete B.w; else W.d = 1; }
 }

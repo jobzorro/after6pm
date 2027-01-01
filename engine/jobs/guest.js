@@ -13,7 +13,7 @@ const ENV = typeof process !== "undefined" ? process.env || {} : {}, hash = () =
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), pi = (s) => s.pi || 1, r2 = (v) => Math.round(v * 100) / 100;
 export const GU = {
   cal: [1, 4, 7, 10], cal2: [1, 7], split: 38, back: 12, keep: 0.22,
-  us: { gap: [6, 10], gap2: [27, 36]  , mid: [13, 24], late: [46, 64], rest: 3 }, up: { read: 0.6, ret: 0.6, stk: 0.6, rep: 0.6, reg: 1, cash: 0.6, star: 0.6, rev: 1, buzz: 0.6, know: 1, sat: 0.6, cust: 1, gear: 0.6, lead: 1, mem: 1, inq: 1, fame: 1, skill: 1, foll: 1, fan: 0.8, trust: 0.8, morale: 0.8, par: 0.8 },  
+  us: { gap: [6, 10], gap2: [27, 36]  , mid: [13, 24], late: [46, 64], rest: 3 }, up: { read: 0.6, ret: 0.6, stk: 0.6, rep: 0.6, reg: 1, cash: 0.6, star: 0.6, rev: 1, buzz: 0.6, know: 1, sat: 0.6, cust: 1, gear: 0.6, lead: 1, mem: 1, inq: 1, fame: 1, skill: 1, foll: 1, fan: 0.8, trust: 0.8, spec: 1, post: 1, morale: 0.8, par: 0.8 },  
   pr: { m0: 2, us0: 5, hit: { star: 0.02, rev: 2, buzz: 2 }, miss: { rev: 1, mental: -1 }, back: { rev: 1, cash: 6 } },
   airbnb: { m0: 1, us0: 99, again: [26, 44], up: { cash: 1.8, star: 1 }, dn: { nb: 0.5, star: 0.5, hp: 0.6 } },    
   webnovel: { m0: 2, us0: 5, hit: { read: 2, ret: 1 }, miss: { read: 1, mental: -1 }, back: { read: 1, ret: 1 } },
@@ -27,11 +27,11 @@ export const GU = {
   ucafe: { m0: 2, us0: 6, hit: { star: 0.03, buzz: 4 }, miss: { mental: -1 }, back: { buzz: 2, cash: 5 }, ref: { buzz: 8 } },
   club: { m0: 2, us0: 5, hit: { sat: 4 }, miss: { mental: -1 }, back: { sat: 2 }, ref: { mem: 1 } },
   pioneer: { m0: 3, us0: 6, hit: { skill: 1, mental: 2 }, miss: { mental: -1 }, back: { mental: 2 }, ref: { fame: 1 } },
-  chicken: { m0: 999, us0: 6 }, tutoring: { m0: 999, us0: 6 }, vibe: { m0: 999, us0: 999 },
+  buying: { m0: 999, us0: 999 }, chicken: { m0: 999, us0: 6 }, tutoring: { m0: 999, us0: 6 }, vibe: { m0: 999, us0: 999 },
 };
 if (ENV.GUV) { const o = JSON.parse(ENV.GUV); for (const k in o) GU[k] = typeof o[k] === "object" && !Array.isArray(o[k]) ? { ...GU[k], ...o[k] } : o[k]; }  
 export const on = () => ENV.GUEST !== "0" && !/-guestoff/i.test(hash());
-const NAME = { read: "독자", ret: "연독률", stk: "비축분", rep: "평판", reg: "단골", star: "별점", rev: "후기", buzz: "입소문", know: "노하우", nb: "이웃 인심", sat: "거점 평판", cust: "정기 고객", gear: "장비 상태", cash: "돈", mental: "멘탈", hp: "스태미너", lead: "상담 신청", fan: "팬심", real: "진짜 사람 신뢰도", foll: "팔로워", trust: "보호자 신뢰", inq: "문의", mem: "회원", fame: "이름값", skill: "실력", morale: "가게 사기", par: "학부모 만족" }, UNIT = { read: "%", ret: "%p", stk: "화", rev: "개", cust: "명", foll: "%", lead: "명", mem: "명", inq: "건" };
+const NAME = { read: "독자", ret: "연독률", stk: "비축분", rep: "평판", reg: "단골", star: "별점", rev: "후기", buzz: "입소문", know: "노하우", nb: "이웃 인심", sat: "거점 평판", cust: "정기 고객", gear: "장비 상태", cash: "돈", mental: "멘탈", hp: "스태미너", lead: "상담 신청", fan: "팬심", real: "진짜 사람 신뢰도", foll: "팔로워", trust: "보호자 신뢰", inq: "문의", mem: "회원", fame: "이름값", skill: "실력", morale: "가게 사기", par: "학부모 만족", spec: "규격 설명", post: "비교 글" }, UNIT = { read: "%", ret: "%p", stk: "화", rev: "개", cust: "명", foll: "%", lead: "명", mem: "명", inq: "건", post: "편" };
 const units = (s) => (s.ab?.units || []).filter((u) => (u.months || 0) >= 1), rooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open"), bases = (s) => (s.carwash?.bases || []).filter((b) => !b.hold);
 const J = {
   pr: { tag: "파티룸", key: "방", ok: (s) => rooms(s).some((x) => x.months >= 1), where: (s, k) => { const L = rooms(s); return L.length ? L[Math.floor(hs(s, "wh" + k) * L.length)].name : "우리 방"; }, inc: ["파티룸 매출", "파티룸 비용"],
@@ -61,6 +61,7 @@ J.pioneer = { tag: "취미 개척", key: "취미", pre: (s, t) => t.replace(/\{�
   skip: (s, x) => !!x.no?.includes(hbOf(s))  , bad: (s, v) => !!v.no?.includes(hbOf(s)) || (v.m > 0 && !s.pioneer.groups[0].old && s.t - (s.pioneer.groups[0].t0 ?? 0) < v.m)  , ok: (s) => !!s.pioneer?.groups?.[0]?.made, where: (s) => X.pnName?.(s) || "이 취미", inc: ["취미 개척 수입", "취미 개척 비용"], give(s, o, out) { const P = s.pioneer; if (o.fame) { P.fame = cl((P.fame || 0) + o.fame, 0, 100); out.push(`이름값 ${pm(o.fame)}`); } if (o.skill) { P.skill = cl((P.skill || 0) + o.skill, 0, 100); out.push(`실력 ${pm(o.skill)}`); } } };
 J.chicken = { tag: "치킨집", key: "가게", ok: (s) => ck(s).length > 0, where: () => "가게", inc: ["치킨 매출", "치킨 비용"], give(s, o, out) { if (o.star) { all(ck(s), "rating", o.star, 3, 5, 4.4); out.push(`별점 ${pm(o.star, 2)}`); } if (o.buzz) { all(ck(s), "buzz", o.buzz, 0, 100, 0); out.push(`입소문 ${pm(o.buzz)}`); } if (o.morale) { all(ck(s), "morale", o.morale, 0, 100, 60); out.push(`가게 사기 ${pm(o.morale)}`); } } };
 J.tutoring = { tag: "화상과외", key: "반", nm: { sat: "학생 만족" }, ok: (s) => (s.tutoring?.studs || []).length > 0, where: () => "수업", inc: ["화상과외 수업료", "화상과외 비용"], give(s, o, out) { const L = s.tutoring.studs; if (o.sat) { all(L, "sat", o.sat, 0, 100, 60); out.push(`학생 만족 ${pm(o.sat)}`); } if (o.par) { all(L, "par", o.par, 0, 100, 60); out.push(`학부모 만족 ${pm(o.par)}`); } } };
+J.buying = { tag: "구매대행", key: "가게", ok: (s) => (s.buying?.mode || 0) >= 2 && (s.buying.items || []).length > 0, where: () => "가게", inc: ["구매대행 수입", "구매대행 비용"], give(s, o, out) { const B = s.buying; if (o.star) { B.rating = cl((B.rating || 4.4) + o.star, 3, 5); out.push(`별점 ${pm(o.star, 2)}`); } if (o.spec) { X.bySpec?.(B, o.spec); out.push(`규격 설명 ${pm(o.spec)}`); } if (o.post) { B.posts = Math.max(0, (B.posts || 0) + o.post); out.push(`비교 글 ${pm(o.post)}편`); } } };  
 J.vibe = { tag: "바이브코딩", key: "앱", ok: (s) => !!s.vibe && (s.vibe.m || 0) >= 2, where: () => "앱", inc: ["바이브코딩 외주", "바이브코딩 도구·서버"], give(s, o, out) { X.vb?.give(s, o, out); } };  
 var X = X || {}; export function use(o) { X = { ...(X || {}), ...o }; }  
 const T = (j) => GEN.GUEST?.[j] || {}, hs = (s, k) => F4.h01(`${s.seed}:${s.ng?.n || 1}:gu:${k}`), rng = (s, k, a, b) => a + Math.floor(hs(s, k) * (b - a + 1));

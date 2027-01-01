@@ -347,7 +347,7 @@ function refScene(s, q, H) {
 }
 function backScene(s, q, H) {
   const m = q.mid ? peek(s, q.mid) : null; if (!m) return null; const [c, at] = findCase(s, q.cid), B = TX().back || {}, won0 = m.r > 0, L = won0 ? B.pass : B.fail; if (!L?.length) return null;
-  const X = L[hsh(s, `bk:${m.id}`) % L.length], sit = sitOf(m), v = { who: m.n, ago: agoOf(s, m.rt || m.t), yrs: `${yrsOf(s, m.rt || m.t)}년`, oldsit: sit?.tag || "", oldwhere: whereOf(m, won0), fixn: C2D.TAGS?.[(RVFIX[m.bl] || "head")] || "두괄식·소제목" };
+  const X = (q.mode !== "no" && of(s).mv1 === m.id && B.mv) || L[hsh(s, `bk:${m.id}`) % L.length], sit = sitOf(m), v = { who: m.n, ago: agoOf(s, m.rt || m.t), yrs: `${yrsOf(s, m.rt || m.t)}년`, oldsit: sit?.tag || "", oldwhere: whereOf(m, won0), fixn: C2D.TAGS?.[(RVFIX[m.bl] || "head")] || "두괄식·소제목" };
   const ch = [];
   if (q.mode !== "no" && !c) return null;  
   if (q.mode === "no") { if (H.mv?.(true)) ch.push(["\"그럼 이직 상담, 오늘부터 연다. 첫 손님 해.\"", `소개 글에 한 줄을 넣었다. '이직 상담도 봅니다.' ${jo(m.n, "이", "가")} 제일 먼저 하트를 눌렀다.`, "mv"]); ch.push([fill(X.no, v), fill(X.no_t, v), "no"]); }
@@ -360,11 +360,12 @@ function backScene(s, q, H) {
 const RVFIX = { nojob: "narrow", high: "rate", mute: "dig", vague: "head", three: "one", ai: "deai", noapply: "volume", praise: "motive", intent: "intent", blank: "mock", nonum: "number", quitfirst: "stay", pncs: "ncs", ptime: "speed", pblind: "blind", pall: "orgpick", pint: "orgint" };
 function thirdScene(s, q) { const m = peek(s, q.mid), L = TX().third || []; if (!m || !L.length) return null; const X = L[hsh(s, `th:${m.id}:${s.t}`) % L.length], v = { who: m.n }; return SC("mt_third", X.title, fill(X.text, v), [[fill(X.a, v), fill(X.a_t, v)], [fill(X.b, v), fill(X.b_t, v)]], { mid: m.id }); }
  
+const M1 = (s, id) => { of(s).mv1 = id; };  
 export function choose(s, i, H) {
   const sc = s.pending, q = sc?.mt || {}, op = q.ops?.[i] || "", out = [], [c, at] = findCase(s, q.cid);
   if (sc.ev === "mt_third") { s.mental = clamp(s.mental - 2, 0, 100); out.push("멘탈 −2"); return out; }
   if (op === "meal") { const a = byId(s, q.by); s.cash -= q.meal; addMoney(s, "exp", "경조사·모임", q.meal); out.push(`돈 −${won(q.meal)}`); if (a) { a.ml = s.t; a.ct = s.t; a.cn = (a.cn || 0) + 1; if (a.rv === undefined && setReview(s, a)) { s.cs.reviews += 1; out.push(`${a.n}: 후기를 남겨 줬어요`); } else { s.cs.reviews += BAL.ref.mealRev; out.push(`${a.n}: 후기에 한 줄을 더 썼어요`); } } return out; }
-  if (op === "mv" && H.mv?.()) { const o = byId(s, q.mid); s.cs.c2.back.push({ t: s.t + 1, mid: q.mid }); if (o) o.bk = 1; out.push("이직 상담을 열었어요"); return out; }
+  if (op === "mv" && H.mv?.()) { const o = byId(s, q.mid); s.cs.c2.back.push({ t: s.t + 1, mid: q.mid }); if (o) o.bk = 1; M1(s, q.mid); out.push("이직 상담을 열었어요"); return out; }
   if (op.includes("hear") && c) { c.pb = (c.pb || 0) + BAL.back.hear; out.push("이번에는 설득이 조금 쉬워요"); }
   if (op.includes("take") && c && at === "in") { const r = H.take(c); if (r) out.push(`${c.nm} · ${C2D.FIELDS[c.f]?.n || ""} ${C2D.TIER_N[c.tier]}으로 받았어요`); }
   else if (op === "keep" && c && at === "in") out.push(`${c.nm}: 문의함에 올려 뒀어요`);

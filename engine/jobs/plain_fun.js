@@ -3,7 +3,7 @@
  
 import * as D from "../defs.js";
 import * as JF from "../jobfun.js"; import * as PLAY from "../play.js";
-import * as GU from "./guest.js";
+import * as GU from "./guest.js"; import * as L3 from "./low3.js";
 import * as SJ from "../sj.js"; import * as F4 from "../fun4.js";
 import { applyEff, canAct, jo, addMoney, won } from "../core.js";
 
@@ -20,8 +20,10 @@ const CFG = {
   ucafe: { pre: "uc_", bg: "ucafe", first: /^uc_(check|promo)$/, cal: [[3, 7, 11], [3, 6, 9, 12]] },
   tutoring: { pre: "tu_", bg: "online", first: /^tu_(class|make)$/, cal: [[3, 6, 11], [3, 6, 9, 12]], off: [1, 4, 7, 10] },  
   chicken: { pre: "ch_", bg: "ch_deliv", first: /^ch_(shift|market)$/, cal: [[3, 6, 11], [3, 6, 9, 12]], off: [1, 4, 7, 10] },
+  buying: { pre: "by_", bg: "home", first: /^by_(order|quote|buy|close|find|cs|post|sales)$/, cal: [[3, 7, 11], [1, 6, 11], [2, 6, 11]], it: (s) => L3.itemName(s, s.jf?.buying || {}) },  
+  petsit: { pre: "ps_", bg: "apt", first: /^ps_(visit|care|meet|report|promo|mpromo|edu)$/, cal: [[3, 7, 11], [1, 6, 11], [2, 6, 11]] },  
 };
-const OK = { crew: (s) => (s.chicken?.stores || []).some((x) => x.crew > 0)  , y1: (s, m) => m >= 12, y5: (s, m) => m >= 60, y10: (s, m) => m >= 120, y13: (s, m) => m >= 156, work: (s) => !(s.co?.quit || s.co?.fired), free: (s) => !!(s.co?.quit || s.co?.fired), w2: (s) => (s.webnovel?.done || 0) > 0 || (s.webnovel?.works || []).length > 0 };  
+const OK = { pro: (s) => !!(s.petsit?.g?.reg && s.petsit?.g?.place && (s.petsit?.mem || 0) > 0)  , solo: (s) => !(s.petsit?.g?.place || s.petsit?.g?.staff || s.petsit?.staff > 0), crew: (s) => (s.chicken?.stores || []).some((x) => x.crew > 0)  , y1: (s, m) => m >= 12, y5: (s, m) => m >= 60, y10: (s, m) => m >= 120, y13: (s, m) => m >= 156, work: (s) => !(s.co?.quit || s.co?.fired), free: (s) => !!(s.co?.quit || s.co?.fired), w2: (s) => (s.webnovel?.done || 0) > 0 || (s.webnovel?.works || []).length > 0 };  
 GU.use({ jf: (s, j, notes, scenes, n0) => { PLAY.month(s, j, notes, scenes); if (CFG[j]) JF.month(s, j, notes, scenes, n0); } });  
 for (const job of Object.keys(CFG)) {
   if (!(D.JF_JOBS || []).includes(job)) continue;
@@ -32,17 +34,17 @@ for (const job of Object.keys(CFG)) {
   const okAll = (s, d) => [].concat(d?.ok || []).every((k) => !OK[k] || OK[k](s, mon(s))) && !((d?.fx || d?.mt) && s.era?.pandemic > 0);
   const where = (s, k) => C.nm?.(s) || J().where(s, k);
   JF.use(job, {
-    mon, get tag() { return J().tag; },
+    mon, ...(C.it ? { fallIf: (s) => !!C.it(s)  , fallIt: (s) => C.it(s) || "도마" } : {}), get tag() { return J().tag; },
     fallCash: job === "webnovel" ? 0 : (s, k, w, x, notes) => { const [ic, ec] = J().inc, base = s.month.inc[ic] || 0, v = Math.round(base * Math.abs(k)); if (v < 1) return; if (k < 0) { s.cash -= v; addMoney(s, "exp", ec, v); notes.push(`${J().tag}: ${x.why} −${won(v)}(${w.left > 1 ? `${w.left - 1}달 남음` : "이제 끝"})`); } else { s.cash += v; addMoney(s, "inc", ic, v); s.luckY = (s.luckY || 0) + v;   notes.push(`${J().tag}: ${x.up} +${won(v)}`); } },   pre: C.pre, bg: C.bg, first: C.first, acts: new RegExp("^" + C.pre),
     ready: (s) => { const y = J().ok(s); if (y) JF.box(s, job).t0 ??= s.t; return y; },
-    ok(s, d) { if (!okAll(s, d)) return false; if (!d.up) return true; if (C.off?.includes(s.cal) && F4.on()) return false; const a = d.up[0]; if (a.endsWith("_odd")) return true; const w = canAct(s, a); return !w || /행동력|스태미너|장면/.test(w); },
+    ok(s, d) { if (!okAll(s, d)) return false; if (!Array.isArray(d.up)) return true;   if (C.off?.includes(s.cal) && F4.on()) return false; const a = d.up[0]; if (a.endsWith("_odd")) return true; const w = canAct(s, a); return !w || /행동력|스태미너|장면/.test(w); },
     firstIn: (s) => cals(s).includes(s.cal),
     backIn: (s, B, c) => mon(s) >= 30 && (late(s) ? [2, 5, 8, 11] : [4, 5, 10, 11]).includes(c),
     backGap: (s) => (late(s) ? 3 : busy(s) ? 9 : 5), cap: (s) => (busy(s) ? 4 : JF.JF.cap),
     invIn: (s) => late(s) && [1, 2, 7, 8].includes(s.cal),
     fits: () => true, backs: () => [], stale: (s) => !J().ok(s),
     pin: (s) => ({ w: where(s, "jf" + s.t) }),
-    fill(s, t, f) { const w = f?.w || where(s, "jf" + s.t); return String(t || "").replace(/\{(방|동네|취미|매장)(?::([^/{}]+)\/([^{}]+))?\}/g, (_, k, a, b) => (a ? jo(w, a, b) : w)); },
+    fill(s, t, f) { const w = f?.w || where(s, "jf" + s.t); return String(t || "").replace(/\{물건(?::([^/{}]+)\/([^{}]+))?\}/g, (m, a, b) => { const q = job === "buying" ? f?.it || own(s).fl?.it || C.it(s) || "도마" : null; return q == null ? m : a ? jo(q, a, b) : q; }).replace(/\{(방|동네|취미|매장)(?::([^/{}]+)\/([^{}]+))?\}/g, (_, k, a, b) => (a ? jo(w, a, b) : w)); },
     eff: (e) => { const o = {}; for (const k of ["hp", "mental", "stat", "eye", "family"]) if (e[k]) o[k] = e[k]; return o; },
     give(s, e, a, f, scene) { const out = scene ? [] : applyEff(s, this.eff(e)), o = { ...e }; for (const k of ["hp", "mental", "stat", "eye", "family"]) delete o[k]; GU.give(s, job, o, out); return out; },
     upTx(s, d) { const { stat, ...o } = d.up[1] || {}; const n = d.act?.n || D.ACTIONS[d.up[0]]?.n || "", t = [GU.tellOf(s, job, o), ...Object.entries(stat || {}).map(([k, v]) => `${D.STATS[k]} +${v}`)].filter(Boolean).join(" · "); return n && t ? `${n}: ${t}` : ""; },
