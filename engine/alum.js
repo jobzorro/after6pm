@@ -241,7 +241,7 @@ function thirdMonth(s, notes, scenes) {
       if (s.fullJob && !sk.partner) C.push([2, id, "partner", pickH(s, `pt|${id}`, nw(A().reunion?.partner)), V]);
     }
     const boomT = s.flags?.boom?.[e.cid];
-    if (boomT != null && !M.used["boom" + e.cid] && s.t - boomT >= AL.boomM[0] && s.t - boomT <= AL.boomM[1] && CT.bossOf({ ...s, co: { ...s.co, cid: e.cid } }) === id && MVJ.movesLeft(s) > 0 && !MVJ.busy(s)) C.push([6, id, working(s) ? "boomerang" : "back", pickH(s, `bm|${id}`, working(s) ? A().reunion?.boomerang : A().after?.back), V]);
+    if (boomT != null && !M.used["boom" + e.cid] && s.t - boomT >= AL.boomM[0] && s.t - boomT <= AL.boomM[1] && CT.bossOf({ ...s, co: { ...s.co, cid: e.cid } }) === id && MVJ.movesLeft(s) > 0 && !MVJ.busy(s) && !(MVJ.outWait(s) > 0)  ) C.push([6, id, working(s) ? "boomerang" : "back", pickH(s, `bm|${id}`, working(s) ? A().reunion?.boomerang : A().after?.back), V]);
   }
   const pick = C.filter((c) => c[3]).sort((a, b) => b[0] - a[0] || u01(s, `ev|${a[1]}|${s.t}`) - u01(s, `ev|${b[1]}|${s.t}`))[0];
   if (pick) {

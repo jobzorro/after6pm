@@ -4,7 +4,7 @@
  
  
  
-import * as D from "./defs.js";
+import * as D from "./defs.js"; import * as M4 from "./mid40.js";  
 import * as GEN from "../gen/data.js";
 const TXT = () => GEN.BIGEV || {};
 export const on = () => !!D.BIGEV_ON;
@@ -140,10 +140,14 @@ export function view(s) {
 const NM = { perf: "회사 성과", boss: "팀장 호감", eye: "회사 눈치", par: "부모님 건강", family: "가족", aff: "배우자 호감", mental: "멘탈", hp: "스태미너", career: "커리어", talk: "대화" };
 export const tell = (e, s) => Object.entries(e || {}).filter(([k, v]) => v && k !== "visit" && !(s && k === "aff" && s.fam.spouse == null) && !(s && k === "family" && s.fam.spouse == null && !s.fam.kids?.length)).map(([k, v]) => (k === "cash" ? `돈 −${Math.abs(v)}만` : `${NM[k]} ${v > 0 ? "+" : "−"}`)).join(" · ");
 export function can(s, k, how) { const b = live(s, k); if (!b) return "지금은 할 수 없어요"; if (b.did === s.t) return "이번 달엔 이미 다녀왔어요"; if (s.pending) return "장면을 먼저 끝내세요"; const n = how === "go" ? BE.go : BE.light; if (s.ap < n) return `행동력이 모자라요(${n} 필요)`; if (how === "go" && s.hp <= 8) return "스태미너가 바닥났어요. 쉬거나 다음 달로"; return null; }
-export function go(s, k, how = "go") {
+const dbl = (e) => Object.fromEntries(Object.entries(e || {}).map(([k, v]) => [k, k === "cash" || k === "visit" ? v : v * 2]));  
+export const ezOk = (s, k) => { const b = live(s, k); return !!b && !b.ez && M4.cells(s) > 0; };
+export function go(s, k, how = "go", ez = false) {
+  if (ez && (how !== "go" || !ezOk(s, k))) return { ok: false, msg: "여유는 큰일 하나에 한 칸만 써요" };
   const w = can(s, k, how); if (w) return { ok: false, msg: w }; const b = s.be[k], e = EV[b.id], T = TXT()[b.id], i = mi(s, b), big = how === "go";
   s.ap -= big ? BE.go : BE.light; const lines = []; if (big) { const h = hpOf(e); if (h) { s.hp = clamp(s.hp - h, 0, s.hpMax); lines.push(`스태미너 −${h}`); } }
-  b.did = s.t; b.care += big ? 1 : 0.5; lines.push(...give(s, big ? e.go : e.light, T.n)); const txt = flat(s, b, big ? one(s, b.id, "g" + i, T.go.r[i]) : T.light.r[i]); b.last = big ? T.go.t : T.light.t;
+  if (ez) { M4.spend(s); b.ez = 1; lines.push("여유 한 칸"); }
+  b.did = s.t; b.care += big ? (ez ? 2 : 1) : 0.5; lines.push(...give(s, big ? (ez ? dbl(e.go) : e.go) : e.light, T.n)); const txt = flat(s, b, big ? one(s, b.id, "g" + i, T.go.r[i]) : T.light.r[i]); b.last = big ? T.go.t : T.light.t;
   if (s.stat) s.stat.actions++; return { ok: true, msg: txt, lines, title: `${T.n} · ${i + 1}/${BE.months}달` };
 }
 

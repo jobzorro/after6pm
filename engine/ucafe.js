@@ -2,10 +2,11 @@
 import * as D from "./defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, helperPower, mod, pushUnl } from "./core.js";  
 import * as SYN from "./syn.js";
+import { PRICE } from "../gen/data.js";  
 import * as GU from "./jobs/guest.js";  
 import * as SJ from "./sj.js";  
 import * as UND from "./und.js";  
-import * as PRE from "./uc_pre.js";  
+import * as PLAY from "./play.js";   import * as PRE from "./uc_pre.js";  
 import * as SP from "./space.js";  
 import * as SH from "./ucafe_shelf.js";  
 export { SH };
@@ -117,7 +118,7 @@ export function month(s, r, notes, scenes) {
   const U = s.uc, pi = SYN.pi(s); let total = 0; const n0 = scenes.length, NK = UC_F30.night, 스크 = stockOf(s), dX = SP.dmgX(U.stores.length);  
   U.hidOn = SP.hidOn(s, "ucafe");  
   if (U.beanUp > 0) U.beanUp--;
-  UND.fxNote(s, "ucafe", U, notes, [[UND.TH.숙련, "이제 자리를 보면 유동인구와 예상 잔 수가 숫자로 잡혀요(보던 자리에 표시)"], [UND.TH.장인, `매장을 넘길 때 권리금을 ${Math.round(UC_UND.key * 100)}% 더 받아 내요`]]);
+  UND.fxNote(s, "ucafe", U, notes, [[UND.TH.숙련, "이제 자리를 보면 유동인구와 예상 잔 수가 숫자로 잡혀요(봐 둔 자리에 표시)"], [UND.TH.장인, `매장을 넘길 때 권리금을 ${Math.round(UC_UND.key * 100)}% 더 받아 내요`]]);
   const CH = U.ch = U.ch || {}, ban = regOn(s);  
   for (const st of U.stores) {
     if (!st.cctv) st.cctv = true;  
@@ -152,7 +153,7 @@ export function month(s, r, notes, scenes) {
     const breakP = breakOf(s, st, q, dX) * (D.UC_SHELF_ON ? SH.brkMul(s, st, U) : 1);    
     if (U.agent && st.broken) { st.broken = 0; notes.push(`${st.name}: 관리 대행 기사가 고장 난 머신을 고쳤다`); }  
     if (r.chance(breakP)) { const fix = st.machine === "rent" ? 0 : Math.round(r.int(30, 120) * pi); cost += fix; st.broken = 1; notes.push(`${st.name}: 커피 머신 고장${fix ? `, 수리비 ${won(fix)}` : "(렌탈이라 수리는 무료, 대신 며칠 멈춤)"}`); }
-    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= nightGap(U) && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); }  
+    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= nightGap(U) && r.chance(NK.p24) && !PLAY.wounded(s, "ucafe")) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); }  
     else if (r.chance(0.06)) scenes.push(ucEvent(s, r, st, rev));
     if (스크 === UC_F30.stock.bulk && [6, 7, 8].includes(s.cal) && r.chance(스크.damp)) { st.rating = clamp(st.rating - 0.03, 3.2, 4.95); notes.push(`${st.name}: 쟁여 둔 원두가 습기를 먹었다. "오늘 커피 왜 이래요" 별점 −0.03`); }
      
@@ -212,7 +213,7 @@ function ucEvList(s, st, rev) {
       { t: "정수 필터 경고등", x: `${nm} 머신에 주황 불이 들어왔다. 정수 필터를 갈 때다. '얼음에서 수돗물 냄새가 나요' 리뷰가 하나 달렸다.`, c: [{ t: "오늘 밤에 필터를 갈러 간다", eff: { hp: -6, cash: -Math.round(6 * pi) }, text: "필터값보다 주차비가 아까웠다. 물맛이 돌아왔다." }, { t: "주말 점검 때 같이 간다", eff: { cash: -Math.round(rev * 0.06) }, text: "그사이 같은 리뷰가 둘 더 붙었다." }] },
     ],
     mom: [
-      { t: "동네 맘카페 후기", x: `동네 맘카페에 "${nm} 원두 바꿨나요? 요즘 맛있어요" 글이 올라왔다.`, c: [{ t: "감사 댓글과 쿠폰을 단다", eff: { mental: 3 }, text: "다음 주 매출이 확 뛰었다." }] },
+      { t: "동네 맘카페 후기", x: `동네 맘카페에 "${nm} 원두 바꿨나요? 요즘 맛있어요" 글이 올라왔다.`, c: [{ t: "감사 댓글과 쿠폰을 단다", eff: { mental: 3 }, text: "원두는 그대로다. 기계 속을 한 번 박박 닦은 것뿐이다. 그 말은 빼고 고맙다고만 적었다. 밑에 답이 달렸다. '역시 원두네요.'" }] },
       { t: "아파트 단톡방 캡처", x: `지인이 캡처를 보내 줬다. 아파트 단톡방에 "${nm} ${shut ? "아침 7시면 딱 열려 있어서 출근길에 들러요" : "학원 차 기다리는 동안 앉아 있기 좋아요"}"라는 글, 밑에 엄지가 열두 개.`, c: [{ t: "매장에 손글씨 감사 메모를 붙인다", eff: { mental: 3 }, text: "며칠 뒤 메모 옆에 누가 하트를 그려 놓았다." }, { t: "단톡방에 첫 잔 쿠폰을 전해 달라고 부탁한다", eff: { mental: 1, ucs_buzz: 8 }, text: "쿠폰 스무 장이 하루 만에 다 쓰였다. 절반은 처음 보는 얼굴이었다." }] },
       { t: "키오스크 옆 쪽지", x: `${nm} 키오스크 옆에 접힌 쪽지가 끼워져 있었다. "야간 근무 끝나고 여기서 마시는 한 잔이 제 하루 끝이에요. 오래 해 주세요."`, c: [{ t: "쪽지를 키오스크 옆에 붙여 둔다", eff: { mental: 4 }, text: "며칠 뒤 그 옆에 쪽지가 하나 더 붙었다." }, { t: "답장과 쿠폰 한 장을 그 자리에 둔다", eff: { mental: 2, ucs_buzz: 8 }, text: "쿠폰은 다음 날 사라졌고, 빈자리에 사탕 하나가 놓여 있었다." }] },
     ],
@@ -284,13 +285,19 @@ function nightList(s, nm) {
     { t: "첫차 기다리던 손님", m: 2, x: `새벽 5시, ${nm}. 첫차를 기다리던 손님이 키오스크에 카드를 꽂은 채 잠들었다. 뒤에 선 손님이 결제가 안 된다며 고객센터 번호로 전화를 걸어왔다.`, c0: "원격으로 키오스크를 다시 켜고 아침에 정리한다", r0: `${morn} 잊고 간 카드를 계산대 서랍에 넣고 메모를 붙였다.` },
   ];
 }
+ 
+const NIGHT_TAIL = ["24시간 매장의 밤은 내 몫이다.", "전화를 받을 사람은 나뿐이다.", "꿈인가 하고 다시 봤다. 아니다.", "매장은 안 자고 나는 자다 깼다.", "이 시간에 전화할 데를 세어 보니 한 손이 남는다.", "나는 침대에서 바지를 집어 들고 잠깐 앉아 있었다."];
+const nightTail = (U) => NIGHT_TAIL[Math.max(0, Object.values(U?.nightN || {}).reduce((a, b) => a + b, 0) - 1) % NIGHT_TAIL.length];
+const NIGHT_STAR = (m) => (m >= 3 ? 0.08 : 0.04);  
 function nightScene(s, r, st) {
   const k = r.int(0, 2), c = Math.round(5 * SYN.pi(s)), U = s.uc, L = nightList(s, st.name);
   let v = k;  
   if (UC_NIGHT2.on) { const N = (U.nightN = U.nightN || {}), lo = Math.min(...L.map((_, i) => N[i] || 0)), pool = L.map((_, i) => i).filter((i) => (N[i] || 0) === lo); v = pool[k % pool.length]; N[v] = (N[v] || 0) + 1; }
-  const e = L[v], cost = Math.round(c * e.m);
+  const e = L[v], cost = Math.round(c * e.m), Q = D.PRICE_ON && UC_NIGHT2.on ? PRICE?.ucafe?.night?.[v] : null;  
+  if (Q?.t === e.t) return { kind: "event", tag: "무인카페", title: e.t, onChoose: "uc_night", f30: { id: st.id, c: cost, k: Q.c.map((x) => x.k) }, text: `${e.x} ${nightTail(U)}`,
+    choices: Q.c.map((x) => ({ t: x.t, sub: `${x.s} (${x.k === "돈" ? `돈 −${won(cost)}` : x.k === "잠" ? "스태미너 −10 · 별점 +0.03" : `별점 −${NIGHT_STAR(e.m).toFixed(2)} · 입소문 −4`})`, eff: {}, text: x.r })) };
   return { kind: "event", tag: "무인카페", title: UC_NIGHT2.on ? e.t : "새벽의 무인카페", onChoose: "uc_night", f30: { id: st.id, c: cost },
-    text: `${e.x} 24시간 매장의 밤은 내 몫이다.`,
+    text: `${e.x} ${nightTail(U)}`,
     choices: [
       { t: `${UC_NIGHT2.on ? e.c0 : "경찰·보안 업체에 맡기고 아침에 치운다"} (${won(cost)})`, eff: {}, text: UC_NIGHT2.on ? e.r0 : "{co:출근 전 6시에 들러|아침 6시에 들러} 바닥을 닦았다." },
       { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 {co:출근했다|집에 왔다}." },
@@ -298,13 +305,14 @@ function nightScene(s, r, st) {
     ] };
 }
 function chainScene(s, st) {
-  const K = UC_F30.chain, p = Math.round(st.price * 10000), np = Math.round(Math.max(0.1, st.price - K.cut) * 10000);
-  return { kind: "event", tag: "무인카페", title: "옆에 저가 커피 체인이 생겼다", onChoose: "uc_chain", f30: { id: st.id },
-    text: `${st.name} 건너편에 저가 커피 체인이 문을 열었다. 아메리카노 1,500원, 알바가 웃으며 내려 준다. 동네 사람들 머릿속 '한 잔 값'이 무너진다.${UC_PRICE.on ? " 손님들이 값을 견주기 시작한다." : ""} 내 매장은 ${p.toLocaleString()}원.${st.bean ? " 그래도 스페셜티 원두라 덜 흔들린다." : ""}`,
+  const K = UC_F30.chain, p = Math.round(st.price * 10000), np = Math.round(Math.max(0.1, st.price - K.cut) * 10000), two = (st.chain || 0) >= 2;  
+  return { kind: "event", tag: "무인카페", title: two ? "저가 커피 체인이 하나 더 생겼다" : "옆에 저가 커피 체인이 생겼다", onChoose: "uc_chain", f30: { id: st.id },
+    text: two ? `${st.name} 건너편에 저가 커피 체인이 하나 더 문을 열었다. 먼저 온 집에서 몇 걸음 옆이다. 여기도 아메리카노 1,500원인데 개업 떡까지 돌린다. 먼저 온 집 알바가 문 앞에 나와서 그 떡을 먹고 있다.${UC_PRICE.on ? " 손님들은 이제 세 집 값을 견준다." : ""} 내 매장은 ${p.toLocaleString()}원.${st.bean ? " 그래도 스페셜티 원두라 덜 흔들린다." : ""}`
+      : `${st.name} 건너편에 저가 커피 체인이 문을 열었다. 아메리카노 1,500원, 알바가 웃으며 내려 준다. 동네 사람들 머릿속 '한 잔 값'이 무너진다.${UC_PRICE.on ? " 손님들이 값을 견주기 시작한다." : ""} 내 매장은 ${p.toLocaleString()}원.${st.bean ? " 그래도 스페셜티 원두라 덜 흔들린다." : ""}`,
     choices: [
-      { t: `가격을 내린다 (${p.toLocaleString()}원 → ${np.toLocaleString()}원)`, eff: {}, text: "가격표를 새로 뽑았다. 마진이 얇아졌다." },
-      { t: `품질로 버틴다 (스페셜티 원두 + 맛 홍보, 입소문 +${K.buzz})`, eff: {}, text: "\"여기 원두가 더 고소해요.\" 맘카페 댓글이 하나 달렸다." },
-      { t: "다른 동네로 옮긴다 (양도하고 새 자리 찾기)", eff: {}, text: "이 골목은 체인 차지다. 짐을 쌌다." },
+      { t: `가격을 내린다 (${p.toLocaleString()}원 → ${np.toLocaleString()}원)`, eff: {}, text: two ? "가격표를 또 뽑았다. 건너편 두 집도 그날 저녁에 새로 뽑았다. 남는 돈이 더 얇아졌다." : "가격표를 새로 뽑았다. 마진이 얇아졌다." },
+      { t: `품질로 버틴다 (스페셜티 원두 + 맛 홍보, 입소문 +${K.buzz})`, eff: {}, text: two ? "원두 봉지에 볶은 날짜를 크게 적어 붙였다. 떡을 들고 온 손님이 그걸 찍어 갔다." : "\"여기 원두가 더 고소해요.\" 맘카페 댓글이 하나 달렸다." },
+      { t: "다른 동네로 옮긴다 (양도하고 새 자리 찾기)", eff: {}, text: two ? "건너편에 간판이 둘이다. 떡 하나 얻어먹고 짐을 쌌다." : "이 골목은 체인 차지다. 짐을 쌌다." },
     ] };
 }
 export function f30Scene(s, r, what) {  
@@ -318,6 +326,7 @@ export const UC_CHOOSE = {
   uc_hours(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; stgOpenBy(s, "ops"); if (i === 1) return [setNight(s, st.id, false, true).msg, "보드 '영업 방식'에서 매장마다 바꿀 수 있어요"]; st.night = true; return [`${st.name}: 24시간 영업`]; },
   uc_night(s, r, i, ok, sc) {
     const st = ucStore(s, sc), o = sc?.f30; if (!st || !o) return [];
+    if (o.k) { const k = o.k[i], m = o.c / Math.max(1, Math.round(5 * SYN.pi(s))); if (k === "돈") { s.cash -= o.c; addMoney(s, "exp", "무인카페 비용", o.c); return [`돈 −${won(o.c)}`]; } if (k === "잠") { st.rating = clamp(st.rating + 0.03, 3.2, 4.95); return [...applyEffLite(s, { hp: -10 }), `${st.name} 별점 +0.03`]; } const d = NIGHT_STAR(m); st.rating = clamp(st.rating - d, 3.2, 4.95); st.buzz = Math.max(0, (st.buzz || 0) - 4); return [`${st.name} 별점 −${d.toFixed(2)}`, "입소문 −4"]; }
     if (i === 0) { s.cash -= o.c; addMoney(s, "exp", "무인카페 비용", o.c); return [`정리·수리 −${won(o.c)}`, ...applyEffLite(s, { mental: -3 })]; }
     if (i === 1) { st.rating = clamp(st.rating + 0.03, 3.2, 4.95); return [...applyEffLite(s, { hp: -10 }), `${st.name} 별점 +0.03`]; }
     stgOpenBy(s, "ops"); return [setNight(s, st.id, false, true).msg];  
@@ -327,13 +336,13 @@ export const UC_CHOOSE = {
     if (i === 0) { st.price = clamp(Math.round((st.price - K.cut) * 100) / 100, 0.1, 0.45); return [`${st.name} 한 잔 ${Math.round(st.price * 10000).toLocaleString()}원`]; }
     if (i === 1) { const was = st.bean; st.bean = 1; stgOpenBy(s, "bean"); st.buzz = Math.min(100, (st.buzz || 0) + K.buzz); return [was ? "이미 스페셜티: 맛 홍보만" : "스페셜티 원두로 바꿈(원가 ↑, 체인 영향 절반)", `입소문 +${K.buzz}`]; }
     const ak = st.ak, res = close(s, st.id), next = Object.keys(D.UC_AREAS).filter((k) => k !== ak); const nk = next[(s.t + st.size) % next.length]; search(s, r, nk);
-    return [res.msg || "양도", `${D.UC_AREAS[nk].n} 매물 3곳을 받아 뒀어요(보드 '보던 자리')`];
+    return [res.msg || "양도", `${D.UC_AREAS[nk].n} 매물 3곳을 받아 뒀어요(보드 '새 매장 낼 자리')`];
   },
 };
 Object.assign(UC_CHOOSE, {
   uc_lease(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st || !st.rentAsk) return []; const half = i === 1 && ok; return [leaseApply(s, st, half ? sc.f30.up / 2 : sc.f30.up), half ? "협상 성공: 인상 폭 절반" : i === 1 ? "협상 실패: 부른 대로" : "다음 재계약은 2년 뒤"]; },
   uc_swap(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 0 || (i === 2 && st.machine === "buy")) { const R0 = swapMachine(s, st.id, i === 2 ? "rent" : undefined); if (!R0.ok) s._sceneText = "카탈로그를 펴 놓고 통장을 봤다. 모자란다. 이번엔 그대로 쓰기로 했다."; return [R0.msg]; }   st.mHold = true; return [`${st.name}: 기계를 그대로 쓴다. 해마다 고장이 늘고 맛이 떨어진다`, "보드 매장 카드에서 언제든 바꿀 수 있어요"]; },
-  uc_move(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 1) return [close(s, st.id).msg, `${D.UC_AREAS[st.ak].n}에는 ${UC_CH.sale.block}달 동안 다시 못 열어요. 다른 상권에서 자리를 찾아보세요`]; return ["보드 매장 카드에서 '지금 팔면 받는 돈'을 달마다 볼 수 있어요"]; },
+  uc_move(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 1) return [close(s, st.id).msg, `${D.UC_AREAS[st.ak].n}에는 ${UC_CH.sale.block}달 동안 다시 못 열어요. 다른 상권에서 자리를 찾아보세요`]; return [];   },
   uc_reg(s, r, i) { if (i === 0) return s.uc.stores.map((st) => buyGate(s, st.id).msg); for (const st of s.uc.stores) st.gate = false; return ["출입 인증기 없이 간다: 다음 달부터 밤 영업 금지(잔 수 −20%)", "보드 매장 카드에서 언제든 설치할 수 있어요"]; },
 });
  
@@ -365,13 +374,30 @@ export function saleQuote(s, st) {
   return { dep: st.dep, mach, key, mo: Math.round(mo * 10) / 10, avg: Math.round(a), total: Math.max(0, st.dep + mach + key), ...(und ? { und } : {}) };
 }
 export const crowdP = (st) => Math.min(UC_CH.crowd.pMax, (UC_CH.crowd.p0 + UC_CH.crowd.up * Math.floor((st?.months || 0) / 12)) * KC);  
+const MOVE_R = {
+  stay: ["장부를 덮었다. 권리금은 장사가 될 때 받는 돈이라는 말이 머리에 남았다.", "부동산 명함을 서랍에 넣었다. 서랍에 명함이 벌써 세 장이다.", "한 잔 뽑아서 창가에 앉아 마셨다. 이 맛이면 조금 더 있어도 되겠다.", "매물 글을 다 써 놓고 안 올렸다. 매장 사진이 너무 잘 나왔다."],
+  sell: ["인수자가 기계 앞에서 사진을 찍었다. 열쇠를 넘기고 옆 동네 부동산에 전화를 걸었다.", "인수자가 의자마다 한 번씩 앉아 봤다. 열쇠를 넘기고 나오다가 버릇대로 문손잡이를 닦았다.", "열쇠를 봉투에 넣어 넘겼다. 휴대폰에서 이 매장 알림을 껐다. 화면이 허전해서 한참 봤다.", "인수자가 기계 청소법을 물었다. 40분을 설명했다. 다 받아 적더니 그냥 전화하겠단다."],
+};
+ 
+const MOVE_X = {
+  head: [(n, y) => `${n}, ${y}년 차.`, (n, y) => `${n} 맞은편에 서서 한 시간을 세어 봤다. ${y}년 차인데 들어온 사람보다 지나간 사람이 많다.`, (n, y) => `부동산 사장님이 ${n}에 들러 커피도 안 뽑고 천장부터 의자까지 훑어본다. ${y}년 차라고 하니 고개를 두 번 끄덕인다.`, (n, y) => `지도를 펴고 ${n}에 동그라미를 쳤다. ${y}년 차 자리다. 펜이 자꾸 옆 동네로 간다.`],
+  near: [(r, c) => (c > r ? `문을 연 뒤로 옆에 ${r}곳이 더 생겨 지금은 주변 경쟁이 ${c}곳이다.` : `문을 연 뒤로 옆에 ${r}곳이 생겼다.`), (r, c) => `처음에는 없던 간판이 ${r}개 보인다.${c > r ? ` 원래 있던 데까지 ${c}곳이 손님을 나눈다.` : ""}`, (r, c) => `옆에 새로 연 데가 ${r}곳${c > r ? `, 다 합쳐 ${c}곳` : ""}이라는 것도 벌써 안다.`, (r, c) => `그 둘레에 새로 생긴 커피집을 찍으니 점이 ${r}개다.${c > r ? ` 전부터 있던 데까지 찍으면 ${c}개다.` : ""}`],
+  rent: [["월세는 곧 다시 정해야 하고", "월세 도장을 또 찍을 날이 다가오고", "월세를 다시 정할 때가 된 것도 알고", "재계약 날도 멀지 않고"], ["월세는 재계약 때 한 번 올랐고", "월세는 벌써 한 번 올랐고", "월세가 한 번 오른 것도 알고", "월세는 도장 한 번에 올랐고"], ["월세는 재계약 때마다 올랐고", "월세는 도장을 찍을 때마다 올랐고", "월세가 재계약마다 오른 것도 알고", "월세는 건물주를 만날 때마다 올랐고"]],
+  mach: [["기계만 아직 새것 같다", "안에서 기계만 혼자 반짝인다", "기계가 새것이라는 말에만 눈이 커진다", "기계만 아직 어디 내놔도 새것이다"], ["기계 소리도 예전 같지 않다", "기계는 한 잔 뽑을 때마다 한숨을 쉰다", "기계 옆구리의 테이프까지 세고 있다", "기계는 커피보다 소리를 먼저 낸다"]],
+  inc: [(p) => `1년 평균 이익은 제일 좋던 때보다 ${p}% 줄었다.`, (p) => `장부도 폈다. 1년 평균 이익이 제일 좋던 때보다 ${p}% 빠졌다.`, (p) => `내 쪽에서만 아는 숫자가 하나 있다. 1년 평균 이익이 제일 좋던 때보다 ${p}% 적다.`, (p) => `제일 좋던 때와 견주면 1년 평균 이익에서 ${p}%가 없어졌다.`],
+  end: [(k) => `옆 동네에는 새 상가가 올라가고 있다. ${k ? `장사가 되는 지금 넘기면 권리금을 받는다(지금 약 ${k}). 늦을수록 헐값이 된다.` : "이미 적자라 권리금은 못 받는다. 더 끌면 손해만 쌓인다."}`, (k) => `길을 건너오는 동안에도 셋이 지나갔다. ${k ? `지금 넘기면 권리금은 약 ${k}. 한 해 미룰 때마다 깎인다.` : "적자라서 권리금은 없다. 문을 열어 둘수록 내 돈이 든다."}`, (k) => (k ? `나가면서 명함 뒤에 권리금을 적어 준다. 약 ${k}. 그 밑에 '올해 안'이라고 쓰고 밑줄을 그었다. 옆 동네 새 상가 이야기는 덤이다.` : "나가면서 명함을 주는데 권리금 칸이 비었다. 적자인 데는 받을 게 없단다. 더 끌면 손해라는 말은 두 번 했다."), (k) => `옆 동네에는 새 상가가 올라가는 중이다. ${k ? `이 자리를 지금 넘기면 권리금이 약 ${k}, 늦게 넘기면 그보다 적다.` : "이 자리는 이미 적자라 권리금 없이 나가야 하고, 늦으면 더 물어야 한다."}`],
+};
 function moveScene(s, st) {
-  const q = saleQuote(s, st), y = Math.floor(st.months / 12) + 1, tr = Math.round(trend(st) * 100);
-  return { kind: "event", tag: "무인카페", title: "이 자리는 단물이 빠졌다", onChoose: "uc_move", f30: { id: st.id }, best: [],
-    text: `${st.name}, ${y}년 차. ${rivalN(st) > 0 ? `문을 연 뒤로 옆에 ${rivalN(st)}곳이 더 생겼다. 지금은 주변 경쟁이 ${st.comp}곳이고` : `처음 문을 열 때와는 골목이 달라졌다. 지금 주변 경쟁은 ${st.comp}곳이고`}, 월세는 재계약 때마다 올랐고, 기계 소리도 예전 같지 않다.${tr < 0 ? ` 1년 평균 이익은 제일 좋던 때보다 ${-tr}% 줄었다.` : ""} 옆 동네에는 새 상가가 올라가고 있다. ${q.key > 0 ? `장사가 되는 지금 넘기면 권리금을 받는다(지금 약 ${won(q.key)}). 늦을수록 헐값이 된다.` : "이미 적자라 권리금은 못 받는다. 더 끌면 손해만 쌓인다."}`,
+  const q = saleQuote(s, st), y = Math.floor(st.months / 12) + 1, tr = Math.round(trend(st) * 100), rn = rivalN(st), v = Math.max(0, s.uc.stores.filter((x) => x.moveAsk).length - (st.moveAsk ? 1 : 0) + (s.uc.moves || 0)) % 4;  
+   
+  const ln = Math.floor(st.months / 24) - (st.rentWait ? 1 : 0), rent = MOVE_X.rent[ln >= 2 ? 2 : ln === 1 ? 1 : 0][v];
+  const near = rn > 0 ? MOVE_X.near[v](rn, st.comp) : st.comp > 0 ? `옆 가게는 그대로 ${st.comp}곳인데 지나다니는 사람이 달라졌다.` : "옆에 견줄 가게는 아직 없는데 지나다니는 사람이 달라졌다.";
+  const inc = tr <= -10 ? ` ${MOVE_X.inc[v](-tr)}` : tr < 0 ? ` 1년 평균 이익은 제일 좋던 때보다 ${-tr}% 줄었다. 아직은 나만 아는 숫자다.` : " 1년 평균 이익은 아직 안 줄었다.";
+  return { kind: "event", tag: "무인카페", title: tr <= -10 ? "이 자리는 단물이 빠졌다" : "이 자리, 언제까지 할까", onChoose: "uc_move", f30: { id: st.id }, best: [],
+    text: `${MOVE_X.head[v](st.name, y)} ${near} ${rent}, ${MOVE_X.mach[machAge(st) >= 36 ? 1 : 0][v]}.${inc} ${MOVE_X.end[v](q.key > 0 ? won(q.key) : "")}`,
     choices: [
-      { t: "조금 더 지켜본다", eff: {}, text: "장부를 덮었다. 권리금은 장사가 될 때 받는 돈이라는 말이 머리에 남았다." },
-      { t: `지금 넘긴다 (보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} ${q.key >= 0 ? `+ 권리금 ${won(q.key)}` : `− 철거비 ${won(-q.key)}`})`, eff: {}, text: "인수자가 기계 앞에서 사진을 찍었다. 열쇠를 넘기고 옆 동네 부동산에 전화를 걸었다." },
+      { t: "조금 더 지켜본다", sub: "지금 팔면 받는 돈은 보드 매장 카드에 늘 적혀 있다", eff: {}, text: MOVE_R.stay[v] },
+      { t: `지금 넘긴다 (보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} ${q.key >= 0 ? `+ 권리금 ${won(q.key)}` : `− 철거비 ${won(-q.key)}`})`, eff: {}, text: MOVE_R.sell[v] },
     ] };
 }
 export const rivalN = (st) => st.rivalN ?? st.chain ?? 0;  
@@ -510,3 +536,5 @@ export function stageTest(s, g, unlock) {
   if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
 }
 BZ2.use("uc", { saleQuote, close, swapMachine, swapCost, machAge, rivalN, ageHit, storeStats, rentalOf, UC_CH });  
+ 
+export function fixNames(s) { const U = s?.uc; if (!U?.stores?.length) return; const seen = new Set(); for (const x of U.stores) { const m = String(x.name || "").match(/^(\d+)호/); if (!m) continue; if (!seen.has(m[1])) { seen.add(m[1]); continue; } U.no = Math.max(U.no || 0, U.stores.length, ...U.stores.map((y) => +(String(y.name).match(/^(\d+)호/)?.[1] || 0))) + 1; x.name = String(x.name).replace(/^\d+호/, `${U.no}호`); seen.add(String(U.no)); } }

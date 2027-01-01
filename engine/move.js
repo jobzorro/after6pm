@@ -13,6 +13,7 @@ import * as SJ from "./sj.js";
 import * as SEAT from "./coseat.js";  
 import { hashStr } from "./rng.js";
 import { on as lvOn } from "./leave.js";  
+import { outWait } from "./mid40.js"; export { outWait };  
 
  
 export const MV = {
@@ -49,11 +50,12 @@ export const resting = (s) => (s.co?.mv?.rest ?? -1) > (s.t ?? 0);
 export function rejobWhy(s) {
   if (!MV.on) return null;
   if (busy(s)) return "이미 지원 결과를 기다리는 중이에요";
+  { const w = outWait(s); if (w > 0) return `희망퇴직하고 반년은 회사 밖에서 지내요 · ${w}달 뒤`; }  
   if (resting(s)) return `지난 지원 뒤 쉬는 중이에요 · ${s.co.mv.rest - s.t}달 뒤`;
   if (movesLeft(s) > 0 || MV.rejobFree === "any" || (MV.rejobFree === "fired" && s.co?.fired)) return null;
   return "이직 두 번을 다 쓰고 스스로 나와서 재취업은 막혔어요 · 투잡으로 버텨야 해요";
 }
-export function canStart(s) { return MV.on && movesLeft(s) > 0 && !busy(s) && !resting(s) && !lvOn(s); }
+export function canStart(s) { return MV.on && movesLeft(s) > 0 && outWait(s) <= 0   && !busy(s) && !resting(s) && !lvOn(s); }
 export const seasonMul = (s) => (MV.season.m.includes(s.cal) ? MV.season.hi : MV.season.lo);
 const tierOf = (t) => MV.tier[t] || 2;
 const stepOf = (s, to) => Math.max(0, tierOf(to.type) - tierOf(s.co?.type));

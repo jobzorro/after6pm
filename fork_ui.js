@@ -194,7 +194,7 @@ function traitPick(c, o) {
   const S = c.S(), own = S.me.traits || [], all = c.D.TRAITS.map((t) => t.id).filter((x) => !own.includes(x));
   const K = o.key || "c"; S.fkT = S.fkT || {}; const fresh = !S.fkT[K]; const T = S.fkT[K] = S.fkT[K] || { hand: c.shuffle(all).slice(0, 4), prev: null, re: 1, un: 1, sel: null }; if (fresh) c.save();  
   const mine = (d) => d === "co" || S.sj.active.includes(d);
-  const card = (id) => { const t = c.D.TRAITS.find((x) => x.id === id); return `<button class="fk-c ${T.sel === id ? "on" : ""}" data-t="${id}"><b>${c.esc(t.n)}</b><i>“${c.esc(t.line)}”</i><span class="pro">＋ ${c.esc(t.pro)}</span>${t.con ? `<span class="con">− ${c.esc(t.con)}</span>` : ""}<span class="jobs">${(t.hid || []).slice().sort((a, b) => mine(b.d) - mine(a.d)).map((h) => `<span class="${mine(h.d) ? "mine" : ""} ${c.D.hidBad(h) ? "neg" : ""}">${mine(h.d) ? "★ " : ""}${c.esc(domN(c, h.d))} · ${c.esc(h.t)}</span>`).join("")}</span></button>`; };
+  const card = (id) => { const t = c.D.TRAITS.find((x) => x.id === id); return `<button class="fk-c ${T.sel === id ? "on" : ""}" data-t="${id}"><b>${c.esc(t.n)}</b><i>“${c.esc(t.line)}”</i><span class="pro">＋ ${c.esc(t.pro)}</span>${t.con ? `<span class="con">− ${c.esc(t.con)}</span>` : ""}<span class="jobs">${(t.hid || []).filter((h) => h.d === "co" || c.D.openJob(h.d) || S.sj.active.includes(h.d)).sort((a, b) => mine(b.d) - mine(a.d)).map((h) => `<span class="${mine(h.d) ? "mine" : ""} ${c.D.hidBad(h) ? "neg" : ""}">${mine(h.d) ? "★ " : ""}${c.esc(domN(c, h.d))} · ${c.esc(h.t)}</span>`).join("")}</span></button>`; };
   const jobs = S.sj.active.map((k) => c.D.SIDEJOBS[k]?.n).filter(Boolean).join(" · ") || "아직 없음";
   c.$app.innerHTML = `<div class="fk"><h1>${c.esc(o.title)}</h1><div class="fk-sub">${c.esc(o.sub)}<br>지금 하는 투잡: <b style="color:#f6cf6b">${c.esc(jobs)}</b> · 내 일에 닿는 영향은 ★로 표시해요</div>
     <div class="fk-cards">${T.hand.map(card).join("")}</div>
@@ -217,15 +217,17 @@ function backPick(c) {
   const RW = [["cash", "종잣돈", `현금 ${c.won(pk.cash)}`, "시작하자마자 첫 매물을 볼 수 있어요"], ["stat", "몸에 밴 것", `${top3.map((k) => c.D.STATS[k]).join(" · ")} +${pk.stat3}`, `이번 ${Y}년에 가장 많이 쓴 능력치 셋`], ["trait", "특성 하나", B.trait ? `“${c.D.TRAITS.find((x) => x.id === B.trait).n}”` : "특성 카드 4장 중 1장", "투잡별 영향을 보고 골라요"]];
   const ppl = Object.entries(S.rel || {}).filter(([id, x]) => c.E.CHAR[id] && x.aff >= 30).sort((a, b) => b[1].aff - a[1].aff).slice(0, 3);
   const jobs = S.sj.active.slice(0, Math.max(1, 4 - ppl.length));
-  const MM = [...ppl.map(([id, x]) => ({ k: "p:" + id, n: c.E.CHAR[id].name, a: `호감 ${Math.round(x.aff)}`, d: "2회차 첫해에 다시 만나요. 호감이 조금 쌓인 채로 시작해요", face: c.face(id) })), ...jobs.map((k) => ({ k: "j:" + k, n: `${c.D.SIDEJOBS[k].n}의 감`, a: `${Y}년 해 본 투잡`, d: "처음부터 알고 시작해요(이해도 +10)", face: null }))];
+  const MM = [...ppl.map(([id, x]) => ({ k: "p:" + id, n: c.E.CHAR[id].name, a: `호감 ${Math.round(x.aff)}`, d: "2회차 첫해에 다시 만나요. 호감이 조금 쌓인 채로 시작해요", face: c.face(id), ph: [...c.E.CHAR[id].name][0] })), ...jobs.map((k) => ({ k: "j:" + k, n: `${c.D.SIDEJOBS[k].n}의 감`, a: `${Y}년 해 본 투잡`, d: "처음부터 알고 시작해요(이해도 +10)", face: null, ph: "감" }))];
   c.$app.innerHTML = `<div class="fk"><h1>스물일곱으로 돌아갑니다</h1><div class="fk-sub">${Y}년의 성적 <b style="color:#f6cf6b">${g}등급</b>${S.rk ? ` · 1회차 상위 ${S.rk.top.tot}%` : ""} · 순자산 ${c.won(Math.round(S.rk?.raw?.nw ?? c.E.netWorth(S)))}${pk.rescued ? "<br>C등급이지만 B등급 보상으로 올려 드려요(구원의 손길)" : ""}</div>
     <h2>보상 하나</h2><div class="fk-cards">${RW.map(([k, n, v, d]) => `<button class="fk-c ${B.r === k ? "on" : ""}" data-r="${k}"><b>${n}</b><span class="pro">${c.esc(v)}</span><i>${d}</i></button>`).join("")}</div>
-    <h2>기억 하나</h2><div class="fk-cards">${MM.length ? MM.map((x) => `<button class="fk-c ${B.m === x.k ? "on" : ""}" data-m="${x.k}"><span class="fk-mem">${x.face ? `<img src="${x.face}" alt="">` : `<span class="ph">감</span>`}<span><b>${c.esc(x.n)}</b><br><i>${c.esc(x.a)}</i><br><span class="pro">${x.d}</span></span></span></button>`).join("") : `<div class="fk-note">들고 갈 기억이 아직 없어요. 보상만 들고 갑니다.</div>`}</div>
+    <h2>기억 하나</h2><div class="fk-cards">${MM.length ? MM.map((x) => `<button class="fk-c ${B.m === x.k ? "on" : ""}" data-m="${x.k}"><span class="fk-mem">${x.face ? `<img class="face" src="${x.face}" alt="" data-ph="${c.esc(x.ph)}">` : `<span class="ph">${c.esc(x.ph)}</span>`}<span><b>${c.esc(x.n)}</b><br><i>${c.esc(x.a)}</i><br><span class="pro">${x.d}</span></span></span></button>`).join("") : `<div class="fk-note">들고 갈 기억이 아직 없어요. 보상만 들고 갑니다.</div>`}</div>
     <button class="fk-btn gold" data-ok ${B.r && (B.m || !MM.length) && (B.r !== "trait" || B.trait) ? "" : "disabled"}>이것만 들고 다시 시작한다</button>
     <div class="fk-note">${!B.r ? "보상과 기억을 하나씩 고르세요" : B.r === "trait" && !B.trait ? "특성 카드를 고르러 갑니다" : ""} <button data-bk>갈림길로 돌아가기</button></div></div>`;
   window.scrollTo(0, st.y || 0);
   const keep = (f) => () => { st.y = window.scrollY; f(); };
   c.$app.querySelectorAll("[data-r]").forEach((b) => b.onclick = keep(() => { B.r = b.dataset.r; if (B.r === "trait" && !B.trait) { return traitPick(c, { key: "b", title: "들고 갈 특성 하나", sub: "2회차를 시작할 때 이 특성을 하나 더 갖고 시작해요.", ok: "이 특성을 들고 간다", done: (id) => { B.trait = id; backPick(c); }, back: () => { B.r = null; backPick(c); } }); } backPick(c); }));
+   
+  c.$app.querySelectorAll(".fk-mem img").forEach((im) => (im.onerror = () => { const s = document.createElement("span"); s.className = "ph"; s.textContent = im.dataset.ph; im.replaceWith(s); }));
   c.$app.querySelectorAll("[data-m]").forEach((b) => b.onclick = keep(() => { B.m = b.dataset.m; backPick(c); }));
   c.$app.querySelector("[data-bk]").onclick = () => { st = { step: "ask" }; render(c); };
   c.$app.querySelector("[data-ok]").onclick = () => {

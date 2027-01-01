@@ -4,7 +4,7 @@
  
  
 import * as GEN from "../gen/data.js";
-import { CHAR, reqHas } from "./core.js";
+import { CHAR, reqHas } from "./core.js"; import * as SJL from "./sj.js";
 import * as CT from "./coteam.js"; import * as SPO from "./spouse.js"; import { atWork } from "./leave.js";
 
 const F = () => GEN.FIT || {};
@@ -77,7 +77,7 @@ export function dressK(s, g, id, o) { if (!ON || !o?.k) return o; const R = row(
 export function chatOk(s, id, ch) {
   if (!ON) return true;
   if (!ch.dressed && !fits(s, "chat", `${id}:${ch.k}`, id)) return false;
-  if (!sideOn(s) && (ch.k === "myjob" || SIDE_RE.test(chTxt(ch)))) return false;
+  if (ch.k === "myjob" && !SJL.sideLive(s)) return false;   if (!sideOn(s) && (ch.k === "myjob" || SIDE_RE.test(chTxt(ch)))) return false;
   return !staleCo(s, id, chTxt(ch));
 }
  

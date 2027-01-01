@@ -15,6 +15,7 @@ import * as GU from "./jobs/guest.js";
 import { addMoney, log, jo, CHAR } from "./core.js";
 import { profitOf } from "./rival.js";
 import * as SJ from "./sj.js";  
+import * as TMB from "./timeb.js"; import * as LONE from "./lone.js"; import * as BET2 from "./bet2.js";  
 import * as FP from "./fullprep.js";  
 import * as SC from "./sidecost.js";  
 import * as LS from "./lovesyn.js";  
@@ -263,7 +264,7 @@ const BY_ID = Object.fromEntries(MK_EV.map((e) => [e.id, e]));
 
 function st(s) { if (!s.mk) s.mk = { evT: -99, seen: {}, list: [] }; return s.mk; }
  
-export function netOf(s, job) { const V = s.mk; if (!V) return 0; let n = 0; for (const x of V.list) if (x.job === job && x.until > s.t) n += x.v; return clamp(n, MK_BAL.lo, MK_BAL.hi); }
+export function netOf(s, job) { const V = s.mk, hf = (n) => (1 + clamp(n + LONE.dryCut(s) + BET2.netCut(s, job)  , MK_BAL.lo, MK_BAL.hi)) * (1 + TMB.halfCut(s, job)) - 1;   if (!V) return hf(0); let n = 0; for (const x of V.list) if (x.job === job && x.until > s.t) n += x.v; return hf(n); }
 export function activeOf(s, job) { return (s.mk?.list || []).filter((x) => x.job === job && x.until > s.t); }
 const jobsOf = (e) => (Array.isArray(e.job) ? e.job : [e.job]);
 function okEv(s, e, job) {
@@ -361,7 +362,7 @@ export const MK_CHOOSE = {
  
 export function boardInfo(s, job) {
   const L = activeOf(s, job); if (!L.length) return null;
-  return { net: netOf(s, job), list: L.map((x) => ({ n: x.n, v: x.v, left: x.until - s.t })) };
+  return { net: netOf(s, job), list: L.map((x) => ({ n: x.n, v: x.v, left: x.until - s.t })).concat(TMB.halfCut(s, job) ? [{ n: "반만 하는 중", v: TMB.halfCut(s, job), left: 1 }] : []).concat(LONE.dryCut(s) ? [{ n: LONE.homeOn(s) ? "집에 내 편이 있다" : "사람 없이 일만 한다", v: LONE.dryCut(s), left: 1 }] : []) };
 }
  
 export function marketDemo(s, job, id) { const e = id ? BY_ID[id] : MK_EV.find((x) => jobsOf(x).includes(job) && !x.g); if (!e) return; st(s).list.push({ id: e.id, job, v: e.v * 0.55, until: s.t + 6, n: e.n }); }

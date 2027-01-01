@@ -12,6 +12,7 @@
  
  
  
+import * as TMB from "./timeb.js";  
 import * as RD from "./round.js";
 import { hashStr } from "./rng.js";
 import * as GEN from "../gen/data.js";
@@ -234,9 +235,10 @@ export function month(s, notes, scenes, C = {}) {
   if (have && !s.car.teach && kids.some((k) => (s.t ?? 0) - k.born >= 228) && K.teach) { const T = K.teach, firstCar = s.car.first?.id === id && s.car.first?.t === s.car.t;
     if (scene({ kind: "event", tag: "아이·차", title: T.title, text: T.text, choices: [{ t: T.go, eff: { family: 6, mental: 3 }, text: firstCar ? `${T.car} ${T.first}` : T.car }] })) s.car.teach = s.t; }
    
+  if (!have && TMB.pays(s)) pay("교통비", TMB.fareOf(s));  
   if (w > 0) {
-    { const v = Math.round(NOCAR.fare * Math.min(1, w) * P); if (v > 0) pay("교통비(차 없음)", v); }  
-    if (hu(s, "taxi") < NOCAR.taxiP * Math.min(1, w)) { const v = Math.round(NOCAR.taxi * P); pay("택시비", v); notes.push((pick(s, J.nocar?.late, "late") || "택시비 {v}만 원.").replace("{v}", v.toLocaleString())); }
+    if (!TMB.on()) { const v = Math.round(NOCAR.fare * Math.min(1, w) * P); if (v > 0) pay("교통비(차 없음)", v); }  
+    if (!(TMB.on() && TMB.modeOf(s) === 2) && hu(s, "taxi") < NOCAR.taxiP * Math.min(1, w)) { const v = Math.round(NOCAR.taxi * P); pay("택시비", v); notes.push((pick(s, J.nocar?.late, "late") || "택시비 {v}만 원.").replace("{v}", v.toLocaleString())); }
     if (kidsIn(s, 0, 13).length && hu(s, "kidn") < NOCAR.kidP) notes.push(pick(s, J.nocar?.kid, "kid"));
   }
 }

@@ -49,7 +49,7 @@ const GEAR = [
   G("wn_kb", "webnovel", "만 자도 거뜬한 키보드", 25, { wnTired: 0.93 }, "연재 피로 −7%"),
   G("wn_plot", "webnovel", "떡밥 회수 플롯 보드", 15, { wnPay: 1.03 }, "웹소설 유료 수익 +3%"),
   G("tu_pad", "tutoring", "일타 강사 판서 태블릿", 90, { tuSat: 1.05 }, "학생 만족 +5%"),
-  G("tu_note", "tutoring", "전교 1등 오답 노트 키트", 20, { tuPar: 2 }, "학부모 신뢰 +2"),
+  G("tu_note", "tutoring", "전교 1등 오답 노트 키트", 20, { tuPar: 2 }, "학부모 만족 +2"),
   G("ps_bag", "petsit", "수의사 추천 돌봄 가방", 30, { psRisk: 0.92 }, "돌봄 사고 −8%"),
   G("ps_scale", "petsit", "10g까지 재는 펫 체중계", 20, { psTrust: 2 }, "새 가구 신뢰 +2"),
   G("ch_fryer", "chicken", "겉바속촉 압력 튀김기", 600, { chFry: 0.03, chStar: 0.01 }, "튀김 실력 +3%, 별점 +0.01"),
@@ -61,7 +61,7 @@ const GEAR = [
   G("cw_polish", "carwash", "새 차 만드는 듀얼 광택기", 90, { cwMult: 1.04 }, "세차 한 대 값·품질 +4%"),
   G("by_box", "buying", "클릭 부르는 촬영 박스", 30, { byConv: 0.01 }, "구매 전환 +1%p"),
   G("by_bench", "buying", "1g 오차 없는 작업대", 60, { byShip: 0.95 }, "포장·결제 비용 −5%"),
-  G("cl_mic", "club", "분위기 띄우는 무선 마이크", 40, { clSat: 2 }, "모임 만족도 +2"),
+  G("cl_mic", "club", "분위기 띄우는 무선 마이크", 40, { clSat: 2 }, "모임 회원 만족 +2"),
   G("cl_flag", "club", "멀리서도 보이는 모임 깃발", 50, { clJoin: 1.04 }, "새 회원 +4%"),
 ];
  
@@ -126,7 +126,7 @@ const FINAL = [
   F("f_manu", "webnovel", "베스트셀러 원고", { wnPay: 1.2, vodMult: 1.2, wnBuzz: 1.15 }, "웹소설 유료 수익 +20%, 연재 화제성 +15%(컨설팅을 하면 VOD 수익 +20%)"),  
   F("f_super", "airbnb", "슈퍼호스트 배지", { abStar: 0.06, abLang: 1.08 }, "숙소 별점 +0.06, 외국어 응대 +8%"),
   F("f_fran", "chicken", "프랜차이즈 본사 지분", { chStar: 0.05, chFry: 0.04, ucRepeat: 1.06 }, "치킨 별점 +0.05, 튀김 실력 +4%, 무인카페 단골 +6%"),
-  F("f_cards", "cs", "업계 명함첩", { referMult: 1.12, kakaoMult: 1.08, tuRefer: 1.12, trLead: 1.1, vbPrice: 1.06, instaMult: 1.05 }, "소개·문의 +5~12%(컨설팅·과외·타로·바이브·인별)"),
+  F("f_cards", "cs", "업계 명함첩", { referMult: 1.12, kakaoMult: 1.08, tuRefer: 1.12, trLead: 1.1, vbPrice: 1.06, instaMult: 1.05 }, "소개·문의 +5~12%(컨설팅·타로·인별 등)"),
 ];
 export const F_BRK = { f_key: "num", f_manu: "write", f_super: "lang", f_fran: "hands", f_cards: "career" };  
 export const F_JOBS = { f_key: ["pr"], f_manu: ["webnovel"], f_super: ["airbnb"], f_fran: ["chicken", "ucafe"], f_cards: ["cs", "tutoring", "tarot", "vibe", "insta"] };  

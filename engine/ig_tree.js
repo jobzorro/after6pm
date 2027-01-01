@@ -155,7 +155,7 @@ export const SPECIAL_TITLES = [
    
   ["t_mix", "분야 섞기의 달인", "섞은 글 30편", (s, I, R) => (R.lt?.mn || 0) >= 30],
   ["t_orig", "새 분야의 원조", "신분야를 처음 연 계정", (s, I, R) => !!R.lt?.nf],
-  ["t_ago", "10년 전 오늘", "인별 10년", (s, I, R) => (R.lt?.agN || 0) >= 1],
+  ["t_ago", "10년 전 첫 글", "인별 10년", (s, I, R) => (R.lt?.agN || 0) >= 1],
 ];
 export const titleName = (id, R) => {
   if (id === "t_orig" && R?.lt?.nf?.n) return `${R.lt.nf.n}의 원조`;  

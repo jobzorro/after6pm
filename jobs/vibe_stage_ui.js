@@ -194,11 +194,11 @@ const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
 const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(Math.round(v * 10) / 10);
 const HINT = { "대박 예감": "good", "쪽박 경고": "bad" };
 const qid = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "");  
-export function openPlan(c) {
+export function openPlan(c, keep) {
   const S = c.S, { esc } = c; let cards = null;
   try { cards = VB.planCards(S); } catch (e) {}
   if (!cards?.who?.length || !cards?.prob?.length || !cards?.pay?.length) { c.toast([], "지금은 새 앱을 기획할 수 없어요"); return; }
-  const pick = { who: null, prob: null, pay: null, ...(cards.sk ? { sk: null } : {}) }, reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const pick = { who: null, prob: null, pay: null, ...(cards.sk ? { sk: null } : {}), ...(keep?.pick || {}) }, reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let shown = 0, partsNow = {}, timers = [];
   const chip = (kind, x) => `<button class="a6vb-chip ${x.life ? "life" : ""}" data-vbpk="${kind}" data-k="${esc(x.k)}"${x.tip ? ` title="${esc(x.tip)}"` : ""}>${x.life ? "★ " : ""}${x.trend ? "🔥 " : ""}${esc(x.n)}${x.ai ? "<i>AI</i>" : ""}${x.life ? `<small>${esc(typeof x.life === "string" ? x.life : "내 인생")}</small>` : ""}</button>`;
   const lifeN = cards.who.filter((x) => x.life).length, trend = cards.prob.find((x) => x.trend);
@@ -209,7 +209,7 @@ export function openPlan(c) {
     <div class="a6vb-bar"><i data-vbbar></i></div>
     <div class="a6vb-parts" data-vbparts><span class="muted" data-vbempty style="grid-column:1/-1">칸을 고를 때마다 점수가 올라가요. 운은 만들기 시작할 때 굴려요.</span></div>
     <div class="a6vb-lab"><b>누구를 위한 앱</b><span>${lifeN ? `★ 인생 카드 ${lifeN}장 · 궁합이 좋을 때가 많아요` : "업종·도메인"}</span></div>
-    <div class="a6vb-chips">${cards.who.map((x) => chip("who", x)).join("")}</div>${cards.ch ? BMU.ivRow() : ""}
+    <div class="a6vb-chips">${cards.who.map((x) => chip("who", x)).join("")}</div>${cards.ch ? BMU.ivRow() : ""}${keep?.asked ? BMU.ivTip(S, pick, cards, keep.asked, esc) : ""}
     <div class="a6vb-lab"><b>무슨 문제를 푸나</b><span>${trend ? `🔥 올해 유행: ${esc(trend.n)}` : "AI 표시는 호출비가 붙어요"}</span></div>
     <div class="a6vb-chips">${cards.prob.map((x) => chip("prob", x)).join("")}</div>
     <div class="a6vb-lab"><b>어떻게 돈을 받나</b><span data-vbpaytip>광고형은 사용자 많고 돈은 적게</span></div>
@@ -254,8 +254,8 @@ export function openPlan(c) {
     const skC = $("[data-vbskc]"), skDraw = () => { if (!skC) return; const L = cards.sk[pick.prob] || []; if (!L.some((x) => x.k === pick.sk)) pick.sk = null; skC.innerHTML = L.map((x) => `<button class="a6vb-chip${pick.sk === x.k ? " on" : ""}" data-vbpk="sk" data-k="${esc(x.k)}">${esc(x.n)}<small>${x.web ? "웹 바로" : "앱 장터 심사"}</small></button>`).join(""); bindPk(skC); };  
     const mxC = $("[data-vbmxc]"), mxDraw = () => { if (!mxC) return; const L = cards.mx[pick.prob] || []; if (!L.some((x) => x.k === pick.mx)) delete pick.mx; mxC.innerHTML = L.length ? L.map((x) => `<button class="a6vb-chip${pick.mx === x.k ? " on" : ""}" data-vbmx="${esc(x.k)}">+ ${esc(x.n)}</button>`).join("") : `<span class="tiny muted">이 문제의 분야로는 섞을 수 없어요</span>`; mxC.querySelectorAll("[data-vbmx]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick.mx = pick.mx === b.dataset.vbmx ? undefined : b.dataset.vbmx; if (!pick.mx) delete pick.mx; mxDraw(); update(); }; }); };  
     const bindPk = (root) => root.querySelectorAll("[data-vbpk]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const k = b.dataset.vbpk; pick[k] = b.dataset.k; w.querySelectorAll(`[data-vbpk="${k}"]`).forEach((x) => x.classList.toggle("on", x === b)); if (k === "pay") { const x = cards.pay.find((y) => y.k === pick.pay); if (x?.tip) $("[data-vbpaytip]").textContent = x.tip; } if (k === "prob") { skDraw(); mxDraw(); } BMU.onPick(w, S, pick, cards, k, c); if (k === "prob" || k === "who") BMU.ivDraw(w, S, pick); update(); }; });
-    bindPk(w); BMU.onPick(w, S, pick, cards, "init", c);
-    { const ivb = $("[data-vbiv]"); if (ivb) ivb.onclick = (e) => { e.stopPropagation(); if (!pick.who) return; c.closeWin(); c.doAct("vb_iv", pick.who); }; }  
+    bindPk(w); BMU.onPick(w, S, pick, cards, "init", c); if (keep) { w.querySelectorAll("[data-vbpk]").forEach((x) => x.classList.toggle("on", pick[x.dataset.vbpk] === x.dataset.k)); if (pick.prob) { skDraw(); mxDraw(); } if (pick.ch) BMU.onPick(w, S, pick, cards, "ch", c); $("[data-vbiv0]")?.scrollIntoView({ block: "center" }); }
+    { const ivb = $("[data-vbiv]"); if (ivb) ivb.onclick = (e) => { e.stopPropagation(); if (!pick.who) return; const b4 = { ...(S.vibe.iv || {}) }, k0 = { ...pick }; c.closeWin(); c.doAct("vb_iv", pick.who); const asked = Object.keys(S.vibe.iv || {}).filter((k) => b4[k] === undefined).map((k) => k.split(":")[1]); if (!S.pending && asked.length) openPlan(c, { pick: k0, asked }); }; } { const rb = $("[data-vbrec]"); if (rb) rb.onclick = (e) => { e.stopPropagation(); for (const kv of rb.dataset.vbrec.split(",")) { const [k, v] = kv.split(":"), el = [...w.querySelectorAll(`[data-vbpk="${k}"]`)].find((x) => x.dataset.k === v); if (el) el.click(); } }; }  
     setTimeout(update, reduce ? 0 : 350);  
     go.onclick = (e) => { e.stopPropagation(); if (!full()) return; timers.forEach(clearTimeout); const nm = $("[data-vbnm]")?.value?.trim(); if (nm && VB.BM2 && !VB.BM2.cleanName(nm)) { c.toast([], "이름은 2~16자예요"); return; } const r = VB.startApp(S, { ...pick, ...(nm ? { nm } : {}) }); c.closeWin(); if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
   });

@@ -12,16 +12,17 @@ const pi = (s) => SYN.pi(s), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const ageAt = (s) => (s.startAge ?? 27) + s.t / 12;
 const K = (s) => CL.KINDS[s.club?.kind];
 
+export const NU = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한", "열두", "열세", "열네", "열다섯", "열여섯"], NM = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱"];  
 export function dayScene(s) {
   const C = s.club, X = K(s); if (!C || !X || C.d1 != null || C.peak > 0) return null; C.d1 = s.t;
-  const come = C.members > 3 ? `온다던 ${C.members}명 가운데 셋이 왔다.` : "셋이 왔다.";
+  const m = Math.max(3, C.members), n = Math.max(8, m), come = m < 8 ? `온다는 사람은 ${NM[m]}인데 혹시 몰라` : "온다는 사람 수대로";  
   return { kind: "event", tag: "취미 모임", title: "모임 첫날", bg: X.venue ? "studio" : "street", onChoose: "cl_day",
-    text: X.venue ? `한 시간 먼저 가서 의자를 여덟 개 깔았다. 이름표도 여덟 장 썼다. 일곱 시 이십 분, ${come}\n\n빈 의자 다섯 개가 유난히 크다. 셋 중 하나가 물었다. "저희가 일찍 온 거죠?"`
-      : `공지에는 여덟 명이라고 적었다. 김밥도 여덟 줄 샀다. 일곱 시 이십 분, ${come}\n\n남은 김밥 다섯 줄이 유난히 무겁다. 셋 중 하나가 물었다. "저희가 일찍 온 거죠?"`,
-    choices: [{ t: X.venue ? "빈 의자를 접고 넷이 바짝 붙어 앉는다" : "김밥을 두 줄씩 나눠 준다", eff: { mental: 2 }, text: "넷이니까 다들 말할 차례가 자주 왔다. 끝날 때 한 사람이 다음 주 날짜를 먼저 물었다." },
+    text: X.venue ? `한 시간 먼저 갔다. ${come} 의자를 ${NU[n]} 개 깔았다. 이름표도 ${NU[n]} 장 썼다. 일곱 시 이십 분, 셋이 왔다.\n\n빈 의자 ${NU[n - 3]} 개가 유난히 크다. 셋 중 하나가 물었다. "저희가 일찍 온 거죠?"`
+      : `한 시간 먼저 갔다. ${come} 김밥을 ${NU[n]} 줄 샀다. 일곱 시 이십 분, 셋이 왔다.\n\n남은 김밥 ${NU[n - 3]} 줄이 유난히 무겁다. 셋 중 하나가 물었다. "저희가 일찍 온 거죠?"`,
+    choices: [{ t: X.venue ? "빈 의자를 접고 넷이 바짝 붙어 앉는다" : "김밥을 두 줄씩 나눠 준다", eff: { mental: 2 }, text: X.venue ? "넷이니까 다들 말할 차례가 자주 왔다. 끝날 때 한 사람이 다음 주 날짜를 먼저 물었다." : "입에 김밥이 있으니 한 사람씩 말하게 됐다. 넷이니까 다들 말할 차례가 자주 왔다. 끝날 때 한 사람이 다음 주 날짜를 먼저 물었다." },
       { t: "\"네, 다들 좀 늦네요\" 하고 웃는다", eff: { mental: -1 }, text: "아홉 시까지 아무도 더 안 왔다. 셋은 다 알고 있었다. 다음 주에도 그 셋이 왔다." }] };
 }
-export function dayChoose(s, i) { const C = s.club; if (!C?.kind) return []; const v = i === 0 ? 4 : 2; C.sat = clamp(C.sat + v, 0, 100); return [`만족도 +${v}`]; }
+export function dayChoose(s, i) { const C = s.club; if (!C?.kind) return []; const v = i === 0 ? 4 : 2; C.sat = clamp(C.sat + v, 0, 100); return [`회원 만족 +${v}`]; }
 
  
 export const LIST = [
@@ -60,7 +61,7 @@ export function scene(s, force) {
 }
 export function choose(s, i, sc) {
   const C = s.club, v = LIST.find((x) => x.id === sc?.clLt)?.c[i]?.[2], out = []; if (!C?.kind || !v) return out;
-  if (v.sat) { C.sat = clamp(C.sat + v.sat, 0, 100); out.push(`만족도 ${v.sat > 0 ? "+" : "−"}${Math.abs(v.sat)}`); }
+  if (v.sat) { C.sat = clamp(C.sat + v.sat, 0, 100); out.push(`회원 만족 ${v.sat > 0 ? "+" : "−"}${Math.abs(v.sat)}`); }
   if (v.mem && C.members < CL.capOf(s)) { C.members += v.mem; C.peak = Math.max(C.peak || 0, C.members); out.push(`회원 +${v.mem}명`); }
   C.cum -= sc?.choices?.[i]?.cost || 0; return out;
 }

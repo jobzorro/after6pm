@@ -17,7 +17,7 @@ export const on = () => !!D.CLUBMORE_ON;
 export const LEAD = {
   list: { n: "출석부를 들고 다니는 회원", d: "빠진 사람에게 먼저 연락한다. 나가는 사람이 준다", leave: 0.88, join: 1, sat: 0, t: "2기 단톡방에 매주 출석표가 올라왔다. 안 나온 사람 이름 옆에는 하트가 붙었다. 그 하트가 무서워서 다들 나온다." },
   talk: { n: "어딜 가도 아는 사람이 있는 회원", d: "친구를 잘 데려온다. 새 회원이 는다", leave: 1, join: 1.18, sat: 0, t: "2기 첫날 여덟 명이 왔는데 다섯이 반장 친구였다. 나머지 셋도 그날 친구가 됐다." },
-  warm: { n: "늘 먼저 와서 문 여는 회원", d: "처음 온 사람을 챙긴다. 만족도가 오른다", leave: 1, join: 1, sat: 0.5, t: "2기에는 '첫날 옆자리' 규칙이 생겼다. 처음 온 사람 옆에는 반드시 반장이 앉는다. 1기에서도 따라 하기 시작했다." },
+  warm: { n: "늘 먼저 와서 문 여는 회원", d: "처음 온 사람을 챙긴다. 회원 만족이 오른다", leave: 1, join: 1, sat: 0.5, t: "2기에는 '첫날 옆자리' 규칙이 생겼다. 처음 온 사람 옆에는 반드시 반장이 앉는다. 1기에서도 따라 하기 시작했다." },
 };
 const NEAR = { wine: ["와인", "맛집", "위스키", "맥주"], book: ["책", "전시", "카페", "추리 소설"], board: ["게임", "카페", "보드게임", "퍼즐"], run: ["운동", "러닝", "등산", "산책", "새벽 산책"], band: ["음악", "영화"], photo: ["전시", "여행", "카메라", "필름 카메라", "카페"], travel: ["여행", "캠핑", "맛집"], soccer: ["운동", "맥주", "야구", "농구"] };
 
@@ -68,7 +68,7 @@ export function invite(s, id) {
   const Y = y1(s), C = s.club; if (Y.mt !== s.t) { Y.mt = s.t; Y.mn = 0; } Y.mn++;
   const u = h01(`${s.seed}:iv:${id}:${s.t}`), yes = u < I.p, lines = [], n = CHAR[id].name; Y.iv[id] = yes ? 1 : 0;
   if (yes) { Y.in++; if (C.members < CL.capOf(s)) { C.members++; C.peak = Math.max(C.peak || 0, C.members); lines.push("회원 +1명"); } lines.push(`아는 사람 ${Y.in}/${Y1.need}명`);
-    if (Y.in === Y1.need) { C.promo = (C.promo || 0) + 2.5; C.sat = clamp(C.sat + 8, 0, 100); lines.push("만족도 +8", "다음 달 새 회원 +"); log(s, "아는 사람 셋이 모임에 나왔다.", "work"); } }
+    if (Y.in === Y1.need) { C.promo = (C.promo || 0) + 2.5; C.sat = clamp(C.sat + 8, 0, 100); lines.push("회원 만족 +8", "다음 달에 새 회원이 더 와요"); log(s, "아는 사람 셋이 모임에 나왔다.", "work"); } }
   const T = yes ? YES : NO; return { ok: true, yes, msg: `${n}에게 말했다. "모임 한번 나와요." ${T[Math.floor(u * 997) % T.length]}`, lines };
 }
 const SPON = {
@@ -76,10 +76,11 @@ const SPON = {
   run: [["cafe", "모퉁이 카페", "뛰고 나서 사진 한 장씩 올려 달라고 한다"], ["pub", "골목 호프집", "뒤풀이를 여기서만 해 달라고 한다"], ["shop", "동네 운동화 가게", "티셔츠 등에 가게 이름을 넣어 달라고 한다"]],
   wine: [["cafe", "모퉁이 카페", "가게 사진을 석 달만 올려 달라고 한다"], ["pub", "골목 치즈 가게", "안주를 여기서만 사 달라고 한다"], ["shop", "동네 와인 가게", "잔 받침에 가게 이름을 넣어 달라고 한다"]],
 };
+const MO = (s) => ["다섯", "여섯", "일곱"][(s.club?.months || 0) - 4] || "여러";  
 function sponScene(s) {
   const c = Math.round(Y1.cash * pi(s)), L = SPON[s.club.kind] || SPON._; (y1(s).ask ||= {}).sp = s.t;
   const R = { cafe: "사장님이 창가 자리를 비워 뒀다. 회원들이 사진을 잘 찍어서 가게 줄이 길어졌다. 우리 자리도 없어졌다.", pub: "뒤풀이 자리가 정해지니 2차를 고민할 일이 없어졌다. 사장님은 우리 이름을 다 외웠다. 주량까지.", shop: "가게 이름이 생각보다 크게 들어갔다. 회원들은 하루 만에 익숙해졌다." };
-  return { kind: "event", tag: "취미 모임", title: "동네 가게에 찬조를 부탁한다", bg: "street", onChoose: "cl_y1", y1: "sp", best: [], text: `모임이 다섯 달째 이어지자 회원이 말했다. "이 정도면 동네 가게에서 도와줄 만도 한데요?" 세 군데를 돌아 봤다. 셋 다 좋다고 한다. 바라는 것은 셋이 다 다르다.`,
+  return { kind: "event", tag: "취미 모임", title: "동네 가게에 찬조를 부탁한다", bg: "street", onChoose: "cl_y1", y1: "sp", best: [], text: `모임이 ${MO(s)} 달째 이어지자 회원이 말했다. "이 정도면 동네 가게에서 도와줄 만도 한데요?" 세 군데를 돌아 봤다. 셋 다 좋다고 한다. 바라는 것은 셋이 다 다르다.`,
     choices: [...L.map(([k, n, d]) => ({ t: `${n} · ${d}`, key: k, eff: { cash: c, cashAs: "모임 회비" }, text: R[k] })), { t: "우리끼리 하는 게 편하다", key: "no", eff: {}, text: "회비로만 하기로 했다. 총무가 조용히 한숨을 쉬었다." }] };
 }
 const PAL = { wine: "강 건너 치즈 모임", book: "옆 동네 글쓰기 모임", board: "대학가 퍼즐 모임", run: "강 건너 러닝 크루", band: "옆 건물 합창단", photo: "옆 동네 스케치 모임", travel: "주말 캠핑 모임", soccer: "상대편 응원 모임" };
@@ -104,7 +105,7 @@ export function scene(s) {
   if (!C.g2 && !q?.no && (C.capRun || 0) >= G2.run && C.members >= CL.CL_BAL.thin && (!q || (q.n < G2.maxAsk && s.t - q.t >= G2.again))) { const m = money2(s), X = K(s), w = Math.max(5, Math.min(30, (C.wait || 0) + 4)); return AG.two(s, "g2", g2Scene(s), { w, X: X.n, a: m.a, how: X.venue ? "같은 자리를 한 시간 먼저 쓰면 한 반을 더 열 수 있다." : "요일을 하나 더 잡으면 한 반을 더 열 수 있다." }); }
   const many = AG.many(s);  
   if (C.g2 && !C.g2.ev && s.t - C.g2.t >= 3 && !many) return AG.two(s, "g2e", g2Later(s), { L: LEAD[C.g2.l].t });
-  if (!many && !A.sp && win(s, Y1.sp)) return AG.two(s, "sp", sponScene(s));
+  if (!many && !A.sp && win(s, Y1.sp)) return AG.two(s, "sp", sponScene(s), { m: MO(s) });
   if (!many && !A.jt && win(s, Y1.jt) && C.members >= 5) return AG.two(s, "jt", jointScene(s), { n: PAL[C.kind] || "옆 동네 모임" });
   if (!many && !Y.all && (Y.in || 0) >= Y1.need && Y.sp && Y.jt) return AG.two(s, "nm", nameScene(s), { K: K(s).n });
   if (C.pal && (C.pal.n || 0) < 3 && s.t - C.pal.t >= 12 && C.members >= CL.CL_BAL.thin) { const far = s.t - (C.pal.ht ?? C.pal.t) > 24; return AG.two(s, "jt.again", jointScene(s, true), { n: PAL[C.kind] || "옆 동네 모임", far: far ? "예전" : "작년" }); }
@@ -122,9 +123,9 @@ export const CHOOSE = {
     if (k === "fee") { C.fi = Math.min(CL.CL_BAL.fees.length - 1, (C.fi ?? 1) + 1); C.g2q.no = 1; return [`월 회비 ${won(CL.feeOf(s))}`]; }
     return []; },
   cl_g2l(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key; if (!C?.kind || C.g2 || !LEAD[k]) return []; const pay = payBase(s); C.g2 = { t: s.t, l: k, pay, f: G2.fill }; C.capRun = 0; log(s, `${jo(K(s).n, "이", "가")} 2기를 열었다.`, "work"); return [`정원 ${cap1(s)} → ${CL.capOf(s)}명`, `반장 수고비 매달 ${won(g2Pay(s))}`]; },
-  cl_g2e(s, r, i) { const C = s.club; if (!C?.kind) return []; const v = i === 0 ? 6 : 2; C.sat = clamp(C.sat + v, 0, 100); return [`만족도 +${v}`]; },
-  cl_y1(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key, P = pi(s), out = []; if (!C?.kind) return out; const Y = y1(s), sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); };
-    if (sc.y1 === "sp") { if (k === "no") return out; Y.sp = 1; C.spon = { t: s.t, k }; C.cum += Math.round(Y1.cash * P); if (k === "cafe") { C.promo = (C.promo || 0) + 1; out.push("다음 달 새 회원 +"); } else if (k === "pub") { sat(5); out.push("석 달 동안 뒤풀이 값 절반"); } else { const c = Math.round(10 * P); s.cash += c; C.cum += c; addMoney(s, "inc", "모임 회비", c); out.push(`이름을 넣은 값 +${won(c)}`); sat(-2); } return out; }
+  cl_g2e(s, r, i) { const C = s.club; if (!C?.kind) return []; const v = i === 0 ? 6 : 2; C.sat = clamp(C.sat + v, 0, 100); return [`회원 만족 +${v}`]; },
+  cl_y1(s, r, i, okv, sc) { const C = s.club, k = sc.choices[i]?.key, P = pi(s), out = []; if (!C?.kind) return out; const Y = y1(s), sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`회원 만족 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); };
+    if (sc.y1 === "sp") { if (k === "no") return out; Y.sp = 1; C.spon = { t: s.t, k }; C.cum += Math.round(Y1.cash * P); if (k === "cafe") { C.promo = (C.promo || 0) + 1; out.push("다음 달에 새 회원이 더 와요"); } else if (k === "pub") { sat(5); out.push("석 달 동안 뒤풀이 값 절반"); } else { const c = Math.round(10 * P); s.cash += c; C.cum += c; addMoney(s, "inc", "모임 회비", c); out.push(`이름을 넣은 값 +${won(c)}`); sat(-2); } return out; }
     if (sc.y1 === "nm") { C.nm = k; sat(5); log(s, `모임 단톡방 이름을 '${jo(k + "'", "으로", "로")} 정했다.`, "work"); return out; }
     if (k !== "go") return out; const again = sc.y1 === "again"; if (!again) { Y.jt = 1; C.pal = { n: 1, t: s.t, ht: s.t }; } else { C.pal.n = (C.pal.n || 1) + 1; C.pal.ht = s.t; }
     const c = Math.max(5, Math.round(C.members * CL.feeOf(s) * 0.3)); s.cash += c; C.cum += c; addMoney(s, "inc", "모임 회비", c); out.push(`참가비 +${won(c)}`);

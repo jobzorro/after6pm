@@ -216,7 +216,8 @@ export const pairKey = (a, b) => [a, b].sort().join("+");
  
 export const WN_MIXN = { hyun: ["현대", "현판"], rofan: ["로판", "로맨스판타지"], murim: ["무림", "무협"], fan: ["검과 마법", "판타지"], regress: ["회귀", "회귀물"], hunter: ["헌터", "헌터물"], romance: ["연애", "로맨스"], bl: ["BL", "BL"], gl: ["GL", "GL"],
   game: ["게임", "겜판"], sageuk: ["궁중", "사극"], thriller: ["추리", "스릴러"], heal: ["힐링", "일상물"], horror: ["괴담", "호러"], sports: ["경기장", "스포츠물"], sf: ["우주", "SF"], althis: ["대역", "대체역사"], apoc: ["멸망", "아포칼립스"] };
-export const mixNames = (a, b) => { const A = WN_MIXN[a], B = WN_MIXN[b]; return A && B ? [`${A[0]} ${B[1]}`, `${B[0]} ${A[1]}`, `${A[0]}·${B[0]} 퓨전`] : []; };
+const MIX_OLD = { "현대 로맨스": "월급 로맨스", "현대 판타지": "사무실 판타지", "게임 판타지": "로그인 판타지" };  
+export const mixNames = (a, b) => { const A = WN_MIXN[a], B = WN_MIXN[b]; return A && B ? [`${A[0]} ${B[1]}`, `${B[0]} ${A[1]}`, `${A[0]}·${B[0]} 퓨전`].map((n) => MIX_OLD[n] || n) : []; };
 
  
  

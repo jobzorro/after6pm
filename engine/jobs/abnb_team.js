@@ -2,6 +2,7 @@
  
  
  
+import * as JF from "../jobfun.js";
 import * as D from "../defs.js";
 import * as SYN from "../syn.js";
 import * as HL from "../heroine.js";
@@ -113,6 +114,7 @@ export function tick(s, r, notes, scenes, n0) {
 function fx(s) { return [...(s.ab.cohost ? [] : [`청소할 일 −${Math.round((1 - workF(s)) * 100)}%`]), `예약 +${Math.round((occF(s) - 1) * 100)}%`, `모임 밥값 월 −${won(mealCost(s))}`]; }
 export const mealCost = (s) => P(s, TM.meal) * size(s);
 export function choose(s, r, i, okv, sc) {
+  JF.ear("airbnb", "ans", s, sc?.tm, i, okv, sc?.tmA);  
   const M = (s.ab.tm = s.ab.tm || {}), a = sc?.tmA, pay = (v) => { const c = P(s, v); s.cash -= c; addMoney(s, "exp", "에어씨앤씨 비용", c); return `−${won(c)}`; }, af = (id, v) => { const g = addAff(s, id, v); return g ? `${nm(id)} 호감 ${g > 0 ? "+" : ""}${Math.round(g)}` : ""; };
   let L = [];
   switch (sc?.tm) {

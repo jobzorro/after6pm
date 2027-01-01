@@ -30,6 +30,8 @@ const adTest = () => typeof location !== "undefined" && /adtest/i.test(location.
 export const ready = () => !!ADS_CLIENT;  
  
 export const can = (slot) => !!SLOT[slot] && (BMX.owned("noAds") > 0 || BMX.qaOn() || ready() || !!FREE_NOAD[slot]);
+export const show = () => ready() || BMX.adShow();  
+export const direct = (slot) => !!FREE_NOAD[slot] && !ready() && !BMX.qaOn();  
 export const btnText = (slot) => (BMX.owned("noAds") ? "바로 받기" : "광고 보기") + (can(slot) ? "" : " · 준비 중");
 export const label = (slot) => `${SLOT[slot]?.n || ""} · ${btnText(slot)}`;
 
@@ -73,14 +75,14 @@ function cover(html) {
 function shut() { document.getElementById("a6ad")?.remove(); }
 
  
-function fake(slot, test) {
+function fake(slot) {
   const x = SLOT[slot];
   return new Promise((res) => {
-    const d = cover(`<h3>광고 보고 ${x.n}</h3><div class="a6ad-box" data-a6ad><b>광고 자리</b><span>${test ? "시험 모드 · 가짜 광고예요. 잠깐 기다리면 받아요." : "여기에 광고가 들어갈 예정이에요. 지금은 잠깐 기다리면 받아요."}</span><div class="a6ad-bar"><i></i></div></div><div class="a6ad-row"><button data-a6x>그만두기</button></div>`);
+    const d = cover(`<h3>광고 보고 ${x.n}</h3><div class="a6ad-box" data-a6ad><b>광고 자리</b><span>시험 모드 · 가짜 광고예요. 잠깐 기다리면 받아요.</span><div class="a6ad-bar"><i></i></div></div><div class="a6ad-row"><button data-a6x>그만두기</button></div>`);
     let done = false; const end = (r) => { if (done) return; done = true; shut(); res(r); };
     d.querySelector("[data-a6x]").onclick = () => end({ ok: false, msg: "그만뒀어요", via: "none" });
     requestAnimationFrame(() => requestAnimationFrame(() => { const bar = d.querySelector(".a6ad-bar i"); if (bar) bar.style.width = "100%"; }));
-    setTimeout(() => end(test ? { ok: true, msg: "시험 모드 · 가짜 광고 통과", via: "test" } : { ok: true, msg: "", via: "free" }), FAKE_MS);
+    setTimeout(() => end({ ok: true, msg: "시험 모드 · 가짜 광고 통과", via: "test" }), FAKE_MS);
   });
 }
 
@@ -121,8 +123,8 @@ export async function rewarded(slot) {
   busy = true;
   try {
     if (ready() && (adTest() || !BMX.qaOn()) && typeof window !== "undefined" && typeof window.adBreak === "function") return await real(slot);
-    if (BMX.qaOn()) return await fake(slot, true);
-    if (FREE_NOAD[slot]) return await fake(slot, false);
+    if (BMX.qaOn()) return await fake(slot);
+    if (FREE_NOAD[slot]) return { ok: true, msg: "", via: "free" };
     return { ok: false, msg: `${x.n}: 준비 중이에요(광고 연결 전)`, via: "none" };
   } finally { busy = false; }
 }

@@ -3,8 +3,9 @@
  
  
  
+import { openJob } from "./defs.js";  
 export const PAY = 5, INT = 43  , HP = 3, REST = 6;
-const FIRST = ["pr", "carwash", "tarot"], ALL = ["pr", "carwash", "tarot", "chicken", "airbnb", "tutoring"];
+const FIRST = ["pr", "carwash", "tarot"], ALL = ["pr", "carwash", "tarot", "chicken", "airbnb", "tutoring"].filter(openJob);  
 export const MGK = { pr: "pr", carwash: "carwash1", tarot: "tarot1", chicken: "chicken1", airbnb: "airbnb", tutoring: "tutoring1" };
 const TX = {
   pr: { who: "c094", bg: "partyroom", b: "파티룸 뒷정리. \"두 시 전에만 끝내 줘\"", t: "어젯밤의 흔적", did: "파티룸 뒷정리",

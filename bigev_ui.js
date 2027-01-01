@@ -1,5 +1,5 @@
  
-import { on, view, go, can, open, month, EV, openSc } from "./engine/bigev.js"; import { demo as famDemo } from "./engine/famev.js";
+import { on, view, go, can, open, month, EV, openSc } from "./engine/bigev.js"; import { demo as famDemo } from "./engine/famev.js"; import { chip, ezBtn } from "./bet_ui.js"; import { chip as chip2 } from "./bet2_ui.js"; import { ezOk } from "./engine/bigev.js";  
 const CSS = `
 .behm{display:flex;gap:6px;margin:0}
 .behm>button{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 10px;border:1px solid var(--gold);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;font-size:12px;line-height:1.35;text-align:left;word-break:keep-all;flex:1;min-width:0}
@@ -18,17 +18,18 @@ let put = false; const css = () => { if (put || typeof document === "undefined")
 if (on()) css();
 const dots = (v) => `<span class="bedot" aria-label="${v.of}달 가운데 ${v.i}달째">${Array.from({ length: v.of }, (_, i) => (i < v.i ? "●" : "○")).join("")}</span>`;
 export function home(c) {
-  if (!on()) return ""; const { S, esc } = c, L = view(S); if (!L.length) return "";
+  const { S, esc } = c, B = chip(c) || chip2(c), L = [...(on() ? view(S) : []), ...(B ? [B] : [])]; if (!L.length) return ""; css();
   return `<div class="behm${L.length > 1 ? " two" : ""}">${L.map((v) => `<button type="button" data-be="${v.k}"><b>${v.ic} ${esc(v.n)}<small>${v.i}/${v.of}달${L.length > 1 ? (v.did ? " · 다녀옴" : " · 저녁 쓰기") : ""}</small></b><span class="tx">${esc(v.line)}</span><em>${v.did ? "✓" : "›"}</em></button>`).join("")}</div>`;
 }
-export function win(c, k) {
+export function win(c, k, ez = false) {
+  if (k === "bet" || k === "yb") return;
   const { S, esc, openWin, closeWin, toast, save, render, show, ui } = c, v = view(S).find((x) => x.k === k); if (!v) return;
-  const bt = (how, o) => { const w = can(S, k, how); return `<button type="button" class="bebt${w ? " no" : ""}" data-bego="${how}"${w ? ` data-w="${esc(w)}"` : ""}><b>${esc(o.t)}<i>⚡${o.ap}</i></b><span>${esc(o.tell)}${o.hp ? ` · 스태미너 −${o.hp}` : ""}</span></button>`; };
-  openWin(`<h2>${v.ic} ${esc(v.n)} ${dots(v)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(v.line)}</div><div class="beud"><span class="up">▲ ${esc(v.up)}</span>${v.dn ? `<span class="dn">▼ ${esc(v.dn)}</span>` : ""}</div>${v.did ? `<div class="small muted" style="margin-top:8px">이번 달에 한 일: ${esc(v.last)}</div>` : bt("go", v.go) + bt("light", v.light)}`,
-    (w) => w.querySelectorAll("[data-bego]").forEach((b) => (b.onclick = () => {
-      if (b.dataset.w) return toast([], b.dataset.w); const r = go(S, k, b.dataset.bego); if (!r.ok) return toast([], r.msg);
+  const bt = (how, o) => { const w = can(S, k, how); return `<button type="button" class="bebt${w ? " no" : ""}" data-bego="${how}"${w ? ` data-w="${esc(w)}"` : ""}><b>${esc(o.t)}${ez && how === "go" ? " · 두 배" : ""}<i>⚡${o.ap}</i></b><span>${esc(o.tell)}${o.hp ? ` · 스태미너 −${o.hp}` : ""}</span></button>`; };
+  openWin(`<h2>${v.ic} ${esc(v.n)} ${dots(v)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(v.line)}</div><div class="beud"><span class="up">▲ ${esc(v.up)}</span>${v.dn ? `<span class="dn">▼ ${esc(v.dn)}</span>` : ""}</div>${v.did ? `<div class="small muted" style="margin-top:8px">이번 달에 한 일: ${esc(v.last)}</div>` : ezBtn(S, ezOk(S, k), ez) + bt("go", v.go) + bt("light", v.light)}`,
+    (w) => { w.querySelectorAll("[data-ez]").forEach((b) => (b.onclick = () => win(c, k, !ez))); w.querySelectorAll("[data-bego]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.w) return toast([], b.dataset.w); const r = go(S, k, b.dataset.bego, ez && b.dataset.bego === "go"); if (!r.ok) return toast([], r.msg);
       save(); closeWin(); render(); openWin(`<h2>${esc(r.title)} <button class="x" data-close>✕</button></h2><div class="beln">${esc(r.msg)}</div><div class="small" style="line-height:1.7">${r.lines.map(esc).join(" · ")}</div><button class="btn gold" style="width:100%;margin-top:12px;min-height:44px" data-close>좋아요</button>`);
-    })));
+    })); });
 }
 export function bind(c, q) { q("[data-be]", (el) => win(c, el.dataset.be)); }
  

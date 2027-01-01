@@ -61,7 +61,7 @@ export function evList(s) {
           { t: "그 자리에서 가맹 계약금을 건다", eff: { ucs_cash: -Math.round(30 * pi) }, text: "간판·지도 등록·원두 발주는 본사가 해 준다. 대신 매장마다 로열티·유지보수가 매달 붙는다." }] },
      
     { id: "u03", ph: "early", must: true, sid: newest?.id, ok: () => n >= 1 && newest.months <= 2 && n === 1 && !newest.pre, t: "100원 커피의 날",
-      x: `${nm(newest)} 오픈 첫날. 아메리카노 100원, 전단지 2,000장을 아파트에 돌렸다. 아침 8시, 줄이 가게 밖까지 늘어섰다. 키오스크 앞에서 어르신이 "이거 어떻게 해요?" 하고 돌아본다.`,
+      x: `${nm(newest)} 개업 행사 날. 아메리카노 100원, 전단지 2,000장을 아파트에 돌렸다. 아침 8시, 줄이 가게 밖까지 늘어섰다. 키오스크 앞에서 어르신이 "이거 어떻게 해요?" 하고 돌아본다.`,
       c: [{ t: `${co ? "연차를 내고 " : ""}하루 종일 매장에서 사용법을 안내한다`, eff: { hp: -8, ucs_cash: -Math.round(B * 0.15), ucs_rating: 0.15, ucs_rev: 8, ucs_buzz: 15, ...(co ? { eye: 2 } : {}) }, text: "300잔. 목이 쉬었다. '사장님이 친절해요' 리뷰가 여덟 개 달렸다." },
           { t: "CCTV로만 지켜본다", eff: { ucs_cash: -Math.round(B * 0.15), ucs_rating: -0.1, ucs_rev: 2 }, text: "화면 속 키오스크 앞에 줄이 엉켰다. '결제가 어려워요' 리뷰가 먼저 달렸다." }] },
     { id: "u04", ph: "early", sid: first?.id, ok: () => n >= 1 && first.months >= 1 && first.months <= 5 && X.reviews < 30, t: "리뷰 30개 작전",
@@ -70,11 +70,11 @@ export function evList(s) {
           { t: "지인 단톡방에 리뷰를 부탁한다", check: { stat: "talk", dc: 40 }, ok: { text: "동창 단톡방이 의외로 뜨거웠다. '나 거기 매일 가' 거짓말도 섞였다.", eff: { ucs_rev: 8, family: -1 } }, ng: { text: "읽고 답 없는 사람 23명. 이모만 별 다섯 개를 줬다.", eff: { ucs_rev: 3, family: -4 } } }] },
      
     { id: "u27", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 2, t: "전 메뉴 0원",
-      x: `아침 6시, ${nm(first)} 매출 알림이 이상하다. 밤사이 판매 41잔, 매출 0원. 새벽 2시 키오스크 원격 업데이트 뒤로 모든 메뉴가 0원으로 떠 있었다. CCTV 속 손님들은 한 잔 뽑고, 전화를 걸고, 친구를 불렀다.`,
-      c: [{ t: "'어젯밤은 깜짝 무료의 날이었습니다' 공지를 붙인다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: 15 }, text: "원두값만 날렸다. 동네 단톡방에 '거기 사장님 쿨하다'가 돌았다." },
-          { t: "키오스크 업체에 손실을 물어내라고 한다", check: { stat: "talk", dc: 50 }, ok: { text: "업체가 41잔 값을 다음 달 유지보수비에서 빼 주기로 했다.", eff: { mental: 2 } }, ng: { text: "\"약관 14조, 설정 확인은 점주 책임입니다.\" 전화만 40분 했다.", eff: { ucs_cash: -Math.round(B * 0.1), mental: -4 } } }] },
+      x: `아침 6시, ${nm(first)} 매출 알림이 이상하다. 밤사이 커피 41잔이 나가고 과자 칸이 싹 비었는데 매출은 0원. 새벽 2시 키오스크 원격 업데이트 뒤로 모든 메뉴가 0원으로 떠 있었다. CCTV 속 손님들은 한 잔 뽑고, 전화를 걸고, 친구를 불렀다.`,
+      c: [{ t: "'어젯밤은 깜짝 무료의 날이었습니다' 공지를 붙인다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: 15 }, text: "커피값보다 과자 칸을 새로 채우는 값이 더 컸다. 동네 단톡방에 '거기 사장님 쿨하다'가 돌았다." },
+          { t: "키오스크 업체에 손실을 물어내라고 한다", check: { stat: "talk", dc: 50 }, ok: { text: "업체가 41잔 값에 과자값까지 다음 달 유지보수비에서 빼 주기로 했다.", eff: { mental: 2 } }, ng: { text: "\"약관 14조, 설정 확인은 점주 책임입니다.\" 전화만 40분 했다. 빈 과자 칸은 내 돈으로 채웠다.", eff: { ucs_cash: -Math.round(B * 0.1), mental: -4 } } }] },
     { id: "u06", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 2 && ["univ", "academy", "apt", "newtown"].includes(first.ak), t: "아메리카노 한 잔, 여섯 시간",
-      x: `새벽 3시 CCTV. 노트북 하나가 ${Math.round((first?.price || 0.2) * 10000).toLocaleString()}원짜리 아메리카노 한 잔으로 여섯 시간째 자리를 지키고 있다. 콘센트 세 개도 같이 점령당했다.`,  
+      x: `새벽 3시, ${nm(first)} CCTV. 노트북 하나가 ${Math.round((first?.price || 0.2) * 10000).toLocaleString()}원짜리 아메리카노 한 잔으로 여섯 시간째 자리를 지키고 있다. 콘센트 세 개도 같이 점령당했다.`,  
       c: [{ t: "장시간 이용 안내문을 붙인다", eff: { mental: 1 }, text: "'2시간 이후엔 추가 주문 부탁드려요.' 반은 지키고 반은 못 본 척한다." },
           { t: "아예 '24시 조용한 공부 카페'로 간다", eff: { ucs_buzz: 10 }, text: "1인석과 콘센트를 늘렸다. 시험 기간엔 새벽에도 주문이 들어온다. 전기료도 같이 오른다." },
           { t: "콘센트 전원을 꺼 버린다", eff: { ucs_rating: -0.1, mental: 2 }, text: "속은 시원했다. 리뷰에 '콘센트 막아 둔 카페'가 박혔다." }] },
@@ -97,14 +97,14 @@ export function evList(s) {
     { id: "u18", ph: "mid", sid: office?.id, ok: () => n >= 1 && office.months >= 2 && ([12, 1, 8, 9].includes(s.cal)), t: "명절 연휴의 텅 빈 가게",
       x: `${nm(office)}. 연휴 닷새 동안 ${office?.ak === "office" ? "오피스 거리엔 비둘기만 다닌다" : "동네가 텅 비었다. 다들 고향에 갔다"}. 그 사이 냉장고 우유 유통기한이 지나간다.`,
       c: [{ t: "연휴 첫날 들러 우유·소모품을 빼 둔다", eff: { hp: -5, family: -2 }, text: "고향 가는 길에 들렀다. 엄마 전화를 세 번 놓쳤다." },
-          { t: "그냥 둔다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_rating: -0.05 }, text: "우유 열두 팩 폐기. 연휴 끝 첫 손님이 '라떼가 시큼해요'." }] },
+          { t: "그냥 둔다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_rating: -0.05 }, text: "닷새 동안 커피는 안 나가고 월세만 꼬박꼬박 나갔다. 우유 열두 팩도 폐기다. 연휴 끝 첫 손님이 '라떼가 시큼해요'." }] },
     { id: "u21", ph: "mid", sid: first?.id, ok: () => n >= 1 && s.cal === 6 && first.months >= 2, t: "장마철 그라인더",
       x: `장마 3주째. ${nm(first)} 그라인더 안 원두가 눅눅해져 추출이 뚝뚝 끊긴다. 바닥엔 우산 물이 고였다.`,
       c: [{ t: "제습기와 우산 비닐을 들인다", eff: { ucs_cash: -Math.round(B * 0.15), ucs_rating: 0.05, ucs_clean: 15, item: "uc_grind" }, text: "제습기 물통이 하루에 두 번 찬다. 눅눅해진 그라인더도 이참에 고급형으로 바꿨다. 커피 맛이 돌아왔다." },
           { t: "장마 끝날 때까지 버틴다", eff: { ucs_rating: -0.1 }, text: "'커피가 밍밍해요', '바닥 미끄러워요' 리뷰 두 개." }] },
     { id: "u22", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 5, t: "방명록 노트",
       x: `${nm(first)} 구석에 둔 방명록 노트가 다 찼다. '시험 끝났어요!', '퇴근길에 여기 들르는 게 낙이에요', 그리고 맨 끝 장: '사장님 얼굴 한번 보고 싶어요.'`,
-      c: [{ t: "단골 감사 쿠폰 100장을 건다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: 15, mental: 4 }, text: "쿠폰이 이틀 만에 동났다. 방명록 2권째가 시작됐다." },
+      c: [{ t: "단골 감사 쿠폰 100장을 건다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: 15, mental: 4 }, text: "한 장에 커피 한 잔과 과자 한 봉지. 이틀 만에 동났다. 방명록 2권째가 시작됐다." },
           { t: "방명록 사진을 지도 리뷰 답글에 올린다", eff: { ucs_rev: 5, mental: 2 }, text: "'사장님도 사람이었네요' 댓글이 달렸다." }] },
     { id: "u23", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 3, t: "보건소 위생 점검",
       x: "보건소 문자. '다음 주 관내 무인점포 일제 위생 점검: 제빙기 내부, 유통기한 표시, 영업신고증 게시.' 제빙기 안은 석 달째 못 열어 봤다.",
@@ -130,7 +130,7 @@ export function evList(s) {
           { t: "나간다(양도 매물로 내놓는다)", eff: { mental: -3 }, text: "보증금을 돌려받고 열쇠를 반납했다." }] },
      
     { id: "u13", ph: "crisis", rep: true, sid: worst?.id, ok: () => n >= 1 && first.months >= 4, t: "자동문에 갇힌 도둑",
-      x: `새벽 2시, ${nm(worst)} 침입 알림이 울렸다. 원격으로 문을 잠갔더니 도둑이 매장 안에 갇혔다. 경찰이 오는 동안 도둑은 공짜 커피를 한 잔 뽑았다. 키오스크 현금함은 뜯겨 있었다.`,
+      x: U.bell ? `새벽 2시, ${nm(worst)} 침입 알림이 울렸다. 이번에도 원격으로 문을 잠갔다. 갇힌 도둑이 빨간 비상벨을 보더니 제 손으로 먼저 눌렀다. 이름을 묻는데 얼떨결에 진짜 이름을 댔단다. 경찰을 기다리며 커피를 뽑다가 컵통을 통째로 엎었다. 키오스크까지 젖었다.`   : `새벽 2시, ${nm(worst)} 침입 알림이 울렸다. 원격으로 문을 잠갔더니 도둑이 매장 안에 갇혔다. 경찰이 오는 동안 도둑은 공짜 커피를 한 잔 뽑았다. 카드만 받는 기계인데 돈통을 찾느라 키오스크 옆판을 뜯어 놨다.`,
       c: [{ t: "신고하고 보험 처리한다", eff: { ucs_cash: -Math.round(B * 0.12), mental: -3, ucs_buzz: 15 }, text: "자기부담금만 냈다. 동네 단톡방에 '도둑 가둔 카페'가 돌았다." },
           U.bell ? { t: "경찰을 기다리며 문 너머로 말을 걸어 본다", eff: { mental: 1, ucs_buzz: 5 }, text: "배가 고팠단다. 과자 칸이 어디냐고 묻는다. 셋째 줄이라고 알려 줬다. 경찰이 왔을 때는 봉지까지 접어 놓은 뒤였다." }  
             : { t: "이참에 비상벨과 보안업체 출동까지 붙인다", eff: { ucs_cash: -Math.round(B * 0.3), ucs_cctv: 1, ucs_bell: 1, ucs_rating: 0.05, mental: 2, item: "uc_cctv" }, text: "문 옆에 빨간 비상벨이 달렸다. 밤에 알림이 울려도 덜 놀란다. 새벽에 혼자 오는 손님이 늘었다." }] },
@@ -179,7 +179,7 @@ export function evList(s) {
           { t: "다음 한 잔을 무료로 걸어 둔다", eff: { ucs_cash: -Math.round(3 * pi), ucs_buzz: 8, mental: 3 }, text: "동료 셋을 데리고 왔다. \"여기 사장님 얼굴은 나도 몰라. 근데 좋은 분이야.\"" }] },
     { id: "u32", ph: "late", ok: () => old45 && yrs >= 4 && U.stores.some((x) => x.night !== false), t: "매일 네 시 십 분",
       x: "새벽에 잠이 깨서 CCTV를 켰다. 요즘은 자주 깬다. 네 시 십 분, 야광 조끼를 입은 사람이 들어와 뜨거운 커피 한 잔을 뽑고 오 분 앉았다 간다. 화면을 앞으로 돌려 보니 매일 같은 시간이다.",
-      c: [{ t: "그 시간에 난방을 켜 둔다", eff: { ucs_cash: -Math.round(4 * pi), mental: 5, ucs_rating: 0.02 }, text: "앉아 있는 시간이 오 분에서 십 분이 됐다. 나도 그 십 분을 같이 앉아 있는 기분이었다." },
+      c: [{ t: "그 시간에 냉난방을 맞춰 둔다", eff: { ucs_cash: -Math.round(4 * pi), mental: 5, ucs_rating: 0.02 }, text: "앉아 있는 시간이 오 분에서 십 분이 됐다. 나도 그 십 분을 같이 앉아 있는 기분이었다." },
           { t: "직접 가서 인사한다", eff: { hp: -5, mental: 6 }, text: "\"환경미화 해요. 이 시간에 문 연 데가 여기뿐이라.\" 둘이 커피를 마셨다. 무인카페에서 처음 있는 일이었다." },
           { t: "화면을 끄고 다시 눕는다", eff: { hp: 2 }, text: "나 말고도 깨 있는 사람이 있었다. 그 생각을 하다 잠들었다." }] },
     { id: "u33", ph: "late", ok: () => old45 && kidN >= 0, t: "우리 가게엔 왜 일하는 사람이 없어?",
@@ -346,7 +346,7 @@ export default {
       else if (id === "u19" && st) {
         st.ucsRenew = 1;
         if (i === 2) closeStore(s, st, 0, out);
-        else { const up = i === 1 && ok ? 1.05 : 1.12; st.rent = Math.round(st.rent * up); out.push(`${st.name} 월세 +${Math.round((up - 1) * 100)}% (${won(st.rent)})`); }
+        else { const up = i === 1 && ok ? 1.05 : 1.12; st.rent = Math.round(st.rent * up); out.push(`${st.name} 월세 +${Math.round((up - 1) * 100)}% (새 월세 ${won(st.rent)})`); }
       }
       return out;
     },

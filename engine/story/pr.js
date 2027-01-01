@@ -13,7 +13,7 @@ import { atWork } from "../leave.js";
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const act = (s, k) => !!s.sj?.active?.includes(k);
 const company = (s) => atWork(s);
-const openRooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open");
+const openRooms = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open" && !x.lite);  
 const TAG = "파티룸";
 const TAKEOVER = true;  
 const JIDS = Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -49,22 +49,22 @@ function evList(s) {
   const weak = open.slice().sort((a, b) => PR.avgProfit(a) - PR.avgProfit(b))[0];
   const only = open.length === 1 ? open[0] : null;
   const nextN = P.rooms.length + 1, meet = [10, 11].includes(s.cal) ? "송년회" : [12, 1].includes(s.cal) ? "신년회" : "팀 회식"  ;
-  const mb = X.marble === true;
+  const mb = X.marble === true, rookie = (s.hist || []).filter((h) => h.pr).length <= 14;  
   return [
      
     { id: "j01", ph: "early", ok: () => !!newest && newest.months <= 1, room: newest, t: "건물주에게 말할까",
       x: `${newest?.name || "새 지점"} 계약서에 도장을 찍던 날, 중개사가 속삭였다. "그냥 '스튜디오'라고 하세요. 파티룸이라고 하면 안 줘요." 그 말이 며칠째 머리에 남는다. 건물주에게 지금이라도 말할까.`,
       c: [{ t: `파티룸이라고 솔직히 밝히고 방음을 약속한다 (${won(m(u, 0.1))})`, eff: { prs_cash: -m(u, 0.1), prs_ll: 1 }, text: "\"시끄럽게만 안 하면 돼요. 11시 이후엔 조용히.\" 건물주가 내 번호를 저장했다." },
           { t: "스튜디오라고 둘러댄다", eff: { prs_cash: m(u, 0.05), prs_ll: -1 }, text: "계약은 쉬웠다. 첫 민원이 들어오는 날 거짓말도 같이 들킬 거다." }] },
-    { id: "j02", ph: "early", ok: () => !!(newest || setup) && X.marble === null, room: newest || setup, t: "중고 600만 원의 기적",
+    { id: "j02", ph: "early", ok: () => rookie && !!(newest || setup) && X.marble === null, room: newest || setup, t: "중고 600만 원의 기적",
       x: "주말마다 동네 중고 앱을 뒤졌다. 소파, 빔프로젝터, 노래방 기계까지 600만 원에 맞췄다. 마지막 남은 건 대리석 테이블 하나다. 사진발은 최고다.",
       c: [{ t: `사진발 좋은 대리석 테이블 (${won(m(u, 0.12))})`, eff: { prs_cash: -m(u, 0.12), prs_buzz: 6, prs_set: "marble" }, text: "조명 아래 대리석이 반짝인다. 썸네일이 확 살았다. 모서리가 좀 날카롭긴 하다." },
           { t: `튼튼한 원목 테이블 (${won(m(u, 0.08))})`, eff: { prs_cash: -m(u, 0.08), prs_set: "wood" }, text: "사진은 평범하다. 대신 누가 올라가 춤을 춰도 끄떡없다." }] },
-    { id: "j03", ph: "early", ok: () => !!fresh1, room: fresh1, t: "시간당 3만 원을 1만 5천 원에",
+    { id: "j03", ph: "early", ok: () => rookie && !!fresh1, room: fresh1, t: "시간당 3만 원을 1만 5천 원에",
       x: "오픈 첫 달, 정상가 시간당 3만 원을 1만 5천 원으로 내렸다. 'NEW' 배지와 할인가가 겹치자 예약이 하나둘 들어온다. 남는 돈은 거의 없다.",
       c: [{ t: "한 달 내내 리뷰 쌓는 기간으로 버틴다", eff: { prs_cash: -m(u, 0.15), prs_rev: 8, prs_rating: 0.03, item: "m_receipt" }, text: "한 달 동안 월세만 겨우 냈다. 대신 리뷰 여덟 개가 쌓였다." },
           { t: "2주 만에 할인을 끝낸다", eff: { prs_cash: m(u, 0.08), prs_rev: 2, prs_buzz: -3 }, text: "통장은 덜 아프다. 리뷰 탭은 아직 휑하다." }] },
-    { id: "j04", ph: "early", ok: () => !!first && first.months <= 6, room: first, t: "지인 생일파티 다섯 번",
+    { id: "j04", ph: "early", ok: () => rookie && !!first && first.months <= 6, room: first, t: "지인 생일파티 다섯 번",
       x: "친구들 모임을 전부 우리 파티룸으로 몰았다. 조건은 하나, 앱으로 정식 예약하고 리뷰 남기기. 단톡방에 '또 거기야?'가 올라온다.",
       c: [{ t: `재료비만 받고 다섯 팀을 받는다 (${won(m(u, 0.05))} 손해)`, eff: { prs_cash: -m(u, 0.05), prs_rev: 5, prs_rating: 0.03, mental: -2 }, text: "리뷰 다섯 개. 다음 모임 장소 투표에서 우리 공간이 빠졌다." },
           { t: "공짜로 쓰게 하고 사진만 받는다", eff: { prs_buzz: 3, mental: 1 }, text: "사진은 예쁘다. 앱 기록이 없으니 검색 순위는 그대로다." }] },
@@ -75,7 +75,7 @@ function evList(s) {
     { id: "n01", ph: "mid", ok: () => lv >= 2 && open.length >= 1, room: first, t: mb ? "대리석 모서리" : "바닥의 빔프로젝터 선",
       x: `${first?.name || "지점"} 손님에게서 사진이 왔다. ${mb ? "대리석 테이블 모서리에 찧은" : "바닥에 늘어진 빔프로젝터 선에 걸려 넘어진"} 무릎이다. 세 바늘 꿰맸다고 한다. "치료비는 사장님이 내 주셔야죠." 공간에서 다친 건 주인 책임이 될 수 있다.`,
       c: [{ t: `치료비를 보내고 ${mb ? "모서리에 보호대를 붙인다" : "선을 몰딩으로 정리한다"} (${won(m(u, mb ? 0.15 : 0.1))})`, eff: { prs_cash: -m(u, mb ? 0.15 : 0.1), prs_rating: 0.02, prs_fix: 1 }, text: mb ? "투명 보호대를 붙였다. 사진발은 조금 죽었다. 손님은 \"빨리 처리해 주셔서 감사해요\"라고 남겼다." : "선을 벽으로 돌리고 몰딩을 붙였다. 손님은 \"빨리 처리해 주셔서 감사해요\"라고 남겼다." },
-          { t: `영업배상책임보험에 들고 보험으로 처리한다 (${won(m(u, 0.08))})`, eff: { prs_cash: -m(u, 0.08), mental: 3 }, text: "1년 보험료가 치료비 한 번보다 싸다. 다음 사고부터는 전화 한 통이면 된다." },
+          { t: `치료비를 보내고 영업배상책임보험에 든다 (${won(m(u, 0.08))})`, eff: { prs_cash: -m(u, 0.08), mental: 3 }, text: "이번 치료비는 내 주머니에서 나갔다. 1년 보험료가 그 한 번보다 싸다. 다음 사고부터는 전화 한 통이면 된다." },
           { t: "이용 안내의 '부주의 사고는 본인 책임'을 들어 거절한다", check: { stat: "talk", dc: 50 }, ok: { text: "\"…알겠어요.\" 연락이 끊겼다. 마음이 편하지는 않다.", eff: { mental: -2 } }, ng: { text: "동네 커뮤니티에 무릎 사진이 올라왔다. 결국 치료비도 보냈다.", eff: { prs_cash: -m(u, 0.1), prs_rating: -0.06, mental: -4 } } }] },
     { id: "j07", ph: "mid", ok: () => lv >= 2 && (open.some((x) => x.concept === "bridal") || [3, 4, 9].includes(s.cal)), t: "브라이덜샤워 성지",
       x: "결혼 준비 카페에 '가성비 브라이덜샤워 공간 추천' 후기가 올라왔다. 우리 파티룸이다. 하루 만에 다음 달 토요일이 전부 찼다.",
@@ -93,7 +93,7 @@ function evList(s) {
       x: "12월 주말이 11월 초에 이미 매진됐다. 문의가 하루 스무 통이다. 토요일 저녁 7시는 앱 전체에서 가장 붐비는 시간이다.",
       c: [{ t: "성수기 요금을 30% 올린다", eff: { prs_cash: m(u, 0.3), prs_rating: -0.04 }, text: "그래도 다 찼다. '연말이라고 바가지' 후기가 하나 섞였다." },
           { t: "가격은 두고 단골에게 우선 예약권을 준다", eff: { prs_cash: m(u, 0.12), prs_rating: 0.05, prs_buzz: 6 }, text: "\"사장님 저희 기억하세요?\" 작년 크리스마스 팀이 또 왔다." }] },
-    { id: "j11", ph: "late", ok: () => P.rooms.length <= 2 && !!first && first.months >= 8 && lv >= 3, t: `${nextN}호점은 4인용`,
+    { id: "j11", ph: "late", ok: () => (s.hist || []).filter((h) => h.pr).length <= 60 && P.rooms.length <= 2 && !!first && first.months >= 8 && lv >= 3, t: `${nextN}호점은 4인용`,
       x: `${P.rooms.length >= 2 ? "지점 두 곳이" : "1호점이"} 자리를 잡았다. 같은 동네에 열 평 남짓한 공실이 나왔다. 지금 ${P.rooms.length >= 2 ? "지점들은 단체용" : "지점은 10명용"}, 여기는 4명 소모임용으로 쓰면 손님을 서로 뺏지 않을 것 같다.`,
       c: [{ t: `소형 ${nextN}호점 매물을 보러 간다`, eff: { hp: -4, prs_know: 3, stat: { num: 0.5 }, prs_listing: "small" }, text: "평수·월세·화장실을 수첩에 적었다. 파티룸 보드 매물 목록에 올려 뒀다. 계약은 숨은 정보부터 확인하고(매물은 두 달 뒤 빠진다)." },
           { t: "렌탈 스튜디오를 공부해 본다", eff: { hp: -3, stat: { sense: 1 } }, text: "촬영 수요는 평일 낮에 있다. 조명 장비 값을 보고 한숨이 나왔다." },
@@ -124,7 +124,7 @@ function evList(s) {
       c: [{ t: `바로 공사한다 (${won(m(u, 0.3))})`, eff: { prs_cash: -m(u, 0.3), prs_set: "safe" }, text: "업체들이 바빠져서 값이 올랐다. 미리 할 걸." },
           { t: "유예 기간 끝까지 미룬다", eff: { prs_cash: -m(u, 0.25), mental: -4, prs_set: "safe" }, text: "막판에 몰려 더 비쌌다. 공사 사흘 동안 예약도 막았다." }] },
      
-    { id: "o01", ph: "mid", ok: () => !!only && P.rooms.length === 1 && only.months >= 4, room: only, t: "하나뿐인 방",
+    { id: "o01", ph: "mid", ok: () => (s.hist || []).filter((h) => h.pr).length <= 36 && !!only && P.rooms.length === 1 && only.months >= 4, room: only, t: "하나뿐인 방",
       x: `금요일 밤 ${only?.name || "1호점"} 천장에서 물이 샌다. 이번 주말 예약 네 팀, 갈 곳이 없다. 사장님 단톡방에 물었더니 세 곳 운영하는 선배가 답했다. "저는 그럴 때 옆 지점으로 옮겨 드려요. 방이 하나면 사고 하나에 그달이 통째로 날아가요."`,
       c: [{ t: `네 팀 다 환불하고 2호점 조건을 적는다 (${won(m(u, 0.15))})`, eff: { prs_cash: -m(u, 0.15), prs_know: 3, stat: { num: 0.5 } }, text: "수첩에 적었다. '2호점: 1호점 6달 흑자 뒤 · 같은 동네 · 다른 인원 · 청소 업체·예약 프로그램 같이 쓰기.' 공실·월세·청소 위험이 한 방에 다 걸려 있었다." },
           { t: `근처 다른 파티룸에 손님을 넘겨 준다 (${won(m(u, 0.08))})`, check: { stat: "talk", dc: 40 }, ok: { text: "경쟁 사장님이 받아 줬다. \"다음엔 저도 넘길게요.\" 손님들은 별점 대신 고맙다는 문자를 남겼다.", eff: { prs_cash: -m(u, 0.08), prs_buzz: 3 } }, ng: { text: "다들 꽉 찼다. 결국 환불. 방 하나의 무게를 배웠다.", eff: { prs_cash: -m(u, 0.15), mental: -3 } } }] },
@@ -138,11 +138,11 @@ function evList(s) {
       x: `${setup?.name || "새 지점"} 셀프 공사 이틀째. 장판을 걷어 내니 바닥 한쪽이 시커멓다. 곰팡이다. 오픈은 다음 달, 월세는 이미 나가고 있다.`,
       c: [{ t: `방수 업체를 부른다 (${won(m(u, 0.25))})`, eff: { prs_cash: -m(u, 0.25), prs_selfq: 0.03 }, text: "사장님이 바닥을 두드려 보더니 혀를 찼다. \"이거 덮었으면 여름에 냄새 올라와요.\"" },
           { t: "곰팡이 제거제 + 데코타일로 직접 덮는다", check: { stat: "hands", dc: 45 }, ok: { text: "주말 이틀을 바닥에 엎드려 보냈다. 감쪽같다.", eff: { hp: -8, prs_selfq: 0.02, stat: { hands: 1 } } }, ng: { text: "타일 이음새가 들떴다. 손님 눈엔 다 보일 거다.", eff: { hp: -8, prs_selfq: -0.06 } } }] },
-    { id: "s02", ph: "early", ok: () => !!fresh && P.rooms.length === 1, room: fresh, t: "검수 반려",
+    { id: "s02", ph: "early", ok: () => rookie && !!fresh && P.rooms.length === 1, room: fresh, t: "검수 반려",
       x: `공간대여 앱 '우주공간' 등록 신청 사흘 만에 답이 왔다. "사진이 어둡고 공간 구성이 잘 보이지 않습니다. 보완 후 재신청해 주세요." 오픈 특가 공지는 이미 올렸다.`,
       c: [{ t: `공간 전문 사진작가를 부른다 (${won(m(u, 0.2))})`, eff: { prs_cash: -m(u, 0.2), prs_buzz: 10 }, text: "광각 렌즈 하나로 20평이 30평처럼 나왔다. 검수는 하루 만에 통과." },
           { t: "오후 4시 자연광에 폰으로 다시 찍는다", check: { stat: "sense", dc: 42 }, ok: { text: "창가 빛이 바닥에 길게 누웠다. \"사진 너무 예뻐요\" 첫 문의가 왔다.", eff: { hp: -4, prs_buzz: 7, stat: { sense: 1 } } }, ng: { text: "두 번 더 반려됐다. 오픈 첫 주를 검수에 날렸다.", eff: { hp: -4, mental: -5, prs_buzz: 1 } } }] },
-    { id: "s03", ph: "early", ok: () => !!first && lv <= 3 && first.months <= 10 && X.instant === null, t: "바로결제 버튼",
+    { id: "s03", ph: "early", ok: () => rookie && !!first && lv <= 3 && first.months <= 10 && X.instant === null, t: "바로결제 버튼",
       x: "앱 설정에 '즉시예약(바로결제)'이 있다. 예약 많은 상위 파티룸의 90%가 켜 놨다고 한다. 대신 누가 오는지 모르고 받는다. 지금은 문의를 하나하나 승인하고 있다.",
       c: [{ t: "켠다. 새벽에도 예약이 들어오게", eff: { prs_buzz: 8, prs_set: "instant" }, text: "켜자마자 밤 11시에 결제 알림. 자다가 깼다." },
           { t: "승인제 유지. 손님을 보고 받는다", eff: { mental: 2, prs_set: "noinstant" }, text: "답장이 늦은 사이 두 팀이 다른 곳을 잡았다. 그래도 마음은 편하다." }] },
@@ -186,7 +186,7 @@ function evList(s) {
           { t: "초과 요금을 받고, 7시 팀은 30분 늦게 시작하는 대신 1시간을 더 준다", eff: { prs_rating: -0.02, hp: -3 }, text: "7시 팀은 1층 카페에서 기다렸다. 받은 초과 요금은 그 팀 음료값으로 나갔다. 마지막 팀이 나간 건 자정이 넘어서였다." }] },
     { id: "m07", ph: "mid", ok: () => lv >= 2 && (P.sys?.cleanContract || open.length >= 2), t: "청소 이모님의 문자",
       x: "\"사장님, 다음 달부터 회당 2만5천 원 받아야겠어요. 다른 데는 3만 원 줘요.\" 한 달 청소만 40번이 넘는다.",
-      c: [{ t: `올려 드린다 (한 번에 ${won(m(u, 0.12))} 정도)`, eff: { prs_cash: -m(u, 0.12), mental: 2 }, text: "\"사장님은 깔끔하게 쓰니까 오래 할게요.\" 그 말이 제일 비쌌다." },
+      c: [{ t: `올려 드린다 (몇 달 치 더 드리는 돈 ${won(m(u, 0.12))} 정도)`, eff: { prs_cash: -m(u, 0.12), mental: 2 }, text: "\"사장님은 깔끔하게 쓰니까 오래 할게요.\" 그 말이 제일 비쌌다." },
           { t: "동네 구인 앱으로 새 사람을 구한다", check: { stat: "num", dc: 45 }, ok: { text: "꼼꼼한 대학생을 구했다. 체크리스트 사진까지 보내 준다.", eff: { hp: -4, prs_cash: m(u, 0.05) } }, ng: { text: "첫 주에 두 번 펑크. 결국 내가 갔다. 별점도 흔들렸다.", eff: { hp: -10, prs_rating: -0.05 } } }] },
     { id: "m08", ph: "mid", ok: () => lv >= 2 && !X.pump, t: "풍선 200개의 밤",
       x: "풍선·폴라로이드 옵션을 붙였더니 손님 절반이 고른다. 객단가는 25% 올랐다. 문제는 금요일 밤마다 풍선 200개를 내가 분다는 것.",
@@ -317,7 +317,7 @@ function coachMonth(s, X, open, notes, scenes) {
     scenes.push(cutScene(s, cand, A)); }
   }
    
-  const n = P.rooms.length, first = open.slice().sort((a, b) => b.months - a.months)[0];
+  const n = P.rooms.filter((x) => !x.lite).length, first = open.slice().sort((a, b) => b.months - a.months)[0];
   const setupNew = P.rooms.find((x) => x.status === "setup" && !X.cw["w" + x.id]);
   if (setupNew && first && first !== setupNew && !PR.stable(first) && open.length <= 1) { X.cw["w" + setupNew.id] = s.t; say(`${jo(first.name, "이", "가")} 아직 자리 잡기 전이에요(6달 흑자 전). 이제 월세가 두 곳에서 같이 나가요. 비수기 대비금(월세 4달 치+생활비 2달 치 ${won(PR.reserveNeed(s))})부터 확인해요.`); }
   if (n === 1 && PR.stable(first) && (X.cw.two === undefined || (s.t - X.cw.two >= 8 && (X.cw.twoN || 0) < 3))) { X.cw.two = s.t; X.cw.twoN = (X.cw.twoN || 0) + 1; say(`${jo(first.name, "이", "가")} 6달 넘게 흑자예요. 이제 2호점을 볼 때예요. 방 하나면 공실·월세·청소 위험이 전부 한 곳에 걸려요. 두 곳부터는 겹친 예약을 옆 방으로 넘기고 청소·소모품·보험 같은 공용 비용을 나눠 써요(묶음 효과: 예약 +4%, 관리비 −7%).`); }
@@ -326,10 +326,16 @@ function coachMonth(s, X, open, notes, scenes) {
   if (n === 2 && open.length === 2 && open.every(PR.stable) && !X.cw.three) { X.cw.three = s.t; say("두 곳 다 안정됐어요. 세 곳이면 관리비가 12%까지 줄고, 운영 매니저를 둘 수 있어요. 무리하지 말고 통장에 비수기 대비금이 있을 때만요."); }
   if (n >= 3 && !P.sys.manager && !X.cw.mgr) { X.cw.mgr = s.t; say("지점 3곳이에요. 운영 매니저(월 180만)를 켜면 지점당 관리 행동력이 0.25로 줄어요. 내 시간은 홍보와 다음 자리 보는 데 써요."); }
 }
+const HANDOVER = [  
+  "다음 사장님이 열쇠를 받아 갔다. 소파 담요는 그대로 두고 왔다.",
+  "다음 사장님이 열쇠를 받아 갔다. 온수는 두 번 눌러야 나온다고 적어 줬다. 저녁에 한 번에 나온다고 전화가 왔다.",
+  "다음 사장님이 방을 한 바퀴 돌고 소파 밑을 들여다봤다. 양말 한 짝이 나왔다. 그것까지 인수하겠단다.",
+  "열쇠를 넘기고 왔는데 이튿날 손님 전화가 나한테 왔다. 이제 내 손님은 아니다. 그래도 주차는 건물 뒤라고 알려 드렸다.",
+];
 function cutScene(s, rm, A) {
   const opts = [], choices = [];
   opts.push("hold"); choices.push({ t: `버틴다: ${A.fixes[0] ? A.fixes[0].a : A.peakSoon ? "성수기까지 비용 줄이기" : "석 달 더 해 본다"}`, eff: {}, text: "석 달만 더. 고칠 목록을 휴대폰 메모 맨 위에 올렸다." });
-  if (!A.tWhy) { opts.push("transfer"); choices.push({ t: `양도한다: 권리금 받고 넘긴다 (+${won(A.tv)})`, eff: {}, text: "다음 사장님이 열쇠를 받아 갔다. 소파 담요는 그대로 두고 왔다." }); }
+  if (!A.tWhy) { opts.push("transfer"); choices.push({ t: `양도한다: 권리금 받고 넘긴다 (+${won(A.tv)})`, eff: {}, text: HANDOVER[(s.pr.sold || 0) % HANDOVER.length] }); }
   opts.push("close"); choices.push({ t: `폐업한다: 원상복구하고 보증금만 (+${won(A.cv)})`, eff: {}, text: "철거 업체가 이틀 만에 벽을 원래대로 돌려놨다. 콘크리트 바닥을 보니 첫 계약 날이 생각났다." });
   const recI = opts.indexOf(A.rec);
   s._prsCut = { id: rm.id, opts };
@@ -364,7 +370,7 @@ export default {
     if (!X || !P) return;
     const open = openRooms(s);
      
-    if (!X.inv1 && P.rooms.length) X.inv1 = P.rooms[0].invested || 0;
+    { const r1 = P.rooms.find((x) => !x.lite); if (!X.inv1 && r1) X.inv1 = r1.invested || 0; }
     if (open.length) {
       X.cum += P.profitHist?.at(-1) || 0; X.roomM += open.length;
       if (open.some((x) => x.rating >= 4.7 && x.months >= 1)) X.goodM++;
@@ -377,7 +383,7 @@ export default {
     if (SYN.on(s, "prs_wkend")) { s.hp = clamp(s.hp - 3, 0, s.hpMax ?? 100); if (r.chance(0.2)) notes.push("토요일 저녁, 치킨집 마감과 파티룸 청소가 겹쳤다(스태미너 −3)"); }
     coachMonth(s, X, open, notes, scenes);
      
-    if (!P.rooms.length) return;
+    if (!P.rooms.some((x) => !x.lite)) return;
     const busy = P.evT === s.t || X.cutFT === s.t || scenes.some((sc) => sc.tag === TAG || sc.kind === "story") || scenes.length >= 2;
     if (busy) return;
     const ev = pickEvent(s, r); if (ev) scenes.push(ev);

@@ -148,9 +148,8 @@ export function beats(c, short) {
 }
 
 const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
-function creditsHtml(c, short) {
+function credData(c, short) {
   const S = c.S, esc = c.esc, f = c.fi, B = F().beats || {}, startY = (S.year || 2027) - Math.floor(((S.t || 0) + ((S.cal0 ?? 3) - 1)) / 12);
-  const rows = (L) => L.filter(Boolean).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("");
    
   const tl = [[ageAt(c, 0), `${S.co?.name || "회사"} 입사`]];
   for (const j of c.jobs) { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; if (t0 != null) tl.push([ageAt(c, t0), `${c.D.SIDEJOBS[j]?.n || j} 시작`]); }
@@ -166,14 +165,19 @@ function creditsHtml(c, short) {
   const ppl = Object.entries(S.rel || {}).filter(([id]) => c.E.CHAR[id]).sort((a, b) => (b[1].spouse ? 9999 : b[1].lover ? 999 : b[1].aff || 0) - (a[1].spouse ? 9999 : a[1].lover ? 999 : a[1].aff || 0)).slice(0, short ? 5 : 12)
     .map(([id, x]) => [x.spouse ? "배우자" : x.lover ? "연인" : (c.E.CHAR[id].role || c.E.CHAR[id].job || "인연"), c.E.CHAR[id].name]);
   const kidsR = (S.fam?.kids || []).map((k, i) => [NTH[i] || `${i + 1}째`, k.name || "우리 아이"]);
-  const ttl = c.ttlText ? `<div class="sub" style="color:#e0b44c;margin-top:6px">${esc(c.ttlText)}</div>` : "";
-  return `<div class="a6f-roll"><div class="sub">${short ? "1부 끝" : "THE END"}</div><div class="who">퇴근 후의 ${esc(S.me.name)}</div><div class="sub">${startY} – ${S.year || ""} · ${esc(c.E.nthLife(S.ng?.n || 1))} 인생</div>${ttl}
-    <h3>인생 연표</h3>${rows(tl.map(([a, b]) => [`${a}세`, b]))}
-    <h3>숫자로 본 인생</h3>${rows(nums)}
-    ${jobsR.length ? `<h3>퇴근 후의 직업들</h3>${rows(jobsR)}` : ""}
-    ${ppl.length ? `<h3>함께한 사람들</h3>${rows(ppl)}` : ""}${kidsR.length ? rows(kidsR) : ""}
-    <h3>특별 출연</h3>${rows([[S.co?.name || "회사", "회사"], ["퇴근 후 두 시간", "모든 장면"]])}
-    <div class="last">${esc(fill(B.credEnd, { name: S.me.name }))}</div></div>`;
+   
+  return { k: short ? "1부 끝" : "THE END", who: `퇴근 후의 ${S.me.name}`, sub: `${startY} – ${S.year || ""} · ${c.E.nthLife(S.ng?.n || 1)} 인생`, ttl: c.ttlText || "",
+    secs: [["인생 연표", tl.map(([a, b]) => [`${a}세`, b])], ["숫자로 본 인생", nums.filter(Boolean)], jobsR.length ? ["퇴근 후의 직업들", jobsR] : null, ppl.length || kidsR.length ? ["함께한 사람들", [...ppl, ...kidsR]] : null, ["특별 출연", [[S.co?.name || "회사", "회사"], ["퇴근 후 두 시간", "모든 장면"]]]].filter(Boolean),
+    last: fill(B.credEnd, { name: S.me.name }) };
+}
+ 
+function credHtml(d, esc) {
+  if (typeof d === "string") return d.includes('<div class="a6f-roll"') ? d : null;
+  if (!Array.isArray(d?.secs)) return null;
+  const e = (x) => esc(String(x ?? "")), sub = (x, s = "") => (x ? `<div class="sub"${s}>${e(x)}</div>` : "");
+  return `<div class="a6f-roll">${sub(d.k)}<div class="who">${e(d.who)}</div>${sub(d.sub)}${sub(d.ttl, ' style="color:#e0b44c;margin-top:6px"')}
+    ${d.secs.map(([h, L]) => `<h3>${e(h)}</h3>${(L || []).map(([a, b]) => `<div class="row"><span>${e(a)}</span><span>${e(b)}</span></div>`).join("")}`).join("")}
+    <div class="last">${e(d.last)}</div></div>`;
 }
 
  
@@ -193,11 +197,11 @@ export function play(c, opt = {}) {
     const ik = [`${e.img}_${fk}`, e.img, ...["k2", "k1", "k3", "k0", "s"].map((x) => `${e.img}_${x}`)].find((k) => (c.CG[k] || []).length) || e.img;
     const L = c.cgFor ? c.cgFor(c.CG[ik] || []) : c.CG[ik] || [];
     const img = L.length ? `img/cg/${L[Math.floor(Math.random() * L.length)]}` : c.cineBg("fire") || c.bgUrl("street");
-    snap = { short, beats: beats(c, short), cred: creditsHtml(c, short), big: { img, name: e.name || "", line: e.line || "", sub: c.bigSub || "" }, epi: short ? [] : [...(c.epi || [])], name: S.me.name, run: S.ng?.n || 1, t: Date.now() };
+    snap = { short, beats: beats(c, short), cred: credData(c, short), big: { img, name: e.name || "", line: e.line || "", sub: c.bigSub || "" }, epi: short ? [] : [...(c.epi || [])], name: S.me.name, run: S.ng?.n || 1, t: Date.now() };
     try { opt.onSnap && opt.onSnap(snap); } catch (x) {}
   }
   const B = snap.beats;
-  if (!opt.only) { B.forEach((b, i) => steps.push({ k: "cut", b, i, n: B.length })); steps.push({ k: "big" }); steps.push({ k: "cred" }); if (!short) steps.push({ k: "epi" }); }
+  if (!opt.only) { B.forEach((b, i) => steps.push({ k: "cut", b, i, n: B.length })); steps.push({ k: "big" }); if (credHtml(snap.cred, c.esc)) steps.push({ k: "cred" }); if (!short) steps.push({ k: "epi" }); }
   if (!short && !opt.snap) { if (c.ttl) steps.push({ k: "ttl" }); steps.push({ k: "next" }); }
   let at = -1, lock = false, tm = null;
   let dead = false;
@@ -213,11 +217,11 @@ export function play(c, opt = {}) {
       h = `<div class="a6f-img" style="background-image:url(${img});animation-duration:18s"></div><div class="a6f-sh" style="background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.05) 45%,rgba(0,0,0,.7))"></div><img class="a6f-pic big" src="${img}" alt=""><div class="a6f-big"><div class="k">${short ? "1부 끝" : "ENDING"}</div><b>${c.esc(e.name || "")}</b><div class="s">${c.esc(e.sub)}</div><p>${c.esc(e.line || "")}</p></div><div class="a6f-tap">눌러서 계속</div>`;
       try { c.fx(short ? "ok" : "win"); } catch (x) {}
     }
-    if (st.k === "cred") h = `<div class="a6f-cr">${snap.cred}</div><div class="a6f-tap">누르면 빨리</div>`;
+    if (st.k === "cred") h = `<div class="a6f-cr">${credHtml(snap.cred, c.esc)}</div><div class="a6f-tap">누르면 빨리</div>`;
     if (st.k === "epi") h = `<div class="a6f-epi"><div></div></div>`;
     if (st.k === "ttl") {
       const t = c.ttl, m = TT.byId(t.mainMod), n = TT.byId(t.mainNoun), r = Math.max(m?.rar || 1, n?.rar || 1), ft = t.mainFeat ? TT.byId(t.mainFeat) : null;
-      const isNew = t.fresh.includes(t.mainMod) || t.fresh.includes(t.mainNoun), got = Object.keys(c.meta().titles?.got || {}).length, tot = TT.all().length;
+      const isNew = t.fresh.includes(t.mainMod) || t.fresh.includes(t.mainNoun), got = Object.keys(c.meta().titles?.got || {}).length, tot = TT.shown(c.meta().titles?.got).length;
       const others = t.feats.filter((x) => x !== t.mainFeat).length;
       h = `<div class="a6f-tt" style="--a6f-c:${RCOL[r]};--a6f-g:${RGLOW[r]}"><div class="h">이번 인생의 칭호</div><div class="a6f-card">${isNew ? `<div class="new">NEW</div>` : ""}<div class="m">${c.esc(P5.sx(c.S, m?.name || ""))}</div><div class="n">${c.esc(n?.name || "")}</div><div class="r">${TT.rarName(r)}</div></div>
         <div class="a6f-ft">${ft ? `특별 칭호 <i style="color:${RCOL[ft.rar]}">${c.esc(ft.name)}</i> (${TT.rarName(ft.rar)})${others ? ` 외 ${others}개` : ""}<br>` : ""}새로 모은 칭호 <i>${t.fresh.length}</i>개 · 칭호 도감 <i>${got}/${tot}</i><br><span style="opacity:.7">${c.loggedIn ? "아이디에 영원히 남아요 · 인생 앨범 → 칭호에서 봐요" : "이 기기에 남아요 · 로그인하고 플레이하면 아이디에 영원히 남아요"}</span></div><div class="a6f-tap" style="bottom:6%">눌러서 계속</div></div>`;
@@ -257,13 +261,13 @@ export function play(c, opt = {}) {
  
 export function dexHtml(c) {
   css();
-  const m = c.meta(), tt = m.titles || { got: {}, eq: {} }, got = tt.got || {}, eq = tt.eq || {}, A = TT.all(), esc = c.esc, fresh = new Set(tt.last?.fresh || []);
+  const m = c.meta(), tt = m.titles || { got: {}, eq: {} }, got = tt.got || {}, eq = tt.eq || {}, A = TT.shown(got)  , esc = c.esc, fresh = new Set(tt.last?.fresh || []);
   const em = TT.byId(eq.mod), en = TT.byId(eq.noun), ef = TT.byId(eq.feat), r = Math.max(em?.rar || 0, en?.rar || 0);
   const nGot = A.filter((x) => got[x.id]).length;
   const SETN = Object.fromEntries((F().titles?.sets || []).map((s) => [s.id, s]));
   const sets = TT.sets(m).map((s) => `<span title="${esc(SETN[s.id]?.d || "")}">${s.have >= s.need ? "🏅 " : ""}${esc(SETN[s.id]?.name || s.id)} ${s.have}/${s.need}</span>`).join("");
   const btn = (x) => { const g = got[x.id]; if (!g) return `<button class="lk r${x.rar}" disabled>???<small>${esc(x.hint || "")}</small><small>${TT.rarName(x.rar)}</small></button>`; const on = eq.mod === x.id || eq.noun === x.id || eq.feat === x.id; return `<button class="r${x.rar} ${on ? "on" : ""} ${TT.tier(g.n)}" data-teq="${x.id}">${fresh.has(x.id) ? `<span class="nw">NEW</span>` : ""}${esc(x.name)}<small>${TT.rarName(x.rar)} · ${TT.stars(g.n)}</small></button>`; };
-  const jobs = Object.keys(F().titles?.mods || {});
+  const jobs = Object.keys(F().titles?.mods || {}).filter((j) => A.some((x) => x.job === j));
   const modH = jobs.map((j) => { const L = A.filter((x) => x.kind === "mod" && x.job === j); return `<div class="rowj">${esc(j === "co" ? "회사" : c.D.SIDEJOBS[j]?.n || j)}${L.length === 3 && L.every((x) => got[x.id]) ? " · 🏅 마스터" : ""}</div><div class="g">${L.map(btn).join("")}</div>`; }).join("");
   return `<div class="a6f-dx">
     <div class="eq" style="--a6f-c:${RCOL[r] || "#888"}"><div class="tiny muted">대표 칭호</div><div class="t">${em || en ? `<span style="opacity:.85">${esc(em?.name || "")}</span> <span style="color:${RCOL[en?.rar || 1]}">${esc(en?.name || "")}</span>` : "아직 없어요 · 인생 하나를 끝까지 살면 받아요"}</div>${ef ? `<div class="f" style="color:${RCOL[ef.rar]}">◆ ${esc(ef.name)}</div>` : ""}<div class="tiny muted" style="margin-top:4px">아래에서 모은 조각을 누르면 대표 칭호가 바뀌어요</div>${em || en ? `<button class="btn sm" style="margin-top:8px" data-tshare>칭호 카드 저장</button>` : ""}</div>
@@ -293,6 +297,6 @@ export function shareCard(c) {
   g.font = `900 84px ${fam}`; g.fillStyle = RCOL[r]; g.fillText(en?.name || "", 540, 680);
   g.font = `800 36px ${fam}`; g.fillStyle = "#f3efe6"; g.fillText(TT.rarName(r), 540, 790);
   if (ef) { g.font = `700 40px ${fam}`; g.fillStyle = RCOL[ef.rar]; g.fillText("◆ " + ef.name, 540, 1010); }
-  const nGot = Object.keys(m.titles?.got || {}).length; g.font = `500 32px ${fam}`; g.fillStyle = "#cfc9bd"; g.fillText(`${c.who ? c.who + " · " : ""}칭호 ${nGot}/${TT.all().length} · ${(m.runs || []).length}번의 인생`, 540, 1120);
+  const nGot = Object.keys(m.titles?.got || {}).length; g.font = `500 32px ${fam}`; g.fillStyle = "#cfc9bd"; g.fillText(`${c.who ? c.who + " · " : ""}칭호 ${nGot}/${TT.shown(m.titles?.got).length} · ${(m.runs || []).length}번의 인생`, 540, 1120);
   const a = document.createElement("a"); a.download = "after6pm_title.png"; a.href = cv.toDataURL("image/png"); a.click();
 }

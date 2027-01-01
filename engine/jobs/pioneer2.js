@@ -291,7 +291,7 @@ export function can(s, id, arg) {
 }
 export const thxCost = (s) => Math.round(RB().thxCost * Math.max(1, holders(s).length) * pi(s));
 function make2(s, arg) {
-  const T = s.pioneer, g = g2(s), [w, p, m, ...rest] = String(arg || "").split("|"), nm = PN.cleanName(rest.join("|")) || g.nm || PN.hobOf(g).n.slice(0, 12);
+  const T = s.pioneer, g = g2(s), [w, p, m, ...rest] = String(arg || "").split("|"), nm = PN.cleanName(rest.join("|")) || g.nm || PN.cutName(PN.hobOf(g));
   if (!PN.WAYS.w.L[w] || !PN.WAYS.p.L[p] || !PN.WAYS.m.L[m] || nm.length < 2 || nm === PN.grp(s).nm) return null;
   Object.assign(g, { way: { w, p, m }, nm, made: true, t0: s.t, fresh: 1 + Math.round((PN.grp(s).fans || 0) * 0.1), meetM: 0, roles: g.roles || {} });
   log(s, `두 번째 모임 ${jo(`「${nm}」`, "을", "를")} 열었다.`, "work"); return g;
@@ -300,7 +300,7 @@ export function act(s, r, id, arg, boost = 1) {
   const T = st(s), B = RB();
   if (id === "pn_meet") return meet2(s, r, boost);
   if (id === "pn_recruit") return rc2(s, r, arg.slice(2), boost);
-  if (id === "pn_open2") { const old = /^old:/.test(arg), k = old ? arg.slice(4) : arg, H = old ? D.HOBBIES[k] : PN.HOBS[k]; T.groups[1] = { hb: k, old: old ? 1 : null, nm: old ? H.n.slice(0, 12) : "", way: null, made: false, fans: 0, fresh: 0, fi: 0, meets: 0, t0: null, roles: {}, meetM: 0 }; return { lines: [`두 번째 취미 · ${H.n}`, "이름을 짓고 방식을 골라요"], msg: old ? "다니던 취미다. 아는 사람이 많아 처음이 덜 막막하다." : `"${H.line}" 이번엔 둘째다.` }; }
+  if (id === "pn_open2") { const old = /^old:/.test(arg), k = old ? arg.slice(4) : arg, H = old ? D.HOBBIES[k] : PN.HOBS[k]; T.groups[1] = { hb: k, old: old ? 1 : null, nm: old ? PN.cutName(H) : "", way: null, made: false, fans: 0, fresh: 0, fi: 0, meets: 0, t0: null, roles: {}, meetM: 0 }; return { lines: [`두 번째 취미 · ${H.n}`, "이름을 짓고 방식을 골라요"], msg: old ? "다니던 취미다. 아는 사람이 많아 처음이 덜 막막하다." : `"${H.line}" 이번엔 둘째다.` }; }
   if (id === "pn_make2") { const g = make2(s, arg); if (!g) return { lines: ["이름(2~12자, 첫 모임과 다르게)과 방식을 골라요"], msg: "" }; const W = PN.wayOf(g); return { lines: [`${NM(g)} 시작`, `${W.w.n} · ${W.p.n} · ${W.m.n}`, `한 달에 ${TB().meets}번 모여요`], msg: "첫 모임 단톡방에 슬쩍 알렸다. \"저 모임 하나 더 열어요.\" 하트가 다섯 개." }; }
   if (id === "pn_close2" && !g2(s)?.made) { const H = PN.hobOf(g2(s)); T.groups.length = 1; return { lines: [`${H?.n || "두 번째 취미"} 고르기 취소`, "모임 하나 더는 다음에 다시 고를 수 있어요"], msg: "이름은 아직 안 지었다. 메모장에 취미 이름만 적어 두었다." }; }  
   if (id === "pn_close2") { const g = g2(s), g0 = PN.grp(s), mv = Math.round((g?.fans || 0) * 0.3); g0.fresh += mv; for (const m of T.mem) if (m.gi === 1 && !m.gone) m.gone = s.t; T.groups.length = 1; T.g2T = s.t; log(s, `${NM(g)} 모임을 닫았다.`, "work"); return { lines: [`${NM(g)} 닫음`, `첫 모임으로 관심 +${mv}`], msg: "마지막 모임 날, 다들 사진을 한 장씩 남겼다. 몇은 첫 모임에서 보자고 했다." }; }
@@ -327,20 +327,20 @@ export const choose = {
   pn_boom(s, r, i, ok, sc) {
     const T = st(s), o = T.bm.on, g = PN.grp(s), BB = P2B.boom; if (!o) return [];
     const pr = sc?.choices?.length > 2 ? roleAny(s, "pr") : null;
-    if (i === 0) { o.k = 1 + (o.k - 1) * BB.tvK; o.tv = 1; T.bm.tv++; PN.addFame(s, BB.tvFm); o.dsp = s.t + r.int(BB.dsp[0], BB.dsp[1]); s._sceneText = "카메라 앞에서 손이 떨렸다. 방송이 나간 날 밤, 휴대폰이 뜨거웠다."; return ["방송을 탔다 · 이름값 ++", "문의가 몰려와요"]; }
-    if (i === 2 && pr) { o.k = 1 + (o.k - 1) * BB.prK; PN.addFame(s, BB.prFm); relAdd(s, pr.id, 15); s._sceneText = `${pr.nm} 씨가 카메라 앞에서 우리 모임을 소개했다. 말이 빠르고 웃겼다. 화면 아래 자막: '${g.nm} 운영진'.`; return ["홍보 담당이 나갔다 · 이름값 +", `${pr.nm} 씨와 사이 +`]; }
+    if (i === 0) { o.k = 1 + (o.k - 1) * BB.tvK; o.tv = 1; T.bm.tv++; const fL = PN.up(s, "fame", BB.tvFm); o.dsp = s.t + r.int(BB.dsp[0], BB.dsp[1]); s._sceneText = "카메라 앞에서 손이 떨렸다. 방송이 나간 날 밤, 휴대폰이 뜨거웠다."; return [`방송을 탔다 · ${fL}`, "문의가 몰려와요"]; }
+    if (i === 2 && pr) { o.k = 1 + (o.k - 1) * BB.prK; const fL = PN.up(s, "fame", BB.prFm); relAdd(s, pr.id, 15); s._sceneText = `${pr.nm} 씨가 카메라 앞에서 우리 모임을 소개했다. 말이 빠르고 웃겼다. 화면 아래 자막: '${g.nm} 운영진'.`; return [`홍보 담당이 나갔다 · ${fL}`, `${pr.nm} 씨와 사이 +`]; }
     o.k = 1 + (o.k - 1) * BB.calmK; const n = Math.max(1, Math.round(g.fans * BB.calmFans)); g.fans += n; s.mental = Math.min(100, (s.mental || 0) + 3); s._sceneText = "카메라 대신 의자를 더 샀다. 유행 따라 온 사람들을 한 명씩 붙잡고 같이 했다."; return [`모이는 사람 +${n}`, "멘탈 +"];
   },
   pn_cp(s, r, i) {
     const T = st(s), c = cpNow(s), g = PN.grp(s); if (!c) return [];
     if (i === 0) { c.mode = "ally"; g.fans += 1; s._sceneText = `${c.who} 씨가 웃으며 손을 잡았다. "사실… 선배님이라고 부르고 싶었어요." 다음 달부터 두 모임이 서로 사람을 보낸다.`; return ["연합 · 서로 사람을 보내요"]; }
-    if (i === 1) { const win = r.chance(duelP(s, c)); c.mode = "duel"; if (win) { c.gone = s.t; PN.addFame(s, 4); g.fans += 3; s._sceneText = `만든 날 메모, 첫 모임 사진, 첫 수강생 명단을 올렸다. 댓글이 조용해졌다. ${jo(`「${c.nm}」`, "은", "는")} 며칠 뒤 이름을 바꿨다.`; return ["원조로 인정받았다 · 이름값 +", "모이는 사람 +3"]; }
+    if (i === 1) { const win = r.chance(duelP(s, c)); c.mode = "duel"; if (win) { c.gone = s.t; const fL = PN.up(s, "fame", 4); g.fans += 3; s._sceneText = `만든 날 메모, 첫 모임 사진, 첫 수강생 명단을 올렸다. 댓글이 조용해졌다. ${jo(`「${c.nm}」`, "은", "는")} 며칠 뒤 이름을 바꿨다.`; return [`원조로 인정받았다 · ${fL}`, "모이는 사람 +3"]; }
       c.str = Math.min(0.9, c.str + 0.15); g.fans = Math.max(0, g.fans - 3); s.mental = Math.max(0, (s.mental || 0) - 3); s._sceneText = "증거를 올렸는데 '원조 싸움 피곤하다'는 댓글이 더 많았다. 회원 몇이 조용히 나갔다."; return ["맞섰지만 밀렸다 · 모이는 사람 −3", "멘탈 −3"]; }
     c.mode = "watch"; s._sceneText = "아무 말도 안 했다. 대신 다음 모임을 평소보다 조금 더 공들여 준비했다."; return ["지켜본다 · 시간이 지나면 약해져요"];
   },
   pn_ce(s, r, i, ok, sc) {
     const T = st(s), c = celebOf(sc?.pnCe), g = PN.grp(s), CE = P2B.ce; if (!c) return [];
-    if (i === 0) { PN.addFame(s, 5); g.fans += 3; if (PN.stageOf(s) >= 3) addQ(T, T.fame * CE.Qb, Math.max(60, qCap(s))); else g.fresh += 6; s._sceneText = fmt(s, c.photo); return ["이름값 + · 문의가 몰려와요", "모이는 사람 +3"]; }
+    if (i === 0) { const fL = PN.up(s, "fame", 5); g.fans += 3; if (PN.stageOf(s) >= 3) addQ(T, T.fame * CE.Qb, Math.max(60, qCap(s))); else g.fresh += 6; s._sceneText = fmt(s, c.photo); return [`${fL} · 문의가 몰려와요`, "모이는 사람 +3"]; }
     T.ce.fond[c.id] = 1; g.fans += 1; s.mental = Math.min(100, (s.mental || 0) + 2); s._sceneText = fmt(s, c.quiet); return ["모이는 사람 +1", "멘탈 +"];
   },
   pn_creg(s, r, i, ok, sc) {
@@ -367,7 +367,7 @@ export function demo2(s, h) {
   if (has("pnrole") || has("pnroleon") || has("pntwo") || has("pntwo0") || has("pnsplit")) { g.fans = Math.max(g.fans, 46); demoMem(s, 0, 6); }
   if (has("pnroleon") || has("pnsplit") || has("pntwo")) demoRoles(s, 0);
   if (has("pntwo") || has("pntwo0")) { const k = cands2(s)[0]; T.groups[1] = { hb: k.replace(/^old:/, ""), old: /^old:/.test(k) ? 1 : null, nm: "", way: null, made: false, fans: 0, fresh: 0, fi: 0, meets: 0, t0: null, roles: {}, meetM: 0 };
-    if (has("pntwo")) { const H = PN.hobOf(T.groups[1]), lk = H?.like || {}; make2(s, `${lk.w || "cafe"}|${lk.p || "work"}|${lk.m || "play"}|${(H?.n || "둘째").slice(0, 7)} 둘째`); Object.assign(T.groups[1], { fans: 14, fresh: 5, meets: 12, last: { fans: 14, inN: 2, outN: 1, meets: 2, vc: 0, x: 1, y: 1, profit: 18 } }); demoMem(s, 1, 2); demoRoles(s, 1); } }
+    if (has("pntwo")) { const H = PN.hobOf(T.groups[1]), lk = H?.like || {}; make2(s, `${lk.w || "cafe"}|${lk.p || "work"}|${lk.m || "play"}|${PN.cutName(H || "내 모임", 9)} 둘째`); Object.assign(T.groups[1], { fans: 14, fresh: 5, meets: 12, last: { fans: 14, inN: 2, outN: 1, meets: 2, vc: 0, x: 1, y: 1, profit: 18 } }); demoMem(s, 1, 2); demoRoles(s, 1); } }
   if (has("pnboom")) { T.fame = Math.max(T.fame, 42); const H = X.BOOM[g.hb] || X.BOOM.vibe; T.bm.on = { t0: s.t, L: H.len, k: H.k }; T.bm.n = Math.max(1, T.bm.n); sc = boomScene(s); }
   if (has("pncp") || has("pncptv")) { T.fame = Math.max(T.fame, 45); const c = cpMake(s, null, X.RIVAL.nm, has("pncptv") ? P2B.cp.tvStr : 0.35); sc = cpScene(s, c, has("pncptv")); }
   const ce = (/-pnce_([a-z0-9_]+)/.exec(h) || [])[1];
@@ -401,7 +401,7 @@ export function botTurn(s, c, tryA) {
   if (E("PNTWO") === "1") {
     const g = g2(s);
     if (!g?.hb && !open2Why(s)) { const L = cands2(s), k = L[hashN(String(s.seed ?? "")) % L.length]; if (k && tryA(s, "pn_open2", k)) return true; }
-    if (g?.hb && !g.made) { const H = PN.hobOf(g), lk = H?.like || { w: "cafe", p: "work", m: "play" }; if (tryA(s, "pn_make2", `${lk.w || "cafe"}|${lk.p || "work"}|${lk.m || "play"}|${(H?.n || "둘째 모임").slice(0, 8)} 둘째`)) return true; }
+    if (g?.hb && !g.made) { const H = PN.hobOf(g), lk = H?.like || { w: "cafe", p: "work", m: "play" }; if (tryA(s, "pn_make2", `${lk.w || "cafe"}|${lk.p || "work"}|${lk.m || "play"}|${PN.cutName(H || "내 모임", 9)} 둘째`)) return true; }
     if (g?.made && g.meetM < TB().meets && s.hp > 32 && tryA(s, "pn_meet", "1")) return true;
     if (g?.made && T.rcT !== s.t && g.fans < 25 && !c.p2c && (c.p2c = 1)) { const L = ["board", "friend", "flyer", "video"]; if (tryA(s, "pn_recruit", "1:" + L[s.t % 4])) return true; }
   }

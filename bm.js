@@ -46,6 +46,12 @@ qaHash();
 if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("hashchange", () => { const was = LS("a6_qa"); qaHash(); if (LS("a6_qa") !== was) location.reload(); });
 export const qaOn = () => LS("a6_qa") === "1" || (typeof location !== "undefined" && /bmtest/.test(location.hash));
 export const bmOn = () => BM.on;
+ 
+export const SHOP_OPEN = false;
+const SHOP_AT_LOAD = typeof location !== "undefined" && /-shopon/.test(location.hash);
+export const shopOn = () => SHOP_OPEN || SHOP_AT_LOAD || (typeof location !== "undefined" && /-shopon/.test(location.hash));
+export const itemShow = (slot) => shopOn() || qaOn() || invOf(slot) > 0;  
+export const adShow = () => shopOn() || qaOn() || owned("noAds") > 0;  
 const own = () => { try { return JSON.parse(LS("a6_bm_own") || "{}"); } catch (e) { return {}; } };
 const setOwn = (o) => LS("a6_bm_own", JSON.stringify(o));
 export const owned = (slot) => own()[slot] || 0;

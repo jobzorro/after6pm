@@ -32,11 +32,11 @@ export const HOBS = {
   vibe: { n: "바이브코딩 모임", ic: "💻", tag: "말빨·기획", st: "talk", st2: "mkt", line: "코딩 몰라도 AI랑 하룻밤에 앱 하나.", pro: "기업 워크숍이 크다", con: "이름값이 빨리 식는다", mat: 0.3, kit: 0.6, cls: 1, biz: 1.6, vid: 1.1, fade: 1, like: { w: "office", p: "work", m: "lab" }, hb: ["code", "board"], co: ["startup", "big"], fans: [] },
   scent: { n: "나만의 향 만들기", ic: "🌿", tag: "감각", st: "sense", st2: "charm", line: "향료 몇 병으로 '내 향' 하나.", pro: "키트가 잘 팔린다", con: "재료비가 비싸다", mat: 1.6, kit: 1.5, cls: 1.2, biz: 0.9, vid: 0.9, like: { w: "cafe", p: "work", m: "play" }, hb: ["flower", "cook"], co: ["fin", "big"], fans: [] },
   boulder: { n: "도심 볼더링 산책", ic: "🧗", tag: "체력", st: "body", st2: "charm", line: "암장 대신 동네 계단과 놀이터로 하는 맨몸 퍼즐.", pro: "장소비 0, 영상이 잘 퍼진다", con: "겨울에 사람이 준다", mat: 0, kit: 0.5, cls: 0.85, biz: 0.9, vid: 1.5, winter: 0.55, like: { w: "out", p: "univ", m: "duel" }, hb: ["climb", "run"], co: ["startup", "mid"], fans: [] },
-  bgmake: { n: "보드게임 직접 만들기", ic: "🎲", tag: "숫자·머리", st: "num", st2: "hands", line: "사서 하는 게 아니라 만들어서 서로 해 본다.", pro: "잘 만든 게임은 키트로 크게 팔린다", con: "실력이 천천히 는다", mat: 0.6, kit: 1.4, cls: 0.9, biz: 1, vid: 0.9, slow: 0.8, like: { w: "cafe", p: "univ", m: "lab" }, hb: ["board", "code"], co: ["mid", "public"], fans: [] },
-  zine: { n: "한 장짜리 동네 신문", ic: "📮", tag: "글쓰기", st: "write", st2: "sense", line: "한 달에 한 장, 우리 동네 이야기를 손으로 만들어 돌린다.", pro: "동네 가게 협찬이 붙는다", con: "돈이 늦게 된다", mat: 0.4, kit: 0.8, cls: 0.85, biz: 0.8, vid: 0.8, late: 0.6, like: { w: "cafe", p: "senior", m: "lab" }, hb: ["write", "book"], co: ["public", "mid"], fans: [] },
+  bgmake: { n: "보드게임 직접 만들기", nn: "보드게임 만들기", ic: "🎲", tag: "숫자·머리", st: "num", st2: "hands", line: "사서 하는 게 아니라 만들어서 서로 해 본다.", pro: "잘 만든 게임은 키트로 크게 팔린다", con: "실력이 천천히 는다", mat: 0.6, kit: 1.4, cls: 0.9, biz: 1, vid: 0.9, slow: 0.8, like: { w: "cafe", p: "univ", m: "lab" }, hb: ["board", "code"], co: ["mid", "public"], fans: [] },
+  zine: { n: "한 장짜리 동네 신문", nn: "동네 신문", ic: "📮", tag: "글쓰기", st: "write", st2: "sense", line: "한 달에 한 장, 우리 동네 이야기를 손으로 만들어 돌린다.", pro: "동네 가게 협찬이 붙는다", con: "돈이 늦게 된다", mat: 0.4, kit: 0.8, cls: 0.85, biz: 0.8, vid: 0.8, late: 0.6, like: { w: "cafe", p: "senior", m: "lab" }, hb: ["write", "book"], co: ["public", "mid"], fans: [] },
   brew: { n: "집에서 술 빚기", ic: "🍶", tag: "맛", st: "hands", st2: "sense", line: "막걸리·과실주를 집에서 빚어 품평한다.", pro: "클래스 값이 높다", con: "신고·위생 같은 고비", mat: 1.2, kit: 1.1, cls: 1.4, biz: 1, vid: 0.9, risk: 1, like: { w: "office", p: "work", m: "lab" }, hb: ["cook", "wine"], co: ["fin", "mid"], fans: [] },
   impro: { n: "직장인 즉흥연기", ic: "🎭", tag: "사람·감정", st: "talk", st2: "charm", line: "대본 없이 상황극. 회의 울렁증이 낫는다는 입소문.", pro: "기업 소통 교육으로 이어진다", con: "처음 오는 사람이 쑥스러워한다", mat: 0.1, kit: 0.4, cls: 1, biz: 1.5, vid: 1.2, shy: 0.7, like: { w: "office", p: "work", m: "play" }, hb: ["tarot", "mentor", "band"], co: ["big", "fin"], fans: [] },
-  plant: { n: "희귀 식물 들이고 나누기", ic: "🪴", tag: "손재주", st: "hands", st2: "sense", line: "잎 한 장 꺾꽂이로 키워 서로 바꾼다.", pro: "꾸준하고 바닥이 단단하다", con: "크게 터지지는 않는다", mat: 0.5, kit: 1.1, cls: 0.9, biz: 0.7, vid: 1.1, steady: 1, like: { w: "cafe", p: "parent", m: "play" }, hb: ["flower", "camp"], co: ["public", "mid"], fans: [] },
+  plant: { n: "희귀 식물 들이고 나누기", nn: "희귀 식물 나누기", ic: "🪴", tag: "손재주", st: "hands", st2: "sense", line: "잎 한 장 꺾꽂이로 키워 서로 바꾼다.", pro: "꾸준하고 바닥이 단단하다", con: "크게 터지지는 않는다", mat: 0.5, kit: 1.1, cls: 0.9, biz: 0.7, vid: 1.1, steady: 1, like: { w: "cafe", p: "parent", m: "play" }, hb: ["flower", "camp"], co: ["public", "mid"], fans: [] },
 };
 if (D.PN3_ON) for (const [k, L] of Object.entries(EV3.FANS)) if (HOBS[k]) HOBS[k].fans = L;  
  
@@ -139,6 +139,7 @@ export function needOf(s, g) {
 const gradeNow = (s) => { const g = grp(s); if (!g?.made) return 0; let n = 1; for (let k = 2; k <= 5; k++) { if (needOf(s, k).every((x) => x.ok)) n = k; else break; } return n; };
 const gain = (v, now, L) => v * (L.find(([a]) => now < a) || L[L.length - 1])[1];
 export function addSkill(s, v) { const T = s.pioneer, H = hobOf(grp(s)), W = wayOf(grp(s)); const x = gain(v * stK(s, H?.st || "sense") * W.m.skill * (H?.slow || 1), T.skill, PN_BAL.skT); T.skill = clamp(T.skill + x * (1 + UB().sk * upN(s, "way")), 0, 100); return x; }
+export function up(s, k, v) { const T = s.pioneer, b = T[k] || 0; (k === "fame" ? addFame : addSkill)(s, v); const d = Math.round((T[k] - b) * 10) / 10, n = k === "fame" ? "이름값" : "실력"; return Math.abs(d) >= 0.1 ? `${n} ${d > 0 ? "+" : "−"}${Math.abs(d)}` : v < 0 ? `${n}이 조금 내렸어요` : T[k] >= 100 ? `${n}은 이미 꽉 찼어요` : `${n}이 조금 올랐어요`; }  
 export function addFame(s, v) { const T = s.pioneer, W = wayOf(grp(s)); const x = gain(v * (W.m.fame || 1) * (isOld(s) ? OLD.fame : 1) * boomK(s) ** (D.PN2_ON ? 0.5 : 1), T.fame, PN_BAL.fmT);   T.fame = clamp(T.fame + x * (1 + UB().fm * upN(s, "show")) * tk3(s, "fm"), 0, 100); return x; }
 export const book = (s, side, k, v) => { v = Math.round(v * 10) / 10; if (!v) return; s.cash += side === "inc" ? v : -v; addMoney(s, side, k, v); const T = s.pioneer; T.mo = T.mo || { inc: 0, exp: 0 }; T.mo[side] += v; if (side === "inc") { T.moK = T.moK || {}; T.moK[k] = (T.moK[k] || 0) + v; } };
 export const MN = { taste: "취미 개척 체험비", fee: "취미 개척 참가비", goods: "취미 개척 소품", cls: "취미 개척 클래스", kit: "취미 개척 키트", biz: "취미 개척 워크숍·강연", media: "취미 개척 책·영상·자문", mat: "취미 개척 재료·장소", ad: "취미 개척 모집비", rent: "취미 개척 작업실 월세", dev: "취미 개척 창업비(장치)", up: "취미 개척 업그레이드", etc: "취미 개척 협찬·기타", etcx: "취미 개척 사고·수리" };
@@ -153,7 +154,9 @@ export const tastePx = (s) => Math.round(clsPrice(s) * PN_BAL.taste.half * 10) /
 export const tasteOf = (s, att) => { const B = PN_BAL.taste; if ((s.pioneer?.g || 0) !== 2 || att <= 0 || (s.ng?.n || 1) > 1) return { n: 0, v: 0 };   const n = Math.min(B.max, Math.round(att * B.share)); return { n, v: Math.round(n * tastePx(s) * 10) / 10 }; };
 export const wsFee = (s) => { const H = hobOf(grp(s)), W = wayOf(grp(s)); return Math.round((PN_BAL.ws.fee + s.pioneer.skill * PN_BAL.ws.sk) * (H?.biz || 1) * W.p.biz * oldK(s) * coK(s) * tk3(s, "biz") * pi(s)); };
  
-export const cleanName = (x) => String(x ?? "").replace(/[<>"'`&\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+export const cleanName = (x) => String(x ?? "").replace(/[<>"'`&\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 12).trim();
+ 
+export const cutName = (H, n = 12) => { const t = String(H?.n ?? H ?? "").trim(), q = H?.nn; if (t.length <= n) return t; if (q && q.length <= n) return q; const i = t.slice(0, n + 1).lastIndexOf(" "); return (i >= 2 ? t.slice(0, i) : t.slice(0, n)).trim(); };
 
  
 const hashN = (x) => { let h = 7; for (const c of String(x)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -177,13 +180,13 @@ export function discScene(s) {
 function pick(s, arg) {
   const T = s.pioneer, g = T.groups[0], old = /^old:/.test(arg || ""), k = old ? arg.slice(4) : arg;
   if (old ? !D.HOBBIES[k] || !oldCards(s).includes(k) : !cards(s).includes(k)) return null;
-  Object.assign(g, { hb: k, old: old ? 1 : null, nm: old ? D.HOBBIES[k].n.slice(0, 12) : "" });
+  Object.assign(g, { hb: k, old: old ? 1 : null, nm: old ? cutName(D.HOBBIES[k]) : "" });
   return hobOf(g);
 }
  
 export function make(s, arg) {
   const T = s.pioneer, g = T.groups[0]; if (!g?.hb || g.made) return null;
-  const [w, p, m, ...rest] = String(arg || "").split("|"), nm = cleanName(rest.join("|")) || g.nm || hobOf(g).n.slice(0, 12);
+  const [w, p, m, ...rest] = String(arg || "").split("|"), nm = cleanName(rest.join("|")) || g.nm || cutName(hobOf(g));
   if (!WAYS.w.L[w] || !WAYS.p.L[p] || !WAYS.m.L[m] || nm.length < 2) return null;
   Object.assign(g, { way: { w, p, m }, nm, made: true, t0: s.t, fresh: 1 }); if (T.fromCl && !g.fans) { g.fans = 3; T.peakFans = Math.max(T.peakFans || 0, 3); }  
   T.g = 1; if (T.stg) T.stg = { sg: 1, sn: 1 };
@@ -232,15 +235,17 @@ function addOp(s, r, b) {
 }
  
 function ev(s, r) {
-  const T = s.pioneer, g = grp(s), nm = `「${g.nm}」`, L = [...EVD.EV_COMMON, ...(g.old ? [] : EVD.EV_HOB[g.hb] || [])].filter((e) => !(e.id === "boss" && !atCo(s)) && !(e.id === "kicked" && g.way?.w !== "cafe") && !(e.id === "b_cold" && ![11, 12, 1, 2].includes(s.cal))).concat(D.PN2_ON ? P2.evPool(s) : []).concat(D.PN3_ON ? P3.evPool(s) : []).concat(P5.evTeach(s));  
+  const T = s.pioneer, g = grp(s), nm = `「${g.nm}」`, L = [...EVD.EV_COMMON, ...(g.old ? [] : EVD.EV_HOB[g.hb] || [])].filter((e) => !(e.id === "boss" && !atCo(s)) && !(e.id === "kicked" && (g.way?.w !== "cafe" || T.dev?.room || upN(s, "place") >= 2 || (T.months || 0) >= 72))   && !(e.id === "b_cold" && ![11, 12, 1, 2].includes(s.cal))).concat(D.PN2_ON ? P2.evPool(s) : []).concat(D.PN3_ON ? P3.evPool(s) : []).concat(P5.evTeach(s));  
   const S = (T.evS = T.evS || {}); let fresh = L.filter((y) => S[y.id] == null); if (!fresh.length) { const o = Math.min(...L.map((y) => S[y.id])); fresh = L.filter((y) => S[y.id] === o); }
   const e = r.pick(fresh); S[e.id] = s.t; return evScene(s, e);
 }
  
 export function evScene(s, e) { if (D.PN3_ON && typeof e === "string") e = P3.evById(s, e) || e; const sc0 = evScene0(s, e); return D.PN3_ON && sc0 ? P3.evAdj(s, sc0, e) : sc0; }  
+export const famed = (s) => (s.pioneer?.months || 0) >= 72 || (s.pioneer?.bm?.n || 0) > 0 || (s.pioneer?.fame || 0) >= 50;  
+const bareHb = (s) => { const g = grp(s); return g?.old ? !["cook", "flower", "wine", "camp", "photo"].includes(g.hb) : ["vibe", "boulder", "impro"].includes(g?.hb); };  
 function evScene0(s, e) {
   if (typeof e === "string") { const id = e; e = [...EVD.EV_COMMON, ...Object.values(EVD.EV_HOB).flat()].find((x) => x.id === id) || (D.PN2_ON ? P2.evById(s, id) : null); if (!e) return P5.evScene(s, id); } if (!e) return null;
-  if (!e) return null; const nm = `「${grp(s)?.nm || "내 모임"}」`, f = (x) => String(x).replace(/\{nm\}/g, nm);
+  if (!e) return null; const w = [["bare", bareHb(s)], ["late", famed(s)]].find((q) => q[1] && e[q[0]]); if (w) { const v = e[w[0]]; e = { ...e, t: v.t || e.t, x: v.x || e.x, c: e.c.map((c, i) => ({ ...c, t: v.c?.[i] || c.t, ...(v.r?.[i] ? { text: v.r[i] } : {}) })) }; }   const nm = `「${grp(s)?.nm || "내 모임"}」`, f = (x) => String(x).replace(/\{nm\}/g, nm);
   return { kind: "event", tag: "취미 개척", title: f(e.t), text: f(e.x), bg: "studio", choices: e.c.map((c) => (c.check ? { ...c, t: f(c.t), ok: { ...c.ok, text: f(c.ok.text) }, ng: { ...c.ng, text: f(c.ng.text) } } : { ...c, t: f(c.t), text: f(c.text) })) };
 }
  
@@ -254,7 +259,7 @@ function goScene(s) {
 }
 
  
-const NOONE = ["공지 시간이 지났다. 아무도 안 왔다. 준비한 재료로 혼자 다 해 봤다. 생각보다 재밌다.", "아무도 안 왔다. 카페 사장님이 \"오늘은 혼자세요?\" 하고 쿠키를 하나 줬다.", "아무도 안 왔다. 그래서 단톡방에 결과물 사진을 올렸다. 읽음 1.", "빈자리 일곱 개. 의자마다 이름표를 붙여 봤다. 다음 주엔 이 중 하나라도 진짜 이름이 되길."];
+const NOONE = ["공지 시간이 지났다. 아무도 안 왔다. 준비한 걸 혼자 다 해 봤다. 생각보다 재밌다.", "아무도 안 왔다. 카페 사장님이 \"오늘은 혼자세요?\" 하고 쿠키를 하나 줬다.", "아무도 안 왔다. 그래서 단톡방에 혼자 하는 사진을 올렸다. 읽음 1.", "빈자리 일곱 개. 의자마다 이름표를 붙여 봤다. 다음 주엔 이 중 하나라도 진짜 이름이 되길."];
 export default {
   key: "pioneer", prefix: "pn_", hubName: "취미 개척",
   init: (s) => ({ v: 1, ...(D.PIONEER_ON ? { stg: { sg: 0, sn: 0 } } : {}), groups: [G0()], g: 0, skill: 0, fame: 0, studs: 0, Q: 0, wsQ: 0, media: 0, bookP: 0, bookOut: false, dev: {}, meetM: 0, rcT: -1, rcLast: null, rcN: {}, cand: null, t0: null, cum: 0, months: 0, hist: [], last: null, mo: { inc: 0, exp: 0 }, evT: -99, goT: -99, noOne: 0, peakFans: 0, up: {}, ops: [], upT: null }),
@@ -307,28 +312,28 @@ export default {
       T.meetM++; g.meets++;
       const cap = capOf(s), show = B.show * W.m.show * winterOff(s, g), fromFans = g.fans * show * r.range(0.75, 1.25), fromFresh = g.fresh * 0.8 * (H.shy || 1);
       let att = Math.min(cap, Math.round(fromFans + fromFresh * r.range(0.6, 1.1)));
-      if (att <= 0) { T.noOne++; addSkill(s, B.skMeet * 2); const first = T.noOne === 1 && g.meets <= 4; return { lines: ["오늘 온 사람 0명", "혼자 연습했다 · 실력 +"], msg: NOONE[(T.noOne - 1) % NOONE.length], ...(first ? { scene: { kind: "story", tag: "취미 개척", title: "아무도 안 오는 날", text: `「${g.nm}」 첫 모임. 공지 시간 7시. 7시 20분. 7시 40분.\n\n${NOONE[0]}\n\n집에 와서 공지를 다시 읽었다. 장소를 안 적었다.`, bg: "studio", choices: [{ t: "다음 주엔 장소도 적는다", eff: { mental: 1 }, text: "공지 맨 위에 굵게 적었다. 장소, 시간, 그리고 \"처음 오셔도 괜찮아요\"." }] } } : {}) }; }
+      if (att <= 0) { T.noOne++; const sk = up(s, "skill", B.skMeet * 2), first = T.noOne === 1 && g.meets <= 4; return { lines: ["오늘 온 사람 0명", `혼자 연습했다 · ${sk}`], msg: NOONE[(T.noOne - 1) % NOONE.length], ...(first ? { scene: { kind: "story", tag: "취미 개척", title: "아무도 안 오는 날", text: `「${g.nm}」 첫 모임. 공지 시간 7시. 7시 20분. 7시 40분.\n\n${NOONE[0]}\n\n집에 와서 공지를 다시 읽었다. 장소를 안 적었다.`, bg: "studio", choices: [{ t: "다음 주엔 장소도 적는다", eff: { mental: 1 }, text: "공지 맨 위에 굵게 적었다. 장소, 시간, 그리고 \"처음 오셔도 괜찮아요\"." }] } } : {}) }; }
       const fresh = Math.min(g.fresh, Math.max(0, att - Math.round(fromFans))); g.fresh = Math.max(0, g.fresh - fresh); g._conv = (g._conv || 0) + fresh;
       const fee = feeOf(s) * (H.late && T.g < 3 ? H.late : 1), mat = matOf(s), ven = venueOf(s), rev = att * fee, cost = (att * mat + ven) * (D.PN2_ON ? P2.costK(s, 0) : 1);
       book(s, "inc", MN.fee, rev); book(s, "exp", MN.mat, cost);
       addSkill(s, B.skMeet * boost); addFame(s, B.fmMeet * att / 5 * boost);
       const tz = tasteOf(s, att); if (tz.n) { book(s, "inc", MN.taste, tz.v); T.tasteN = (T.tasteN || 0) + tz.n; }  
       const net = Math.round((rev - cost) * 10) / 10;  
-      return { lines: [`오늘 온 사람 ${att}명${fresh ? ` (처음 ${fresh}명)` : ""}`, `참가비 ${won(Math.round(rev))} · 재료·장소 −${won(Math.round(cost))}`, ...(tz.n ? [`맛보기 체험 ${tz.n}명 · +${won(Math.round(tz.v))}`] : []), `이번 달 모임 ${T.meetM}/${meetsOf(s)}`], msg: net <= 0 ? "재료값도 안 나왔다. 그래도 끝나고 다들 사진을 찍어 갔다." : att >= cap ? "자리가 모자라 서서 한 사람도 있었다." : r.pick(["끝나고 다음 모임 날짜를 묻는 사람이 있었다.", "처음 온 사람이 제일 크게 웃었다.", "정리하는데 한 명이 남아 의자를 같이 날랐다."]) };
+      return { lines: [`오늘 온 사람 ${att}명${fresh ? ` (처음 ${fresh}명)` : ""}`, `참가비 ${won(Math.round(rev))} · 재료·장소 −${won(Math.round(cost))}`, ...(tz.n ? [`맛보기 체험 ${tz.n}명 · +${won(Math.round(tz.v))}`] : []), `이번 달 모임 ${T.meetM}/${meetsOf(s)}`], msg: net <= 0 ? "들인 값도 안 나왔다. 그래도 끝나고 다들 사진을 찍어 갔다." : att >= cap ? "자리가 모자라 서서 한 사람도 있었다." : r.pick(["끝나고 다음 모임 날짜를 묻는 사람이 있었다.", "처음 온 사람이 제일 크게 웃었다.", "정리하는데 한 명이 남아 의자를 같이 날랐다."]) };
     }
     if (id === "pn_recruit") {
       const C = RECRUIT[arg], same = T.rcLast === arg, n0 = T.rcN[arg] || 0; T.rcT = s.t; T.rcLast = arg; T.rcN[arg] = n0 + 1;
       if (C.cost) book(s, "exp", MN.ad, C.cost * pi(s)); if (C.hp) s.hp = Math.max(0, s.hp - C.hp);
       if (C.co) s.co.eye = Math.min(100, (s.co.eye || 0) + 1);
       let k = C.base * (C.w[g.way.w] || 1) * (C.p[g.way.p] || 1) * stK(s, C.st) * (C.st2 ? stK(s, C.st2) ** 0.5 : 1) * W.p.grow * W.m.grow * fitK(g, H) * (arg === "friend" ? 1 : H.shy || 1) * (same ? 0.8 : 1) * (C.co ? Math.max(0.3, 0.6 ** n0) : 1) * (1 + T.fame / 60) * (1 + UB().rc * upN(s, "place")) * boomK(s) * boost * (D.PN2_ON ? P2.rcK(s, 0) : 1) * tk3(s, "rc") * (D.PN4_ON ? P4.rcK(s, arg) : 1);  
-      let big = false; if (arg === "video") { k *= (W.w.vid || 1) * (W.p.vid || 1) * H.vid; if (r.chance(0.1)) { k *= 4; big = true; } addFame(s, B.fmVid * (big ? 3 : 1) * H.vid * (D.PN4_ON ? P4.vidFm(s) : 1)); }
+      let big = false, fL = ""; if (arg === "video") { k *= (W.w.vid || 1) * (W.p.vid || 1) * H.vid; if (r.chance(0.1)) { k *= 4; big = true; } fL = up(s, "fame", B.fmVid * (big ? 3 : 1) * H.vid * (D.PN4_ON ? P4.vidFm(s) : 1)); }
       const n = Math.max(0, Math.round(k * r.range(0.7, 1.3))); g.fresh += n; if (C.keep) g._keep = C.keep;
       const M = { flyer: ["전단 스무 장. 편의점 앞 게시판에 붙인 건 다음 날 학원 전단에 덮였다.", "전단을 보고 전화가 왔다. \"이거 무료예요?\""], board: ["동네 커뮤니티에 글을 올렸다. 댓글 첫 줄: \"이게 뭐예요?\" 두 번째 줄: \"저 가도 돼요?\"", "글 조회수 312. 댓글 4. 그중 하나는 내 친구다."], cowork: ["점심시간에 슬쩍 말했다. 옆 팀 대리가 진지하게 물었다. \"회사엔 비밀이죠?\"", "탕비실에서 권했다. 팀장님이 들은 것 같다."], friend: ["친구를 끌고 왔다. \"딱 한 번만\"이라고 했는데 세 번째다.", "친구에게 밥을 샀다. 대가는 모임 참석 한 번."], video: big ? ["30초 영상이 조금 퍼졌다. 알림이 멈추지 않는다.", "모르는 사람이 영상을 퍼 갔다. 출처에 내 이름이 있다."] : ["30초 영상을 올렸다. 조회수 대부분은 나다.", "영상 첫 3초를 열 번 고쳤다."] }[arg];
-      return { lines: [`${C.ic} ${C.n}: 관심 보인 사람 +${n}`, ...(same ? ["같은 카드라 효과 조금 ↓"] : []), ...(big ? ["영상이 퍼졌다 · 이름값 +"] : [])], msg: r.pick(M) };
+      return { lines: [`${C.ic} ${C.n}: 관심 보인 사람 +${n}`, ...(same ? ["같은 카드라 효과 조금 ↓"] : []), ...(big ? [`영상이 퍼졌다 · ${fL}`] : [])], msg: r.pick(M) };
     }
-    if (id === "pn_practice") { addSkill(s, B.skP * boost); gainStat(s, H.st, 0.3); return { lines: ["실력 +"], msg: r.pick(["같은 동작을 스무 번 했다. 스물한 번째에 감이 왔다.", "어제 안 되던 게 오늘 됐다. 이유는 모른다.", "혼자 해 보고 혼자 감탄했다."]) }; }
-    if (id === "pn_study") { addSkill(s, B.skS * boost); gainStat(s, H.st2 || H.st, 0.3); return { lines: ["실력 ++"], msg: r.pick(["밤새 자료를 뒤졌다. 결론: 아무도 안 해 봤다. 그래서 내가 해 봤다.", "실패한 방법 일곱 개를 적었다. 여덟 번째가 됐다.", "비슷한 다른 분야 책을 읽다가 '이거다' 싶은 줄을 찾았다."]) }; }
-    if (id === "pn_log") { const x = addFame(s, B.fmLog * (0.6 + ((s.st.write || 0) + (s.st.mkt || 0)) / 200) * boost * (D.PN4_ON ? P4.logK(s) : 1));   addSkill(s, 0.15); return { lines: [`이름값 ${x >= 0.5 ? "+" : "조금 +"}`], msg: r.pick([`「${g.nm}」 기록 ${Math.max(1, Math.round(T.months / 2))}번째 글. 저장 수가 하나 늘었다.`, "모임 사진에 한 줄씩 설명을 붙였다. 나중에 보니 이게 교재다.", "처음 만들었을 때 메모를 다시 올렸다. '원조'라는 댓글이 달렸다."]) }; }
+    if (id === "pn_practice") { const sk = up(s, "skill", B.skP * boost); gainStat(s, H.st, 0.3); return { lines: [sk], msg: r.pick(["같은 동작을 스무 번 했다. 스물한 번째에 감이 왔다.", "어제 안 되던 게 오늘 됐다. 이유는 모른다.", "혼자 해 보고 혼자 감탄했다."]) }; }
+    if (id === "pn_study") { const sk = up(s, "skill", B.skS * boost); gainStat(s, H.st2 || H.st, 0.3); return { lines: [sk], msg: r.pick(["밤새 자료를 뒤졌다. 결론: 아무도 안 해 봤다. 그래서 내가 해 봤다.", "실패한 방법 일곱 개를 적었다. 여덟 번째가 됐다.", "비슷한 다른 분야 책을 읽다가 '이거다' 싶은 줄을 찾았다."]) }; }
+    if (id === "pn_log") { const x = up(s, "fame", B.fmLog * (0.6 + ((s.st.write || 0) + (s.st.mkt || 0)) / 200) * boost * (D.PN4_ON ? P4.logK(s) : 1));   addSkill(s, 0.15); return { lines: [x], msg: r.pick([`「${g.nm}」 기록 ${Math.max(1, Math.round(T.months / 2))}번째 글. 저장 수가 하나 늘었다.`, "모임 사진에 한 줄씩 설명을 붙였다. 나중에 보니 이게 교재다.", "처음 만들었을 때 메모를 다시 올렸다. '원조'라는 댓글이 달렸다."]) }; }
     if (id === "pn_fee") { g.fi = arg === "down" ? Math.max(0, (g.fi || 0) - 1) : Math.min(B.feeStep.length - 1, (g.fi || 0) + 1); return { lines: [`참가비 ${won(feeOf(s))}`], msg: g.fi >= 2 ? "공지를 올리고 한참 단톡방을 못 봤다." : "참가비를 다시 정했다." }; }
     if (id === "pn_class" || id === "pn_course") {
       const course = id === "pn_course", n = Math.min(Math.floor(T.Q), course ? B.course.size + (T.dev.room ? 4 : 0) + (D.PN2_ON ? P2.asstN(s, 0, "crs") : 0) : clsSize(s)), p = clsPrice(s) * (course ? B.course.x * (T.dev.curri ? 1.25 : 1) * (T.g >= 4 ? 1.15 : 1) : 1) * boost;
@@ -336,7 +341,7 @@ export default {
       T.Q -= n; T.studs += n; book(s, "inc", MN.cls, rev); book(s, "exp", MN.mat, cost); addSkill(s, B.skCls); addFame(s, B.fmCls * (course ? 2 : 1) * n / 5);
       return { lines: [`${course ? "정규 과정" : "원데이 클래스"} ${n}명 · +${won(Math.round(rev))}`, `재료·장소 −${won(Math.round(cost))}`], msg: course ? "4주 마지막 날, 수강생들이 각자 만든 걸 들고 단체 사진을 찍었다." : r.pick(["처음 온 사람이 끝나고 물었다. \"정규 과정도 있어요?\"", "준비물 목록에 하나를 빼먹었다. 다들 웃으며 넘어가 줬다."]) };
     }
-    if (id === "pn_biz") { const f = wsFee(s) * boost; T.wsQ = Math.max(0, T.wsQ - 1); book(s, "inc", MN.biz, f); addFame(s, B.fmBiz); return { lines: [`기업 워크숍 +${won(Math.round(f))}`, "이름값 +"], msg: r.pick([`회사 강당에 「${g.nm}」 현수막이 걸렸다. 맨 앞줄 부장님이 제일 열심이었다.`, "워크숍 끝나고 인사팀이 물었다. \"내년에도 되시죠?\""]) }; }
+    if (id === "pn_biz") { const f = wsFee(s) * boost; T.wsQ = Math.max(0, T.wsQ - 1); book(s, "inc", MN.biz, f); const fL = up(s, "fame", B.fmBiz); return { lines: [`기업 워크숍 +${won(Math.round(f))}`, fL], msg: r.pick([`회사 강당에 「${g.nm}」 현수막이 걸렸다. 맨 앞줄 부장님이 제일 열심이었다.`, "워크숍 끝나고 인사팀이 물었다. \"내년에도 되시죠?\""]) }; }
     if (id === "pn_media") { T.media += 1 * boost; addFame(s, B.fmMedia); if (!T.bookOut) { T.bookP += boost; if (T.bookP >= B.book.need) { T.bookOut = true; log(s, `「${g.nm}」 첫 책이 나왔다.`, "work"); return { lines: ["첫 책 출간", "달마다 인세가 들어와요"], msg: "서점 취미 코너 맨 아래 칸. 그래도 내 이름이 등에 적혀 있다." }; } return { lines: [`원고 ${Math.min(B.book.need, Math.floor(T.bookP))}/${B.book.need} · 영상 +`], msg: "원고 한 꼭지를 쓰고 짧은 영상 하나를 찍었다." }; } return { lines: ["영상 +"], msg: "새 영상을 올렸다. 댓글에 질문이 줄을 섰다." }; }
     if (id === "pn_up") { const n = upN(s, arg), [un, story] = treeOf(s)[arg][n], c = upCost(s, arg), oi = T.ops.findIndex((o) => o.b === arg), op = T.ops[oi]; T.ops.splice(oi, 1);
       book(s, "exp", MN.up, c); T.up[arg] = n + 1; T.upT = s.t; g.fans += 1; addFame(s, 0.6); log(s, `「${g.nm}」 ${BR[arg].n} 업그레이드: ${un}`, "work");
@@ -358,9 +363,9 @@ export default {
     if (D.PN3_ON) P3.eff(s, eff, out);
     P5.eff(s, eff, out);
     if (eff.pn_fans && !P5.effFans(s, eff.pn_fans, out)) { g.fans += eff.pn_fans; out.push(`모이는 사람 ${eff.pn_fans > 0 ? "+" : "−"}${Math.abs(eff.pn_fans)}`); }
-    if (eff.pn_fame) { addFame(s, eff.pn_fame); out.push("이름값 +"); }
-    if (eff.pn_skill) { addSkill(s, eff.pn_skill); out.push("실력 +"); }
-    if (eff.pn_cash) { const v = Math.round(Math.abs(eff.pn_cash) * pi(s)); book(s, eff.pn_cash > 0 ? "inc" : "exp", eff.pn_cash > 0 ? MN.etc : MN.etcx, v); out.push(`${eff.pn_cash > 0 ? "+" : "−"}${won(v)}`); }
+    if (eff.pn_fame) out.push(up(s, "fame", eff.pn_fame));
+    if (eff.pn_skill) out.push(up(s, "skill", eff.pn_skill));
+    if (eff.pn_cash) { const v = Math.round(Math.abs(eff.pn_cash) * pi(s)); book(s, eff.pn_cash > 0 ? "inc" : "exp", eff.pn_cash > 0 ? MN.etc : MN.etcx, v); out.push(`돈 ${eff.pn_cash > 0 ? "+" : "−"}${won(v)}`); }
     if (eff.pn_Q && !P5.effQ(s, eff.pn_Q, out)) { T.Q += eff.pn_Q; out.push(`클래스 문의 +${eff.pn_Q}`); }
     if (eff.pn_op && !P5.solo(s) && treeOf(s)[eff.pn_op] && upN(s, eff.pn_op) < treeOf(s)[eff.pn_op].length && addOp(s, null, eff.pn_op)) { out.push(`의견 카드 +1 · ${BR[eff.pn_op].n}`); }
   },
@@ -431,13 +436,13 @@ export default {
 };
  
 export function botFind(s, path) { if (path === "old") { const o = oldCards(s)[0]; if (o) return "old:" + o; } return cards(s)[0]; }
-export function botMake(s, seed) { const g = grp(s), H = hobOf(g), ks = (o) => Object.keys(o), p = (L, i) => L[(seed * 7 + i * 3) % L.length]; const like = H?.like && seed % 2 === 0; return like ? `${H.like.w}|${H.like.p}|${H.like.m}|${H.n.slice(0, 8)}` : `${p(ks(WAYS.w.L), 1)}|${p(ks(WAYS.p.L), 2)}|${p(ks(WAYS.m.L), 3)}|${(H?.n || "새 취미").slice(0, 8)}`; }
+export function botMake(s, seed) { const g = grp(s), H = hobOf(g), ks = (o) => Object.keys(o), p = (L, i) => L[(seed * 7 + i * 3) % L.length]; const like = H?.like && seed % 2 === 0; return like ? `${H.like.w}|${H.like.p}|${H.like.m}|${cutName(H)}` : `${p(ks(WAYS.w.L), 1)}|${p(ks(WAYS.p.L), 2)}|${p(ks(WAYS.m.L), 3)}|${cutName(H || "새 취미")}`; }
 export const P5X = P5;  
 export function botPick(s, sc, mode) { if (sc.onChoose === "pn_way") return Math.max(0, (sc.pnW || []).indexOf(P5.botWay(s, typeof globalThis.__pnSeed === "number" ? globalThis.__pnSeed : undefined))); if (sc.onChoose === "pn_way2") return (typeof process !== "undefined" && process.env?.PNW2 === "1") ? 0 : (sc.choices.length - 1); if (D.PN4_ON && sc.onChoose === "pn_mix") return P4.botPick(s, sc);   if (D.PN3_ON) { const k = P3.botPick(s, sc); if (k != null) return k; } if (D.PN2_ON) { const k = P2.botPick(s, sc); if (k != null) return k; } if (sc.onChoose === "pn_disc") { const L = sc.pnK || [], i = mode === "old" ? L.findIndex((k) => /^old:/.test(k)) : 0; return i >= 0 ? i : 0; } if (sc.onChoose === "pn_go") return mode === "full" ? 0 : 1; return null; }
  
 export function demo(s, G, unlock, hk, wy) {
   const T = s.pioneer, g = T.groups[0]; if (!g.hb) pick(s, hk && (cards(s).includes(hk) || /^old:/.test(hk)) ? hk : cards(s)[0]);
-  if (D.PNW_ON && wy && !T.wy) P5.demo(s, wy, 0); if (G <= 0) return null; if (!T.wy) P5.demo(s, "teach", 0); if (!g.made) make(s, `${(hobOf(g).like || { w: "cafe" }).w || "cafe"}|${(hobOf(g).like || {}).p || "work"}|${(hobOf(g).like || {}).m || "play"}|${hobOf(g).n.slice(0, 12)}`);
+  if (D.PNW_ON && wy && !T.wy) P5.demo(s, wy, 0); if (G <= 0) return null; if (!T.wy) P5.demo(s, "teach", 0); if (!g.made) make(s, `${(hobOf(g).like || { w: "cafe" }).w || "cafe"}|${(hobOf(g).like || {}).p || "work"}|${(hobOf(g).like || {}).m || "play"}|${cutName(hobOf(g))}`);
   const P = [null, { sk: 12, fm: 4, fans: 4, meets: 6, studs: 0 }, { sk: 38, fm: 14, fans: 18, meets: 30, studs: 0 }, { sk: 56, fm: 32, fans: 46, meets: 70, studs: 120 }, { sk: 76, fm: 58, fans: 90, meets: 140, studs: 420 }, { sk: 93, fm: 86, fans: 160, meets: 240, studs: 900 }][Math.min(5, G)];
   Object.assign(T, { skill: P.sk, fame: P.fm, studs: P.studs, Q: G >= 3 ? 8 : 0, wsQ: G >= 4 ? 1 : 0, months: G * 14, meetM: 1 }); Object.assign(g, { fans: P.fans, meets: P.meets, fresh: 3 }); T.up = Object.fromEntries(Object.keys(treeOf(s)).map((b, i) => [b, Math.max(0, Math.min(3, G - 1 - (i === 2 ? 1 : 0) + (i === 0 ? 1 : 0)))]).filter((x) => x[1] > 0)); T.ops = []; for (const b of Object.keys(treeOf(s))) addOp(s, null, b); T.upT = s.t;
   T.last = { fans: P.fans, inN: 2, outN: 1, meets: 4, rev: [0, 14, 60, 180, 420, 760][G], cost: [0, 10, 30, 60, 120, 180][G], profit: [0, 4, 30, 120, 300, 580][G], Q: Math.floor(T.Q), wsQ: T.wsQ };
@@ -465,6 +470,8 @@ const RB = [
   { t: "규칙서 두 번째 판", x: (nm) => `첫 규칙서는 접힌 자리가 닳아서 두 줄이 안 읽힌다. 하필 제일 많이 싸우는 두 줄이다. ${nm} 회원들이 새 종이를 들고 왔다. 지난번에 떨어진 규칙을 이름만 바꿔 다시 낸 사람도 있다.` },
   { t: "규칙서 세 번째 판", x: (nm) => `모르는 동네의 모임에서 규칙서를 한 부 보내 달란다. 받아 보니 ${nm} 규칙서를 베낀 것에 빨간 줄이 잔뜩 그어져 있다. 고친 데가 우리 것보다 나은 줄도 있다. 회원들이 분해하며 새 규칙을 써 왔다.` },
 ];
+ 
+const rbAll = (s) => { const L = GU.pack("pioneer", "rbAll") || ["받은 규칙을 다 붙였다. 벽이 종이로 빽빽해졌다. 다들 한 번씩 읽고 지나갔다."], T = s.pioneer || {}; return L[((T.rbN || 0) + (T.rwN || 0) + hashN(`${s.seed}:rbAll`)) % L.length]; };
 MGP.reg("pioneer3", {
   job: "pioneer", kind: "ev", stat: "talk", tag: "규칙서", name: () => "원조 규칙서",
   head: (s, d) => (d.g ? `${GR[d.g] || "다음 등급"}가 된 달, 규칙서를 만든다` : "모임이 커져 규칙서를 다시 쓴다"),
@@ -473,7 +480,7 @@ MGP.reg("pioneer3", {
   ctx: (s, d) => ({ hob: d.hob || "", nm: d.nm || "", who: d.who || [] }),
   scene: (s, d) => ({ title: d.g ? rbOf(s, d).t : rwOf(s, d)?.t || "규칙서를 다시 쓰는 날", bg: "studio",
     text: d.g ? rbOf(s, d).x(`「${d.nm || "내 모임"}」`) : rwOf(s, d) ? GU.slot(rwOf(s, d).x, { 모임: `「${d.nm || "내 모임"}」` }) : `「${d.nm || "내 모임"}」 회원이 늘었다. 처음 정한 규칙이 안 맞는다는 말이 나온다. 회원들이 새 규칙을 한 장씩 써 왔다.`,
-    yes: "한 장씩 읽고 넣을지 정한다", no: "다 넣어 둔다", noText: "받은 규칙을 다 붙였다. 벽이 종이로 빽빽해졌다. 다들 한 번씩 읽고 지나갔다." }),
+    yes: "한 장씩 읽고 넣을지 정한다", no: "다 넣어 둔다", noText: rbAll(s) }),
   great(s, d, L) { const T = s.pioneer, g = grp(s); if (!T || !g?.made) return; g.fans += PN_MG3.fans2; L.push(`모이는 사람 +${PN_MG3.fans2}`, fmL(addFame(s, PN_MG3.fame))); },
   good(s, d, L) { const g = grp(s); if (!g?.made) return; g.fans += 1; L.push("모이는 사람 +1"); },
   said: (s, d, t) => ({ great: "재미도, 안심도, 처음 온 사람 자리도 딱 맞는 규칙서가 됐다. 벽에 붙이자 다들 사진을 찍어 갔다.", good: "거의 맞는 규칙서가 됐다. 한 줄은 다음 달에 다시 보기로 했다.", mid: "규칙서는 붙였다. 몇 줄은 벌써 안 지켜진다.", fail: "규칙이 한쪽으로 쏠렸다. 회원 몇이 고개를 갸웃했다." })[t] || "",
@@ -486,4 +493,7 @@ MGP.reg("pioneer3", {
   demo: (s) => { const g = grp(s); return { job: "pioneer", g: 3, hob: g && !g.old ? g.hb || "" : "", nm: g?.nm || "퇴근길 놀이터 퍼즐", who: (s.pioneer?.mem || []).slice(-6).map((m) => m.nm).filter(Boolean) }; },
 });
 export function rare(s, k, n) { const L = (s.pioneer.nl ||= {}); if (s.t - (L[k] ?? -99) < n) return false; L[k] = s.t; return true; }  
-GU.use({ pnName: (s) => hobOf(grp(s))?.n || "이 취미" });  
+ 
+const THING = { vibe: "키보드", scent: "유리병", boulder: "초크통", bgmake: "주사위 통", zine: "스테이플러", brew: "주걱", impro: "소품 모자", plant: "분무기",
+  run: "러닝화", climb: "초크통", book: "독서대", mentor: "만년필", photo: "사진기", wine: "와인잔", board: "주사위 통", cook: "앞치마", camp: "손전등", band: "악보집", travel: "배낭", tarot: "카드 주머니", flower: "꽃가위", soccer: "응원 머플러", code: "키보드", write: "만년필", lingo: "단어장" };
+GU.use({ pnName: (s) => hobOf(grp(s))?.n || "이 취미", pnThing: (s) => THING[grp(s)?.hb] || "공책" });  

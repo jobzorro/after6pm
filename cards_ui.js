@@ -163,7 +163,7 @@ function bagBody(ctx) {
   const s5 = sec("카드팩 · 조각", `성장 카드 ${my.length} · 조각 ${g.shards}/${GC.SHARD_N}`,
     `${busy ? `<button class="btn gold" style="width:100%;padding:11px;margin-bottom:6px" data-gcpick>고를 카드가 ${g.offers.length}묶음 있어요</button>` : ""}
     <div class="bag-pack" style="margin-top:0"><b>카드팩</b> <span class="bag-mini">5장 중 1장</span>
-      <div class="row2"><button data-pack ${pl <= 0 || busy ? "disabled" : ""}>${won(pp)} 사기 (올해 ${pl}/${GC.PACK.perYear})</button><button class="ad" data-adpack ${ad || busy ? "disabled" : ""}>${ad ? "오늘 무료 팩 받음" : owned("noAds") ? "무료 1팩 바로 받기" : "광고 보고 무료 1팩"}</button></div></div>
+      <div class="row2"><button data-pack ${pl <= 0 || busy ? "disabled" : ""}>${won(pp)} 사기 (올해 ${pl}/${GC.PACK.perYear})</button><button class="ad" data-adpack ${ad || busy ? "disabled" : ""}>${ad ? "오늘 무료 팩 받음" : owned("noAds") ? "무료 1팩 바로 받기" : ADS.direct("freePack") ? "무료 1팩 받기" : "광고 보고 무료 1팩"}</button></div></div>
     <div class="bag-mini">연말 결산, 이벤트 조각 5개, 카드팩으로 모아요. 뽑힐 확률 일반 60% · 희귀 28% · 영웅 10% · 전설 2%.${g.guard ? ` 번아웃 막기 ${g.guard}번 남음.` : ""}</div>
     ${fold("cards", `내 성장 카드 ${my.length}장`, cardRows)}`);
   return `<div class="bag-top"><div><b>${B.total}/${B.totalAll}</b><span>모은 물건</span></div><div><b>${B.sets.filter((x) => x.on).length}/${B.sets.length}</b><span>세트</span></div><div><b>${cons.reduce((a, x) => a + x.cnt, 0)}</b><span>소모품</span></div></div>${s1}${s2}${s3}${s4}${s5}`;

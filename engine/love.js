@@ -11,6 +11,7 @@ import * as HL from "./heroine.js";
 import * as FIT from "./fit.js";  
 import { CHAR, addAff, addMoney, isRomanceable, heartOpen, viaDash, creditRoom, gainStat, log, jo, won, debt, salary } from "./core.js";
 import { hashStr } from "./rng.js";  
+import { late as M4L } from "./mid40.js";  
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const LV = {
@@ -160,7 +161,7 @@ function chatMonth(s, r, scenes, B) {
       const PL = TM.length && love ? TM : L, NW = PL.filter((q) => x.chatSeen?.[q.k] == null), ch = r.pick(NW.length ? NW : PL)  ; (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; (x.chatN ||= {})[ch.k] = (x.chatN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
     } else if (n === 0 && FCHATS.length && x.exT == null && r.chance(K.friendP)) {
       const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
-      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && ((B.fN || {})[ch.k] || 0) < K.maxF && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
+      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && ((B.fN || {})[ch.k] || 0) < (M4L(s) ? 1 : K.maxF)   && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
       if (!L.length) continue; const NW = L.filter((q) => B.fseen[q.k] == null), ch = r.pick(NW.length ? NW : L); B.fseen[ch.k] = s.t; (B.fN ||= {})[ch.k] = (B.fN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, true)); n++;
     }
   }
@@ -535,6 +536,7 @@ export function lvStale(s, sc) {
   if (!D.LOVE_TENSION_ON || !sc || typeof sc.onChoose !== "string" || !sc.onChoose.startsWith("lv_") || !sc.who) return false;
   const x = s.rel?.[sc.who]; if (!x) return true;
   if (sc.onChoose === "lv_exback") return H.xbStale ? H.xbStale(s, sc) : false;  
+  if (sc.onChoose === "lv_chat" && sc.chatK && !sc.chatF && FIT.timed("chat", `${sc.who}:${sc.chatK}`) && !FIT.fits(s, "chat", `${sc.who}:${sc.chatK}`, sc.who)) return true;  
   if (LOVER_FN.has(sc.onChoose)) return !x.lover;
   if (sc.onChoose === "lv_rival") return !!(x.lover || x.spouse || isTaken(s, sc.who));
   if (sc.onChoose === "lv_ask" && sc.lvt?.stage === "lover") return !x.lover && !x.spouse;

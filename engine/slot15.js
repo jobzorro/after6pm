@@ -135,7 +135,7 @@ function swapInfo(s) {
 }
 export function swapOk(s) {
   const sj = s.sj; if (!on(s) || !SJ.slotLocked(s) || s.over || s.ended || (sj.active || []).length !== 1 || s.fullJob) return false;
-  if (ageAt(s) > SWAP.ageTo) return false;
+  if (ageAt(s) > SWAP.ageTo || s.yb?.y?.ph === "on" || s.bet?.tarot?.ph === "on") return false;  
   const job = sj.active[0], A = (sj.swa || {})[job] || [0, -999]; if (SWAP_SKIP.has(job)) return false;
   if (A[0] >= SWAP.ask || s.t - A[1] < SWAP.again || !windOk(s, job)) return false;
   const I = swapInfo(s); if (I.m < SWAP.from || I.m > SWAP.to + (A[0] ? SWAP.again : 0)) return false;

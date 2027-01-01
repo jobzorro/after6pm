@@ -1,7 +1,7 @@
  
  
  
-import { BIT, GROUPS, groupOf, thumbStyle, dexSync, dexCount } from "./people_dex.js";
+import { BIT, GROUPS, groupOf as groupRaw, thumbStyle, dexSync, dexCount, dexTotal, canMeet } from "./people_dex.js";
 import * as SJ from "./engine/sj.js"; import * as KU from "./kids_ui.js";  
 
 let X = null;  
@@ -63,14 +63,15 @@ function faceHtml(id, px, cls = "") {
 }
 
  
-function chars() { const L = Object.values(X.E.CHAR).filter((c) => c && c.id), dex = X.meta()?.dex || {}, hide = new Set(); for (const c of L) { const g = groupOf(c); if (X.S && SJ.hidden(X.S, g)) hide.add(g); } for (const c of L) if (dex[c.id] || X.S?.rel?.[c.id]) hide.delete(groupOf(c)); return hide.size ? L.filter((c) => !hide.has(groupOf(c))) : L; }  
+function groupOf(c) { const g = groupRaw(c); return X.D.SIDEJOBS[g] && SJ.closed(X.S, g) ? "town" : g; }  
+function chars() { const dex = X.meta()?.dex || {}, L = Object.values(X.E.CHAR).filter((c) => c && c.id && canMeet(c, dex, X.S)), hide = new Set(); for (const c of L) { const g = groupOf(c); if (SJ.hidden(X.S, g)) hide.add(g); } for (const c of L) if (dex[c.id] || X.S?.rel?.[c.id]) hide.delete(groupOf(c)); return hide.size ? L.filter((c) => !hide.has(groupOf(c))) : L; }  
 function groupList() {
   const order = ["co", "pr", "cs", "insta", "town"], cnt = {};
   for (const c of chars()) { const g = groupOf(c); cnt[g] = (cnt[g] || 0) + 1; }
   return [...order.filter((k) => cnt[k]), ...Object.keys(cnt).filter((k) => !order.includes(k))].map((k) => ({ k, ...GROUPS[k], total: cnt[k] }));
 }
 function dexHtml() {
-  const m = X.meta(), dex = m.dex || {}, all = chars(), N = Object.values(X.E.CHAR).filter((c) => c && c.id).length  , n = dexCount(m, X.E.CHAR);
+  const m = X.meta(), dex = m.dex || {}, all = chars(), N = dexTotal(m, X.E.CHAR, X.S)  , n = dexCount(m, X.E.CHAR);
   if (V.sel) return dexDetail(V.sel, dex);
   const gl = groupList();
   const got = (k) => all.filter((c) => groupOf(c) === k && dex[c.id]).length;

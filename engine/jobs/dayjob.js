@@ -7,6 +7,7 @@
  
  
 import * as GEN from "../../gen/data.js";
+import * as D from "../defs.js";
 import { log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
 import { bossN } from "../coseat.js";
 import { waiting } from "../hard40.js";
@@ -41,10 +42,11 @@ export function makeDay(cfg) {
    
   function perX(s) { if (!on() || emp(s) || !cfg.get(s)) return 1; let x = C.per; const G = stgs(); for (let i = 0; i < fsOf(s); i++) x *= 1 + ((G[i]?.per || 1) - 1) * C.sg; return x; }
 
-  function dayScene(s, e) {
+  function dayScene(s, e, again) {  
     if (typeof e === "string") e = days().find((q) => q.k === e) || days()[0];
+    if (again && e.alt?.length) e = { ...e, ...e.alt[Math.floor(s.t / C.again) % e.alt.length] };
     const v = valOf(s, e), n = halfN(s), H = C.half, u = n * C.halfUp, bn = bossN(s); s["_" + pre + "day"] = { k: e.k, v, n };
-    return { kind: "event", tag: "평일 낮", bg: e.bg || "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: onDay, best: [], choices: [
+    return { kind: "event", tag: "평일 낮", bg: e.bg || "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: onDay, emp: 1  , best: [], choices: [
       { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bn} 호감 −${H[1] + u}`, eff: {}, text: `${String(e.half).split("{팀장}").join(bn)}${n >= 2 ? ` ${jo(bn, "은", "는")} 이번에는 이유를 묻지 않았다. 달력만 봤다.` : ""}` },
       { t: "잠깐 빠져나와 뛰어갔다 온다", check: { stat: "talk", dc: C.dc[clamp(lv(s), 0, 2)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
       { t: "자리를 못 비운다", eff: {}, text: e.miss }] };
@@ -56,14 +58,14 @@ export function makeDay(cfg) {
     let i = Math.max(0, d.ask - 1) % Math.max(1, L.length);
     for (let g = 0; g < L.length && ok[i] && !((ok[i] === "half" && d.half.length) || (ok[i] === "lv" && lv(s) >= 1)); g++) i = (i + 1) % L.length;  
     const fill = (t) => String(t || "").split("{n}").join(d.n).split("{lost}").join(won(d.lost)).split("{팀장}").join(bossN(s));
-    const num = `(비상금은 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
-    const sc = { kind: "event", tag: cfg.tag, title: T.title || "못 간 낮", bg: "desk", text: `${fill(L[i])}\n\n${num}`, best: [] };
+    const num = `(${(s.invest || 0) > 0 ? "통장과 투자금을 합치면" : "모아 둔 돈은"} 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
+    const sc = { kind: "event", tag: cfg.tag, title: T.title || "못 간 낮", bg: "desk", emp: 1, text: `${fill(L[i])}\n\n${num}`, best: [] };
     if (!go) { const low = lv(s) < A.lv; return { ...sc, onChoose: onAsk, choices: [
       { t: low ? T.lowT || "장부를 한 번 더 펴 본다" : T.keyT || "가게 열쇠를 한번 만져 본다", eff: { mental: 2 }, text: low ? T.low || "아직은 작은 가게다. 더 커지면 그때 다시 세어 보기로 했다." : m < A.emer ? "통장이 아직 얇다. 여섯 달은 버틸 돈이 모이면 다시 생각하기로 했다." : "환승 조건부터 채우기로 했다. 나는 선퇴사는 안 하는 사람이다." },
-      { t: "내일 출근 준비를 한다", eff: {}, text: "알람을 여섯 시 반에 맞췄다. 검은 칸은 다음 달에도 생길 것이다." }] }; }
+      { t: "내일 출근 준비를 한다", eff: D.JF_ON && cfg.key === "airbnb" ? { hp: 6 } : {}  , text: "알람을 여섯 시 반에 맞췄다. 검은 칸은 다음 달에도 생길 것이다." }] }; }
     return { ...sc, onChoose: "full_ev", fullJob: cfg.full, choices: [
       { t: "회사를 나와 낮에 일한다", eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. ${x >= 1 ? "" : "연봉만큼 벌던 건 아니다. 대신 낮이 생긴다. "}${T.go || "월급은 끊기고, 평일 낮이 내 것이 된다."}` },
-      { t: "아직은 병행한다", eff: { mental: 2 }, text: "월급날을 세어 봤다. 한 해만 더 다니며 모으기로 했다. 퇴사 버튼은 회사 화면에 늘 있다." }] };
+      { t: "아직은 병행한다", eff: { mental: 2 }, text: d.ask > 1 ? "월급날을 세어 봤다. 한 해만 더라는 말을 몇 번째 하는지도 세어 봤다. 세다가 말았다. 퇴사 버튼은 회사 화면에 늘 있다." : "월급날을 세어 봤다. 한 해만 더 다니며 모으기로 했다. 퇴사 버튼은 회사 화면에 늘 있다." }] };
   }
   const stgScene = (i) => { const G = stgs()[i]; return { kind: "story", tag: "본업 길", title: G.t, text: `${G.x}\n\n(${G.r})`, bg: G.bg || "desk", once: "big", pace: "keep", choices: [{ t: G.b, eff: {}, text: "" }] }; };
 
@@ -78,7 +80,7 @@ export function makeDay(cfg) {
       if (s.t - (d.t ?? -99) < C.gap || !r.chance(C.p)) return;
       const L = days().filter((e) => L0 >= (e.from || 0) && !cfg.skip?.(s, e)); if (!L.length) return;  
       const nw = L.filter((e) => s.t - (d.seen[e.k] ?? -999) >= C.again);
-      if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e))); return; }
+      if (nw.length && free()) { const e = r.pick(nw); d.t = s.t; const old = d.seen[e.k] != null; d.seen[e.k] = s.t; scenes.push(narSc(dayScene(s, e, old))); return; }
       const e = r.pick(L), v = valOf(s, e); d.t = s.t; d.n++; d.lost += v; if (e.fee) cost(s, e.fee * pi(s)); star(s, -C.star);
       notes.push(`${cfg.tag}: ${e.note}. 약 ${won(v)}을 놓쳤어요(못 간 낮 ${d.n}번째).`); return;
     }

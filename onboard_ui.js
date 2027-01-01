@@ -74,7 +74,7 @@ const coMates = (S, E) => Object.keys(S.rel || {}).filter((id) => { const c = E.
 const firstSide = (S) => { const t0 = S.flags?.questDone; return (S.hist || []).some((h) => (t0 == null || h.t >= t0) && (h.side || 0) > 0); };
  
 const QUESTS = [
-  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"], ["지도 둘러보기", Math.min(LOOK_N, lookN(S)), LOOK_N, "map"]], done: "이번 달 말, 첫 월급이 들어와요" },
+  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["지도 둘러보기", Math.min(LOOK_N, lookN(S)), LOOK_N, "map"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"]]  , done: "이번 달 말, 첫 월급이 들어와요" },
   { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map:town:gym"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
   { n: 3, title: "수습 통과", from: 2, to: 2, goals: (S) => [["팀장 호감 55", Math.round(S.co?.boss || 0), 55, "co"], ["취미 모임 나가기", cnt(S, "hb"), 1, "hobby"]] },
   { n: 4, title: "먼저 자료를 찾자 1", from: 3, to: 3, goals: (S) => [["투잡 너튜브 보기", cnt(S, "yt"), 3, "sj"]] },
@@ -188,22 +188,46 @@ export function cueNow(S, E) {
   if (!obOn(S) || (S.ng?.n || 1) > 1 || S.over || S.ended || S.co?.quit || S.co?.fired || (T(S) === 0 && !S.obTour)) return null;
   return CUES.find((c) => { try { return c.t === T(S) && (c.free || S.ap > 0) && !c.done(S, E); } catch (e) { return false; } }) || null;
 }
+ 
+const workFirst = (S, E) => T(S) === 0 && !!questNow(S, E)?.G.some(([n, v, need]) => n === "성과 내기" && v < need) && ["work_hard", "overtime"].some((id) => !E.canAct(S, id));
+ 
+function placeCue(el, b) {
+  b.classList.remove("dn"); b.style.visibility = ""; b.style.marginTop = b.style.marginBottom = b.style.marginLeft = ""; b.style.removeProperty("--ax");
+  let lo = 8, hi = document.documentElement.clientWidth - 8, top = 4, bot = window.innerHeight - 4;
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX === "visible" && cs.overflowY === "visible") continue; const q = a.getBoundingClientRect(); lo = Math.max(lo, q.left + 6); hi = Math.min(hi, q.right - 6); top = Math.max(top, q.top + 4); bot = Math.min(bot, q.bottom - 2); }  
+  const t = el.getBoundingClientRect(), cx = t.left + t.width / 2, cy = t.top + t.height / 2;
+  if (cx < lo - 8 || cx > hi + 8 || cy < top - 4 || cy > bot + 4) { b.style.visibility = "hidden"; return false; }  
+  const others = [...document.querySelectorAll("#app button, #app a, #app [role=button], #app [data-act]")].filter((o) => !el.contains(o) && !o.contains(el) && o.getClientRects().length).map((o) => o.getBoundingClientRect());
+  const base = [false, true].map((dn) => { b.classList.toggle("dn", dn); return b.getBoundingClientRect(); });
+  for (let off = 0; off <= 96; off += 8) for (const dn of [0, 1]) {
+    const r = base[dn], w = r.width, y = r.top + (dn ? off : -off); if (y < top || y + r.height > bot) continue;
+    for (const s of [0, -0.3, 0.3, -0.45, 0.45]) {
+      const x = Math.max(lo, Math.min(hi - w, r.left + s * w));
+      if (others.some((o) => o.left < x + w - 1 && o.right > x + 1 && o.top < y + r.height - 1 && o.bottom > y + 1)) continue;
+      const dx = Math.round(x - r.left); b.classList.toggle("dn", !!dn); if (off) b.style[dn ? "marginTop" : "marginBottom"] = `${off}px`;
+      if (dx) { b.style.marginLeft = `${dx}px`; b.style.setProperty("--ax", `${Math.max(14 - w / 2, Math.min(w / 2 - 14, -dx))}px`); }
+      return true;
+    }
+  }
+  b.classList.remove("dn"); b.style.visibility = "hidden"; return false;
+}
 export function cuePaint(S, E, ui, root, busy, save) {  
   const c = cueNow(S, E); if (!c || document.querySelector(".ob-tour")) return;
   const P = c.path(S, E); let hit = null;
   for (const p of P) { if (p.page && p.page !== ui.page) continue; const L = [...root.querySelectorAll(p.sel)].filter((el) => !p.not || !p.not(el)); if (L.length) { hit = { p, L }; break; } }
   if (hit?.p.nav === "map" && ui.page === "map") { if (ui.region) { const b = root.querySelector('.page [data-region=""]'); if (b) b.classList.add("ob-cue"); } return; }  
   if (!hit || hit.p.nav === ui.page) return;
-  hit.L.forEach((el) => el.classList.add("ob-cue")); if (!hit.p.say || busy) return;
+  hit.L.forEach((el) => el.classList.add("ob-cue")); if (!hit.p.say || busy || (hit.p.nav && workFirst(S, E))) return;
   const k = `${c.id}:${P.indexOf(hit.p) - P.length}`; S.obCue = S.obCue && typeof S.obCue === "object" ? S.obCue : {};
   if (!S.obCue[k]) { S.obCue[k] = 1; live.k = k; live.until = Date.now() + CUE_MS; live.seed = S.seed; save(); setTimeout(() => { if (Date.now() >= live.until - 50) document.querySelectorAll(".ob-cueb").forEach((x) => x.remove()); }, CUE_MS); }
   if (live.k !== k || live.seed !== S.seed || Date.now() >= live.until) return;
   const b = document.createElement("span"); b.className = "ob-cueb"; b.setAttribute("role", "status"); b.textContent = hit.p.say; const el = hit.L[Math.floor((hit.L.length - 1) / 2)]; el.appendChild(b); el.classList.add("ob-cuet");
-  const nx = hit.p.nav ? root.querySelector("[data-end]") : null, r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-  if (nx) { const n = nx.getBoundingClientRect(); if (n.top < r.bottom && n.bottom > r.top) { const up = Math.ceil(r.bottom - n.top + 6); b.style.marginBottom = `${up}px`; } }  
-  let lo = 8, hi = vw - 8; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX === "visible") continue; const q = a.getBoundingClientRect(); lo = Math.max(lo, q.left + 6); hi = Math.min(hi, q.right - 6); }  
-  const dx = r.left < lo ? lo - r.left : r.right > hi ? hi - r.right : 0; if (dx) { b.style.marginLeft = `${Math.round(dx)}px`; b.style.setProperty("--ax", `${-Math.round(dx)}px`); }
-  requestAnimationFrame(() => { const v = el.closest(".os-mapv"); if (v && b.getBoundingClientRect().top < v.getBoundingClientRect().top + 4) b.classList.add("dn"); });  
+  if (hit.p.nav) root.querySelector(".next.os-next")?.classList.add("ob-cuegap");  
+  const fit = (last) => {  
+    if (!b.isConnected) return;
+    for (const x of [el, ...hit.L.filter((y) => y !== el)]) { if (b.parentElement !== x) { b.parentElement.classList.remove("ob-cuet"); x.appendChild(b); x.classList.add("ob-cuet"); } if (placeCue(x, b)) return; }
+    if (last) { delete S.obCue[k]; save(); } };  
+  requestAnimationFrame(() => fit()); setTimeout(() => fit(true), 420);  
 }
 
  

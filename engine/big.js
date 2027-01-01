@@ -34,7 +34,7 @@ export function act(s, r, id) {
     if (!B.plat) { B.plat = { prog: 0, users: 0, live: false, tier: null }; s.cash -= 2000; addMoney(s, "exp", "AI 플랫폼 개발비", 2000); }
     else if (B.plat.live && B.plat.prog >= 100) { B.plat.prog = 0; B.plat.renew = true; s.cash -= 1000; addMoney(s, "exp", "AI 플랫폼 리뉴얼비", 1000); }
     const P = B.plat, g = Math.round(10 + s.st.num / 15 + s.st.sense / 25 + (s.sj.found.vibe !== undefined ? 6 : 0)); P.prog = Math.min(100, P.prog + g); gainStat(s, "num", 0.6);
-    if (P.prog < 100) return { lines: [`${P.renew ? "리뉴얼" : "개발"} ${P.prog}%`], msg: r.pick(["바이브코딩으로 첨삭 엔진을 붙였다.", "베타 테스터 20명에게 링크를 보냈다.", "결제 모듈에서 하루를 날렸다."]) };
+    if (P.prog < 100) return { lines: [`${P.renew ? "리뉴얼" : "개발"} ${P.prog}%`], msg: r.pick(["AI로 첨삭 엔진을 붙였다.", "베타 테스터 20명에게 링크를 보냈다.", "결제 모듈에서 하루를 날렸다."]) };
     B.aiT = s.t; const p = clamp(0.08 + s.st.num / 1500 + f / 1000 + (s.era.ai ? 0.03 : 0), 0.1, 0.2);
     if (r.chance(p)) { P.live = true; P.tier = "big"; P.users = Math.max(P.users, 800); P.t = s.t; s.fame = clamp(f + 8, 0, 100); log(s, "AI 자소서 플랫폼이 대박 났다.", "work"); return { lines: [`대박! 성공 확률 ${Math.round(p * 100)}%를 뚫었다`, "가입자 폭증, 명성 +8"], msg: "\"자소서 첫 문장, AI가 두괄식으로 바꿔 드립니다.\" 서버가 세 번 터졌다. 좋은 신호다." }; }
     const was = P.live; P.live = true; P.tier = "small"; P.users = Math.max(P.users, 300); P.renew = false; s.mental = clamp(s.mental - 6, 0, 100);

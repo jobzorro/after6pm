@@ -54,7 +54,7 @@ export const CARDS = [
   K("r_uc", "r", "단골 스탬프", "무인카페 단골 +2%", { job: "ucafe", m: { ucRepeat: 1.02 } }),
   K("r_tr", "r", "타로 상담 노트", "타로 손님 +3%", { job: "tarot", m: { trMult: 1.03 } }),
   K("r_wn", "r", "연재 루틴", "웹소설 유료 수익 +3%", { job: "webnovel", m: { wnPay: 1.03 } }),
-  K("r_tu", "r", "학부모 단톡방", "학부모 신뢰 +3, 소개 +5%", { job: "tutoring", m: { tuPar: 3, tuRefer: 1.05 } }),
+  K("r_tu", "r", "학부모 단톡방", "학부모 만족 +3, 소개 +5%", { job: "tutoring", m: { tuPar: 3, tuRefer: 1.05 } }),
   K("r_ps", "r", "사진 세 장 규칙", "펫시팅 새 가구 신뢰 +3, 문의 +5%", { job: "petsit", m: { psTrust: 3, psInq: 1.05 } }),
   K("r_ch", "r", "비밀 염지 레시피", "치킨 별점 +0.015", { job: "chicken", m: { chStar: 0.015 } }),
   K("r_vb", "r", "코드 조각 모음", "개발 단가 +3%", { job: "vibe", m: { vbPrice: 1.03 } }),
@@ -69,7 +69,7 @@ export const CARDS = [
   K("h_muscle", "h", "투잡 근육", "앞으로 24달 투잡 행동 스태미너 −1", { tmp: [{ sideHp: -1 }, 24] }),
   K("h_minimal", "h", "미니멀 라이프", "생활비 −2%", { m: { livingMult: 0.98 } }),
   K("h_cloak", "h", "투명 망토", "회사 눈치 −12%", { m: { eyeMult: 0.88 } }),
-  K("h_stars", "h", "별점 수호자", "파티룸 별점 하락 −15%, 숙소·치킨 별점 +0.01", { m: { ratingGuard: 0.85, abStar: 0.01, chStar: 0.01 } }),
+  K("h_stars", "h", "별점 수호자", "파티룸 별점 하락 −15%, 다른 가게 별점 +0.01", { m: { ratingGuard: 0.85, abStar: 0.01, chStar: 0.01 } }),
   K("h_viral", "h", "떡상 예감", "떡상·입소문 확률 +8%", { m: { instaViral: 1.08, viralMult: 1.08, wnBuzz: 1.04 } }),
   K("h_steel", "h", "단단한 멘탈", "매달 멘탈 +0.5", { m: { monthMental: 0.5 } }),
   K("h_break", "h", "벽 깨기", "가장 높은 능력치 6달 돌파 중(높은 구간이 덜 막힘)", { now: { brk: "top" } }),
@@ -122,7 +122,7 @@ export function burnGuard(s) { const g = s.gc; if (!g || !(g.guard > 0)) return 
 
  
 function weights(luck = 0) { const L = clamp(luck, 0, 1); return [["c", GRADE_W.c - 20 * L], ["r", GRADE_W.r + 11 * L], ["h", GRADE_W.h + 7 * L], ["l", GRADE_W.l + 2 * L]]; }
-function jobsOf(s) { return new Set([...(s.sj?.active || []), ...Object.keys(s.sj?.found || {})]); }
+function jobsOf(s) { return new Set([...(s.sj?.active || []), ...Object.keys(s.sj?.found || {}).filter((k) => !D.SIDEJOBS[k] || D.openJob(k))]); }  
 function poolOf(s, g, taken) {
   const own = s.gc?.own || {}, js = jobsOf(s);
   return CARDS.filter((c) => c.g === g && !taken.has(c.id) && (own[c.id] || 0) < MAXLV && (!c.job || js.has(c.job)));

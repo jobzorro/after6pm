@@ -59,7 +59,7 @@ export function quiz(c) {
       const box = el.querySelector(".a6f3-quiz");
       const ask = () => {
         const x = Q[i], opts = x.a.map((a) => (Array.isArray(a) ? a[0] : a.t));
-        box.innerHTML = `<div class="a6f3-top"><button type="button" class="a6f3-nav" data-a6back aria-label="앞 질문으로"${i ? "" : ' style="visibility:hidden"'}>‹ 뒤로</button><b><small>첫날 퇴근길</small>${i + 1} / ${Q.length}</b><button type="button" class="a6f3-nav" data-a6skip aria-label="질문 건너뛰기">건너뛰기</button></div>
+        box.innerHTML = `<div class="a6f3-top"><button type="button" class="a6f3-nav" data-a6back aria-label="앞 질문으로"${i ? "" : ' style="visibility:hidden"'}>‹ 뒤로</button><b><small>${S.me?.gender === "F" ? "오늘 퇴근길" : "첫날 퇴근길"}</small>${i + 1} / ${Q.length}</b><button type="button" class="a6f3-nav" data-a6skip aria-label="질문 건너뛰기">건너뛰기</button></div>
     <div class="a6f3-line" aria-hidden="true">${Q.map((_, j) => `${j ? `<s class="${j <= i ? "on" : ""}"></s>` : ""}<i class="${j <= i ? "on" : ""}${j === i ? " now" : ""}"></i>`).join("")}</div>
     <p class="a6f3-q">${esc(x.q ?? x.t)}</p><div class="a6f3-as">${opts.map((t, j) => `<button type="button" data-a6a="${j}" aria-pressed="${ans[i] === j}">${esc(t)}</button>`).join("")}</div>`;
         at = performance.now();
@@ -98,7 +98,7 @@ function photo(v, sasu, esc) {
   g.fillStyle = col("--panel", "#171a2e"); g.fillRect(48, 48, W - 96, H - 96);
   g.strokeStyle = gold; g.lineWidth = 4; g.strokeRect(48, 48, W - 96, H - 96);
   g.textAlign = "center"; g.textBaseline = "top";
-  text("첫날 퇴근길 유형", 110, 34, muted, 700);
+  text(`${c.S?.me?.gender === "F" ? "" : "첫날 "}퇴근길 유형`, 110, 34, muted, 700);
   g.font = `200px ${font}`; g.fillStyle = fg; g.fillText(v.ic, W / 2, 190);
   let y = text(v.n, 450, 72, gold, 900, 1.3) + 12;
   y = text(v.s, y, 40, fg, 700) + 28;

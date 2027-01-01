@@ -3,6 +3,7 @@
  
  
  
+import * as BET2 from "./bet2.js";
 import { D, won, jo, salary, netWorth, fireInfo, monthlySpend, jobYear, kidCut } from "./core.js";
 import * as GEN from "../gen/data.js";
 import * as HL from "./heroine.js";  
@@ -66,6 +67,21 @@ export function yearTip(s, u) {
 const sum = (a, f) => a.reduce((x, y) => x + (+f(y) || 0), 0);
 
  
+export function grData(s) {
+  const H = (s.hist || []).filter((h) => h.t <= s.t), Y = {};
+  for (const h of H) {
+    const i = s.cal - 1 - (s.t - h.t), y = s.year + Math.floor(i / 12), o = (Y[y] ||= { y, n: 0, nw: 0, M: [], H: [] });
+    const m = ((i % 12) + 12) % 12 + 1; o.n++; o.M.push([m, Math.round(h.side || 0)]); o.H.push([m, h]); o.nw = Math.round(h.nw || 0);
+  }
+  const cur = Y[s.year], prev = Y[s.year - 1];
+  if (!cur) return null;
+   
+  const both = new Set(prev ? prev.M.map((x) => x[0]).filter((m) => cur.M.some((c) => c[0] === m)) : []);
+  const cut = (o) => { const L = o.H.filter(([m]) => both.has(m)).map((x) => x[1]), add = (f) => Math.round(L.reduce((a, h) => a + f(h), 0)); return { n: L.length, side: add((h) => h.side || 0), sal: add((h) => (h.sal || 0) + (h.bon || 0)), inv: add((h) => h.inv || 0), nw: Math.round(L.at(-1).nw || 0) }; };
+  return { M: cur.M, first: Math.round(H[0].nw || 0), nw: Object.values(Y).sort((a, b) => a.y - b.y).map((o) => [o.y, o.nw]), cur: both.size ? cut(cur) : null, last: both.size ? cut(prev) : null };
+}
+
+ 
 export function yearMark(s) { s.yr0 = { nw: Math.round(netWorth(s)), fire: +fireInfo(s).ratio.toFixed(3), kc: kidCut(s),   burn: s.burnouts || 0, t: s.t, year: s.year }; }
 
  
@@ -76,7 +92,8 @@ export function yearData(s) {
   const side = Math.round(sum(H, (h) => h.side)), salSum = Math.round(sum(H, (h) => h.sal)), inv = Math.round(sum(H, (h) => h.inv)), bon = Math.round(sum(H, (h) => h.bon));
   const fi = fireInfo(s), nw = Math.round(netWorth(s));
   const capNet = Math.max(0, Math.round((s.capY || 0) * YE_CAPK));  
-  const x = annual > 0 ? (side - capNet) / annual : 0;  
+  const x = annual > 0 ? (side - capNet - (s.luckY || 0)) / annual : 0;  
+  const xs = annual > 0 && side > 0 ? +(side / annual).toFixed(2) : 0;  
   const prevSide = sum(s.hist.filter((h) => h.t < y0.t), (h) => h.side);
   const yt = (t) => t != null && t >= y0.t && t <= s.t;  
   const mon = (t) => ((s.cal - 1 - (s.t - t)) % 12 + 12) % 12 + 1;  
@@ -97,7 +114,7 @@ export function yearData(s) {
   const quitThisYear = yt(s.moments?.quit) || (s.co.quit && (s.log || []).some((l) => yt(l.t) && /퇴사|사직|본잡으로/.test(l.text)));
   const firedThisYear = s.co.fired && (s.log || []).some((l) => yt(l.t) && /해고|권고사직|희망퇴직|명예퇴직|퇴임|구조조정/.test(l.text));
   return {
-    year: s.year, months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.need ?? fi.target,   kcY: y0.kc == null ? 0 : Math.max(0, kidCut(s) - y0.kc),  
+    year: s.year, bet: Math.round(s.yb?.yv || 0)  , betN: s.yb?.y ? BET2.JB[s.yb.y.j]?.lab : "", months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), xs, inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.need ?? fi.target,   kcY: y0.kc == null ? 0 : Math.max(0, kidCut(s) - y0.kc),  
     past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0), hi, ev, lv: !ev && work && s.co.lvY === s.year,  
     married: yt(s.fam.marriedT), baby: s.fam.kids.some((k) => yt(k.born)), burnHit: (s.burnouts || 0) > (y0.burn || 0), minMental,
     quit: !!quitThisYear, fired: !!firedThisYear, age: Math.floor(s.age), first: s.t - y0.t < 12 && y0.t <= 0,
@@ -150,13 +167,14 @@ const SIG = {
 
 export function yearScene(s, r) {
   const d = yearData(s);
+  d.gr = grData(s);
   const line = pickLine(s, r, lineKey(d, s));
   const tip = yearTip(s, r.next());
   const f = fullSignal(s, d);
-  s.yearX = d.work && d.hasJob ? d.x : 0; s.yearXT = s.t; s.capY = 0;  
+  s.yearX = d.work && d.hasJob ? d.x : 0; s.yearXT = s.t; s.capY = 0; if (s.luckY) s.luckY = 0;   if (s.yb?.yv) s.yb.yv = 0;  
   (s.yearLog = s.yearLog || []).push({ y: d.year, x: d.work ? d.x : 0, q: !d.work ? 1 : 0, side: d.side, nw: d.nw, line: line.head }); if (s.yearLog.length > 40) s.yearLog.shift();
   const sc = { kind: "year", tag: "연말 결산", title: `${d.year}년 결산`, year: d, line, tip,
-    text: `${d.year}년 결산. 「${line.head}」 투잡 이익 ${won(d.side)}${d.work && d.annual ? `(연봉의 ${d.x.toFixed(1)}배)` : ""}, 순자산 ${won(d.nw0)} → ${won(d.nw)}.`,
+    text: `${d.year}년 결산. 「${line.head}」 투잡 이익 ${won(d.side)}${d.xs >= 0.05 ? `(연봉의 ${d.xs.toFixed(1)}배)` : ""}${d.bet ? `, ${d.betN} ${d.bet > 0 ? "+" : "−"}${won(Math.abs(d.bet))}` : ""}, 순자산 ${won(d.nw0)} → ${won(d.nw)}.`,
     choices: [{ t: "다음 해로", eff: {}, text: "" }] };
   if (f) {
     const g = SIG[f.step];

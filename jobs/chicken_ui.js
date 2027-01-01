@@ -114,7 +114,7 @@ function prepCard(c) {
   const row = (n, q) => `<div class="room"><div class="body"><div class="nm">${esc(n)}</div><div class="small">공시 창업비 ${won(q.notice)} + 숨은 공사비 ${won(q.extra)} + 임차보증금 ${won(q.dep)} + 권리금 ${won(q.key)}</div><div class="row small"><span>합계 <b class="gold">${won(q.total)}</b></span><span class="grow"></span><span class="${cap >= q.total + 300 ? "good" : "bad"}">${cap >= q.total + 300 ? "가능" : "자금 부족"}</span></div></div></div>`;
   return `<div class="card"><h3>창업 준비 <small>${C.step}/3</small></h3>
     ${steps.map((t, i) => `<div class="small" style="margin:2px 0">${i < C.step ? '<b class="good">✓</b>' : i === C.step ? '<b class="gold">▶</b>' : '<span class="muted">○</span>'} ${esc(t)}</div>`).join("")}
-    <div class="tiny muted" style="margin-top:6px">정보공개서는 계약 14일 전에 받아야 해요(가맹거래사 동행 시 7일). 본사 공시 창업비는 5천만 원이지만 전기·가스·닥트·철거·소방·권리금이 붙어 실제는 2배가 넘어요. 모자라면 창업대출(최대 ${won(CH.LOAN_MAX)}, 5년 원금 상환) → 신용대출 순서로 빌려요.</div>
+    <div class="tiny muted" style="margin-top:6px">정보공개서는 계약 14일 전에 받아야 해요(가맹거래사 동행 시 7일). 본사 공시 창업비는 5천만 원이지만 전기·가스·덕트·철거·소방·권리금이 붙어 실제는 2배가 넘어요. 모자라면 창업대출(최대 ${won(CH.LOAN_MAX)}, 5년 원금 상환) → 신용대출 순서로 빌려요.</div>
     <div class="tiny muted" style="margin-top:4px">오픈 효과는 석 달이면 빠져요. 그 뒤 한두 해는 주문이 줄고, 대출 원금까지 내면 남는 게 거의 없어요. 자리가 좋은지는 열어 봐야 알아요(상권 분석을 하면 아주 나쁜 자리는 피해요). 투자금 회수는 보통 2~4년이에요.</div>
     <div class="small" style="margin-top:6px">내 현금 ${won(Math.max(0, S.cash))} · 빌릴 수 있는 돈 포함 <b>${won(cap)}</b></div></div>
     ${C.step >= 2 ? row(CH.TYPES.deliv.n, qd) + row(CH.TYPES.hall.n, qh) : ""}
@@ -211,7 +211,7 @@ function startPage(c) {
     <div class="chx-steps">${steps.map((t, i) => `<span>${i < C.step ? '<b class="good">✓</b>' : i === C.step ? '<b class="gold">▶</b>' : '<span class="muted">○</span>'} ${esc(t)}</span>`).join("")}</div>
     <div class="chx-one">실제 창업비는 공시의 2배가 넘고, 투자금 회수는 보통 2~4년이에요.</div>
     <div class="acts">${C.step === 0 && !C.brand ? actRow("ch_survey") : ""}${actRow("ch_prep", undefined, label)}</div>
-    <details class="more"><summary>정보공개서 · 숨은 비용 · 회수 기간 자세히 ▾</summary><div class="more-b tiny muted">${brandL}정보공개서는 계약 14일 전에 받아야 해요(가맹거래사 동행 시 7일). 본사 공시 창업비는 5천만 원이지만 전기·가스·닥트·철거·소방·권리금이 붙어 실제는 2배가 넘어요. 모자라면 창업대출(최대 ${won(CH.LOAN_MAX)}, 5년 원금 상환) → 신용대출 순서로 빌려요.<br>오픈 효과는 석 달이면 빠져요. 그 뒤 한두 해는 주문이 줄고, 대출 원금까지 내면 남는 게 거의 없어요. 자리가 좋은지는 열어 봐야 알아요(상권 분석을 하면 아주 나쁜 자리는 피해요). 투자금 회수는 보통 2~4년이에요.</div></details></div>`;
+    <details class="more"><summary>정보공개서 · 숨은 비용 · 회수 기간 자세히 ▾</summary><div class="more-b tiny muted">${brandL}정보공개서는 계약 14일 전에 받아야 해요(가맹거래사 동행 시 7일). 본사 공시 창업비는 5천만 원이지만 전기·가스·덕트·철거·소방·권리금이 붙어 실제는 2배가 넘어요. 모자라면 창업대출(최대 ${won(CH.LOAN_MAX)}, 5년 원금 상환) → 신용대출 순서로 빌려요.<br>오픈 효과는 석 달이면 빠져요. 그 뒤 한두 해는 주문이 줄고, 대출 원금까지 내면 남는 게 거의 없어요. 자리가 좋은지는 열어 봐야 알아요(상권 분석을 하면 아주 나쁜 자리는 피해요). 투자금 회수는 보통 2~4년이에요.</div></details></div>`;
   const danger = C.loan > 0 && (() => { const d = CH.danger(S); return d.late > 0 || d.loss > 0 || d.flow < 0 || d.runway <= 6 || d.lv >= 2; })() ? dangerCard(c) : "";
   const next = `<div class="card chx-stg" style="margin-top:10px"><h3>다음 단계: ${esc(NX ? NX.name : CH.LV[1].n)} <small>지금 0단계 · ${esc(N.name)}</small></h3>
     ${meter(N.pct, 100, "var(--gold)")}<div class="chx-items">${(NX ? NX.items : []).map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.won ? `${won(x.now)}/${won(x.need)}` : `${x.now}/${x.need}`}</b></span>`).join("")}</div>

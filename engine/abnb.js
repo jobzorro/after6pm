@@ -1,6 +1,6 @@
  
  
-import * as GU from "./jobs/guest.js";  
+import * as JF from "./jobfun.js";   import * as GU from "./jobs/guest.js";  
 import * as D from "./defs.js";
 import { atWork } from "./leave.js";  
 import { addMoney, log, mod, won, gainStat, applyEff, creditRoom, addLoan, helperPower, addAff, CHAR, jo } from "./core.js";
@@ -183,9 +183,9 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "ab_clean") { u.ap += boost * clamp(0.85 + (s.st.hands || 0) / 300, 0.85, 1.25); u.unrep = Math.round((u.unrep || 0) * (1 - D.PR_REVIEW.reply.manageCut)); gainStat(s, "hands", 0.3); return { lines: [`${u.name} 관리 ${Math.round(u.ap * 10) / 10}/${needAp(s, u)}`], msg: "침구 교체, 머리카락 0개 작전, 웰컴 카드." }; }
   if (id === "ab_photo") { u.photo = Math.min(100, u.photo + 8 + s.st.sense / 20); gainStat(s, "sense", 0.5); const B = AB_ENTRY.boom, bk = booming(u) && (u.bPhoto || 0) < B.photoMax && r.chance(clamp(0.5 + ((s.st.sense || 0) - B.photoDc) / 60, 0.15, 0.95)); if (bk) u.bPhoto = Math.min(B.photoMax, (u.bPhoto || 0) + B.photoF); return { lines: [`${u.name} 사진·소개 ${Math.round(u.photo)}`, ...(booming(u) ? [bk ? "첫 화면 사진이 눈에 띄어요 · 검색 노출 +" : "사진은 나아졌지만 검색에서 눈에 띄진 않아요"] : [])], msg: "광각 렌즈, 오전 10시 햇살, 침대 위 수건 백조." }; }
   if (id === "ab_host") {
-    u.host = s.t; const ok = r.chance(clamp(0.35 + s.st.lang / 120 + s.st.talk / 400, 0.1, 0.95)); gainStat(s, "lang", 0.8);
-    u.rating = clamp(u.rating + (ok ? 0.05 : -0.03), 3.5, 5);
-    return { lines: [ok ? "게스트 응대 성공, 별점 +" : "말이 잘 안 통했다, 별점 −", "외국어 +"], msg: ok ? r.pick(["\"Your place is amazing! Where can we eat Korean BBQ?\" 맛집 리스트를 보냈다.", "일본인 가족에게 지하철 환승을 번역기 없이 설명했다.", "\"謝謝!\" 대만 게스트가 과자를 두고 갔다."]) : "\"Sorry... the wifi... password?\" 같은 질문을 세 번 받았다." };
+    u.host = s.t; const ok = r.chance(clamp(0.35 + s.st.lang / 120 + s.st.talk / 400, 0.1, 0.95)); gainStat(s, "lang", 0.8); const dmp = JF.damp(s, "airbnb", "ab_host");  
+    if (!dmp) u.rating = clamp(u.rating + (ok ? 0.05 : -0.03), 3.5, 5);
+    return { lines: [dmp ? (ok ? "게스트 응대 성공, 별점 그대로" : "말이 잘 안 통했다, 별점 그대로") : ok ? "게스트 응대 성공, 별점 +" : "말이 잘 안 통했다, 별점 −", "외국어 +"], msg: ok ? r.pick(["\"Your place is amazing! Where can we eat Korean BBQ?\" 맛집 리스트를 보냈다.", "일본인 가족에게 지하철 환승을 번역기 없이 설명했다.", "\"謝謝!\" 대만 게스트가 과자를 두고 갔다."]) : "\"Sorry... the wifi... password?\" 같은 질문을 세 번 받았다." };
   }
   return null;
 }
@@ -255,7 +255,7 @@ export function month(s, r, notes, scenes) {
     const adFee = Math.round(AD.fee * pi), costOther = Math.round(u.rent + clean + fee + cohost + stays * 0.8 * pi) + adFee;  
     const cost = costOther + util + Math.round(RM.pay);
      
-    let target = 4.35 + q * 0.35 + (s.st.lang - 40) / 400 + (u.host === s.t ? 0.05 : 0) + mod(s, "abStar", 0) + (SYN.on(s, "travel_ab") ? 0.05 : 0) + dl * DF.DECO.abStar;
+    let target = 4.35 + q * 0.35 + (s.st.lang - 40) / 400 + (u.host === s.t && !JF.damp(s, "airbnb", "ab_host") ? 0.05 : 0) + mod(s, "abStar", 0) + (SYN.on(s, "travel_ab") ? 0.05 : 0) + dl * DF.DECO.abStar;
     target -= ABZ.starHit(u);   if ((u.unrep || 0) > RK.unrep.max) target -= RK.unrep.star; if (u.replyT === s.t) target += RK.reply.star + uRep;
     u.rating = clamp(u.rating + (target - u.rating) * 0.25 + 0.03 * r.normal(), 3.4, 4.99);
     u.stays += stays; u.months++; u.ap = 0; u.reviews += RM.add; u.unrep += RM.add; u.buzz = clamp(u.buzz * 0.9 + RM.photoBuzz * 0.3, 0, 100);
@@ -270,14 +270,14 @@ export function month(s, r, notes, scenes) {
     if (u.reg === "illegal" && s.t - (A.raidT ?? -99) >= AB_LAW.raidGap && r.chance((AB_LAW.raidP + (u.last.foreign < 50 ? AB_LAW.raidDom : 0)) * raidX * nbF(s) * (1 - 엘쥐.raid * LR) * (hOn ? AB_HID.raid : 1))) {
       const fine = Math.round(r.int(AB_LAW.fine[0], AB_LAW.fine[1]) * pi); A.raidT = s.t; A.raidN = (A.raidN || 0) + 1; s._abRaid = { id: u.id, fine };
       const canReg = u.house && (!lawOn(s) || legalCount(s) < legalSlots(s));
-      scenes.push({ kind: "event", tag: "에어씨앤씨", title: "불법 숙박 단속", onChoose: "ab_raid", text: `${u.name}에 구청 단속반이 왔다. ${lawOn(s) ? "법이 바뀐 뒤라 미등록 숙소를 집중 점검 중이다." : "이웃 신고였다."} 그대로면 과태료 ${won(fine)}에 3개월 영업정지. 어떻게 할까?`, choices: [
-        { t: `${houseU(u) ? "옆집" : "아랫집"}에 떡 돌리고 사정을 설명한다`, check: { stat: "talk", dc: AB_LAW.talkDc }, ok: { text: "\"젊은 사람이 애쓰네.\" 이웃이 신고를 취하했다. 경고장 한 장으로 끝났다.", eff: {} }, ng: { text: "\"시끄러운 건 시끄러운 거죠.\" 신고는 그대로 갔다.", eff: {} } },
-        { t: canReg ? "바로 숙박업 등록을 하겠다고 약속한다" : u.house ? "명의가 모자라 등록은 못 하지만 운영을 줄이겠다고 한다" : "오피스텔이라 등록은 못 하지만 운영을 줄이겠다고 한다", eff: {}, text: canReg ? "등록 서류를 냈다. 과태료는 절반, 정지는 1개월로 줄었다. 이제 합법 숙소다." : "선처를 받아 과태료가 30% 줄었다. 정지 2개월." },
+      scenes.push({ kind: "event", tag: "에어씨앤씨", title: "불법 숙박 단속", onChoose: "ab_raid", text: `${u.name}에 구청 단속반이 왔다. ${lawOn(s) ? "법이 바뀐 뒤라 미등록 숙소를 집중 점검 중이다. 이웃 신고도 한 건 들어와 있었다." : "이웃 신고였다."} 그대로면 과태료 ${won(fine)}에 3개월 영업정지. 어떻게 할까?`, choices: [
+        { t: `${houseU(u) ? "옆집" : "아랫집"}에 떡 돌리고 사정을 설명한다`, check: { stat: "talk", dc: AB_LAW.talkDc }, ok: { text: (s.age >= 43 ? "\"먹고살기 힘들지.\"" : "\"젊은 사람이 애쓰네.\"") + " 이웃이 신고를 취하했다. 경고장 한 장으로 끝났다.", eff: {} }, ng: { text: "\"시끄러운 건 시끄러운 거죠.\" 신고는 그대로 갔다.", eff: {} } },
+        { t: canReg ? "바로 숙박업 등록을 하겠다고 약속한다" : u.house ? "명의가 모자라 등록은 못 하지만 운영을 줄이겠다고 한다" : `${u.ty === "officetel" ? "오피스텔이라" : "이 건물은 조건이 안 맞아"} 등록은 못 하지만 운영을 줄이겠다고 한다`, eff: {}, text: canReg ? "등록 서류를 냈다. 과태료는 절반, 정지는 1개월로 줄었다. 이제 합법 숙소다." : "선처를 받아 과태료가 30% 줄었다. 정지 2개월." },
         { t: "과태료 내고 버틴다", eff: {}, text: "과태료를 냈다. 3개월 동안 리스팅이 내려간다." },
       ] });
     }
     else if (!A.cohost && A.clean === "gig" && shortStays && scenes.length === n0 && s.t - (A.raceT ?? -99) >= 2 && r.chance(1 - Math.pow(1 - AB_F30.clean.gig.punk, shortStays))) { A.raceT = s.t; scenes.push(raceScene(s, u)); }  
-    else if (stays && scenes.length === n0 && r.chance(RK.evP)) { const sc = RVW.reviewEvent(s, r, "ab", u, A); if (sc) scenes.push(sc); }
+    else if (stays && scenes.length === n0 && r.chance(RK.evP)) { const sc = RVW.reviewEvent(s, r, "ab", u, A); if (sc) scenes.push(JF.on() ? { ...sc, jfam: { k: "ab_rv_" + sc.rv.ev, n: 1 } }   : sc); }
     else if (stays && (abX = r.next()) < 0.06 * dX) { const sc = abEvent(s, r, u, abX >= 0.06); if (sc) scenes.push(sc); }  
   }
   total += f30Month(s, r, notes, scenes, n0, shortSum);  
@@ -292,6 +292,7 @@ export function month(s, r, notes, scenes) {
   GU.month(s, "airbnb", notes, scenes, Math.max(0, ...A.units.map((u) => u.months || 0)));  
   DAYAB.month(s, r, notes, scenes); total += A._dayM || 0; A._dayM = 0;  
   ABZ.month(s, r, notes, scenes, n0);  
+  JF.month(s, "airbnb", notes, scenes, n0);  
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
   ABS.tick(s, notes, scenes);  
   return total;
@@ -305,7 +306,7 @@ function warMonth(s, r, notes, scenes) {
     else if (!w && s.t - (A.warT ?? -99) >= W.gap && mine.some((u) => u.months >= 3) && r.chance(W.p * (isPeakAb(rk, s.cal) ? 0.5 : 1.3))) {
       const cut = r.range(W.cut[0], W.cut[1]), who = r.int(0, 3); A.war[rk] = { until: s.t + r.int(W.len[0], W.len[1]), cut, who }; A.warT = s.t;
       const cl = compTable(s, mine[0]); s._abWar = { rk };
-      scenes.push(RVW.warScene({ job: "ab", where: D.AB_REGIONS[rk].n, who: cl.find((x) => x.cut)?.n || cl[0].n, cut, list: mine.map((u) => ({ id: u.id, name: u.name, price: u.adr })) }));
+      scenes.push({ ...(JF.on() ? { jfam: { k: "ab_war", n: 2 } } : {}), ...RVW.warScene({ job: "ab", where: D.AB_REGIONS[rk].n, who: cl.find((x) => x.cut)?.n || cl[0].n, cut, list: mine.map((u) => ({ id: u.id, name: u.name, price: u.adr })) }) });  
       return;
     }
   }
@@ -418,7 +419,7 @@ export const keepP = (s, h, why) => (h.kind === "parents" ? 0.95 : clamp(0.5 + (
 function recallScene(s, h, why) {
   s._abName = { id: h.id, kind: h.kind, why };
   const nm = nameLabel(h), parOk = (s.fam?.parents || 0) > 0 && !s.ab.names.some((x) => x.kind === "parents") && s.ab.units.length <= D.AB_NAME.parentsMax;
-  const reason = why === "late" ? `용돈이 ${h.owed}달째 밀렸다(${won(h.debt)}). "이럴 거면 명의 빼 줘."` : h.kind === "parents" ? ["\"주민센터에서 전화가 왔어. 거기 누가 사냐고 묻더라.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\"", "\"옆집에서 자꾸 물어봐. 나는 거짓말을 못 해.\""][s.t % 3]   : ["\"나 청약 넣어야 해서 주소 옮겨야 돼.\"", "\"회사에서 겸직 조사한대. 미안한데 빼 줘.\"", "\"결혼하는데 배우자가 이거 알면 난리 나.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\""][s.t % 4];
+  const reason = why === "late" ? `용돈이 ${h.owed}달째 밀렸다(${won(h.debt)}). "이럴 거면 명의 빼 줘."` : h.kind === "parents" ? ["\"주민센터에서 전화가 왔어. 거기 누가 사냐고 묻더라.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\"", "\"옆집에서 자꾸 물어봐. 나는 거짓말을 못 해.\""][s.t % 3] : h.kind === "mateParent" ? ["\"주민센터에서 전화가 왔어. 거기 누가 사냐고 묻던데.\"", "\"세금 고지서가 우리 집으로 왔어. 이거 괜찮은 거야?\"", "\"애한테는 말 못 했는데, 솔직히 좀 불안해.\""][s.t % 3]     : ["\"나 청약 넣어야 해서 주소 옮겨야 돼.\"", "\"회사에서 겸직 조사한대. 미안한데 빼 줘.\"", "\"결혼하는데 배우자가 이거 알면 난리 나.\"", "\"세금 고지서가 우리 집으로 왔어. 무서워.\""][s.t % 4];
   return { kind: "event", tag: "에어씨앤씨", title: "명의 빼 달라", onChoose: "ab_recall", who: CHAR[h.id] ? h.id : undefined, text: `${nm}에게서 전화가 왔다. ${reason}`, choices: [
     { t: why === "late" ? `밀린 돈 다 주고 사정한다 (${won(h.debt)}, 붙잡을 확률 ${Math.round(keepP(s, h, why) * 100)}%)` : `용돈을 30% 올려 붙잡는다 (${Math.round(keepP(s, h, why) * 100)}%)`, eff: {}, text: "", ...(why === "late" ? { cost: h.debt } : {})   },
     { t: "명의를 돌려준다", eff: {}, text: "고마웠다고 말했다. 한 채가 다시 불안해졌다." },
@@ -487,7 +488,7 @@ function f30Month(s, r, notes, scenes, n0, shortSum) {
   if (scenes.length > n0) return tot;
   if (nbGet(s) < K.nb.low && s.t - (A.nbT ?? -99) >= K.nb.gap && r.chance(K.nb.evP)) { A.nbT = s.t; scenes.push(nbScene(s)); return tot; }
   if (!A.cleanAsk && !A.cohost && A.units.some((u) => u.months >= 2)) { A.cleanAsk = s.t; scenes.push(cleanAskScene(s)); return tot; }
-  const lu = A.units.find((u) => u.months >= 4 && !u.longR && seasonKind(u.rk, s.cal) === "off");
+  const lu = A.units.find((u) => u.months >= 4 && !u.longR && seasonKind(u.rk, JF.on() ? (s.cal % 12) + 1 : s.cal) === "off"  );
   if (!A.longAsk && lu) { A.longAsk = s.t; scenes.push(longScene(s, lu)); }
   return tot;
 }
@@ -662,17 +663,17 @@ function abEvent(s, r, u, dmgOnly) {
   const A = s.ab, cd = A.evCd || {}; if (Object.values(cd).includes(s.t)) return null;
   if ((s.sceneLater || []).some((q) => q?.tag === "에어씨앤씨" && q.title in AB_EV_T)) return null;  
   const L = [
-    { t: "체크인 대소동", x: `밤 11시, ${u.name} 게스트가 도어락 앞에서 메시지를 보냈다. "The code doesn't work!!" 게스트는 스페인어만 쓴다.`, c: [{ t: "영상통화로 직접 안내한다", check: { stat: "lang", dc: 50 }, ok: { text: "손짓 반, 영어 반. 문이 열렸다. 후기에 'Super kind host' 가 달렸다.", eff: { mental: 2 } }, ng: { text: "결국 택시 타고 달려갔다. 새벽 1시 귀가.", eff: { hp: -12, mental: -5 } } }, { t: "근처 호텔을 잡아 주고 환불", eff: { cash: -Math.round(u.adr * 3), mental: -2 }, text: "돈으로 해결했다. 별점은 지켰다." }] },
+    { t: "체크인 대소동", x: `밤 11시, ${u.name} 게스트가 도어락 앞에서 메시지를 보냈다. "The code doesn't work!!" 도어락 안내문 넷째 줄은 아직 한국어다.`, c: [{ t: "영상통화로 직접 안내한다", check: { stat: "lang", dc: 50 }, ok: { text: "손짓 반, 영어 반. 문이 열렸다. 후기에 'Super kind host' 가 달렸다.", eff: { mental: 2 } }, ng: { text: D.AB_REGIONS[u.rk]?.far ? "결국 근처 청소 이모님께 부탁했다. 새벽 1시에야 문이 열렸다. 나도 그때까지 못 잤다." : "결국 택시 타고 달려갔다. 새벽 1시 귀가.", eff: { hp: -12, mental: -5 } } }, { t: "근처 호텔을 잡아 주고 환불", eff: { cash: -Math.round(u.adr * 3), mental: -2 }, text: "돈으로 해결했다. 별점은 지켰다." }] },
     { t: "파티 금지 위반", dmg: 1, x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: { cash: Math.round(20 * SYN.pi(s)) } }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: { mental: -3, cash: -Math.round(5 * SYN.pi(s)) }, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
     { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: { abs_star: -0.02, abs_uid: +String(u.id).slice(1) || 0 }, text: "읽기만 하고 창을 닫았다. 다음 손님이 별을 하나 덜 줬다. 이유는 '답이 없는 숙소'였다." }] },
-    { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text:   "게스트가 웃으며 사진을 찍었다." }] },
+    { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: D.AB_REGIONS[u.rk]?.far ? "근처 가게에 전기장판을 부탁하고 전화로 지킨다" : "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text:   "게스트가 웃으며 사진을 찍었다." }] },
   ];
   const pN = A.evN?.party || 0, cdOf = (x) => (x.t === "파티 금지 위반" && AB_PARTY.on && pN >= AB_PARTY.after ? (pN >= AB_PARTY.all ? AB_PARTY.cdAll : AB_PARTY.cd) : AB_EV_CD);  
   const L2 = L.filter((x) => (!dmgOnly || x.dmg) && s.t - (cd[x.t] ?? -99) >= cdOf(x) && (x.t !== "고장 난 보일러" || AB_WINTER.includes(s.cal)));
   if (!L2.length) return null;
   let e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
-  const party = e.t === "파티 금지 위반"; if (party) { e = partyV(s, u, pN); if (AB_PARTY.on) A.evN = { ...(A.evN || {}), party: pN + 1 }; }  
-  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: abCash(e.c), now: true   }, party ? "ab_party" : "");
+  const party = e.t === "파티 금지 위반"; if (party) { e = partyV(s, u, pN + (JF.on() ? Math.floor(JF.hs(s, "party") * 4) : 0)  ); if (AB_PARTY.on) A.evN = { ...(A.evN || {}), party: pN + 1 }; }  
+  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: abCash(e.c), ...(JF.on() && e.t !== "체크인 대소동" ? { jfam: party ? { k: "ab_party", n: 2 } : { k: "ab_ev_" + e.t, n: 1 } } : {})  , now: true   }, party ? "ab_party" : "");
 }
 export function value(s) { if (ABZ.on()) return ABZ.value(s);   return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }

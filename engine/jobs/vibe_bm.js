@@ -46,11 +46,12 @@ export const cards = () => ({ ch: Object.entries(CH).map(([k, x]) => ({ k, n: x.
 export const picked = (pick) => !on() || (!!CH[pick?.ch] && !!PR[pick?.pr]);
  
 export function score(pick, add) { if (!on() || !CH[pick?.ch] || !pick?.who) return; add("chf", "누구 × 어디 궁합", chFit(pick.who, pick.ch) * K.fit); }
+const LOG_L = ["개발 일지에 연재한 제작기를 보고 들어온 사람들이 있다.", "개발 일지를 1편부터 읽은 사람들이 왔다. 나보다 앱 사정을 잘 안다.", "제작기 마지막 편 밑에 링크를 달았다. 댓글을 달던 사람들이 그대로 넘어왔다.", "개발 일지에 '언제 나와요?'만 세 번 적던 분이 제일 먼저 가입했다. 뒤로도 몇 분 더 왔다."];  
  
 export function atLaunch(s, r, A, ctx) {
   if (!on() || !A?.ch) return "";
   const V = s.vibe, c = CH[A.ch] || {}, re = !!A.bmUp, p = re ? null : A.pr, pi = ctx.pi; const fee = re ? "" : launchFee(s, A, pi, ctx.expense); A.bmUp = 1;   let u = A.users * (c.u0 || 1), b = (A.buzz || 0) + (c.buzz || 0), line = "";
-  if (p === "log") { u *= 1 + (V.rep || 0) / 100; b += Math.round((V.rep || 0) / 10); V.rep = Math.min(100, (V.rep || 0) + 1); line = `개발 일지에 연재한 제작기를 보고 들어온 사람들이 있다.`; }
+  if (p === "log") { u *= 1 + (V.rep || 0) / 100; b += Math.round((V.rep || 0) / 10); V.rep = Math.min(100, (V.rep || 0) + 1); line = LOG_L[((V.appLog || []).length + (V.pivN || 0)) % LOG_L.length]; }
   else if (p === "meet") { const du = ctx.domU(A.dom); if (A.dom && du > 0) { u = u * (1 + du / 100) + 5; b += 15; line = `업계 단톡방에 링크를 돌렸다. "이거 우리 업계 사람이 만든 거래요."`; } else { u *= 0.9; line = `모임에 가서 말을 꺼냈지만 다들 다른 업종이었다.`; } }
   else if (p === "syn") { const f = s.ins?.f || 0, n = ctx.otherJobs; const add = Math.min(50, Math.round(f / 50000)) + 6 * Math.min(2, n); if (add > 0) { u += add; b += 8; line = f >= 50000 ? `인별에 올린 소개 영상에서 링크를 눌러 들어온 사람이 ${add}명.` : `다른 투잡 손님들에게 먼저 써 보라고 권했다.`; } else { u *= 0.9; line = `알릴 데가 마땅치 않았다.`; } }
   else if (p === "ad") { const cost = Math.round(K.ad * pi); ctx.expense(cost); u += r.int(K.adU[0], K.adU[1]); b += 10; line = `광고비 ${jo(won(cost), "을", "를")} 썼다. 들어온 만큼은 들어왔다.`; }
@@ -71,7 +72,7 @@ export const upMsg = (A) => (on() && A?.ch ? { store: "앱 장터에 올렸다. 
  
 export function where(A) {
   const ch = chOf(A);
-  return { store: "앱 장터 1위에 올랐다", web: "검색 첫 줄에 떴다", plat: "업종 플랫폼 추천 칸 맨 위에 걸렸다", direct: "소개에 소개를 타고 업계에 퍼졌다", msg: "단톡방마다 공유되며 퍼졌다" }[ch];
+  return { store: "앱 장터 '새로 나온 앱' 1위에 올랐다", web: "검색 첫 줄에 떴다", plat: "업종 플랫폼 추천 칸 맨 위에 걸렸다", direct: "소개에 소개를 타고 업계에 퍼졌다", msg: "단톡방마다 공유되며 퍼졌다" }[ch];
 }
  
 const PAYL = { sub: (p) => `월 구독 ${p}만 원에`, once: () => "한 번 구매로", ad: () => "무료 + 광고로", iap: () => "무료 + 기능 결제로" };

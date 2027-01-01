@@ -17,6 +17,8 @@ export function all() {
   for (const [k, v] of Object.entries(t.feats || {})) out.push({ id: k, kind: "feat", name: v[0], rar: v[1], hint: v[2] });
   return out;
 }
+ 
+export const shown = (got) => all().filter((x) => { if (!x.job || x.job === "co" || got?.[x.id]) return true; return x.job === "pioneer" && D.CLUB1_ON ? [1, 2, 3].some((i) => got?.[`m_pioneer_${i}`]) : D.openJob(x.job); });
 let IDX = null;
 export const byId = (id) => { if (!IDX) IDX = Object.fromEntries(all().map((x) => [x.id, x])); return IDX[id] || null; };
 export const rarName = (r) => (T().rar || [])[r] || "";
@@ -88,7 +90,7 @@ export function text(eq) { const m = byId(eq?.mod), n = byId(eq?.noun); return [
  
 export function sets(m) {
   const got = m?.titles?.got || {}, A = all(), out = [];
-  const jobs = Object.keys(T().mods || {}).filter((j) => j !== "co");
+  const jobs = [...new Set(shown(got).filter((x) => x.kind === "mod" && x.job !== "co").map((x) => x.job))];
   const doneJobs = jobs.filter((j) => [1, 2, 3].every((i) => got[`m_${j}_${i}`]));
   out.push({ id: "s_job", have: doneJobs.length, need: jobs.length, jobs: doneJobs });
   const nouns = A.filter((x) => x.kind === "noun"); out.push({ id: "s_noun", have: nouns.filter((x) => got[x.id]).length, need: nouns.length });

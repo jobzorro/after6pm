@@ -32,6 +32,7 @@ const nm = (id) => CHAR[id]?.name || "그 사람";
 const act = (s, job) => !!s.sj?.active?.includes(job);
 const st = (s) => (s.ls = s.ls || { cd: {}, buf: [] });
 
+const openTo = (s, b) => D.openJob(b.job) || !!s?.sj?.active?.includes(b.job);  
 export const synOf = (id) => (data()[id] || []).filter((x) => x && D.SIDEJOBS[x.job]);
 export const has = (id) => synOf(id).length > 0;
  
@@ -117,7 +118,7 @@ export function botArg(s) { const L = skills(s).filter((x) => !x.why); return L.
  
  
 export function card(s, id) {
-  const L = synOf(id); if (!LSYN.on || !L.length) return null;
+  const L = synOf(id).filter((b) => openTo(s, b)); if (!LSYN.on || !L.length) return null;
   const x = s.rel?.[id]; if (!x || !(x.aff >= LSYN.know || x.lover || x.spouse)) return null;
   const P = partner(s), mine = P?.id === id, wed = mine && P.wed;
   return L.map((y) => {

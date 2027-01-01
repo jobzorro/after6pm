@@ -80,7 +80,7 @@ export function choose(s, r, i, okv, sc) {
   if (X.maff && st === "M" && CHAR[MS.id]) { const q = ensureRel(s, MS.id); q.aff = clamp((q.aff || 0) + X.maff, 0, 100); if (q.gone == null) out.push(`${MS.n} 호감 ${X.maff > 0 ? "+" : "−"}${Math.abs(X.maff)}`); }
   if (C.kind) {
     const base = `${sc.sgId}|${i}`, d = clamp(+X.demand || 0, -5, 5), [m, v] = MEM[`${base}|${okv ? "ok" : "ng"}`] || MEM[base] || [d >= 3 ? 1 : 0, d];
-    if (v) { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
+    if (v) { C.sat = clamp(C.sat + v, 0, 100); out.push(`회원 만족 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
     if (m) { const b = C.members, cap = Math.max(CL.capOf(s), b); C.members = m > 0 ? Math.min(cap, b + m) : Math.max(Math.min(b, CL.CL_BAL.thin), b + m); C.peak = Math.max(C.peak || 0, C.members); if (C.members !== b) out.push(`모임 회원 ${C.members > b ? "+" : "−"}${Math.abs(C.members - b)}명`); else if (m > 0) out.push("정원이 차서 새 회원은 대기 명단에 올렸다"); }
   }
   if (P.to) out.push(`${who.n} · ${SAGA.brShow(P.to)}`);

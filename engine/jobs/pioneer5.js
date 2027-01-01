@@ -125,7 +125,7 @@ function tryExp(s, r, id, boost) {
   const old = y.c[id]?.v || 0, L = []; let tx;
   if (ok) { y.c[id] = { v: Math.min(3, old + 1), t: s.t }; PN.addFame(s, X.fame); PN.addSkill(s, X.sk1 * 0.5); addReg(s, X.fans * (1 + old * 0.5)); if (!solo(s)) g.fresh += 1; L.push(old ? `먹혔다 · '${e.n}' 칸이 커졌다` : `먹혔다 · 지도에 '${e.n}' 칸이 생겼다`, `달마다 +${won(cellV(s, id))}`);
     tx = o.m === "new" ? fmt(s, e.ok) : o.m === "fix" ? `지난번엔 망했던 일이다. 무엇이 틀렸는지 적어 둔 덕에 순서를 바꿔 봤다. 이번엔 됐다.` : GU.alt(s, "pioneer", "grow") || `먹혔던 걸 두 배로 벌였다. 손은 두 배로 바빴고, 찾는 사람도 그만큼 늘었다.`; }
-  else { if (!old) y.c[id] = { v: 0, t: s.t }; else y.c[id].t = s.t; PN.addSkill(s, X.sk1); L.push(old ? `안 커졌다 · '${e.n}' 칸은 그대로다` : `망했다 · 지도의 '${e.n}' 칸을 막아 뒀다`, "실력 +"); tx = o.m === "new" ? fmt(s, e.ng) : o.m === "fix" ? "다시 해 봐도 안 됐다. 이건 방법 탓이 아니었다." : NG_GROW; }
+  else { if (!old) y.c[id] = { v: 0, t: s.t }; else y.c[id].t = s.t; const sk = PN.up(s, "skill", X.sk1); L.push(old ? `안 커졌다 · '${e.n}' 칸은 그대로다` : `망했다 · 지도의 '${e.n}' 칸을 막아 뒀다`, sk); tx = o.m === "new" ? fmt(s, e.ng) : o.m === "fix" ? "다시 해 봐도 안 됐다. 이건 방법 탓이 아니었다." : NG_GROW; }
    
   const t = taste(s), un = [...t.love, t.hate].filter((k) => !y.kn[k]), k = un.length ? un[hashN(`${s.seed}:rx:${s.t}`) % un.length] : t.love[s.t % 2], up = t.love.includes(k), CL = TX[y.k].clue[k], P = up ? CL.up : CL.dn;
   y.kn[k] = up ? 1 : -1; y.rx = P[hashN(`${s.seed}:cl:${s.t}`) % P.length];
@@ -192,8 +192,8 @@ export function act(s, r, id, arg, boost = 1) {
     if (rev) PN.book(s, "inc", MN5.care, rev); if (bad) { const c = r1(pxOf(s) * 0.5 * bad); PN.book(s, "exp", PN.MN.etcx, c); T.fame = clamp(T.fame - 0.8 * bad, 0, 100); s.mental = clamp(s.mental - 2, 0, 100); }
     return { lines: [bad ? `일이 잘못됐다 · 값을 못 받고 −${won(Math.round(pxOf(s) * 0.5 * bad))} 물어 줬다` : `${two > 1 ? "두 집을 봐 줬다" : "한 집을 봐 줬다"} · +${won(Math.round(rev))}`, `남은 부탁 ${Math.floor(T.Q)}건 · 이번 달 ${T.meetM}/${worksOf(s)}`], msg: fmt(s, bad ? r.pick(TX.care.ngWork || [W]) : W) };
   }
-  if (id === "pn_log") { PN.addFame(s, PN.PN_BAL.fmLog * (0.6 + ((s.st.write || 0) + (s.st.mkt || 0)) / 200) * boost); PN.addSkill(s, 0.15); return { lines: ["이름값 +"], msg: r.pick(LINES.log) }; }
-  if (id === "pn_biz") { const f = wsFee5(s) * boost; T.wsQ = Math.max(0, T.wsQ - 1); PN.book(s, "inc", PN.MN.biz, f); PN.addFame(s, PN.PN_BAL.fmBiz); return { lines: [`${BIZ_N[k]} +${won(Math.round(f))}`, "이름값 +"], msg: r.pick(LINES.biz[k]) }; }
+  if (id === "pn_log") { const fL = PN.up(s, "fame", PN.PN_BAL.fmLog * (0.6 + ((s.st.write || 0) + (s.st.mkt || 0)) / 200) * boost); PN.addSkill(s, 0.15); return { lines: [fL], msg: r.pick(LINES.log) }; }
+  if (id === "pn_biz") { const f = wsFee5(s) * boost; T.wsQ = Math.max(0, T.wsQ - 1); PN.book(s, "inc", PN.MN.biz, f); const fL = PN.up(s, "fame", PN.PN_BAL.fmBiz); return { lines: [`${BIZ_N[k]} +${won(Math.round(f))}`, fL], msg: r.pick(LINES.biz[k]) }; }
   if (id === "pn_media") { T.bookP += boost; PN.addFame(s, PN.PN_BAL.fmMedia); if (T.bookP >= PW_BAL.log.book) { T.bookOut = true; log(s, `「${g.nm}」 첫 책이 나왔다.`, "work"); return { lines: ["첫 책 출간", "달마다 인세가 들어와요"], msg: "서점 취미 코너 맨 아래 칸. 망한 이야기가 절반인 책이다. 그래도 내 이름이 등에 적혀 있다." }; } return { lines: [`원고 ${Math.min(PW_BAL.log.book, Math.floor(T.bookP))}/${PW_BAL.log.book}`], msg: "쌓인 기록에서 한 꼭지를 골라 다시 썼다. 그때는 왜 이렇게 말이 많았을까." }; }
   if (id === "pn_fee") { g.fi = arg === "down" ? Math.max(0, (g.fi || 0) - 1) : Math.min(B.step.length - 1, (g.fi || 0) + 1); return { lines: [`${k === "make" ? "하나 값" : k === "log" ? "한 달 구독료" : "한 건 값"} ${won(pxOf(s))}`], msg: g.fi >= 2 ? "값을 고쳐 적고 한참 화면을 못 봤다." : "값을 다시 정했다." }; }
   return null;
@@ -214,7 +214,7 @@ export const cineOf = (s, n) => (n >= 5 ? (["make", "log"].includes(wk(s)) ? `pn
 
  
 const evL = (s) => TX[wk(s)].ev || [];
-export const evTeach = (s) => (D.PNW_ON && !PN.isOld(s) && Y(s) && (s.pioneer.months || 0) >= 3 ? (TX.teach.ev || []).filter((e) => s.pioneer.evS?.[e.id] == null && (!["tc_cert", "tc_sleep", "tc_twin"].includes(e.id) || s.pioneer.groups[0].fans >= 6)).map((e) => ({ ...e, t: fmt(s, e.t), x: fmt(s, e.x), c: e.c.map((c) => fc(s, c)) })) : []);  
+export const evTeach = (s) => (D.PNW_ON && !PN.isOld(s) && Y(s) && (s.pioneer.months || 0) >= 3 ? (TX.teach.ev || []).filter((e) => s.pioneer.evS?.[e.id] == null && (!["tc_cert", "tc_sleep", "tc_twin"].includes(e.id) || s.pioneer.groups[0].fans >= 6)).map((e) => ({ ...e, t: fmt(s, e.t), x: fmt(s, (PN.famed(s) && e.x2) || e.x)  , c: e.c.map((c) => fc(s, c)) })) : []);  
  
 export const EARLY = { from: 2, to: 26, gap: 3 };
 const sold = (y, T) => (T.last?.rev || 0) > 0, EL_OK = { pe_mk_01: sold, pe_mk_03: sold, pe_lg_01: (y) => y.n >= 4, pe_lg_03: (y, T) => sold(y, T) && (T.g || 0) >= 2  , pe_cr_01: (y) => y.n >= 3, pe_cr_03: (y) => y.n >= 3, pe_tc_01: (y, T) => (T.groups[0].meets || 0) >= 4, pe_tc_03: (y, T) => (T.groups[0].meets || 0) >= 4 && !["vibe", "boulder", "impro"].includes(T.groups[0].hb)   };  

@@ -4,7 +4,7 @@
  
  
 import * as D from "./defs.js";
-import { won, mod, addMoney, gainStat, addAff } from "./core.js";
+import { jo, won, mod, addMoney, gainStat, addAff, txPick } from "./core.js";
 import * as SYN from "./syn.js";
 import { atWork } from "./leave.js";
 
@@ -35,7 +35,7 @@ export const PHOTO = {
 };
 export const TITLE = {
   mood: { n: "감성 가득 힐링 공간", d: "예쁜 말인데 무슨 방인지는 모른다", v: 0.25 },
-  fact: { n: (rm) => `${rm.walk >= 15 ? (rm.parking > 0 ? "주차 되는 방" : "조용한 골목") : `역 ${rm.walk || 5}분`}, ${ppl(rm)}명${rm.hid?.access24 === false ? "" : workish(rm) ? ", 이른 아침 가능" : ", 밤샘 가능"}`, d: "찾는 사람이 검색하는 말 그대로", v: 0.95 },
+  fact: { n: (rm) => `${rm.walk >= 15 ? (rm.parking > 0 ? "주차 되는 방" : "조용한 골목") : `역 ${rm.walk || 5}분`}, ${ppl(rm)}명${rm.hid?.access24 === false ? "" : workish(rm) ? ", 이른 아침 가능" : ", 밤샘 가능"}`, d: "손님이 전화로 묻는 것부터 적는다", v: 0.95 },
   use: { n: (rm) => `${(D.CONCEPTS[rm.concept]?.seg || ["모임"])[0]} 전문`, d: "이 방에 올 손님을 콕 집는다", v: 0.8 },
   cheap: { n: "오픈 기념 최저가", d: "처음엔 눌러 본다. 반년 뒤에도 오픈 기념이면 이상하다", v: 0.75, old: 0.15, mo: 6 },
 };
@@ -123,7 +123,10 @@ const WORK_POST = {
   party: { n: "어제 모임 끝난 자리", d: "화이트보드에 남은 글씨까지 올린다", L: ["\"저희 조예요! 사진 써도 돼요.\" 발표했던 사람이 댓글을 달았다.", "칠판을 지우기 전에 한 장 찍었다. 마지막 줄이 '일단 밥'이었다."] },
   reel: { n: "책상 바꾸는 10초 영상", d: "가장 멀리 퍼진다. 찍느라 스태미너가 더 든다", L: ["저녁에 올렸는데 아침에 하트가 삼백 개였다.", "책상 열두 개를 10초 만에 옮겼다. 찍는 데는 두 시간이 걸렸다."] },
 };
-export const postOf = (s, k) => ({ ...POST[k], ...(allWork(s) ? WORK_POST[k] : null) });
+ 
+const LITE_POST = { date: { n: "이번 주 수요일 비었어요", L: ["두 팀이 물어봤다. 한 팀은 \"혹시 토요일은요?\"였다.", "올린 지 하루 만에 수요일이 찼다. 수요일이 찬 것은 처음이다.", "\"수요일에 누가 놀아요?\"라는 댓글이 달렸다. 그 밑에 예약 문의가 하나 달렸다."] } };
+const allLite = (s) => { const L = s.pr.rooms.filter((x) => x.status === "open"); return L.length > 0 && L.every((x) => x.lite); };
+export const postOf = (s, k) => ({ ...POST[k], ...(allWork(s) ? WORK_POST[k] : null), ...(allLite(s) ? LITE_POST[k] : null) });
 export const igGain = (s, k) => { const g = s.pr.mk.ig, P = POST[k]; return P.f * (1 + Math.min(1.1, Math.log10(1 + g.f / 120))) * (0.8 + (s.st.sense || 0) / 250) * (0.6 + 0.6 * clamp(g.pull, 0, 1)) * (0.8 + 0.1 * Math.min(4, s.pr.rooms.length)); };
 export function openIg(s, job) { const g = s.pr.mk.ig; if (g.on) return []; g.on = 1; g.t = s.t; g.pull = 0.35; g.f = 20 + (job > 0 ? Math.round(Math.min(700, job * 0.03)) : 0); return [`파티룸 인별 계정을 만들었다 · 팔로워 ${g.f}명`, ...(job > 0 && g.f > 40 ? ["내 계정을 보던 사람들이 먼저 따라왔다"] : [])]; }
 export const canPost = (s) => { const g = s.pr.mk?.ig; return !g?.on ? "파티룸 인별 계정이 아직 없어요" : !s.pr.rooms.some((x) => x.status === "open") ? "운영 중인 지점이 없어요" : (g.nT === s.t ? g.n : 0) >= 3 ? "이번 달은 충분히 올렸어요" : null; };
@@ -194,15 +197,27 @@ export function igScene(s, rm, job) {
   return SC("ig", rm, { title: "여기 인별은 없어요?", text: `나가던 손님이 신발을 신다 말고 묻는다. "여기 인별은 없어요? 태그하려고 했는데." 없다고 했더니 아쉬워하며 그냥 ${rm.name} 문 앞을 찍어 갔다.${job > 0 ? " 내 계정은 있는데 파티룸 계정은 없다." : ""}`,
     choices: [ch("그 자리에서 계정을 만든다", "이름을 정하는 데 40분이 걸렸다. 첫 팔로워는 방금 나간 그 손님이다."), ch("나중에 만든다", "청소가 먼저다. 계정은 보드에서 언제든 만들 수 있다.")] });
 }
+const openN = (s) => (s.pr?.rooms || []).filter((x) => x.status === "open").length;
 const jobless = (s) => !atWork(s);  
+ 
+const NAME_X = [
+  { id: "0", x: (n) => `우주공간에서 ${jo(`'${n}'`, "을", "를")} 검색해 봤다. 맨 위에 옆 건물 파티룸이 뜬다. 내 방 이름에 광고를 걸어 둔 것이다. 소개 글 첫 줄이 "${n} 찾으세요? 여기가 더 넓어요."`, r: ["내 이름을 내 돈 주고 샀다. 기분은 이상한데 손님은 돌아왔다.", "\"거기 말고 여기로 예약하면 되죠?\" 답장이 열한 개 왔다.", "이름을 아는 손님은 결국 찾아올 거라고 생각했다. 몇 팀은 못 찾아왔다."] },
+  { id: "1", x: (n) => `손님이 전화로 길을 묻는다. 불러 주는 대로 따라가니 옆 건물 파티룸이다. '${n}' 이름으로 검색하면 그 집이 맨 위에 뜬단다. 소개 글에는 "${n}에서 걸어서 1분"이라고 적혀 있다. 거짓말은 아니다.`, r: ["내 이름 위에 내 광고를 걸었다. 제대로 뜨나 눌러 봤다. 첫 번째 광고비는 내가 쓴 거다.", "단골 스무 명에게 쪽지를 보냈다. 열세 명이 길은 안다고 했다. 한 명은 어제 그 집에서 놀았다고 털어놨다.", "그냥 뒀다. 그 집 손님이 가끔 내 문을 두드린다. 저쪽이라고 알려 준다. 내 손님은 저쪽에서 안 돌아온다."] },
+  { id: "2", x: (n) => `'${n}' 이름으로 검색했더니 옆 건물 파티룸이 먼저 나온다. 그런데 사진이 낯익다. 내 소파에 내 풍선이다. 구석에는 걸레를 든 내 발도 찍혀 있다.`, r: ["내 돈으로 광고를 걸어 위로 올라갔다. 똑같은 사진 두 장이 위아래로 붙었다. 손님들은 위에 있는 걸 눌렀다.", "단골들에게 그 발이 내 발이라고 쪽지를 돌렸다. 열한 명이 벌써 알아봤단다.", "그냥 뒀다. 사진을 보고 간 손님들이 그 집에서 소파를 찾는단다. 몇 팀은 나한테 왔고 더 많은 팀이 못 왔다."] },
+];
+const VIRAL_X = [
+  { id: "0", t: "풍선만 다시 단다", x: (g) => `풍선 다는 10초 영상이 하룻밤 사이에 멀리 갔다. 쪽지함에 숫자가 47이라고 떠 있다. 전부 예약 문의다. ${g} 두 시간 남았다.`, r: [(h) => (h ? "마지막 답장을 보낸 시각이 여덟 시 오십 분. 걸레를 든 채로 소파에서 잤다." : "마지막 답장을 보낸 시각이 여덟 시 오십 분. 지하철에서 서서 잤다."), "절반은 스스로 예약했고 절반은 사라졌다. 잠은 잤다.", "물 들어올 때 풍선을 달았다. 다음 영상도 잘됐다. 쪽지는 못 봤다."] },
+  { id: "1", t: "초에 다시 불을 붙인다", x: (g) => `생일 초가 안 꺼져서 다섯이 번갈아 부는 영상이 밤새 퍼졌다. 쪽지가 예순세 통이다. 절반은 예약이고 절반은 그 초를 어디서 샀냐고 묻는다. ${g} 두 시간 남았다.`, r: [() => "예순세 통에 다 답했다. 초 파는 데를 서른 번 적었다. 방값은 한 번 잘못 적었다. 싸게 적었다.", "예약 링크를 걸고 그 밑에 초 파는 데도 적었다. 사람들이 초부터 눌렀다. 그래도 잠은 잤다.", "초를 한 통 더 사서 다시 찍었다. 이번에는 한 번에 꺼졌다. 그것도 잘됐다. 쪽지는 못 봤다."] },
+  { id: "2", t: "소파부터 닦는다", x: (g) => `손님이 신발을 신은 채로 소파에 뛰어드는 6초짜리가 터졌다. 쪽지 서른여덟 통이 다 똑같이 시작한다. "그 소파 있는 방이죠?" ${g} 두 시간 남았다.`, r: [() => "서른여덟 통에 그 소파가 맞다고 답했다. 서른여덟 번째는 엄마였다. 신발 좀 벗기란다.", "예약 링크 위에 '그 소파 맞음'이라고 적었다. 쪽지가 반으로 줄었다. 나머지 반은 정말 맞냐고 묻는다. 두고 잤다.", "신발 자국을 닦고 같은 자리에서 또 찍었다. 이번에는 양말이다. 그것도 잘됐다. 쪽지는 못 봤다."] },
+];
 const EV = {
   diff: { w: (s, o) => o.filter((x) => tooMuch(x) || photoOld(x)), p: 3, f: (s, rm) => { const V = [Math.round(rm.price * 0.5)  , Math.round(60 * SYN.pi(s))]; return SC("diff", rm, { v: V, title: "사진이랑 달라요", text: `${rm.name} 앞에서 전화가 왔다. "저희 도착했는데요, 여기가 그 방 맞아요?" 맞다. "사진이랑 좀... 다른데요." 뒤에서 누가 웃는 소리가 들린다. 열 명이 문 앞에 서 있다.`, choices: [ch(`오늘 요금을 깎아 주고 사진을 다시 찍는다 (−${won(V[0])})`, "\"솔직하시네요.\" 손님은 놀고 갔고, 나는 그날 밤 있는 그대로 다시 찍었다.", { cost: V[0] }), ch(`꽃이랑 조명을 사다가 방을 사진에 맞춘다 (−${won(V[1])})`, "사진을 고치는 대신 방을 고쳤다. 돈은 들었는데 방은 좋아졌다.", { cost: V[1] }), ch("\"각도 차이예요\"라고 한다", "각도로 설명할 수 있는 크기가 아니었다. 후기에 그 말이 그대로 적혔다.")] }); } },
-  name: { w: (s, o) => o.filter((x) => (x.reviews || 0) >= 15), p: 2, f: (s, rm) => { const V = [Math.round(15 * SYN.pi(s))]; return SC("name", rm, { v: V, title: "내 이름을 검색하면", text: `우주공간에서 '${rm.name}'을 검색해 봤다. 맨 위에 옆 건물 파티룸이 뜬다. 내 방 이름에 광고를 걸어 둔 것이다. 소개 글 첫 줄이 "${rm.name} 찾으세요? 여기가 더 넓어요."`, choices: [ch(`내 이름에 내가 광고를 건다 (−${won(V[0])})`, "내 이름을 내 돈 주고 샀다. 기분은 이상한데 손님은 돌아왔다.", { cost: V[0] }), ch("단골 스무 명에게 쪽지를 돌린다", "\"거기 말고 여기로 예약하면 되죠?\" 답장이 열한 개 왔다."), ch("그냥 둔다", "이름을 아는 손님은 결국 찾아올 거라고 생각했다. 몇 팀은 못 찾아왔다.")] }); } },
-  viral: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.pull > 0.5 && s.t - (s.pr.mk.ig.reelT ?? -99) <= 1 ? o.filter((x) => !workish(x)) : []), p: 2, f: (s, rm) => SC("viral", rm, { title: "영상이 터진 주말", text: `풍선 다는 10초 영상이 하룻밤 사이에 멀리 갔다. 쪽지함에 숫자가 47이라고 떠 있다. 전부 예약 문의다. ${jobless(s) ? "오전 청소까지" : "출근까지"} 두 시간 남았다.`, choices: [ch("잠을 줄이고 다 답한다", jobless(s) ? "마지막 답장을 보낸 시각이 여덟 시 오십 분. 걸레를 든 채로 소파에서 잤다." : "마지막 답장을 보낸 시각이 여덟 시 오십 분. 지하철에서 서서 잤다."), ch("예약 링크를 고정 글로 걸어 둔다", "절반은 스스로 예약했고 절반은 사라졌다. 잠은 잤다."), ch("풍선만 다시 단다", "물 들어올 때 풍선을 달았다. 다음 영상도 잘됐다. 쪽지는 못 봤다.")] }) },
+  name: { w: (s, o) => o.filter((x) => (x.reviews || 0) >= 15), p: 2, f: (s, rm) => { const V = [Math.round(15 * SYN.pi(s))], X = txPick(s, "pr_name", NAME_X); return SC("name", rm, { v: V, title: "내 이름을 검색하면", text: X.x(rm.name), choices: [ch(`내 이름에 내가 광고를 건다 (−${won(V[0])})`, X.r[0], { cost: V[0] }), ch("단골 스무 명에게 쪽지를 돌린다", X.r[1]), ch("그냥 둔다", X.r[2])] }); } },
+  viral: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.pull > 0.5 && s.t - (s.pr.mk.ig.reelT ?? -99) <= 1 ? o.filter((x) => !workish(x)) : []), p: 2, f: (s, rm) => { const X = txPick(s, "pr_viral", VIRAL_X), h = jobless(s); return SC("viral", rm, { title: "영상이 터진 주말", text: X.x(h ? "오전 청소까지" : "출근까지"), choices: [ch("잠을 줄이고 다 답한다", X.r[0](h)), ch("예약 링크를 고정 글로 걸어 둔다", X.r[1]), ch(X.t, X.r[2])] }); } },
   free: { w: (s, o) => (s.pr.mk.ig.on && s.pr.mk.ig.f >= 250 ? o : []), p: 2, f: (s, rm) => SC("free", rm, { title: "공짜로 빌려주세요", text: `"안녕하세요 사장님! 팔로워 8만 계정인데요, 하루 무료로 빌려주시면 예쁘게 올려 드릴게요." 계정을 열어 봤다. 사진은 예쁜데 댓글은 하트 모양뿐이다.`, choices: [ch("빌려준다 (감각 판정)", "", { check: { stat: "sense", dc: 55 }, ok: { eff: {}, text: "올라온 사진 밑에 \"여기 어디예요?\"가 줄줄이 달렸다. 하루 공짜가 광고보다 쌌다." }, ng: { eff: {}, text: "사진은 올라왔다. 하트는 많이 달렸는데 예약은 한 건도 없었다. 팔로워 8만 명이 다 어디에 사는 걸까." } }), ch("지난달에 소개한 곳 예약이 얼마나 늘었는지 묻는다", "답이 없다. 읽음 표시는 있다. 진짜인지 묻는 데는 한 줄이면 된다는 걸 배웠다."), ch("평일 반값을 제안한다", "\"그럼 수요일이요!\" 비어 있던 수요일이 팔렸다. 사진도 한 장 올라왔다.")] }) },
-  eve: { w: (s, o) => ([10, 11].includes(s.cal) ? o.filter((x) => !workish(x)) : []), p: 5, f: (s, rm) => SC("eve", rm, { title: "24일 비었나요", text: "같은 날을 묻는 쪽지가 열 통 왔다. 12월 24일 저녁. 방은 하나다. 제일 먼저 온 사람은 커플 둘이고, 네 번째 사람은 열두 명이 밤새 쓰겠다고 한다.", choices: [ch("먼저 온 커플에게 준다", "\"진짜요? 안 될 줄 알았어요!\" 이 커플이 후기를 원고지 세 장만큼 써 줬다."), ch("밤새 쓰겠다는 열두 명에게 준다", "그날 하루가 평소 토요일 두 번만큼 들어왔다. 커플에게는 미안하다고 했다."), ch("값을 제일 높게 부른 사람에게 준다", "경매가 됐다. 돈은 제일 많이 받았는데 단톡방에 그 얘기가 돌았다.")] }) },
+  eve: { w: (s, o) => ([10, 11].includes(s.cal) ? o.filter((x) => !workish(x)) : []), p: 5, f: (s, rm) => SC("eve", rm, { title: "24일 비었나요", text: `같은 날을 묻는 쪽지가 열 통 왔다. 12월 24일 저녁. ${openN(s) > 1 ? `방이 ${openN(s)}곳인데 다들 ${jo(rm.name, "을", "를")} 찍었다.` : "방은 하나다."} 제일 먼저 온 사람은 커플 둘이고, 네 번째 사람은 열두 명이 밤새 쓰겠다고 한다.`, choices: [ch("먼저 온 커플에게 준다", "\"진짜요? 안 될 줄 알았어요!\" 이 커플이 후기를 원고지 세 장만큼 써 줬다."), ch("밤새 쓰겠다는 열두 명에게 준다", "그날 하루가 평소 토요일 두 번만큼 들어왔다. 커플에게는 미안하다고 했다."), ch("값을 제일 높게 부른 사람에게 준다", "경매가 됐다. 돈은 제일 많이 받았는데 단톡방에 그 얘기가 돌았다.")] }) },
 };
-function pickEv(s, r, open) { const L = Object.entries(EV).map(([k, e]) => ({ k, e, o: e.w(s, open) })).filter((x) => x.o.length && s.pr.mk.evL !== x.k); if (!L.length) return null; const tot = L.reduce((a, x) => a + x.e.p, 0); let z = r.next ? r.next() * tot : r.range(0, tot); const x = L.find((y) => (z -= y.e.p) < 0) || L[0]; s.pr.mk.evL = x.k; return x.e.f(s, r.pick(x.o)); }
+function pickEv(s, r, open) { open = open.filter((x) => !x.lite);   if (!open.length) return null; const L = Object.entries(EV).map(([k, e]) => ({ k, e, o: e.w(s, open) })).filter((x) => x.o.length && s.pr.mk.evL !== x.k); if (!L.length) return null; const tot = L.reduce((a, x) => a + x.e.p, 0); let z = r.next ? r.next() * tot : r.range(0, tot); const x = L.find((y) => (z -= y.e.p) < 0) || L[0]; s.pr.mk.evL = x.k; return x.e.f(s, r.pick(x.o)); }
 export function testScene(s, k) { const o = s.pr.rooms.filter((x) => x.status === "open"), rm = o[0] || s.pr.rooms[0]; if (!rm) return null; return k === "open" ? openScenes(s, rm)[0] : k === "title" ? openScenes(s, rm)[1] : k === "ig" ? igScene(s, rm, 0) : EV[k]?.f(s, rm) || null; }
 export const EV_KEYS = Object.keys(EV);
 

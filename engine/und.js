@@ -160,6 +160,7 @@ export function options(und, n) {
   const r = rateOf(n), L = [];
   if (!und || r <= 0) return L;
   for (const t of jobs()) {
+    if (!D.openJob(t) || (t === "pioneer" && D.CLUB1_ON && !(und.pioneer > 0))) continue;  
     let best = null;
     for (const [k, src] of Object.entries(und)) {
       if (!DEF[k] || !(src > 0)) continue;

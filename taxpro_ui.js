@@ -11,10 +11,13 @@ export function noteCard(S, esc, won) {
   const L = TX.cards(S); if (!L.length) return "";
   const C = TX.corpOf(S);
   const corp = C ? `<div class="tiny" style="margin:2px 0 8px">법인 몫 <b class="gold">${esc(won(C.acct || 0))}</b>(현금·투자 안) · 파이어 계산엔 90%만 · 생활비로 꺼내는 몫 <b>${Math.round(C.share * 100)}%</b>(꺼낼 때 15.4%) <button class="btn sm" data-txshare>몫 바꾸기</button></div>` : "";
-  const one = (c) => `<details class="a6tx-c" style="border-top:1px solid rgba(255,255,255,.08);padding:6px 0"><summary style="cursor:pointer;list-style:none"><span class="chip">${esc(c.g)}</span> <b>${esc(c.t)}</b></summary>
-    <div class="tiny" style="margin-top:4px;line-height:1.6">${c.sum.map((l) => `· ${esc(l)}`).join("<br>")}</div>
-    <div class="tiny gold" style="margin-top:4px">지금 내 상황 · ${esc(TX.sitLine(S, c.id))}</div>
-    <div class="tiny muted" style="margin-top:6px;line-height:1.6">${c.body.map((p) => esc(p)).join("<br><br>")}</div></details>`;
+   
+  const nums = (t) => `<table class="sc-tbl"><thead><tr>${t.head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${t.rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>${t.note ? `<div class="tiny muted">${esc(t.note)}</div>` : ""}`;
+  const one = (c) => `<div class="a6tx-c" style="border-top:1px solid rgba(255,255,255,.08);padding:8px 0 4px"><div><span class="chip">${esc(c.g)}</span> <b>${esc(c.t)}</b></div>
+    <table class="sc-tbl" aria-label="지금 내 상황" style="margin:6px 0 2px"><tbody>${TX.sitRows(S, c.id).map(([k, v]) => `<tr><td style="padding:4px 6px;font-weight:400;color:var(--muted)">${esc(k)}</td><td class="gold" style="padding:4px 6px;text-align:right;font-weight:700">${esc(v)}</td></tr>`).join("")}</tbody></table>${c.id === "l_side" && S.tx?.la === "hrs" ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${TX.HRS.map(([t], i) => `<button class="btn sm" data-txhrs="${i}" aria-pressed="${TX.hrsOf(S) === i}">${TX.hrsOf(S) === i ? "✓ " : ""}${esc(t)}</button>`).join("")}</div>` : ""}
+    <details><summary class="tiny muted" style="cursor:pointer;min-height:32px;line-height:32px">자세히 ▾</summary>
+    <div class="tiny" style="line-height:1.6">${c.sum.map((l) => `· ${esc(l)}`).join("<br>")}</div>${(c.tbl || []).map(nums).join("")}
+    ${c.body.length ? `<div class="tiny muted" style="margin-top:6px;line-height:1.6">${c.body.map((p) => esc(p)).join("<br><br>")}</div>` : ""}</details></div>`;
   return `<div class="card"><h3>투잡 상식 노트 <small>${L.length}장</small></h3>${corp}${L.map(one).join("")}<div class="tiny muted" style="margin-top:8px">${esc(NOTE_FOOT)}</div></div>`;
 }
  

@@ -28,8 +28,10 @@ export function slots(s) { return (slotLocked(s) ? 1 : slotsBase(s)) + dumSlot(s
  
 export const SIDE_ONLY = { club: "pr" };
 const HIDJ = D.CLUB1_ON ? { pioneer: "club" } : {};  
-export const hidOpen = (s, k) => !!(HIDJ[k] && s?.sj?.hid?.[k] != null); export const hidden = (s, k) => !!(HIDJ[k] && !hidOpen(s, k) && !s?.sj?.active?.includes(k));    
-export const mainPlay = (k) => !!D.SIDEJOBS[k]?.play && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON);
+export const hidOpen = (s, k) => !!(HIDJ[k] && s?.sj?.hid?.[k] != null); export const hidden = (s, k) => !!((HIDJ[k] && !hidOpen(s, k) && !s?.sj?.active?.includes(k)) || (D.SIDEJOBS[k] && shut(s, k)));    
+export const shut = (s, k) => !D.openJob(k) && !s?.sj?.active?.includes(k) && !s?.flags?.noProbation;  
+export const closed = (s, k) => !!D.SIDEJOBS[k] && shut(s, k);  
+export const mainPlay = (k) => !!D.SIDEJOBS[k]?.play && D.openJob(k) && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON);
 export const dumSlot = (s) => (D.SLOT15_ON && s?.sj?.dum && isActive(s, s.sj.dum.host) && isActive(s, s.sj.dum.k) ? 1 : 0);
 export const mains = (s) => (s?.sj?.active || []).filter((k) => !(k === s.sj.dum?.k && dumSlot(s)));
 const dumFor = (s, job) => !!(D.SLOT15_ON && s.sj?.dum?.k === job && isActive(s, s.sj.dum.host));
@@ -87,7 +89,7 @@ export function fit(s, job) {
 }
  
 export function addInt(s, job, v, holdAt) {
-  if (HIDJ[job]) job = HIDJ[job]; const sj = s.sj; if (!D.SIDEJOBS[job] || isFound(s, job)) return null;
+  if (HIDJ[job]) job = HIDJ[job]; const sj = s.sj; if (!D.SIDEJOBS[job] || isFound(s, job) || shut(s, job)) return null;
   if (v > 0) v = Math.max(1, Math.round(v * INFO * QR.kNow()  ));
   const before = sj.int[job] || 0; let after = clamp(before + v, 0, 100);
   if (holdAt && after >= holdAt) after = Math.min(after, 99);
@@ -96,7 +98,7 @@ export function addInt(s, job, v, holdAt) {
   return Math.round(after - before) ? `${D.SIDEJOBS[job].n} 이해도 +${Math.round(after - before)}%` : null;
 }
 export function found(s, job, how) {
-  const sj = s.sj; if (isFound(s, job)) return;
+  const sj = s.sj; if (isFound(s, job) || shut(s, job)) return;
   sj.int[job] = 100; sj.found[job] = s.t; sj.open = true;
   log(s, `투잡 발견: ${D.SIDEJOBS[job].n}${how ? ` (${how})` : ""}`, "work");
 }
@@ -131,7 +133,7 @@ if (!D.ACTIONS.sj_visit) D.ACTIONS.sj_visit = { n: "투잡 장소 가 보기", t
 function obOpen(s) {
   const sj = s.sj; sj.open = true;
   let h = 0; for (const c of String(s.seed ?? s.me?.name ?? "")) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const pool = ["cs", "insta", "airbnb", "ucafe", "tutoring", "vibe", "chicken", ...(D.SIDEJOBS.petsit?.play ? ["petsit"] : []), ...(D.SIDEJOBS.carwash?.play ? ["carwash"] : [])];
+  const pool = ["cs", "insta", "airbnb", "ucafe", "tutoring", "vibe", "chicken", ...(D.SIDEJOBS.petsit?.play ? ["petsit"] : []), ...(D.SIDEJOBS.carwash?.play ? ["carwash"] : [])].filter(D.openJob);
   addInt(s, "pr", 10); addInt(s, "webnovel", 6); addInt(s, pool[h % pool.length], 6);
   log(s, "투잡 탐색이 열렸다. 8개월 차부터 이해도 100%인 투잡을 시작할 수 있다.", "work");
 }
@@ -139,7 +141,7 @@ export const NEED_CANDS = 2;
  
 export const QUEST = { info: 5, months: 6, hearX: 1.6 };
 export const questOn = (s) => !!s.flags?.quest && (s.ng?.n || 1) <= 1 && !s.flags?.noProbation;
-export const infoCount = (s) => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && ((s.sj.int[k] || 0) > 0 || isFound(s, k))).length;
+export const infoCount = (s) => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && !shut(s, k) && ((s.sj.int[k] || 0) > 0 || isFound(s, k))).length;
 export function questInfo(s) {
   const info = infoCount(s), cands = foundCount(s), picked = (s.sj.active || []).length > 0 || !!s.flags?.questDone;
   const step = info < QUEST.info ? 1 : cands < NEED_CANDS ? 2 : picked ? 4 : 3;
@@ -157,7 +159,7 @@ export function fitCard(s, job) {
   const line = { S: "타고났어요. 시작만 하면 돼요.", A: "잘 맞아요. 초반 고생이 짧아요.", B: "할 만해요. 아래 역량을 키우면 훨씬 편해요.", C: "쉽지 않아요. 역량부터 올리고 시작하는 걸 권해요.", D: "지금은 안 맞아요. 다른 후보를 먼저 보세요." }[f.g];
   return { job, n: j.n, g: f.g, v: f.v, stats, links, grow: grow.slice(0, 3), need: N, line, inc: j.inc, hours: j.hours, cap: j.cap };
 }
-export const foundCount = (s) => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && isFound(s, k)).length;
+export const foundCount = (s) => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && !shut(s, k) && isFound(s, k)).length;
  
  
 export const PICK = { t: 6, again: 12, addFirst: 60, addGap: 120, addAp: 2, max: 3 };
@@ -247,9 +249,14 @@ export function start(s, job) {
   return { ok: true, hid, msg: `${j.n} 시작! 전체 메뉴에 ${j.n} 칸이 열렸어요${warn}${hid.length ? ` · 숨은 특성 ${hid.length}개 공개` : ""}` };
 }
 export const resting = (s, job) => job === "chicken" && (s.chicken?.step || 0) >= 3 && !s.chicken.stores?.length;  
+function leaveFall(s, job) {  
+  const J = s.jf?.[job], f = J?.fl, B = s.pl?.[job], W = B?.w; if (J) J.iv = null;
+  if (f) { if (!f.st) J.fl = null; else { f.st = 3; f.m = -999; f.u = 0; } }
+  if (W) { if (W.c < 0) delete B.w; else W.d = 1; }
+}
 export function stop(s, job, quiet) {  
   if (!isActive(s, job)) return { ok: false, msg: "하고 있지 않아요" };
-  if (job === "pr" && s.pr.rooms.length) return { ok: false, msg: "지점을 모두 양도해야 접을 수 있어요" };
+  if (job === "pr" && s.pr.rooms.length) return { ok: false, msg: s.pr.rooms.every((x) => x.lite) ? "평일방 열쇠를 먼저 돌려줘야 접을 수 있어요" : "지점을 모두 양도해야 접을 수 있어요" };
   if (job === "cs" && s.cs.queue.length) return { ok: false, msg: "대기 고객을 먼저 끝내야 해요" };
   if (job === "ucafe" && s.uc?.stores?.length) return { ok: false, msg: "매장을 모두 양도해야 접을 수 있어요" };  
   if (job === "airbnb" && s.ab?.units?.length) return { ok: false, msg: "숙소 계약을 모두 정리해야 접을 수 있어요" };
@@ -257,14 +264,14 @@ export function stop(s, job, quiet) {
   const dum0 = s.sj.dum && (job === s.sj.dum.host || job === s.sj.dum.k) ? s.sj.dum : null;  
   s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; if (dum0) { delete s.sj.dum; if (job === dum0.host && isActive(s, dum0.k)) log(s, `${jo(D.SIDEJOBS[dum0.k].n, "은", "는")} 그대로 이어 간다.`, "work"); }  
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
-  if (s.ord) delete s.ord[job]; if (s.hab?.p) delete s.hab.p[job]; RULE.leave(s, job);  
+  if (s.ord) delete s.ord[job]; if (s.hab?.p) delete s.hab.p[job]; RULE.leave(s, job); leaveFall(s, job);  
   if (s.sj.swc) delete s.sj.swc[job];  
   const extra = P?.onStop ? P.onStop(s) : "";  
   if (!quiet) log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
   return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음${typeof extra === "string" && extra ? ` · ${extra}` : ""}` };
 }
 export const stopNote = (s, job) => { const P = REG.get(job); return (P?.stopNote && P.stopNote(s)) || ""; };  
-function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play   && !isFound(s, k) && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON)); }
+function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play   && !shut(s, k) && !isFound(s, k) && !HIDJ[k] && !(D.SLOT15_ON && SIDE_ONLY[k] && !D.CLUB1_ON)); }
 
 export function can(s, id, arg) {
   if (obT(s) && /^sj_/.test(id)) {  
@@ -317,7 +324,9 @@ const CLUB_DISC = {
 export function discScene(s, hobby, job) {
   const d = DISC.find((x) => x.hobby === hobby && x.job === job && (job !== "pioneer" || PN4()));  
   const j = D.SIDEJOBS[job], h = D.HOBBIES[hobby];
+  if (hbOnline(s) && job === "club") return { kind: "disc", job, hobby, title: "방을 못 끄는 사람", tag: "투잡 발견", onChoose: "sj_disc", text: "화상 모임이 끝났는데 모임장 화면만 그대로였다. 안 들어온 사람한테 한 명씩 메시지를 보내고 있었다. \"한 번 빠지면 두 번 빠지거든요.\" 놀러 온 사람 얼굴이 아니라 가게 보는 사람 얼굴이었다.", choices: [{ t: "모임을 열면 얼마나 남는지 묻는다", eff: { mental: 2 }, text: "\"지금은 안 남아요. 그래도 사람이 남잖아요.\" 그러고는 회비 표를 화면에 띄워 줬다. 칸마다 이름이 있었다." }, { t: "먼저 나간다고 손을 흔든다", eff: {}, text: "모임장도 손을 흔들었다. 화면이 꺼질 때까지 메시지를 치고 있었다." }] };  
   const d1 = D.CLUB1_ON && job === "club" ? CLUB_DISC[hobby] : null; if (d1) return { kind: "disc", job, hobby, title: d1[0], tag: "투잡 발견", text: d1[1], onChoose: "sj_disc", choices: [{ t: d1[2], eff: { mental: 2 }, text: d1[3] }, { t: d1[4], eff: {}, text: d1[5] }] };
+  if (hbOnline(s) && job !== "club") return { kind: "disc", job, hobby, title: `화면 두 칸 · ${j.n}`, tag: "투잡 발견", onChoose: "sj_disc", text: `모임이 끝나고 다들 나갔는데 화면 두 칸이 안 꺼졌다. 남은 사람이 ${j.n} 이야기를 꺼냈다. "${j.line}" 방에 들어가 뭘 들고 오더니 카메라에 대고 보여 준다.`, choices: [{ t: "자세히 물어본다", eff: { mental: 2 }, text: "한 시간을 더 얘기했다. 끄고 나서도 검색을 한 시간 했다." }, { t: "손을 흔들고 나간다", eff: {}, text: "서로 손만 흔들다가 겨우 껐다." }] };  
   const text = d?.text || `${h.n} 뒤풀이에서 ${j.n} 이야기가 나왔다. "${j.line}" 생각보다 가까운 사람이 하고 있었다.`;
   return { kind: "disc", job, hobby, title: d?.title || `취미에서 찾은 투잡 · ${j.n}`, tag: "투잡 발견", text: text + (j.play ? "" : " (이 투잡은 다음 업데이트에서 열린다)"), onChoose: "sj_disc", choices: [
     { t: d?.yes || "자세히 물어본다", eff: { mental: 2 }, text: d?.yesText || "연락처를 받았다. 집에 가는 길에 검색만 한 시간." },
@@ -339,7 +348,7 @@ export function introChoose(s, i) {
   s.sj.open = true; const k = i === 0 ? 1 : 0.5;
    
   let h = 0; for (const c of String(s.seed ?? s.me?.name ?? "")) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const pool = ["cs", "insta", "airbnb", "ucafe", "tutoring", "vibe", "chicken", ...(D.SIDEJOBS.petsit?.play ? ["petsit"] : [])];  
+  const pool = ["cs", "insta", "airbnb", "ucafe", "tutoring", "vibe", "chicken", ...(D.SIDEJOBS.petsit?.play ? ["petsit"] : [])].filter(D.openJob);  
   addInt(s, "pr", 14 * k); addInt(s, "webnovel", 10 * k); addInt(s, "tarot", 10 * k); addInt(s, pool[h % pool.length], 10 * k);
   return ["전체 메뉴: 투잡 탐색 열림", `투잡 시작은 ${PROBATION + 1}개월 차부터`];
 }
@@ -400,12 +409,17 @@ export function refresh(s, r) {
     s.spot["hb_" + id] = pick;
   }
 }
+ 
+export const hbOnline = (s) => s.era?.pandemic > 0;
+const HB_FEE = 0.5, HB_STAT = 0.8;
+export const hbFee = (s, id) => (hbLv(s, id) >= HB_LEAD ? 0 : Math.round(D.HOBBIES[id].fee * (hbOnline(s) ? HB_FEE : 1)));
+const HB_HOW = { run: "각자 동네를 뛰고 기록 화면을 올렸다. 1등이 누군지는 아무도 안 믿는다", climb: "집 문틀에 매달리기 대결을 했다. 문틀이 먼저 졌다", book: "화면 여섯 칸에 책 여섯 권. 한 명은 책을 거꾸로 들고 있었다", mentor: "화면을 나눠 보며 자소서를 고쳤다. 말이 끊길 때마다 서로 먼저 말하라고 했다", photo: "창밖 사진만 찍어 오기로 했다. 같은 하늘이 열 장 모였다", wine: "같은 병을 각자 따서 화면에 잔을 부딪쳤다. 소리는 각자 냈다", board: "카메라로 판을 비추고 한 명이 말을 다 옮겨 줬다. 그 사람이 이겼다", cook: "같은 재료로 각자 만들었다. 이름만 같은 음식이 여덟 개 나왔다", camp: "거실에 텐트를 치고 화면을 켰다. 다들 의자부터 자랑했다", band: "소리가 반 박자씩 밀려서 노래가 돌림노래가 됐다", travel: "지도를 띄워 놓고 가고 싶은 골목을 한 명씩 걸었다", tarot: "카드를 카메라에 바짝 대고 읽었다. 초점이 안 맞아서 더 용해 보였다", flower: "꽃 상자가 집으로 왔다. 같은 꽃인데 꽂아 놓으니 다 다르다", soccer: "같이 틀었는데 우리 집만 골이 3초 늦게 들어간다", code: "화면을 나눠 보며 짰다. 오류도 다 같이 봤다", write: "각자 쓴 글을 돌아가며 읽었다. 화면이 멈춘 줄 알았는데 다들 듣는 중이었다", lingo: "소리가 끊긴 데를 손짓으로 메웠다. 손짓은 어디서나 통한다" };
 function hbGo(s, r, id) {
-  const h = D.HOBBIES[id], lv0 = hbLv(s, id), lines = [];
+  const h = D.HOBBIES[id], lv0 = hbLv(s, id), lines = [], on = hbOnline(s); if (on) lines.push("화상으로 모였다");
   s.hb.cnt[id] = (s.hb.cnt[id] || 0) + 1; s.hb.lastT[id] = s.t;
   s.mental = clamp(s.mental + h.mental, 0, 100); lines.push(`멘탈 +${h.mental}`);
-  for (const [k, v] of Object.entries(h.stat)) lines.push(`${D.STATS[k]} +${gainStat(s, k, v * (1 + lv0 * 0.1), "hb_" + id).toFixed(1)}`);
-  if (h.hpMax) lines.push(`체력 +${gainStat(s, "body", h.hpMax * 3, "hb_" + id).toFixed(1)}`);
+  for (const [k, v] of Object.entries(h.stat)) lines.push(`${D.STATS[k]} +${gainStat(s, k, v * (1 + lv0 * 0.1) * (on ? HB_STAT : 1), "hb_" + id).toFixed(1)}`);
+  if (h.hpMax) lines.push(`체력 +${gainStat(s, "body", h.hpMax * 3 * (on ? HB_STAT : 1), "hb_" + id).toFixed(1)}`);
   const lv = hbLv(s, id); if (lv > lv0) { lines.push(`${h.n} ${D.HOBBY_LV[lv].n}!`); log(s, `${h.n} ${D.HOBBY_LV[lv].n}이 됐다.`, "life"); }
    
   if (lv >= HB_KNOW1) { const nw = (s.spot["hb_" + id] || []).filter((cid) => CHAR[cid] && !s.rel[cid]), pick = lv >= HB_KNOWALL ? nw : nw.slice(0, 1);
@@ -419,22 +433,30 @@ function hbGo(s, r, id) {
     if (!scene && (s.sj.int[j] || 0) >= 80 && !s.sj.seen[`${id}_${j}`]) { s.sj.seen[`${id}_${j}`] = s.t; scene = openScene(s, discScene(s, id, j)); }
   }
    
-  if (!scene && lv >= HB_LEAD && r.chance(HB_LEAD_P)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_lead" && (x.hbLv || HB_LEAD) <= lv && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 6));
+  if (!scene && !on && lv >= HB_LEAD && r.chance(HB_LEAD_P)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_lead" && (x.hbLv || HB_LEAD) <= lv && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 6));
     if (c.length) { const x = r.pick(c), f = (v) => (typeof v === "string" ? v.replaceAll("{모임}", h.n) : v); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x, title: f(x.title), text: f(x.text) }); } }
-  if (!scene && r.chance(0.25)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_" + id && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 10)); if (c.length) { const x = r.pick(c); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x }); } }
+  if (!scene && on && r.chance(0.45)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_online" && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 24)); if (c.length) { const x = r.pick(c), nm = /모임$/.test(h.n) ? h.n : h.n + " 모임", f = (v) => (typeof v === "string" ? v.replaceAll("{모임}", nm) : v); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x, title: f(x.title), text: f(x.text) }); } }
+  if (!scene && !on && r.chance(0.25)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_" + id && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 10)); if (c.length) { const x = r.pick(c); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x }); } }
+  if (on) return { lines, msg: HB_HOW[id] || "화면으로 얼굴을 봤다.", scene };
   if (INS.upOn(s) && INS.upFits(s, "hobby:" + id)) INS.bragNote(s, "hobby:" + id);  
   const pic = INS.bragPic(s, "hobby:" + id); return { lines, msg: (pic && INS.bragSay(s, "hobby:" + id, pic)) || h.desc, scene, pic };  
 }
+ 
+export function onlineNote(s, notes) {
+  const on = !!hbOnline(s), C = s.club, club = isActive(s, "club") && !!C?.kind;
+  if (on !== !!s.hb.on) { s.hb.on = on; if (s.hb.joined.length) notes.push(on ? "취미 모임이 화상으로 바뀌었다. 회비도 절반만 걷는다." : "취미 모임 사람들이 다시 한자리에 모인다. 화면보다 키가 큰 사람이 많다."); }
+  if (club && on !== !!C.on) { C.on = on; notes.push(on ? "취미 모임 투잡도 화상으로 돌렸다. 회비를 낮추고 대관은 멈췄다." : "취미 모임 투잡이 다시 한자리에 모인다. 회비를 제자리로 돌렸다."); }
+}
 export function month(s, r, notes) {
   coachMonth(s, notes);
-  let fee = 0; for (const id of s.hb.joined) if (hbLv(s, id) < HB_LEAD) fee += D.HOBBIES[id].fee;  
+  let fee = 0; for (const id of s.hb.joined) fee += hbFee(s, id);  
   if (fee) { s.cash -= fee; addMoney(s, "exp", "취미 회비", fee); }
   for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t && (s.hb.since[id] ?? 0) < s.t) { if (hbLv(s, id) < HB_LEAD) notes.push(`${D.HOBBIES[id].n}: 이번 달 결석. 회비만 냈다`); }  
    
   const lead = s.hb.joined.filter((id) => hbLv(s, id) >= 4 && D.HOBBIES[id].jobs.includes("pr"));
-  const open = s.pr.rooms.filter((rm) => rm.status === "open");
-  if (lead.length && open.length && !s.hb.prHome) { s.hb.prHome = s.t; const n = D.HOBBIES[lead[0]].n; log(s, `${n} 모임장이 되자 정모 장소가 내 파티룸으로 굳었다.`, "work"); notes.push(`${n} 정모가 내 파티룸에서 열린다 · 빈 시간대가 모임으로 찬다`); }  
-  if (lead.length && open.length && isActive(s, "pr")) { const v = Math.round(open[0].price * 2 * lead.length); s.cash += v; addMoney(s, "inc", "파티룸 매출", v); notes.push(`내 모임이 파티룸을 빌렸다 +${won(v)}`); }
+  const open = s.pr.rooms.filter((rm) => rm.status === "open" && !rm.lite);
+  if (lead.length && open.length && !hbOnline(s) && !s.hb.prHome) { s.hb.prHome = s.t; const n = D.HOBBIES[lead[0]].n; log(s, `${n} 모임장이 되자 정모 장소가 내 파티룸으로 굳었다.`, "work"); notes.push(`${n} 정모가 내 파티룸에서 열린다 · 빈 시간대가 모임으로 찬다`); }  
+  if (lead.length && open.length && !hbOnline(s)   && isActive(s, "pr")) { const v = Math.round(open[0].price * 2 * lead.length); s.cash += v; addMoney(s, "inc", "파티룸 매출", v); notes.push(`내 모임이 파티룸을 빌렸다 +${won(v)}`); }
    
   if (s.hb.joined.includes("mentor") && hbLv(s, "mentor") >= 2 && isActive(s, "cs") && s.cs.open) s.cs.refer += 0.3;
 }
@@ -445,11 +467,11 @@ export function senReady(s, k) { const p = s.sj.rp?.[k], n = p?.sen || 0; if (!E
 export function todos(s) {
   const t = [];
   if (!s.sj.open) return t;
-  const ready = Object.keys(s.sj.found).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k));
+  const ready = Object.keys(s.sj.found).filter((k) => D.SIDEJOBS[k]?.play && !shut(s, k) && !isActive(s, k));
   if (ready.length && !s.sj.active.length) t.push(  
   pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj", at: `[data-sjcell="${ready[0]}"]` } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
   if (!s.sj.active.length && !ready.length && s.t >= 2) t.push({ lv: 0, text: s.ob && s.t >= OB.visit ? "투잡 탐색: 너튜브·리포트, 지도의 투잡 장소에서 찾아보기" : "투잡 탐색: 너튜브·리포트·취미에서 찾아보기", go: "sj", at: "sj_youtube" });
-  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${D.HOBBIES[id].fee ? `(회비 ${D.HOBBIES[id].fee}만)` : ""}`, go: "hobby", at: "hb_go:" + id });
+  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${hbFee(s, id) ? `(회비 ${hbFee(s, id)}만)` : ""}`, go: "hobby", at: "hb_go:" + id });
   if (!s.hb.joined.length && s.t >= (s.ob ? 2 : 1)) t.push({ lv: 0, text: "취미가 없다. 인연도 투잡도 취미에서 온다", go: "hobby" });
   if (!s.sj.coachOff) {
     for (const job of s.sj.active) { const p = s.sj.rp?.[job]; if (p?.tip && p.done === undefined) { const a = tipAct(job, p.tip); t.push({ lv: 1, text: `코치 · ${D.SIDEJOBS[job].n}: ${p.tip}`, go: job, ...(a ? { at: a } : {}) }); } }
@@ -527,7 +549,7 @@ export const ENTRY = {
     shock: "오픈발 주문이 끝나자 배달앱 순위가 쭉 밀렸다. 리뷰 수는 옆 가게의 10분의 1. 매출은 본사가 말한 '초보 평균'에 한참 못 미치는데, 월세와 인건비는 그대로 나간다.",
     tips: [{ a: "ch_market", k: "mkt", t: "배달앱 리뷰 답글이 순위예요. '배달퉁·플레이스 관리'를 매주 해요." }, { a: "ch_shift", k: "qual", t: "피크 타임엔 사장이 튀겨요. '매장 근무'로 맛과 속도를 잡아요." }, { a: "ch_crew", k: "qual", t: "알바가 그만두면 내가 튀겨야 해요. '알바 관리'로 빈자리부터 채워요." }],
     sen: [
-      { t: "\"공시 창업비가 5,000만이라고 써 있어도 권리금·보증금·닥트 공사 붙으면 1.5억이에요. 재료비 47%, 배달수수료 15%, 인건비 17%, 월세 10% 빼면 남는 게 11%예요. 정보공개서는 계약 14일 전에 받아서 꼭 읽어요.\"", m: "실제 창업비 약 1.5억 · 영업이익 약 11% · 정보공개서 계약 14일 전 수령" },
+      { t: "\"공시 창업비가 5,000만이라고 써 있어도 권리금·보증금·덕트 공사 붙으면 1.5억이에요. 재료비 47%, 배달수수료 15%, 인건비 17%, 월세 10% 빼면 남는 게 11%예요. 정보공개서는 계약 14일 전에 받아서 꼭 읽어요.\"", m: "실제 창업비 약 1.5억 · 영업이익 약 11% · 정보공개서 계약 14일 전 수령" },
       { t: "\"오픈발 끝나면 순위가 떨어져요. 리뷰 답글은 하루도 빼먹지 마요. 금요일 7시에 알바가 잠수 타면 내가 튀겨야 하니까, 사장이 튀길 줄 알아야 해요.\"", m: "오픈발 뒤 순위 하락 · 리뷰 답글 매일 · 사장이 튀길 줄 알기" },
       { t: "\"치킨집 폐점률이 한 해 12%예요. 슈퍼바이저가 2호점을 권하면 1호점 장부부터 봐요. 오토 운영은 직원이 매출 올릴 이유가 없어서 꼭 떨어져요.\"", m: "폐점률 연 약 12% · 2호점 권유엔 장부부터 · 오토 운영은 매출 하락" }],
     ask: "\"영업지역 조항을 꼭 확인해요. 850m 옆에 같은 간판 들어오는 걸 막아야 해요.\"", help: ["hands", "토요일 저녁 선배 가게 튀김기 앞에 섰다. 기름 냄새가 이틀 동안 안 빠졌다."],
@@ -657,6 +679,9 @@ export function ramp(s, job) {
   if (prog >= 1) p.done = s.t;
   return f;
 }
+ 
+export const jobLive = (s, j) => isActive(s, j) && (j === "pr" ? !!s.pr?.rooms?.some((x) => x.status === "open") : j === "airbnb" ? s.ab?.units?.length > 0 : j === "ucafe" ? s.uc?.stores?.length > 0 : j === "chicken" ? s.chicken?.stores?.length > 0 : j === "cs" && !s.cs?.open ? false : hadRevenue(s, j) || (s.sj.rp?.[j]?.t0 ?? 1e9) < s.t);
+export const sideLive = (s) => (s.sj?.active || []).some((j) => jobLive(s, j));
 function hadRevenue(s, job) {  
   const H = s.hist || [], n = (a) => a.filter((v) => v > 0).length >= 3;
   if (job === "pr") return n(H.map((h) => h.pr)); if (job === "cs") return n(H.map((h) => h.cs));
@@ -741,11 +766,12 @@ function coachMonth(s, notes) {
   }
 }
  
+const LT_SHOCK = "첫 정산서. 월세를 4분의 1만 냈는데 손님도 딱 그만큼 왔다. 월요일은 한 번도 불을 켜지 않았다. 사진은 휴대폰으로 대충 찍었고 후기는 0개다. 석주원 사장님은 평일이 원래 그렇다고 했다. 원래 그런 것과 내 사진이 어두운 것은 다른 문제다.";  
 function shockScene(s, job) {
   const E = ENTRY[job], j = D.SIDEJOBS[job], N = need(s, job);
   const why = N.ok ? "" : ` 솔직히 ${N.n}도 아직 ${jo(N.cur, "이라", "라")} 기준(${E.need})에 못 미친다.`;
   const mk = E.tips.find((x) => x.k === "mkt") || E.tips[0], ql = E.tips.find((x) => x.k !== "mkt") || E.tips[0];
-  return { kind: "event", tag: "코치", title: `${j.n}, 생각보다 안 되네`, text: `${TST.shock(s, job)}${E.shock}${why}\n\n투잡연구소 코치: "처음엔 다 이래요. 손님은 아직 나를 몰라요. 노출, 후기, 가격 중 하나부터 잡아요. 셋 다 하려면 아무것도 안 돼요."`, onChoose: "sj_disc", coach: { job, type: "shock" }, choices: [
+  return { kind: "event", tag: "코치", title: `${j.n}, 생각보다 안 되네`, text: `${job === "pr" && s.pr.rooms.length && s.pr.rooms.every((x) => x.lite) ? LT_SHOCK : TST.shock(s, job) + E.shock}${why}\n\n투잡연구소 코치: "처음엔 다 이래요. 손님은 아직 나를 몰라요. 노출, 후기, 가격 중 하나부터 잡아요. 셋 다 하려면 아무것도 안 돼요."`, onChoose: "sj_disc", coach: { job, type: "shock" }, choices: [
     { t: "노출부터: 마케팅·홍보를 늘린다", eff: { mental: 1 }, text: `코치: "좋아요. ${mk.t}"` },
     { t: "후기·품질부터 다진다", eff: { mental: 1 }, text: `코치: "좋아요. ${ql.t}"` },
     ...(E.disc ? [{ t: `첫 손님 할인(3달, 월 ${E.disc}만)`, eff: {}, text: "코치: \"할인은 첫 후기를 빨리 모으는 도구예요. 3달 뒤엔 꼭 원래 가격으로 돌아가요. 싸게 오래 하면 싼 가게가 돼요.\"" }] : []),
@@ -840,7 +866,7 @@ export function candMonth(s, notes, scenes) {
   const n = foundCount(s);
   if (n < NEED_CANDS) { if (s.t === PROBATION - 1) notes.push(`투잡 후보 ${n}/${NEED_CANDS}: 후보가 ${NEED_CANDS}개는 모여야 고를 수 있어요`); return; }
   s.sj.candT = s.t;
-  const c = Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && isFound(s, k)).map((k) => D.SIDEJOBS[k].n);
+  const c = Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && !shut(s, k) && isFound(s, k)).map((k) => D.SIDEJOBS[k].n);
   const early = !pickOpen(s) && s.t + 1 < PICK.t;
   scenes.push({ kind: "story", title: "후보가 모였다", tag: "투잡 탐색", text: early ? `메모장에 적어 둔 후보: ${c.join(", ")}. 발품 팔아 모은 정보라 아직 다 믿을 수는 없다. 윤곽은 잡혔다. 고르는 건 입사 ${PICK.t}개월을 채운 뒤. 그때까지는 회사와 취미에 집중하면서 조금 더 알아보자.` : `메모장에 적어 둔 후보: ${c.join(", ")}. 발품 팔아 모은 정보라 아직 다 믿을 수는 없다. 그래도 이제 고를 수 있다. 투잡 탐색에서 하나를 골라 시작하자.`, choices: [{ t: early ? "좋아, 서두르지 말자" : "좋아, 골라 보자", eff: { mental: 4 }, text: "" }] });
 }

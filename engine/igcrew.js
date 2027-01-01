@@ -46,7 +46,7 @@ function scene(s, H, id, kind) {
   const p = P(id), c = CHAR[id], I = s.ins; if (!p || !c) return null; const m = { n: c.name }, D0 = p[kind]; if (!D0) return null;
   const out = !working(s), W = (k) => ({ cw: { id, k }, meet: id });
   if (kind === "fight") return H.EV("cw_fight", D0.title, fill(D0.text, m), D0.c.map((q, i) => { const F = FIGHT[i]; return F.st ? H.CK(q[0], F.st, F.dc, [fill(q[1], m), { ...F.ok, ...W(i === 1 ? "ok" : "cold") }], [fill(q[2], m), { ...F.ng, ...W("cold") }]) : H.C(q[0], { ...F.eff, ...W("cold") }, fill(q[1], m)); }), { who: id, bg: KBG.fight, expr: "neutral", rec: (s.st.talk || 0) >= 45 ? 1 : 2 });
-  if (kind === "beef") return H.EV("cw_beef", D0.title, fill(D0.text, m), J().beefC.map((q, i) => H.C(q[0], { ...(i < 2 ? { aff: 4, hp: -2 } : { aff: -1, fan: 1 }), ...W(["script", "raw", "nobeef"][i]) }, fill(q[1], m))), { who: id, bg: KBG.beef, expr: "smile", rec: I.ctrv >= 30 ? 2 : 1 });
+  if (kind === "beef") return H.EV("cw_beef", D0.title, fill(D0.text, m), J().beefC.map((q, i) => H.C(q[0], { ...(i < 2 ? { aff: 4, hp: -2 } : { aff: -1, fan: 1 }), ...W(["script", "raw", "nobeef"][i]) }, fill(D0.r?.[i] || q[1], m))), { who: id, bg: KBG.beef, expr: "smile", rec: I.ctrv >= 30 ? 2 : 1 });
   const text = fill((out && D0.out) || D0.text, m) + (kind === "come" && J().tone?.[I.cc?.tone] ? `\n\n"${J().tone[I.cc.tone]}"` : "");
   const L = D0.c.map((q, i) => H.C(fill(q[0], m), { ...EFF[kind][i], ...W(kind === "make" ? (i === 2 ? "end" : "friend") : kind === "live" ? (i === 2 ? "nolive" : "live") : "met"),
     ...(kind === "live" && i < 2 ? { cine: "in_collab", cineTitle: D0.title, cineText: fill(i ? "{n:과} 나란히 앉은 화면. 채팅창이 내려가는 속도를 눈이 못 따라갔다." : "{n:이} 화면 밖에서 엄지를 들었다. 방송이 끝났는데 둘 다 안 일어났다.", m) } : {}) }, fill(q[1], m)));
@@ -58,7 +58,8 @@ function beefEnd(s, r, H, pd) {
   return H.EV("cw_" + pd.k, J().beefEnd[pd.k], fill(text, m), R.map((q, i) => H.C(q[0], { ...RES[pd.k][i], meet: id, cw: { id, k: "res", r: pd.k, i } }, fill(q[1], m))), { who: id, bg: "studio", expr: pd.k === "win" ? "smile" : pd.k === "real" ? "angry" : "surprised", rec: 0 });
 }
 const allyOf = (s) => Object.entries(s.ins.cw.p).filter(([id, x]) => ["live", "beefed", "friend"].includes(x.st) && (s.rel[id]?.aff || 0) >= CW.ally).sort((a, b) => s.rel[b[0]].aff - s.rel[a[0]].aff)[0]?.[0] || null;
-const fk = (f) => (f >= 10000 ? (f / 10000).toFixed(f >= 100000 ? 0 : 1).replace(/\.0$/, "") + "만" : f >= 1000 ? Math.round(f / 100) / 10 + "천" : String(Math.round(f)));
+const kh = (h) => (h >= 100 ? "1만" : `${Math.floor(h / 10)}천${h % 10 ? `${h % 10}백` : ""}`);  
+const fk = (f) => (f >= 10000 ? (f / 10000).toFixed(f >= 100000 ? 0 : 1).replace(/\.0$/, "") + "만" : f >= 1000 ? kh(Math.round(f / 100)) : String(Math.round(f)));
 export function nextMoim(s) { const C = ens(s.ins), L = J().moim; return L.find((e) => !C.ms.includes(e.id) && !e.last && !(e.deal && !(s.ins.dealsDone > 0))) || (L.filter((e) => !e.last).every((e) => C.ms.includes(e.id)) ? L.find((e) => e.last && !C.ms.includes(e.id)) : null) || null; }
 function moimScene(s, H, e) {
   const C = ens(s.ins), m = { n: CHAR[CW.host].name, f: fk(s.ins.f), me: s.me?.name || "저" }, cost = Math.round(CW.moim.cost * H.pi), a = allyOf(s), W = (x) => ({ cw: { k: "moim", id: CW.host, m: e.id, x } });
@@ -68,7 +69,7 @@ function moimScene(s, H, e) {
       ...(a ? [H.C(fill(J().ally.t, { a: CHAR[a].name }), { cost, mental: 5, meet: a, aff: 4, ...W("ally") }, fill(J().ally.x[C.ms.length % J().ally.x.length], { ...m, a: CHAR[a].name }))] : [])];
   return H.EV("cw_moim", e.title, `회비 ${H.won(cost)}.\n\n${fill(e.text, m)}`, L, { who: CW.host, bg: MBG[e.id] || "dinner", expr: e.last ? "sad" : "smile", rec: e.last ? 0 : a ? 3 : (s.st.talk || 0) >= 50 ? 0 : 2 });
 }
-export function seatScene(s, H, id) { const p = P(id), m = { n: CHAR[id].name }; return H.EV("cw_seat", "모임 옆자리", fill(p.seat, m), J().seatC.map((q, i) => H.C(q[0], i ? { mental: 1, cw: { id, k: "seen" } } : { meet: id, aff: 8, fp: 1, fcap: 400, fadd: 20, cw: { id, k: "met" } }, q[1])), { who: id, bg: "lounge", expr: "smile", rec: 0 }); }
+export function seatScene(s, H, id) { const p = P(id), m = { n: CHAR[id].name }; return H.EV("cw_seat", "모임 옆자리", fill(p.seat, m), J().seatC.map((q, i) => H.C(q[0], i ? { mental: 1, cw: { id, k: "seen" } } : { meet: id, aff: 8, fp: 1, fcap: 400, fadd: 20, cw: { id, k: "met" } }, fill((!i && p.seatR) || q[1], m))), { who: id, bg: "lounge", expr: "smile", rec: 0 }); }
 
  
  

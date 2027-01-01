@@ -224,7 +224,7 @@ export function month(s, notes, scenes) {
   if (RD.isR1(s)) return;
   let done = false;
   for (const k of order(s)) {
-    if (!onJob(s, k) || !def(k) || noShop(s, k)) continue;
+    if (!onJob(s, k) || !def(k) || noShop(s, k) || s.bet?.[k]?.ph === "on" || (s.yb?.y?.j === k && s.yb.y.ph === "on")  ) continue;
     let G = s.s2g?.[k];
     if (!G) { if (!atEnd(s, k) || (def(k).from != null && ageAt(s) < def(k).from && !early(s, k)  )) continue; G = start(s, k); }  
     syncPre(s, k, G); drip(s, k, G);

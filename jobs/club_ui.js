@@ -52,7 +52,7 @@ export default {
       const pick = ks.length ? ks.map((k) => { const K = CL.KINDS[k]; return `<button class="btn" style="display:block;width:100%;text-align:left;margin-top:6px" data-act="cl_open" data-arg="${k}"><b>${esc(K.n)}</b> <span class="tiny gold">⚡1</span><div class="tiny muted">월 회비 ${won(CL.kindFee(S, k))} · 정원 ${K.cap}명 · ${esc(K.d)}${first && !S.hb.cnt[k] ? "" : ` · 다닌 횟수 ${S.hb.cnt[k] || 0}번`}</div></button>`; }).join("") : `<div class="small muted">모이는 취미(와인·독서·보드게임·러닝·밴드·사진·여행·축구 관람)를 ${B.need}번 넘게 다니면 열 수 있어요.</div>`;
       return `${boardHead("club")}<div class="card"><h3>취미 모임 <small>모임 만들기 전</small></h3><div class="small">${first ? "종목을 골라요. 다녀 본 취미면 같이 다니던 사람들이 첫 회원이 돼요." : "다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요."}</div>${pick}</div>${SJ_PARTNER(c)}`;
     }
-    const K = CL.KINDS[C.kind], L = C.last, cap = CL.capOf(S), fee = CL.feeOf(S), v = CL.venueOf(S), need = B.weeks - (C.sub ? 2 : 0);
+    const K = CL.KINDS[C.kind], L = C.last, cap = CL.capOf(S), on = S.era?.pandemic > 0, fee = Math.round(CL.feeOf(S) * (on ? 0.7 : 1) * 10) / 10, v = CL.venueOf(S), need = B.weeks - (C.sub ? 2 : 0);
      
     const day = 3, weeks = [0, 1, 2, 3].map((w) => `<div class="a6cl-wk">${DOW.map((d, i) => { const meet = i === day, done = meet && (w < C.run || (C.sub && w >= 2)); return `<i class="${meet ? (done ? "on" : "meet") : ""}">${meet ? (done ? "✓" : w + 1) : ""}</i>`; }).join("")}</div>`).join("");
     const cal = `<div class="a6cl-cal"><div class="a6cl-wk hd">${DOW.map((d, i) => `<i class="${i === day ? "meet" : ""}">${d}</i>`).join("")}</div>${weeks}</div>`;
@@ -65,8 +65,8 @@ export default {
     const U = CL.undFx(S), O = U.open ? CL.outlook(S) : null;
     const omen = O ? `<div class="tiny" style="margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--panel2)">${UTAG} <b class="${O.lv === 2 ? "bad" : O.lv === 1 ? "gold" : "good"}">탈퇴 조짐: 이대로면 다음 달 약 ${O.n}명</b><span class="muted"> · ${O.why.length ? esc(O.why.join(" · ")) : "평소 수준이에요"}</span></div>` : "";
     const calCard = (sub) => `<div class="card"><h3>${esc(C.nm || K.n)} <small>${C.nm ? `${esc(K.n)} · ` : ""}${sub}</small></h3>
-      <div class="row" style="gap:10px;align-items:flex-start">${cal}<div class="grow"><div class="tiny muted">이번 달 진행</div><div style="font-size:22px;font-weight:900">${Math.min(B.weeks, C.run + (C.sub ? 2 : 0))  }<span class="small muted">/${B.weeks}</span></div><div class="tiny muted" style="margin-top:6px">만족도</div><div style="font-size:18px;font-weight:900;color:${satCol}">${Math.round(C.sat)}</div>${C.sub ? '<div class="tiny blue" style="margin-top:4px">부운영진이 절반 진행</div>' : ""}</div></div>
-      <div class="tiny muted" style="margin-top:8px">${C.run < need ? `이번 달 ${need - C.run}번 더 진행해야 해요. 빠지면 만족도가 내려가요.` : "이번 달 모임은 다 진행했어요."}</div>`;
+      <div class="row" style="gap:10px;align-items:flex-start">${cal}<div class="grow"><div class="tiny muted">이번 달 진행</div><div style="font-size:22px;font-weight:900">${Math.min(B.weeks, C.run + (C.sub ? 2 : 0))  }<span class="small muted">/${B.weeks}</span></div><div class="tiny muted" style="margin-top:6px">회원 만족</div><div style="font-size:18px;font-weight:900;color:${satCol}">${Math.round(C.sat)}</div>${C.sub ? '<div class="tiny blue" style="margin-top:4px">부운영진이 절반 진행</div>' : ""}</div></div>
+      <div class="tiny muted" style="margin-top:8px">${C.run < need ? `이번 달 ${need - C.run}번 더 진행해야 해요. 빠지면 회원 만족이 내려가요.` : "이번 달 모임은 다 진행했어요."}</div>`;
     const feeRow = `<div class="row" style="margin-top:8px;gap:6px"><span class="small grow">회비 단계 <b>×${B.fees[C.fi ?? 1]}</b></span><button class="btn sm" data-act="cl_fee" data-arg="down">내리기</button><button class="btn sm" data-act="cl_fee" data-arg="up">올리기</button></div>`;
     const kv = `<div class="kv"><div><div class="k">월 회비</div><div class="v">${won(fee)}</div></div><div><div class="k">대관료</div><div class="v ${v === "rent" ? "bad" : "good"}">${v === "mine" ? "내 지점" : v === "none" ? "없음" : L ? won(L.rent) : won(Math.round(B.rentPer * B.weeks * c.SYN.pi(S)))}</div></div><div><div class="k">지난달 남은 돈</div><div class="v ${L && L.profit < 0 ? "bad" : "good"}">${L ? won(L.profit) : "-"}</div></div></div>`;
     const desc = `<div class="tiny muted" style="margin-top:4px">${esc(K.d)}${v === "rent" ? ". 파티룸 지점이 있으면 대관료가 0이 돼요" : ""}</div>`;
@@ -106,7 +106,7 @@ function wallCard(c) {
 function staged(c, P) {
   const { S, esc, won, boardHead, actRow, meter } = c, C = S.club, B = CL.CL_BAL, N = CL.stageNext(S), g = N.g, NX = N.next, L = P.L;
   const nw = (k) => (N.nw[k] ? ` <span class="a6cl-new">새로</span>` : ""), at = (k) => (N.nw[k] ? ` data-clnew="${k}"` : "");
-  const one = `<div class="tiny muted" style="margin-top:4px">회원 <b>${C.members}</b>/${P.cap}명 · 월 회비 ${won(P.fee)} · 지난달 남은 돈 <b class="${L && L.profit < 0 ? "bad" : ""}">${L ? won(L.profit) : "-"}</b></div>`;
+  const one = `<div class="tiny muted" style="margin-top:4px">회원 <b>${C.members}</b>/${P.cap}명 · 월 회비 ${won(P.fee)}${S.era?.pandemic > 0 ? "(화상)" : ""} · 지난달 남은 돈 <b class="${L && L.profit < 0 ? "bad" : ""}">${L ? won(L.profit) : "-"}</b></div>`;
   const main = `${P.calCard(`${Math.max(1, g)}단계 · ${esc(CL.STG_N[Math.max(1, g)])}`)}${g < 2 ? one : ""}</div>`;
    
   const band = g >= 2 ? `<div class="card"${at("band")}><div class="row"><b>회원 ${C.members}명${nw("band")}</b><span class="grow"></span><span class="tiny muted">정원 ${P.cap}명${P.v === "mine" ? " · 내 파티룸" : ""}${P.U.open ? ` ${UTAG}` : ""}</span></div>

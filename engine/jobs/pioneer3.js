@@ -77,7 +77,7 @@ export function f3Make(s, r) {
   const T = st(s), g = PN.grp(s); if (T.x3.f3) return null;
   const pool = X3.F3_POOL.filter((x) => !(T.mem || []).some((m) => m.nm === x.nm)), h = hashN(String(s.seed ?? "") + g.hb), a = pool[h % pool.length], b = pool.filter((x) => x !== a)[(h >>> 3) % (pool.length - 1)];
   const L = [], CLF = T.fromCl;  
-  if (CLF) { for (let i = 0; i < 3; i++) { const x = pool[(h + i) % pool.length]; if (!x || L.some((y) => y.nm === x.nm)) continue; const id = "pm" + ((T.mem || []).length + 1); T.mem.push({ id, nm: x.nm, tr: x.tr, gi: 0, rel: 70, t: s.t, who: x.job, f3: 1 }); L.push({ id, nm: x.nm, tr: x.tr, job: x.job, line: X3.F3_CL[L.length], t: s.t, fate: null }); } T.x3.f3 = L; T.x3.f3T = s.t; return L; }
+  if (CLF) { for (let i = 0; i < 3; i++) { const x = pool[(h + i) % pool.length]; if (!x || L.some((y) => y.nm === x.nm)) continue; const id = "pm" + ((T.mem || []).length + 1); T.mem.push({ id, nm: x.nm, tr: x.tr, gi: 0, rel: 70, t: s.t, who: x.job, f3: 1 }); L.push({ id, nm: x.nm, tr: x.tr, job: x.job, line: (CLF.hd ? X3.F3_CL : X3.F3_OWN)[L.length], t: s.t, fate: null }); } T.x3.f3 = L; T.x3.f3T = s.t; return L; }
   const hn = X3.HANUI; if (ok(hn) && !isGone(s, hn) && !s.rel?.[hn]?.spouse) { L.push({ id: hn, nm: CHAR[hn].name, tr: "loose", cid: hn, job: CHAR[hn].job, line: "첫날 첫 회 도장 수첩을 내밀었다. 도장이 없다고 하자 사인을 받아 갔다.", t: s.t, fate: null }); }
   for (const x of [a, b]) { if (!x || L.length >= 3) continue; const id = "pm" + ((T.mem || []).length + 1); T.mem.push({ id, nm: x.nm, tr: x.tr, gi: 0, rel: 64, t: s.t, who: x.job, f3: 1 }); L.push({ id, nm: x.nm, tr: x.tr, job: x.job, line: x.line, t: s.t, fate: null }); }
   T.x3.f3 = L; T.x3.f3T = s.t; return L;

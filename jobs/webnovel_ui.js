@@ -632,20 +632,20 @@ function rpgCard(c, o = {}) {
   const gs = Object.entries(R.bag.g).filter(([, n]) => n > 0), ss = Object.entries(R.bag.s).filter(([k, n]) => n > 0 && WN.SUBS[k]);
   const pg = gs.some(([k]) => k === sel.g) ? sel.g : gs[0]?.[0], ps = ss.some(([k]) => k === sel.sub) ? sel.sub : ss[0]?.[0], pp = WN.PROS[sel.pro] ? sel.pro : "grow";
   const chip = (attr, k, on, label, cls = "") => `<button class="wn-chip ${on ? "on" : ""} ${cls}" ${attr}="${esc(k)}">${label}</button>`;
-  const bag = gs.length || ss.length ? `<div class="wn-lab"><b>조각 주머니</b><span>장르 ${gs.reduce((a, [, n]) => a + n, 0)} · 소재 ${ss.reduce((a, [, n]) => a + n, 0)}</span></div>
+  const bag = gs.length || ss.length ? `<div class="wn-lab"><b>모아 둔 글감</b><span>장르 ${gs.reduce((a, [, n]) => a + n, 0)} · 소재 ${ss.reduce((a, [, n]) => a + n, 0)}</span></div>
     <div class="wn-chips">${gs.map(([k, n]) => chip("data-wnpg", k, k === pg, `${esc(WN.GENRES[k].n)}${lvSeen(S) ? `<small>Lv${WN.gLv(R, k)}</small>` : ""}${n > 1 ? `<small>×${n}</small>` : ""}`)).join("")}</div>
     <div class="wn-chips">${ss.map(([k, n]) => chip("data-wnps", k, k === ps, `#${esc(WN.SUBS[k].n)}${R.rare[k] ? "★" : ""}${R.life[k] ? "<small>내 경험</small>" : ""}${n > 1 ? `<small>×${n}</small>` : ""}`, R.life[k] ? "life" : "")).join("")}</div>
     ${gs.length && ss.length ? `<div class="wn-lab"><b>주인공</b><span>${esc(WN.PROS[pp].tip)}</span></div><div class="wn-chips">${Object.entries(WN.PROS).map(([k, v]) => chip("data-wnpp", k, k === pp, esc(v.n))).join("")}</div>
-    <div class="row" style="margin-top:8px"><button class="btn sm gold grow" data-wnmk="1"${R.note.length >= WN.noteMax(S) ? ' style="opacity:.5"' : ""}>컨셉 만들기 · ${esc(WN.GENRES[pg].n)} × #${esc(WN.SUBS[ps].n)} × ${esc(WN.PROS[pp].n)}</button></div>` : `<div class="tiny muted" style="margin-top:4px">${gs.length ? "소재 조각이 하나 더 있어야 컨셉이 돼요." : "장르 조각이 하나 더 있어야 컨셉이 돼요."}</div>`}`
-    : `<div class="tiny muted" style="margin-top:6px">주머니가 비었어요. 취재를 다녀오면 장르 조각과 소재 조각이 생겨요.</div>`;
+    <div class="row" style="margin-top:8px"><button class="btn sm gold grow" data-wnmk="1"${R.note.length >= WN.noteMax(S) ? ' style="opacity:.5"' : ""}>컨셉 만들기 · ${esc(WN.GENRES[pg].n)} × #${esc(WN.SUBS[ps].n)} × ${esc(WN.PROS[pp].n)}</button></div>` : `<div class="tiny muted" style="margin-top:4px">${gs.length ? "소재 글감이 하나 더 있어야 컨셉이 돼요." : "장르 글감이 하나 더 있어야 컨셉이 돼요."}</div>`}`
+    : `<div class="tiny muted" style="margin-top:6px">아직 모은 글감이 없어요. 취재를 다녀오면 장르 글감과 소재 글감이 생겨요.</div>`;
   const note = R.note.length ? R.note.map((x) => { const kc = knownCombo(S, x.g, x.sub, x.pro), why = c.E.canAct(S, "wn_try", x.id);
     return `<div class="wn3-cn"><div class="wn3-row"><span class="t">'${esc(WN.conTitle(x))}'</span><span class="wn3-st">${WN.STAR(x.star)}</span></div>
       <div class="tiny muted">${conLine(c, x)}${kc ? ` · <b class="gold">★ 명조합 '${esc(kc.n)}'</b>` : ""}</div>
       <div class="wn3-row" style="margin-top:5px"><span class="tag ${x.tr === 2 ? "gold" : x.tr === 1 ? "" : "blue"}">${TRN[x.tr || 0]}</span><span class="grow"></span>
         ${x.tr ? "" : `<button class="btn sm" data-act="wn_try" data-arg="${x.id}"${why ? ` data-why="${esc(why)}" style="opacity:.5"` : ""}>시험 연재 ⚡1</button>`}<button class="btn sm" data-wncdel="${x.id}">지우기</button></div></div>`; }).join("")
-    : `<div class="tiny muted" style="margin-top:6px">노트가 비었어요. 조각 두 개(장르 하나 + 소재 하나)에 주인공을 붙이면 컨셉 하나예요.</div>`;
+    : `<div class="tiny muted" style="margin-top:6px">노트가 비었어요. 글감 두 개(장르 하나 + 소재 하나)에 주인공을 붙이면 컨셉 하나예요.</div>`;
   const firstWhy = !door ? c.E.canAct(S, "wn_new", "plan") : null;
-  const body = `<div class="tiny muted">${door ? "새 작품은 컨셉 노트에서 골라요. 조각은 취재로 모아요." : "동네를 돌며 소재를 모으는 시기예요. 조회수도 돈도 아직 없어요."}</div>${boomLine(c)}
+  const body = `<div class="tiny muted">${door ? "새 작품은 컨셉 노트에서 골라요. 글감은 취재로 모아요." : "동네를 돌며 소재를 모으는 시기예요. 조회수도 돈도 아직 없어요."}</div>${boomLine(c)}
     <div class="wn3-row" style="margin-top:8px"><button class="btn sm gold" data-wnscout="1"${scoutWhy ? ` data-why="${esc(scoutWhy)}" style="opacity:.5"` : ""}>취재 가기 ⚡1</button><span class="tiny muted">이번 달 ${Math.max(0, left)}/${P.scout.perMonth}번 남음</span></div>
     ${bag}
     <div class="wn-lab"><b>컨셉 노트</b><span>${R.note.length}/${WN.noteMax(S)}칸${R.lost ? ` · 날린 컨셉 ${R.lost}` : ""}</span></div>
@@ -660,7 +660,7 @@ function rpgCard(c, o = {}) {
 function rpgPlanCard(c) {
   css3();
   const { S, esc } = c, R = S.webnovel.rpg, d = WN.draftOf(S);
-  if (d.none) return `<div class="card"><div class="wn2-h"><b>새 작품 기획</b></div><div class="small bad">컨셉 노트가 비었어요. 취재로 조각을 모아 컨셉을 만들어요.</div></div>`;
+  if (d.none) return `<div class="card"><div class="wn2-h"><b>새 작품 기획</b></div><div class="small bad">컨셉 노트가 비었어요. 취재로 글감을 모아 컨셉을 만들어요.</div></div>`;
   const lockWhy = c.E.canAct(S, "wn_new", "plan"), G = WN.GENRES[d.g], ga = G.aud, kc = knownCombo(S, d.g, d.sub, d.pro);
   const audWhy = d.aud === "b" ? "터지면 크고, 어중간해지기 쉬워요" : ga !== "x" && d.aud !== ga ? "역발상: 대부분 손해, 드물게 크게 터져요" : "무난한 선택";
   return `<div class="card"><div class="wn2-h"><b>새 작품 기획</b><span class="tiny muted">컨셉 하나 · 노리는 독자${WN.LEN_ON ? " · 길이" : ""} · 제목</span></div>
@@ -730,7 +730,7 @@ function rpgBind(c) {
   c.q("[data-wnmk]", () => { const R = c.S.webnovel.rpg, gs = Object.keys(R.bag.g).filter((k) => R.bag.g[k] > 0), ss = Object.keys(R.bag.s).filter((k) => R.bag.s[k] > 0 && WN.SUBS[k]), sel = R.sel || {};
     const r = WN.makeConcept(c.S, gs.includes(sel.g) ? sel.g : gs[0], ss.includes(sel.sub) ? sel.sub : ss[0], WN.PROS[sel.pro] ? sel.pro : "grow"); done(r.msg); });
   c.q("[data-wncdel]", (el) => { const x = c.S.webnovel.rpg.note.find((y) => y.id === +el.dataset.wncdel); if (!x) return;
-    c.openWin(`<h2>컨셉을 지울까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(WN.conTitle(x))}'(${conLine(c, x)})를 노트에서 지워요. 조각은 돌아오지 않아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만둔다</button><button class="btn danger grow" data-wnyes>지운다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropConcept(c.S, x.id); c.closeWin(); done(r.msg); }; }); });
+    c.openWin(`<h2>컨셉을 지울까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(WN.conTitle(x))}'(${conLine(c, x)})를 노트에서 지워요. 글감은 돌아오지 않아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만둔다</button><button class="btn danger grow" data-wnyes>지운다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropConcept(c.S, x.id); c.closeWin(); done(r.msg); }; }); });
   c.q("[data-wncid]", (el) => { WN.setDraft(c.S, { cid: +el.dataset.wncid, aud: "", mx: null }); done(); });
   c.q("[data-trtopen]", () => WNTU.open(c));  
   c.q("[data-wnttl]", (el) => { const r = WN.setTitle(c.S, el.dataset.wnttl); if (r.ok) done(r.msg); else c.toast([], r.msg); });

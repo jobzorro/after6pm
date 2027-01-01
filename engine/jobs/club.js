@@ -55,7 +55,7 @@ export const waveKinds = (s) => (s.hb?.joined || []).filter((k) => KINDS[k]?.ven
 export function fromWave(s) {
   const k = waveKinds(s)[0], K = KINDS[k], C = s.club; if (!K || !C || C.kind) return null;
   const lead = SJ.hbLv(s, k) >= SJ.HB_KNOWALL, n0 = Math.round((s.hb.cnt[k] || 0) * CL_BAL.seed);
-  AG.open(C); C.kind = k; C.members = lead ? clamp(n0 + 4, 12, 16) : clamp(n0 + 2, 3, 10); C.sat = lead ? 75 : 65; C.months = 0;
+  AG.open(C); C.kind = k; C.on = SJ.hbOnline(s); C.members = lead ? clamp(n0 + 4, 12, 16) : clamp(n0 + 2, 3, 10); C.sat = lead ? 75 : 65; C.months = 0;
   log(s, `${jo(K.n, "을", "를")} 내 파티룸으로 데려왔다. 첫 회원 ${C.members}명.`, "work");
   return { k, n: K.n, m: C.members, lead };
 }
@@ -76,7 +76,7 @@ export function outlook(s) {
   const rate = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (off ? 1.5 : 1) * mod(s, "clLeave", 1) * CMR.flow(s, cap).leave;
   const why = [];
   if (hosted < B.weeks) why.push(`진행 ${hosted}/${B.weeks}번`);
-  if (sat < 55) why.push(`만족도 ${Math.round(sat)}(55 아래)`);
+  if (sat < 55) why.push(`회원 만족 ${Math.round(sat)}(55 아래)`);
   if (thin) why.push(`${B.thin}명이 안 돼 썰렁함`);
   if (C.fi >= 2) why.push("회비가 높음");
   if (off) why.push("비시즌");
@@ -91,16 +91,16 @@ export const venueOf = (s) => { const K = KINDS[s.club.kind]; return !K || !K.ve
  
 export const CL_PRF = { part: 0.25, mem: 0.25, per: 10, cap: 1 };
 if (typeof process !== "undefined" && process.env?.CLF) Object.assign(CL_PRF, JSON.parse(process.env.CLF));
-export function prFill(s) { const F = CL_PRF, p = s.pr?.partners || 0, m = SJ.isActive(s, "club") && venueOf(s) === "mine" ? Math.floor((s.club?.members || 0) / F.per) : 0; return clamp(F.part * p + F.mem * slw("prf") * Math.max(m, hbHome(s)), 0, F.cap); }
+export function prFill(s) { const F = CL_PRF, p = s.pr?.partners || 0, m = SJ.isActive(s, "club") && !SJ.hbOnline(s)   && venueOf(s) === "mine" ? Math.floor((s.club?.members || 0) / F.per) : 0; return clamp(F.part * p + F.mem * slw("prf") * Math.max(m, hbHome(s)), 0, F.cap); }
  
  
 const HBPR_OFF = typeof process !== "undefined" && process.env?.HBPR === "0";
 export function hbLeads(s) { return (s.hb?.joined || []).filter((id) => SJ.hbLv(s, id) >= SJ.HB_KNOWALL && D.HOBBIES[id]?.jobs?.includes("pr")); }
-export function hbHome(s) { return HBPR_OFF || !s.pr?.rooms?.some((rm) => rm.status === "open") ? 0 : hbLeads(s).length; }
+export function hbHome(s) { return HBPR_OFF || SJ.hbOnline(s) || !s.pr?.rooms?.some((rm) => rm.status === "open") ? 0 : hbLeads(s).length; }
 
  
  
-function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; for (const k of CMR.RESET) delete C[k]; if (D.PNW_ON && C.pnA) for (const k of ["red", "td", "rv", "sp", "lt"]) delete C.pnA[k];       if (mine) C.peak = 0; }
+function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); delete C.qt; delete C.on; for (const k of CMR.RESET) delete C[k]; if (D.PNW_ON && C.pnA) for (const k of ["red", "td", "rv", "sp", "lt"]) delete C.pnA[k];       if (mine) C.peak = 0; }
  
  
  
@@ -198,9 +198,9 @@ export function yrFold(s) {
   const C = s.club, Q = CL_QT; if (!qtSlow(s) || C.qt?.p == null || (C.qt.sl || 0) < YR_FULL) return null;
   const c = Math.max(5, Math.round(Q.big * pi(s) / 5) * 5), big = C.qt.p === 0 && s.cash >= c, nm = (QT_SIG[C.kind]?.[0] || "모임").replace(/^분기 /, ""); C.qt = { ...C.qt, n: (C.qt.n || 0) + 1, t: s.t };
   C.sat = clamp(C.sat + Q.sat[big ? 0 : 1], 0, 100);
-  if (!big) return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 가볍게 열었어요. 만족도 +${Q.sat[1]}.` };
+  if (!big) return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 가볍게 열었어요. 회원 만족 +${Q.sat[1]}.` };
   const b = C.members; s.cash -= c; C.cum -= c; addMoney(s, "exp", "모임 비용", c); C.members = Math.min(Math.max(capOf(s), b), b + Q.mem); C.peak = Math.max(C.peak || 0, C.members);
-  return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 크게 열었어요. −${won(c)} · 만족도 +${Q.sat[0]}${C.members > b ? ` · 회원 +${C.members - b}명` : ""}.` };
+  return { note: `취미 모임: 올해도 ${jo(nm, "을", "를")} 크게 열었어요. −${won(c)} · 회원 만족 +${Q.sat[0]}${C.members > b ? ` · 회원 +${C.members - b}명` : ""}.` };
 }
 const qtSlow = (s) => (s.club?.qt?.n || 0) >= CL_QT.fastN || s.s2g?.club?.in != null;
 export function qtDue(s) {
@@ -228,12 +228,13 @@ export function bigMeet(s, sc, i) {
   const g = sc.s2g, hit = CMR.isJoint(sc, i)   || (sc.onChoose === "cl_qt" ? i === 0 : sc.onChoose === "s2g" && g?.k === "club" ? (g.ph === "fin" ? !s.s2g?.club?.low : g.ph === "af" ? g.id === "again" && i <= 1 : g.ph === "yr" ? /^y_(move|bday)$/.test(g.id) && i === 0 : false) : false);
   return hit ? { t: String(sc.title || "").replace(/^(이번 분기 모임|올해의 모임) · /, ""), kind: C.kind, n: KINDS[C.kind].n } : null;
 }
+const satL = (C, b) => { const d = Math.round((C.sat - b) * 10) / 10; return d > 0 ? `회원 만족 +${d}` : "회원 만족은 이미 꽉 찼어요"; };  
 export function mgEffect(s) {
   const M = s._clMg, C = s.club, B = CL_MG, out = []; if (M === undefined) return out; delete s._clMg; if (!D.CLUB_MG_ON || !M || !C?.kind || !Number.isFinite(+M.score)) return out;
   const x = clamp(+M.score, 0, 1), k = (x - 0.5) * 2, y = Math.floor(s.t / 12); C.mg = { y, n: C.mg?.y === y ? C.mg.n + 1 : 1, tot: (C.mg?.tot || 0) + 1 };
   out.push(`${M.name || "자리 배정"} ${M.grade || "보통"}`);  
-  const v = Math.round(k * B.sat); if (v) { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
-  if (x >= B.best) { C.promo = (C.promo || 0) + B.promo; out.push("입소문이 나서 다음 달 새 회원 +"); if (C.members < capOf(s)) { C.members++; C.peak = Math.max(C.peak || 0, C.members); out.push("회원 +1명"); } }
+  const v = Math.round(k * B.sat); if (v) { C.sat = clamp(C.sat + v, 0, 100); out.push(`회원 만족 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
+  if (x >= B.best) { C.promo = (C.promo || 0) + B.promo; out.push("입소문이 나서 다음 달에 새 회원이 더 와요"); if (C.members < capOf(s)) { C.members++; C.peak = Math.max(C.peak || 0, C.members); out.push("회원 +1명"); } }
   else if (x < B.low && C.members > CL_BAL.thin) { C.members--; out.push("회원 −1명"); }
   const m = Math.round(Math.max(0, C.last?.profit || 0) * k * (k > 0 ? B.up : B.down));
   if (m) { s.cash += m; C.cum += m; addMoney(s, m > 0 ? "inc" : "exp", m > 0 ? "모임 회비" : "모임 비용", Math.abs(m)); out.push(m > 0 ? `그 자리에서 낸 찬조금 +${won(m)}` : `남은 음식값 −${won(-m)}`); }
@@ -247,9 +248,9 @@ export default {
   money: { inc: ["모임 회비"], exp: ["모임 비용"] },
   actions: {
     cl_open: { n: "모임 만들기", ap: 1, hp: 3, desc: D.CLUB1_ON ? "종목을 골라요. 다녀 본 취미면 같이 다니던 사람들이 첫 회원이 돼요" : "다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요" },
-    cl_host: { n: "이번 주 모임 진행", ap: 1, hp: 4, mental: 1, desc: "한 달에 네 번. 빠지면 만족도가 내려가요. 말빨·매력 +", stat: { talk: 0.3, charm: 0.3 } },
+    cl_host: { n: "이번 주 모임 진행", ap: 1, hp: 4, mental: 1, desc: "한 달에 네 번. 빠지면 회원 만족이 내려가요. 말빨·매력 +", stat: { talk: 0.3, charm: 0.3 } },
     cl_promo: { n: "회원 모집", ap: 1, hp: 2, desc: "모임 소개 글과 지인 초대. 마케팅이 높을수록 많이 와요", stat: { mkt: 0.4 } },
-    cl_after: { n: "뒤풀이 열기", ap: 1, hp: 5, mental: 3, desc: "만족도가 크게 올라요. 내 돈이 조금 들어요", stat: { charm: 0.4 } },
+    cl_after: { n: "뒤풀이 열기", ap: 1, hp: 5, mental: 3, desc: "회원 만족이 크게 올라요. 내 돈이 조금 들어요", stat: { charm: 0.4 } },
     cl_fee: { n: "회비 조정", ap: 0, hp: 0, desc: "올리면 남는 돈이 늘고 나가는 사람도 늘어요" },
     cl_sub: { n: "부운영진 세우기/해제", ap: 0, hp: 0, desc: "회원 20명부터(정원이 작은 모임은 정원이 차면). 모임 절반을 대신 진행해요(수고비)" },
     cl_partner: { n: "모임방장 만나기", ap: 1, hp: 3, desc: "다른 모임을 내 파티룸에 유치해요(매력 판정). 지점당 2개까지", stat: { charm: 0.3 } },
@@ -258,7 +259,7 @@ export default {
   can(s, id, arg) {
     const C = s.club, B = CL_BAL;
     if (id === "cl_open") return C.kind ? "이미 모임이 있어요" : !openKinds(s).length ? `모이는 취미를 ${B.need}번 넘게 다녀야 해요` : null;
-    if (id === "cl_partner") { const n = (s.pr?.rooms || []).filter((x) => x.status === "open").length; return !SJ.isActive(s, "pr") || !n ? "파티룸 지점이 있어야 해요" : (s.pr.partners || 0) >= n * B.partnerMax ? "지점마다 2개까지예요" : null; }
+    if (id === "cl_partner") { const n = (s.pr?.rooms || []).filter((x) => x.status === "open").length; return !SJ.isActive(s, "pr") || !n ? "파티룸 지점이 있어야 해요" : SJ.hbOnline(s) ? "모임 금지 기간이라 모일 모임이 없어요" : (s.pr.partners || 0) >= n * B.partnerMax ? "지점마다 2개까지예요" : null; }
     if (!C.kind) return "먼저 모임을 만들어요";
     if (id === "cl_host") return C.run >= B.weeks ? "이번 달 모임은 다 진행했어요" : null;
     if (id === "cl_sub") { const n = Math.min(B.subAt, fullOf(s)); return !C.sub && C.members < n ? `회원 ${n}명부터예요` : null; }  
@@ -268,13 +269,13 @@ export default {
     const C = s.club, B = CL_BAL, P = pi(s);
     if (id === "cl_open") {
       const ks = openKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
-      AG.open(C); C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0)  ; C.sat = 65; C.months = 0;
+      AG.open(C); C.kind = k; C.on = SJ.hbOnline(s);   C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10) + (D.CLUB1_ON && !C.peak ? s.sj?.rp?.club?.prep || 0 : 0)  ; C.sat = 65; C.months = 0;
       log(s, `${jo(K.n, "을", "를")} 만들었다. 첫 회원 ${C.members}명.`, "work");
       return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: (s.hb?.cnt?.[k] || 0) >= B.need ? "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" : "친한 사람 셋에게 메시지를 보냈다. \"나 모임 하나 만들었는데 자리만 채워 줘.\"", ...(() => { const d = CLT.dayScene(s); return d ? { scene: d } : {}; })()   };
     }
-    if (id === "cl_host") { C.run++; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, "만족도 +"], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }
-    if (id === "cl_promo") { C.promo += boost; return { lines: ["다음 달 새 회원 +"], msg: "모임 소개 글에 사진 세 장을 붙였다." }; }
-    if (id === "cl_after") { const c = Math.round(B.afterCost * P * (C.spon?.k === "pub" && s.t - C.spon.t < 3 ? 0.5 : 1)  ); s.cash -= c; addMoney(s, "exp", "모임 비용", c); C.after++; C.sat = clamp(C.sat + B.after * boost, 0, 100); return { lines: [`돈 −${won(c)}`, "만족도 +"], msg: "2차까지 갔다. 다음 모임 참석 투표가 벌써 찼다." }; }
+    if (id === "cl_host") { C.run++; const b0 = C.sat; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, satL(C, b0)], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }
+    if (id === "cl_promo") { C.promo += boost; return { lines: ["다음 달에 새 회원이 더 와요"], msg: "모임 소개 글에 사진 세 장을 붙였다." }; }
+    if (id === "cl_after") { const c = Math.round(B.afterCost * P * (C.spon?.k === "pub" && s.t - C.spon.t < 3 ? 0.5 : 1)  ); s.cash -= c; addMoney(s, "exp", "모임 비용", c); C.after++; const b0 = C.sat; C.sat = clamp(C.sat + B.after * boost, 0, 100); return { lines: [`돈 −${won(c)}`, satL(C, b0)], msg: SJ.hbOnline(s) ? "집집마다 배달을 보내고 화면 앞에서 건배했다. 한 명은 잔이 없어서 밥그릇을 들었다." : "2차까지 갔다. 다음 모임 참석 투표가 벌써 찼다." }; }
     if (id === "cl_fee") { C.fi = arg === "down" ? Math.max(0, (C.fi ?? 1) - 1) : arg === "up" ? Math.min(B.fees.length - 1, (C.fi ?? 1) + 1) : ((C.fi ?? 1) + 1) % B.fees.length; return { lines: [`월 회비 ${won(feeOf(s))}`], msg: C.fi >= 2 ? "공지를 올리고 한참 단톡방을 못 봤다." : "회비를 다시 정했다." }; }
     if (id === "cl_sub") { C.sub = !C.sub; return { lines: [C.sub ? `부운영진: 모임 절반을 대신 진행(월 ${won(Math.round(B.subPay * P))})` : "부운영진 해제"], msg: C.sub ? "제일 성실한 회원에게 열쇠를 맡겼다." : "다시 내가 다 한다." }; }
     if (id === "cl_partner") {
@@ -287,7 +288,7 @@ export default {
   },
   choose: {
     cl_ev(s, r, i, ok) {
-      const C = s.club, id = s._clEv?.id, out = [], lose = (f) => { const n = Math.min(C.members, Math.max(1, Math.round(C.members * f))); C.members -= n; out.push(`회원 −${n}명`); }, sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : ""}${v}`); };
+      const C = s.club, id = s._clEv?.id, out = [], lose = (f) => { const n = Math.min(C.members, Math.max(1, Math.round(C.members * f))); C.members -= n; out.push(`회원 −${n}명`); }, sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`회원 만족 ${v > 0 ? "+" : ""}${v}`); };
       if (id === "villain") { if (i === 0) { C.members = Math.max(0, C.members - 1); out.push("회원 −1명"); sat(6); } else if (i === 1) { if (ok) sat(5); else { sat(-8); lose(0.1); } } else { sat(-6); lose(0.12); } }
       else if (id === "couple") { if (i === 0) sat(2); else if (i === 1) { if (ok) sat(4); else lose(0.15); } else { lose(0.06); sat(-3); } }
       else if (id === "split") { if (i === 0) { C.share = true; out.push("회비의 15%를 나눠 줘요"); } else if (i === 1) { lose(0.33); sat(4); } else { sat(-10); lose(0.1); } }
@@ -296,7 +297,7 @@ export default {
     },
     cl_qt(s, r, i, okv, sc) {  
       const C = s.club, Q = CL_QT, out = []; if (!C?.kind) return out; if (C.qt) C.qt.p = i;  
-      const v = Q.sat[i] ?? 0; C.sat = clamp(C.sat + v, 0, 100); if (v) out.push(`만족도 +${v}`);
+      const v = Q.sat[i] ?? 0; C.sat = clamp(C.sat + v, 0, 100); if (v) out.push(`회원 만족 +${v}`);
       if (i === 0) { const b = C.members; C.members = Math.min(Math.max(capOf(s), b), b + Q.mem); C.peak = Math.max(C.peak || 0, C.members); if (C.members > b) out.push(`회원 +${C.members - b}명`); else out.push("정원이 차 있어 새 회원은 못 받았다"); C.cum -= sc?.choices?.[0]?.cost || 0;   }
       out.push(...mgEffect(s)); return out;
     },
@@ -326,16 +327,16 @@ export default {
     C.members = clamp(next, 0, cap); C.peak = Math.max(C.peak, C.members);
      
     const paid = C.members * (C.leak > 0 ? 0.85 : 1); if (C.leak > 0) C.leak--;
-    const rev = Math.round(paid * fee), v = venueOf(s);
+    const on = s.era?.pandemic > 0;   const rev = Math.round(paid * fee * (on ? 0.7 : 1)), v = on ? "none" : venueOf(s);
     const rent = v === "rent" ? Math.round(B.rentPer * hosted * P) : 0;
-    const cost = Math.round(rent + C.members * K.per * P + (C.sub ? B.subPay * P : 0) + CMR.g2Pay(s) + (C.share ? rev * 0.15 : 0));
+    const cost = Math.round(rent + C.members * K.per * P * (on ? 0.3 : 1) + (C.sub ? B.subPay * P : 0) + CMR.g2Pay(s) + (C.share ? rev * 0.15 : 0));
     s.cash += rev - cost; addMoney(s, "inc", "모임 회비", rev); addMoney(s, "exp", "모임 비용", cost);
     const profit = rev - cost; C.cum += profit; C.months++; C.fullRun = C.members >= fullOf(s) ? C.fullRun + 1 : 0;
     CMR.tick(s, cap); CMR.note(s, notes);  
     C.last = { members: C.members, joined: Math.round(Math.max(0, join)) + FL.add, left: Math.round(leave), rev, cost, profit, hosted, rent, sat: Math.round(C.sat), cap };
     C.lv = C.fullRun >= CL_STG.stgRun ? 3 : C.members >= fullOf(s) && C.months >= CL_STG.stgM3 ? 2 : C.members >= B.thin ? 1 : 0;  
     stageTick(s, notes, scenes);  
-    if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
+    if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 회원 만족이 내려가요.`);
     if (thin && C.months >= 3) if (C.last.left > 0) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 이번 달에 ${C.last.left}명이 나갔어요.`); else if (C.months % 6 === 0) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요.`);
     if (C.wait > 0 && C.members >= cap && (peak0 < cap || C.months % 6 === 0)) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. ${CMR.on() && !C.g2 && !C.g2q?.no && capTop(s) ? "한 반을 더 만들면 받을 수 있어요." : capTop(s) ? (!D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "이 종목은 더 크게 모이기 어려워요. 회비를 올릴 수 있어요." : "이 종목은 더 크게 모이기 어려워요.")   : !D.CB_STAGE_ON || stageOf(s) >= 3 || (C.fi ?? 1) !== 1 ? "회비를 올리거나 더 큰 공간이 필요해요." : "더 큰 공간이 필요해요."}`);  
     CPN.quiet(s, notes); const alone = C.members === 0 && CPN.due(s);    
@@ -371,7 +372,7 @@ export default {
   traits: [  
     { trait: "insider", t: "아는 사람이 아는 사람을 데려온다: 취미 모임 새 회원 +10%", m: { clJoin: 1.1 } },
     { trait: "kakaoowner", t: "단톡방 굴리는 법을 안다: 취미 모임 이탈 −15%", m: { clLeave: 0.85 } },
-    { trait: "lecturer", t: "모임 진행이 매끄럽다: 취미 모임 만족도 +5", m: { clSat: 5 } },
+    { trait: "lecturer", t: "모임 진행이 매끄럽다: 취미 모임 회원 만족 +5", m: { clSat: 5 } },
     { trait: "copywriter", t: "모집 글 한 줄이 다르다: 취미 모임 새 회원 +8%", m: { clJoin: 1.08 } },
     { trait: "homebody", t: "모임 날 저녁이 버겁다: 취미 모임 이탈 +10%", m: { clLeave: 1.1 } },
   ],

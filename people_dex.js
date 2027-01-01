@@ -3,6 +3,7 @@
  
 import { BODY } from "./gen/body.js";
 import { ART } from "./gen/art.js";
+import { openJob } from "./engine/defs.js";
 
 export const BIT = { friend: 1, lover: 2, spouse: 4, affair: 8, client: 16, mentee: 32, helper: 64, master: 128, rival: 256 };
  
@@ -40,6 +41,9 @@ export function dexFill(m, states, CHAR) {
   for (const S of states) if (S) dexSync(S, m, CHAR);
   m.dexInit = 1;
 }
+ 
+export const canMeet = (c, dex, S) => !c?.mentor || openJob(c.mentor) || !!S?.sj?.active?.includes(c.mentor) || !!dex?.[c.id];
+export const dexTotal = (m, CHAR, S) => Object.values(CHAR).filter((c) => c && c.id && canMeet(c, m?.dex, S)).length;
 export function dexCount(m, CHAR) { return Object.keys(m.dex || {}).filter((id) => !CHAR || CHAR[id]).length; }
 
  
@@ -85,7 +89,7 @@ export function thumbStyle(id, px) {
  
 export function dexCard(m, CHAR, esc) {
   dexCss();
-  const dex = m.dex || {}, n = dexCount(m, CHAR), N = Object.keys(CHAR).length;
+  const dex = m.dex || {}, n = dexCount(m, CHAR), N = dexTotal(m, CHAR);
   const last = Object.keys(dex).filter((id) => CHAR[id]).sort((a, b) => (dex[b][1] - dex[a][1]) || (a < b ? -1 : 1)).slice(0, 3);
   const th = last.length ? last.map((id) => { const st = thumbStyle(id, 34); return `<i style="${st || ""}">${st ? "" : esc((CHAR[id].name || "?")[0])}</i>`; }).join("") : `<i class="e">👥</i>`;
   return `<button data-dex><div class="tjx-dx">${th}</div><b>인물 도감</b><span>${n}/${N}</span></button>`;

@@ -32,7 +32,7 @@ var X = X || { apps: () => [], onQuit: () => null };
 export function use(o) { X = { ...(X || {}), ...o }; }
 const apps = (s) => X.apps(s);
 const names = (s) => { const V = s.vibe, r = V.rets.length ? V.rets[Math.floor(hs(s, "rt" + s.t) * V.rets.length)] : null; return { id: r?.id,  a: apps(s)[0]?.nm || null, r: r ? (r.dom ? "거래처" : SHOP[r.ind] || "거래처") : V.refs > 0 ? "첫 손님 가게" : null }; };
-const fill = (t, n = {}) => String(t || "").replace(/\{(앱|가게)(?::([^/{}]+)\/([^{}]+))?\}/g, (_, k, a, b) => { const w = k === "앱" ? (n.a ? `'${n.a}'` : "앱") : n.r || "가게", z = k === "앱" ? n.a || "앱" : w; return a ? w + jo(z, a, b).slice(z.length) : w; });
+const fill = (t, n = {}) => String(t || "").replaceAll("'{앱}", "'" + (n.a || "앱"))  .replace(/\{(앱|가게)(?::([^/{}]+)\/([^{}]+))?\}/g, (_, k, a, b) => { const w = k === "앱" ? (n.a ? `'${n.a}'` : "앱") : n.r || "가게", z = k === "앱" ? n.a || "앱" : w; return a ? w + jo(z, a, b).slice(z.length) : w; });
 const turn = (s, L, k) => { if (!L?.length) return null; const W = s.vibe.wk, i = (W.i ||= {}), n = i[k] || 0; i[k] = n + 1; const o = L.map((_, j) => j).sort((a, b) => hs(s, `${k}:${a}`) - hs(s, `${k}:${b}`)); return L[o[n % L.length]]; };  
 const bare = (t) => t && t.replace(/\{(나|지문)\}/g, "");  
 export const line = (s, k) => { if (!on() || !s.vibe) return null; wk(s); return bare(turn(s, T().lines?.[k], k)); };
@@ -47,7 +47,7 @@ function norm(s, g) {
     if (v > 0 && VW.up[k]) v = k === "users" ? Math.round(v * VW.up[k] * 10) / 10 : Math.max(1, Math.round(v * VW.up[k])); o[k] = k === "cash" ? Math.round(v * pi(s)) : v; }
   return o;
 }
-const tell = (s, g) => Object.entries(norm(s, g)).map(([k, v]) => (k === "cash" ? `돈 ${v > 0 ? "+" : "−"}${won(Math.abs(v))}` : k === "users" ? `${NAME[k]} ${pm(v, 1)}%` : k === "debt" ? (v > 0 ? `코드 숙제 ${v}달 밀림` : `코드 숙제 ${-v}달 줄어듦`) : `${NAME[k]} ${pm(v)}`)).join(" · ");
+export const tell = (s, g) => Object.entries(norm(s, g)).map(([k, v]) => (k === "cash" ? `돈 ${v > 0 ? "+" : "−"}${won(Math.abs(v))}` : k === "users" ? `${NAME[k]} ${pm(v, 1)}%` : k === "debt" ? (v > 0 ? `코드 숙제 ${v}달 밀림` : `코드 숙제 ${-v}달 줄어듦`) : `${NAME[k]} ${pm(v)}`)).join(" · ");
 export function give(s, g, out, own, rid) {  
   const V = s.vibe, o = norm(s, g); if (!V) return;
   if (o.cash) { s.cash += o.cash; addMoney(s, o.cash > 0 ? "inc" : "exp", o.cash > 0 ? "바이브코딩 외주" : "바이브코딩 도구·서버", Math.abs(o.cash)); out.push(`돈 ${o.cash > 0 ? "+" : "−"}${won(Math.abs(o.cash))}`); }
@@ -77,7 +77,7 @@ function draw(s) {
 function askScene(s, L) {
   const W = wk(s), n = names(s); W.t = s.t; W.L = L; W.c = -1; W.n = n; W.b = 0; const first = !W.on; W.on = 1;
   return { kind: "event", tag: "바이브코딩", title: "코디에게 맡길 일", bg: "online", onChoose: "vb_work", _nofold: true, vw: { k: "ask", t: s.t }, text: `${turn(s, T().lines?.lead, "lead") || "이번 주에 들어온 이야기가 셋이다."}${first ? " 코디는 이런 일을 한 번에 하나만 붙잡는다. 안 맡긴 일은 그대로 남는다." : ""} 어느 것부터 맡길까?`,
-    choices: L.map(([id, r, i]) => { const x = find(id); return { t: x.n, sub: fill(x[r][i], n), eff: { stat: { num: 0.4 } }, text: fill(turn(s, T().lines?.pick, "pick") || "코디에게 맡겼다.", n).split("{일}").join(x.n) }; }) };
+    choices: L.map(([id, r, i]) => { const x = find(id); return { t: x.n, sub: fill(x[r][i], n), eff: { stat: { num: 0.4 } }, text: fill(turn(s, T().lines?.pick, "pick") || "코디에게 맡겼다.", n).replace(/\{일:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(`'${x.n}'`, a, b))  .split("{일}").join(x.n) }; }) };
 }
 const boomScene = (s, x, n) => ({ kind: "event", tag: "바이브코딩", title: x.boom.t, bg: "online", onChoose: "vb_work", _nofold: true, vw: { k: "boom", id: x.id }, text: `${fill(x.boom.x, n)}`, choices: x.boom.c.map((c) => ({ t: fill(c.t, n), sub: tell(s, c.g), eff: effOf(c.g), text: fill(c.r, n) })) });
 const say = (notes, t, o) => notes.push(`바이브코딩: ${bare(t)}${o?.length ? ` (${o.join(" · ")})` : ""}`);

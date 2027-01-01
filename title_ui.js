@@ -139,7 +139,7 @@ export function html(c, o = {}) {
   const mode = hasRuns ? "ng" : last ? "cont" : "first";
   const collected = c.n.album + c.n.mg + c.n.dex > 0;
   const target0 = D.FIRE_TARGET.single;
-  const jobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer"))  .map(([k, j]) => SHORT[k] || j.n);
+  const jobs = D.openList().map((k) => SHORT[k] || D.SIDEJOBS[k].n)  ;
   const marq = jobs.map(esc).join(" · ") + " · ";
   const othL = saved.filter((x) => x !== last).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || a.slot - b.slot), others = othL.length;
 
@@ -183,6 +183,7 @@ export function html(c, o = {}) {
       ${mode === "ng" ? ngBtn : mode === "first" ? `<button class="a6t-gold" data-new>새 인생 시작</button>` : ""}
       ${mini}${row}
       ${foot ? `<div class="a6t-foot">${foot}</div>` : ""}
+      <div class="a6t-ver">지어낸 이야기예요. 시세와 수익도 게임 안의 숫자이고 투자 조언이 아닙니다</div>
       <div class="a6t-ver">${esc(VERSION)}${BUILD ? ` · ${esc(BUILD.replace(/^a6-/, ""))}` : ""}</div>
     </div></div>` };
 }
@@ -301,7 +302,7 @@ function quickWin(c, slot) {
 
  
 function tourWin(c, onStart) {
-  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = Object.entries(D.SIDEJOBS).filter(([k, j]) => j.play && !(D.CLUB1_ON && k === "pioneer")).length;
+  const { won, D, esc } = c, target = won(D.FIRE_TARGET.single), nJobs = D.openList().length;
   const ppl = pickCast(c);
   const P = [
     { bg: "img/bg/desk.webp", who: [], h: `낮에는 <span>회사원</span>`, t: `스물일곱 살, 직장인의 삶을 살게 됩니다. 한 달에 쓸 수 있는 행동력은 정해져 있습니다. 일을 할지, 공부할지, 사람을 만날지, 투잡에 시간을 투자할지 고르셔야 합니다. 다 해 보겠다고요? 그것은 불가능하죠!` },

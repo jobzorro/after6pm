@@ -240,7 +240,7 @@ const DEAL_N = { pr: "파티는 도장 찍기 전", ucafe: "사장님은 흥정 
 const dealUnit = (s, d) => (d.job === "pr" ? s.pr?.rooms?.find((x) => x.id === d.id) : d.job === "airbnb" ? s.ab?.units?.find((x) => x.id === d.id) : d.job === "ucafe" ? s.uc?.stores?.find((x) => x.id === d.id) : s.chicken?.stores?.[0]) || null;
 function dealCut(s, d, to, lines) {  
   const u = dealUnit(s, d); if (!u || !(d.was > 0) || u.rent !== d.now || !(to < d.pct)) return;
-  u.rent = Math.round(d.was * (1 + to / 100)); lines.push(`${d.name || "가게"} 월세 +${pc1(d.pct)}% → +${pc1(to)}% (${won(u.rent)})`);
+  u.rent = Math.round(d.was * (1 + to / 100)); lines.push(`${d.name || "가게"} 월세 인상 +${pc1(d.pct)}% → +${pc1(to)}% (새 월세 ${won(u.rent)})`);
 }
  
  
@@ -252,10 +252,18 @@ const dealFold = {
     const who = d.job === "airbnb" ? "집주인" : "건물주", nm = d.name || "가게";
     if (o.x == null) { notes.push(`${nm}: 지난번처럼 서류대로 도장을 찍었다`); return true; }  
     const L = [], tier = tierOf(clamp(o.x * REP.k, 0, 1)), k = tier === "great" ? 3 : tier === "good" ? 2 : tier === "mid" ? 1 : 0; dealCut(s, d, dealSteps(d)[k], L);
-    notes.push(L.length ? `지난번처럼 ${jo(who, "과", "와")} 마주 앉아 깎았다. ${L[0]}` : `${nm} 재계약: 지난번처럼 흥정했지만 이번엔 안 깎였다(월세 +${pc1(d.pct)}%, ${won(d.now)})`); return true;
+    notes.push(L.length ? `지난번처럼 ${jo(who, "과", "와")} 마주 앉아 깎았다. ${L[0]}` : `${nm} 재계약: 지난번처럼 흥정했지만 이번엔 안 깎였다(월세 +${pc1(d.pct)}%, 새 월세 ${won(d.now)})`); return true;
   },
 };
 const dealStar = (s, d, v) => { const u = dealUnit(s, d); if (!u || typeof u.rating !== "number") return []; const hi = d.job === "ucafe" ? 4.95 : 5; if (d.job === "chicken") { for (const x of s.chicken.stores) x.rating = Math.min(hi, x.rating + v); } else u.rating = Math.min(hi, u.rating + v); return [`${d.job === "chicken" ? "매장" : u.name || "가게"} 별점 +${v.toFixed(2)}`]; };
+ 
+const DEAL_UC = [
+  { no: "도장을 찍었다. 고정비가 한 칸 올랐다." },
+  { x: (n, y, p, w) => `건물주가 ${n}에서 커피를 한 잔 뽑아 앉는다. 제 카드로 뽑았으니 손님이다. 다 마시더니 가방에서 서류를 꺼낸다. 계약한 지 ${y}년, 월세를 ${p}% 올려 ${w}으로 하자는 서류다. 컵은 비었고 도장 자리도 비어 있다.`, no: "도장을 찍었다. 건물주가 컵을 분리수거까지 하고 갔다. 월세는 그대로 오른 값이다." },
+  { x: (n, y, p, w) => `건물주가 ${n}에 와서 의자에 하나씩 앉아 본다. 네 번째 의자에서 계약이 ${y}년을 채웠다는 말을 꺼낸다. 편한 모양이다. 무릎 위 서류에는 월세 ${p}% 인상, ${w}이라고 적혀 있다. 도장은 아직 안 찍었다.`, no: "도장을 찍었다. 건물주가 제일 편한 의자를 알려 주고 갔다. 다음 달부터 월세가 오른다." },
+  { x: (n, y, p, w) => `${n} 키오스크 옆에 봉투가 끼워져 있다. 손님 쪽지인 줄 알고 웃으며 폈다. 계약이 ${y}년을 채웠다는 건물주 서류다. 월세는 ${p}% 올려 ${w}. 도장 자리 옆에 '천천히 보세요'라고 적혀 있다. 건물주는 문밖에 서 있다.`, no: "도장을 찍어 봉투에 도로 넣었다. 봉투는 건물주가 가져가고 오른 월세는 남았다." },
+];
+const ucDeal = (s, d) => DEAL_UC[d.job === "ucafe" ? (s.mgp?.deal?.n || 0) % DEAL_UC.length : 0];
 reg("deal1", {
   jobs: ["pr", "ucafe", "airbnb", "chicken"], job: "pr", kind: "ev", stat: "talk", tag: "재계약", fold: dealFold,  
   name: (s, d) => DEAL_N[d?.job] || "도장 찍기 전",
@@ -264,8 +272,8 @@ reg("deal1", {
   gain: "점수에 따라 이번 재계약 결과가 달라져요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => (d.bin && d.job === "ucafe" ? { bin: true, goal: "인상이 절반으로" } : d.bin ? { bin: true, goal: "재료비가 내려가요" } : { from: dealSteps(d)[0], to: dealSteps(d)[3], steps: dealSteps(d) }),
   scene: (s, d) => ({ title: "월세 재계약 날이 왔다", bg: d.job === "pr" ? "partyroom" : d.job === "airbnb" ? "airbnb" : d.job === "ucafe" ? "ucafe" : undefined,
-    text: `${d.name || "가게"} 계약이 ${Math.round((d.months || 24) / 12)}년을 채웠다. ${d.job === "airbnb" ? "집주인이" : "건물주가"} 서류를 들고 왔다. 서류에는 월세 +${pc1(d.pct)}%(${won(d.now)})가 적혀 있다. 도장은 아직 안 찍었다.`,
-    yes: "마주 앉아 직접 흥정한다", no: "서류대로 도장을 찍는다", noText: "도장을 찍었다. 고정비가 한 칸 올랐다." }),
+    text: ucDeal(s, d).x?.(d.name || "우리 매장", Math.round((d.months || 24) / 12), pc1(d.pct), won(d.now)) || `${d.name || "가게"} 계약이 ${Math.round((d.months || 24) / 12)}년을 채웠다. ${d.job === "airbnb" ? "집주인이" : "건물주가"} 서류를 들고 왔다. 서류에는 월세를 ${pc1(d.pct)}% 올려 ${won(d.now)}으로 한다고 적혀 있다. 도장은 아직 안 찍었다.`,
+    yes: "마주 앉아 직접 흥정한다", no: "서류대로 도장을 찍는다", noText: ucDeal(s, d).no }),
   hook(s, sc, i) {
     if (sc.onChoose === "uc_lease" && i === 1 && sc.f30) { const u = s.uc?.stores?.find((x) => x.id === sc.f30.id); return u ? { job: "ucafe", bin: 1, id: u.id, name: u.name, pct: sc.f30.up * 100 } : null; }
     if (sc.onChoose === "chb_ev" && sc.chb === "renew" && sc.choices?.[i]?.chbA === "nego") return { job: "chicken", bin: 1, nego: 2 };  
@@ -314,11 +322,11 @@ reg("carwash2", {
 reg("club2", {
   job: "club", kind: "club", stat: "charm", tag: "큰 모임", when: (s) => !!s.club?.kind && (s.club.stg?.sg ?? Math.min(4, (s.club.lv || 0) + 1)) >= 2,  
   head: (s, d) => d?.t || "새 얼굴이 여럿 온 날", sub: () => "새 회원 다섯이 한 줄씩 자기소개를 한다. 뒤풀이에서 이름을 불러 줄 수 있을까.",
-  gain: "이름을 잘 불러 주면 만족도가 오르고 새 회원이 붙어요. 못 불러도 손해는 작아요. 건너뛰면 보통 결과예요.",
+  gain: "이름을 잘 불러 주면 회원 만족이 오르고 새 회원이 붙어요. 못 불러도 손해는 작아요. 건너뛰면 보통 결과예요.",
   card(s) { const c = r5(8 * pi(s)); return { title: "\"다음엔 친구랑 올게요\"", bg: "cafe", text: "뒤풀이가 끝날 무렵, 이름을 불러 준 새 회원이 다가왔다. \"다음 모임에 친구 한 명 데려와도 돼요? 자리가 있으면요.\"",
-    choices: [{ t: `자리를 하나 더 잡아 둔다 (−${won(c)})`, eff: { cash: -c, cashAs: "모임 비용" }, text: "다음 모임 예약을 한 자리 늘렸다.", run: (s2) => { const C = s2.club; if (!C?.kind) return []; C.promo = (C.promo || 0) + 0.5; return ["다음 달 새 회원 +"]; } }, { t: "이번엔 지금 인원으로 간다", eff: {}, text: "다음 분기에 꼭 부르겠다고 했다." }] }; },
+    choices: [{ t: `자리를 하나 더 잡아 둔다 (−${won(c)})`, eff: { cash: -c, cashAs: "모임 비용" }, text: "다음 모임 예약을 한 자리 늘렸다.", run: (s2) => { const C = s2.club; if (!C?.kind) return []; C.promo = (C.promo || 0) + 0.5; return ["다음 달에 새 회원이 더 와요"]; } }, { t: "이번엔 지금 인원으로 간다", eff: {}, text: "다음 분기에 꼭 부르겠다고 했다." }] }; },
   ask: () => ({ title: "조용히 빠진 한 명", bg: "cafe", text: "지난 모임에서 이름을 잘못 부른 회원이 단체방에서 말이 없다. 다음 모임 참석 투표에도 표시가 없다.",
-    choices: [{ t: "따로 안부를 묻는다 (멘탈 −1)", eff: { mental: -1 }, text: "\"지난번엔 정신이 없었어요. 다음에 꼭 봬요.\" 한참 뒤에 웃는 얼굴이 돌아왔다.", run: (s2) => { const C = s2.club; if (!C?.kind) return []; C.sat = clamp((C.sat || 0) + 1, 0, 100); return ["만족도 +1"]; } }, { t: "다음 모임까지 기다린다", eff: {}, text: "이름표를 미리 만들어 두기로 했다." }] }),
+    choices: [{ t: "따로 안부를 묻는다 (멘탈 −1)", eff: { mental: -1 }, text: "\"지난번엔 정신이 없었어요. 다음에 꼭 봬요.\" 한참 뒤에 웃는 얼굴이 돌아왔다.", run: (s2) => { const C = s2.club; if (!C?.kind) return []; C.sat = clamp((C.sat || 0) + 1, 0, 100); return ["회원 만족 +1"]; } }, { t: "다음 모임까지 기다린다", eff: {}, text: "이름표를 미리 만들어 두기로 했다." }] }),
   news: "새로 온 사람들의 이름을 처음으로 외워서 불렀다.",
 });
 
@@ -343,6 +351,12 @@ export const CR_TX = [
   { t: "박제된 예언", x: "다른 리더가 '올해 안에 결혼'이라고 못 박았다가 빗나간 리딩이 박제돼 퍼졌다. 사람들이 '타로 다 이런 거 아니냐'고 묻는다. 내 댓글 창도 덩달아 술렁인다.", n: "남의 빗나간 예언이 박제돼 퍼졌어요" },
   { t: "\"AI가 더 잘 맞던데요\"", x: "'AI 타로가 사람보다 정확하다'는 글이 추천 칸에 올랐다. 내 게시물에도 '공짜로 보면 되는데 왜 돈을 내요?' 댓글이 줄줄이 달렸다.", n: "'AI 타로가 사람보다 정확하다'는 글이 퍼졌어요" },
   { t: "아는 사람이 쓴 글", x: "예전에 같이 부스를 하던 리더가 익명 게시판에 글을 올렸다. 이름은 없지만 누가 봐도 내 이야기다. '후기는 다 지인'이라는 줄에 공감이 붙는다.", n: "예전에 같이 일하던 리더가 쓴 저격 글이 돌았어요" },
+   
+  { t: "댓글 창이 또 시끄럽다", x: "'타로 끊고 적금 든 후기'라는 글이 크게 퍼졌다. 조회 수가 적금 이자보다 빨리 는다. 내 계정에도 '여기도 끊으세요' 댓글이 다섯 개 달렸다.", n: "'타로 끊고 적금 든 후기'라는 글이 크게 퍼졌어요" },
+  { t: "빙고 한 판", x: "'타로 리더가 꼭 하는 말'로 만든 빙고판이 돌았다. 내가 어제 쓴 말이 일곱 칸이다. 누가 내 게시물마다 '빙고'라고 댓글을 달고 있다.", n: "'타로 리더가 꼭 하는 말' 빙고판이 돌았어요" },
+  { t: "3분 12초", x: "한 해 동안 빗나간 예언만 모은 영상이 올라왔다. 3분 12초에 내 말투를 흉내 내는 사람이 나온다. 나보다 잘한다. 내 댓글 창에 '3:12 보고 왔어요'가 줄줄이 달렸다.", n: "빗나간 예언만 모은 영상이 퍼졌어요" },
+  { t: "\"고양이가 뽑은 게 낫던데요\"", x: "고양이가 발로 뽑은 카드가 다 맞았다는 영상이 추천 칸에 올랐다. 내 게시물에도 '고양이한테 배우세요' 댓글이 달렸다. 그 고양이는 상담비로 멸치를 받는다.", n: "'고양이가 뽑은 타로가 더 맞는다'는 영상이 퍼졌어요" },
+  { t: "아는 사람이 또 쓴 글", x: "예전에 같이 부스를 하던 리더가 글을 또 올렸다. 제목이 '그때 그 사람 근황'이다. 이번에도 이름은 없는데 내가 까는 천 색깔까지 적혀 있다. '아직도 하네'라는 줄에 공감이 붙는다.", n: "예전에 같이 일하던 리더가 글을 또 올렸어요" },
 ];
 export const crTx = (v) => CR_TX[((v | 0) % CR_TX.length + CR_TX.length) % CR_TX.length];
 reg("tarot4", {

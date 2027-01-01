@@ -510,7 +510,7 @@ img.face,img.body{transition:filter .3s ease-out}
 .cine{position:fixed;inset:0;z-index:80;background:#000;overflow:hidden;cursor:pointer;animation:cin .45s ease-out}
 .cine .cimg{position:absolute;inset:0;background:center/cover no-repeat;animation:kb 7s ease-out forwards;filter:saturate(1.08)}
 .cine .cimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006,#0000 30%,#0000 50%,#000d)}
-/* 12-22 휴대폰에서 얼굴 잘림: --fc(보여 줄 범위 가운데 0~1)·--fs(그 폭 0~1)는 cine_focus.js. 범위가 화면보다 넓으면 그만큼 줄이고 뒤에 흐린 그림(.cbk). 넓은 화면은 지금처럼 꽉 채운다 */
+/* 12-22 휴대폰에서 얼굴 잘림: --fc(보여 줄 범위 가운데 0~1)·--fs(그 폭 0~1)는 cine_focus.js. 범위가 화면보다 넓으면 그만큼 줄이고 뒤에 흐린 그림(.cbk) */
 @supports (width:1cqw){
 .cine{container-type:size}
 .cine .cimg.fc{--iw:min(max(100cqw, 150cqh), 100cqw / var(--fs));--ix:clamp(100cqw - var(--iw), 50cqw - var(--fc) * var(--iw), 0px);
@@ -519,8 +519,16 @@ img.face,img.body{transition:filter .3s ease-out}
 @media (max-aspect-ratio:1/1){
 .cine .cimg.fc{--iw:min(max(100cqw, 117cqh), 100cqw / var(--fs));background-position-y:max(11cqh, (100cqh - var(--iw) / 1.5) * .42)} /* 117 = 위아래 검은 띠(11%) 사이 78% × 1.5. 머리가 띠에 안 가린다 */
 .cine .cimg.fc.wide{animation-name:kbw}}
+@media (min-aspect-ratio:1001/1000){ /* 12-30 아주 넓은 화면(눕힌 휴대폰·초광폭)과 통째 그림(.whole)은 위아래 띠 사이에 통째로 넣는다. 인물을 얹는 배경(.cppl)은 그대로 꽉 채운다 */
+.cine:not(:has(.cppl)) .cimg.fc{--iw:min(100cqw, 117cqh);background-position:center;transform-origin:50% 50%;animation-name:kbw}
+.cine:not(:has(.cppl)) .cbk.land{display:block}}
+@media (min-aspect-ratio:1001/1000) and (max-aspect-ratio:21/10){ /* 12-31 PC·태블릿은 꽉 채운다(대표). 그림 윗부분을 --fk 만큼만 위 띠 뒤로 올려 머리가 안 가리게 */
+.cine:not(:has(.cppl)) .cimg.fc:not(.whole){--iw:min(max(100cqw, 150cqh), 100cqw / var(--fs));
+  background-position:var(--ix) max(11cqh - var(--fk, .03) * var(--iw) / 1.5, min(89cqh - var(--iw) / 1.5, (100cqh - var(--iw) / 1.5) * .5));
+  transform-origin:calc(var(--ix) + var(--fc) * var(--iw)) 11cqh}}
 }
 .cine .cbk{position:absolute;inset:-24px;background:center/cover no-repeat;filter:blur(18px) brightness(.45) saturate(1.1)}
+.cine .cbk.land{display:none}
 @keyframes kbw{from{transform:scale(1.04)}to{transform:scale(1)}}
 .cine .cppl{position:absolute;left:0;right:0;bottom:10.5%;/* 12-12 아래 검은 띠(11%)에 발끝이 걸리게 */height:68%;display:flex;justify-content:center;align-items:flex-end;z-index:2}
 .cine .cppl img{height:100%;width:auto;max-width:62%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 24px #000b);animation:walkin .9s cubic-bezier(.2,.8,.2,1) both}
@@ -1244,6 +1252,7 @@ select.btn{min-height:40px}
 .st-foot{font-size:11.5px;color:var(--muted);line-height:1.6;padding:14px 6px 4px}
 .st-foot b{color:var(--fg)}.st-foot a,.st-foot [data-st]{color:inherit;text-decoration:underline;cursor:pointer}
 .st-close,.shop-close{display:block;width:100%;margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;font-weight:700}
+/* 12-30 문의 창 */.ct-k{display:flex;gap:8px;margin-top:12px}.ct-k button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:inherit;font:inherit;font-weight:700}.ct-k button.on{border-color:var(--gold);color:var(--gold)}.ctw .st-code{font-size:16px;padding:12px;margin-top:10px}.ct-in{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:10px;overflow-wrap:anywhere}.ct-in b{color:var(--fg)}.ct-go{width:100%;margin-top:12px;min-height:48px}.ct-2{display:flex;gap:8px;margin-top:8px}.ct-2 .btn{flex:1;min-height:44px}.err-b{display:flex;gap:8px;margin-top:8px}.err-b button{flex:1;min-height:44px;border:1px solid var(--red);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700}
 .st-code{display:block;width:100%;margin-top:8px;font-size:12px;background:#0b0d1a;color:#dfe3ff;border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical;font-family:inherit}
 .st-bug{position:fixed;left:10px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:60;width:42px;height:42px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.45)}
 .shop-note{font-size:12.5px;color:var(--muted);padding:10px 4px 0}
@@ -1793,6 +1802,7 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .pfig.ob-cue::before{top:55%;width:150px;height:200px;margin:-100px 0 0 -75px}
 .ob-cueb{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;background:#1b1f3f;color:#fff;border:1.5px solid var(--gold);font-size:14px;font-weight:800;line-height:1.3;padding:9px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.6);z-index:9;pointer-events:none}
 .ob-cueb::after{content:"";position:absolute;left:calc(50% + var(--ax,0px));top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}.pfig .ob-cueb{bottom:auto;top:38%}.ob-cueb.dn{bottom:auto;top:calc(100% + 9px)}.ob-cueb.dn::after{top:auto;bottom:100%;border:7px solid transparent;border-bottom-color:var(--gold);border-top:0}
+.next.os-next.ob-cuegap{margin-bottom:46px;bottom:calc(112px + env(safe-area-inset-bottom,0px))} /* 12-30 말풍선 자리 */
 .ob-looktx{line-height:1.6;padding:2px 2px 6px}
 @media (prefers-reduced-motion:reduce){.ob-cue,.ob-cue::before{animation:none!important}}
 
@@ -1813,3 +1823,13 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .filters>button,.a6sp-tabs button,#app .btn.sm{position:relative}
 .a6sp-tabs{row-gap:13px;margin-block:12px}
 .filters{padding-block:5px;margin-block:-5px}
+/* 12-30 화상 모임: 한자리에 선 모습이 아니라 화면 칸 */
+.pstage.a6vd{background-position:80% 40%}.pstage.a6vd .crowd{inset:38px 10px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;align-items:stretch}
+.pstage.a6vd .pfig{height:auto;max-width:none;margin:0;overflow:hidden;border-radius:10px;background:linear-gradient(#4a5078,#2a2e4e);border:1px solid rgba(255,255,255,.22);justify-content:flex-start}
+.pstage.a6vd .pfig:nth-child(2){background:linear-gradient(#6b5a52,#3a2f36)}.pstage.a6vd .pfig:nth-child(3){background:linear-gradient(#45605f,#26363c)}.pstage.a6vd .pfig:nth-child(4){background:linear-gradient(#5f4f73,#322b48)}
+.pstage.a6vd .pfig:only-child{grid-column:1/-1}
+.pstage.a6vd .pfig img.body{width:78%;height:auto!important;max-width:none;flex:none;margin-top:4px;filter:none}.pstage.a6vd .pfig:only-child img.body{width:46%}
+.pstage.a6vd .pfig .pn,.pstage.a6vd .pfig.noart .pn{left:5px;bottom:4px}.pstage.a6vd .pfig .say,.pstage.a6vd .pfig.noart .say{left:auto;right:5px;bottom:4px;max-width:58%;overflow:hidden;text-overflow:ellipsis}.pstage.a6vd .pfig .a6rt,.pstage.a6vd .pfig.noart .a6rt{left:5px;top:4px;bottom:auto}
+.pstage.a6vd .pfig.noart .pface{margin:auto}.pstage.a6vd::after{background:linear-gradient(180deg,rgba(10,10,30,.55) 0,rgba(10,10,30,0) 24%)}
+.pstage.a6vd .ptop{white-space:nowrap}.pstage.a6vd .ptop b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pstage.a6vd .ptop span{flex:none}.pstage.a6vd .ptop .tag{margin-left:0}
+.pstage.a6vd .more.tjx-stmore{top:auto;bottom:38px;right:12px;min-height:32px}

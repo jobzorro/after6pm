@@ -10,7 +10,7 @@ const PT = GEN.PLACE_TALK || {};
 const PQA = GEN.PLACE_QA || {}, HQA = GEN.HOOK_QA || {}, MAN = GEN.TALK_MANNER || {};
 const STY = ["솔직", "다정", "농담", "진지"], QA_MEM = 6;  
 const WORKY = /야망|열정/;
-const ONLINE = new Set(["app", "chat", "market"]);
+const ONLINE = new Set(["app", "chat", "market", "hbon"]);  
 const MARKET_JOB = new Set(["cs", "vibe", "tarot", "tutoring"]);
 const hashN = (str) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 const batchim = (w) => { const ch = String(w).charCodeAt(String(w).length - 1); return ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 > 0; };
@@ -38,11 +38,12 @@ const stateOf = (L) => { const a = (L || []).filter((t) => !isAsk(t)); return a.
 const JON = /(?:요|니다|죠|세요)(?=[.?!~…,"'\s]|$)|니까(?=[.?!~…"']|$)/; export const isJon = (t) => JON.test(String(t || ""));  
  
 export function manner(r, c, q, online) {
+  if (online === "hbon" && MAN.video) return r.pick(MAN.video["q" + q] || [""]);  
   const P = c?.personality || [], G = MAN.groups || {}, ks = Object.keys(G).filter((k) => (G[k].p || []).some((w) => P.includes(w))), g = G[ks.length ? r.pick(ks) : MAN.def] || null, L = g?.[(online ? "on" : "q") + q];
   return L?.length ? r.pick(L) : "";
 }
 const mixMan = (re, man, r) => { const m = /^("[^"]*")(?:\s+(\S[\s\S]*))?$/.exec(re); if (!man || !m) return re; if (m[2] && /"/.test(m[2])) return re; return m[2] && !r.chance(0.6) ? re : `${m[1]} ${man}`; };  
-export function keyOf(s, sp, D, id, CH) { if (!sp) return null; if (D.SPOTS[sp]?.loc === "office") return "office"; if (sp === "kids" && !(s.fam?.kids || []).some((k) => s.t - k.born >= 24 && s.t - k.born < 120)) return null;  
+export function keyOf(s, sp, D, id, CH) { if (!sp) return null; if (String(sp).startsWith("hb_") && s.era?.pandemic > 0 && has("hbon")) return "hbon"; if (D.SPOTS[sp]?.loc === "office") return "office"; if (sp === "kids" && !(s.fam?.kids || []).some((k) => s.t - k.born >= 24 && s.t - k.born < 120)) return null;  
   if (sp === "app" && Object.values(s.rel || {}).some((x) => x.lover || x.spouse)) return null;  
   if (sp === "market" && !(s.sj?.active || []).some((j) => MARKET_JOB.has(j))) return null;  
   if (id && CH && !who(CH[id], sp)) return null; if (sp === "kids" && s.rel?.[id]?.lover && Object.values(s.rel).some((x) => x.spouse)) return null;   if (sp === "parents" && !((s.fam?.parents ?? 100) > 0)) return null; return has(sp) ? sp : null; }  
@@ -64,7 +65,7 @@ function callOf(s, id, kind, key, X) {
   if (kind === "pal" || kind === "lover") return voc(g);
   if (kind === "co" || kind === "exco") return c.rank === "junior" ? "선배" : X.callName(s, c);  
   if (d <= -8) return (x.aff || 0) >= 45 ? (c.gender === "F" ? (s.me.gender === "F" ? "언니" : "오빠") : (s.me.gender === "F" ? "누나" : "형")) : "선배님";
-  return key.startsWith("hb_") ? `${g} 님` : `${g} 씨`;
+  return /^hb(?:_|on$)/.test(key) ? `${g} 님` : `${g} 씨`;
 }
 const fill = (t, m) => String(m.fork ? m.fork(t) : t || "").replace(/\{call\}/g, m.call).replace(/\{name\}/g, m.name).replace(/\{rank\}/g, m.rank).replace(/\{place\}/g, m.place);
 const hookL = (k, ban, r) => { const H = PT.hooks?.[k]; const L = H && (ban ? H.b || H.y : H.y); return L?.length ? r.pick(L) : ""; };
@@ -156,7 +157,7 @@ function sceneQ(s, r, id, key, X) {
     qa = pickQ(L, rec, r, s, key);
   }
   const fit = (o, q, ban = theyBan) => ({ t: fill(meBan ? o.tb || o.t : o.t, m), re: fill(ban ? o.rb || o.re : o.re, m), q });
-  const add = (re, q) => mixMan(re, manner(r, c, q, on), r);  
+  const add = (re, q) => mixMan(re, manner(r, c, q, key === "hbon" ? key : on), r);  
   let open, opts;
   if (qa) {
     let q = String((theyBan ? qa.qb || qa.q : qa.q) || ""); const CL = /^(\([^)]*\)\s*)?\{call\}(?=[,!.\s])[,!.]?\s*/;  
@@ -168,7 +169,7 @@ function sceneQ(s, r, id, key, X) {
     const MO = kind0 === "mentor" && seen && !own && !theyBan && !on ? SAY.M().mentor_open || [] : [];   const S0 = own && c.lines?.hello ? [c.lines.hello] : [...MO, ...stateOf((kind === "lover" && X.jonOf?.(id, s) && P.open?.lover_p) || (kind0 === "exco" && seen ? P.open?.plain : P.open?.[kind]) || P.open?.plain)], S1 = seen ? S0 : S0.filter((t) => !AGAIN.test(t)), S = seen || S1.length ? S1 : [];  
     const W = (PT.workFan?.open || []).filter((t) => !isAsk(t));
     open = life || [pre, newbie ? "" : work && W.length && r.chance(0.4) ? r.pick(W) : S.length ? SAY.fresh(s, "po:" + key, S, r) : ""].reverse().filter(Boolean).join(" ");
-    const ban = life ? !isJon(life) : theyBan, badL = working ? bad : nb.length ? nb : bad, g = (o, q) => { const z = fit(o, q, ban); z.re = mixMan(z.re, manner(r, c, q, on), r); return z; };
+    const ban = life ? !isJon(life) : theyBan, badL = working ? bad : nb.length ? nb : bad, g = (o, q) => { const z = fit(o, q, ban); z.re = mixMan(z.re, manner(r, c, q, key === "hbon" ? key : on), r); return z; };
     if (work && wb.length) { const w = fit(r.pick(wb), 2, ban), fr = PT.workFan?.[ban ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, g(r.pick(mid), 1), g(r.pick(nb.length ? nb : bad), 0)]; }
     else opts = [g(SAY.fresh(s, "pg2", good, r), 2), g(SAY.fresh(s, "pg1", mid, r), 1), g(SAY.fresh(s, "pg0", badL, r), 0)];
     if (!ban && kind0 !== "lover" && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: SAY.about(s, lk, meBan), re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; }  

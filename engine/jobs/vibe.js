@@ -13,11 +13,11 @@ import * as BM from "./vibe_bm.js";
 export { BM };
 import * as BM2 from "./vibe_bm2.js";  
 export { BM2 };
-import * as VW from "./vibe_work.js";  
+import * as GU from "./guest.js"; import * as VW from "./vibe_work.js";  
 export { VW };
 import * as VO from "./vibe_own.js";  
 import * as VBS from "./vibe_stage.js";  
-import { VB_ALT } from "../vb_alt.js";  
+import { VB_ALT, VB_LAUNCH, VB_M5UP } from "../vb_alt.js";  
 import * as VR from "../vb_rpg.js";  
 import * as TR from "../tree.js";  
 import * as VT from "../vb_tree.js";  
@@ -237,7 +237,7 @@ export function swapDom(s, from, to) {
   if (!dm.on || i < 0 || !DOMS[to] || dm.picks.includes(to)) return { ok: false, msg: "바꿀 수 없어요" };
   const lost = Math.round(dm.u[from] || 0); delete dm.u[from]; if (dm.meetT) delete dm.meetT[from]; dm.picks[i] = to; dm.u[to] = 0;
   log(s, `바이브코딩: 도메인 ${DOMS[from].n} → ${DOMS[to].n}`, "work");
-  return { ok: true, msg: `${DOMS[from].n} 이해도 ${lost}을 내려놓고 ${DOMS[to].n}에서 0부터 다시 시작해요` };
+  return { ok: true, msg: `${DOMS[from].n} 이해도 ${jo(lost, "을", "를")} 내려놓고 ${DOMS[to].n}에서 0부터 다시 시작해요` };
 }
  
 export const retIsDom = (s, t) => domOn(s) && !!t.dom && s.vibe.dom.picks.includes(t.dom);
@@ -504,7 +504,7 @@ export function wallInfo(s, f) {
 export const wallsNow = (s) => { const R = s.vibe?.rpg; return !R ? [] : Object.keys(R.gxp).filter((f) => VR.FIELDS[f] && VR.atWall(R, f)).sort((a, b) => (R.focus === b) - (R.focus === a) || R.gxp[b] - R.gxp[a]); };
 const chkP = (s, st, dc) => Math.max(0.05, Math.min(0.95, 0.5 + ((s.st?.[st] ?? 30) - dc) / 40));
 function wallScene(s, f, I) {
-  const G = VR.VB_G, n = I.n, X = n === 0 ? VR.wall0(f, s.vibe.rpg)   : VR.VB_WALL2[n], dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{F\}/g, FN(f));
+  const G = VR.VB_G, n = I.n, X = n === 0 ? VR.wall0(f, s.vibe.rpg)   : VR.wall2Of(n, f, vbKey(s))  , dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{F\}/g, FN(f));
   const st2 = n === 0 ? VR.VB_WALL[f].st : "sense", dcN = dc + (n === 0 ? G.wall.num0 : 0);  
   const ng = [`빨간 에러 줄이 하나 지워지면 둘이 생겼다. 자정 넘어 '${FN(f)} 임시' 브랜치를 하나 더 만들고 커밋 없이 껐다.`,  
     `테스트는 다 통과했는데 사용자 화면에서만 깨진다. 재현이 안 된다는 말을 세 번 쓰고 지웠다.`,
@@ -941,8 +941,8 @@ function evPool(s) {
   const mo = Math.max(10, Math.round(A ? mrr(s, A) + (A.onceM || 0) - appServer(s, A) - appAiCall(s, A) : 0)), bill = r5(25 * pi);
   return [
      
-    { id: "e02", ph: "early", ok: V.lv <= 2 && V.site, once: 1, onChoose: "vb_ev", t: "요가원 원장님", x: "동네 요가원 원장님이 수업 예약 페이지가 있으면 좋겠다고 한다. 지금은 메신저로 하나하나 받는다고. 첫 레퍼런스 기회다.",
-      c: [{ t: "무료로 만들고 후기·로고 사용 동의를 받는다", eff: {}, text: "\"정말요? 회원들한테 자랑할게요!\" 포트폴리오 첫 줄이 생겼다." },
+    { id: "e02", ph: "early", ok: V.lv <= 2 && V.site, once: 1, onChoose: "vb_ev", t: "요가원 원장님", x: "동네 요가원 원장님이 수업 예약 페이지가 있으면 좋겠다고 한다. 지금은 메신저로 하나하나 받는다. 어제는 같은 자리에 두 분이 누웠단다.",
+      c: [{ t: "무료로 만들고 후기·로고 사용 동의를 받는다", eff: {}, text: "\"정말요? 회원들한테 자랑할게요!\" 원장님이 그 자리에서 단체방에 올렸다. 아직 한 줄도 안 만들었다." },
         { t: "30만 원 견적을 낸다", check: { stat: "talk", dc: 50 }, ok: { text: "\"그 정도면 하죠.\" 첫 유료 의뢰다.", eff: {} }, ng: { text: "\"생각해 볼게요.\" 원장님은 다시 메신저로 예약을 받는다.", eff: { mental: -2 } } }] },
     { id: "e03", ph: "early", ok: V.lv <= 2 && V.m >= 1 && freeOk(s), once: 1, t: "구독료 네 줄", x: "코딩 도구, 개발 환경, DB, 배포 서비스. 무료 티어만으로는 부업이 안 된다는 걸 깨달았다. 카드 명세서에 달러가 찍힌다.",
       c: [{ t: "필수 도구 두 개만 유료로 쓴다 (월 5만)", eff: { vb_tool: 1 }, text: "코디가 빨라졌다. 하루 한도에 걸려 멈추는 일이 없어졌다." },
@@ -961,16 +961,16 @@ function evPool(s) {
       c: [{ t: "실시간 소통·국내 규정 이해·보안 문서를 앞세운다", check: { stat: "talk", dc: 50 }, ok: { text: "\"밤에도 메신저 답이 오는 게 크네요.\" 제값에 계약했다.", eff: { vb_rep: 2, stat: { mkt: 0.8 }, vb_offer: "market" } }, ng: { text: "\"고민해 볼게요.\" 일주일 뒤 해외 팀과 계약했다는 소식.", eff: { mental: -3 } } },
         { t: "가격을 깎아 맞춘다", eff: { vb_cut: 0.6, vb_rep: 1 }, text: "계약은 했다. 시급은 계산하지 않기로 했다." }] },
     { id: "e08", ph: "mid", ok: V.lv >= 2 && V.delivered >= 2, once: 1, onChoose: "vb_ev", t: V.lv >= 3 ? "개발 일지가 터졌다" : "후기 글이 터졌다", x: `${V.lv >= 3 ? `'${emp ? "퇴근 후 2시간 만에" : "2시간 만에"} 만든 학원 출결 앱' 글이` : "납품받은 학원 원장이 올린 출결 앱 후기가"} 커뮤니티 인기글에 올랐다. 하룻밤 사이 문의 DM이 11개 왔다.`,  
-      c: [{ t: "학원 전용 패키지를 바로 만든다", eff: { stat: { mkt: 1 }, item: "vb_mon" }, text: "같은 앱을 학원마다 고쳐 쓰는 구조. 모니터를 하나 더 들여 두 화면을 나란히 띄웠다. 업종 전문가의 시작이다." },
+      c: [{ t: "학원 전용 패키지를 바로 만든다", eff: { stat: { mkt: 1 }, item: "vb_mon" }, text: "같은 앱을 학원마다 고쳐 쓰는 구조. 모니터를 하나 더 들여 두 화면을 나란히 띄웠다. 하나는 1호 학원, 하나는 2호 학원이다. 1호 원장님 이름이 2호에 붙어 있어서 얼른 뗐다." },
         { t: "문의마다 맞춤 견적을 낸다", eff: { hp: -6 }, text: "열한 통 답장을 쓰다 새벽 2시. 그래도 세 건이 남았다." }] },
     { id: "e09", ph: "mid", ok: AL || V.rets.length >= 1, t: "API 정책 변경", x: `새벽 1시, 서비스가 멈췄다는 알림이 왔다. 연동한 외부 서비스가 인증 방식을 바꿨다. ${AL ? `'${A.nm}' 사용자 ${Math.max(5, Math.round(A.users / 3))}명이 결제 중이었다.` : "고객 가게 예약이 막혔다."}`,
       c: [{ t: "새벽에 일어나 패치한다", eff: { hp: -12, eye: emp ? 3 : 0, vb_rep: 2 }, text: emp ? "새벽 4시에 고쳤다. 다음 날 회의 때 눈이 감겼다." : "새벽 4시에 고쳤다. 다음 날 낮에 눈이 감겼다." },
-        { t: emp ? "아침에 출근 전 고친다" : "아침에 일어나서 고친다", eff: { vb_users: -0.06, vb_rep: -2 }, text: "잠은 잤다. 아침에 '결제 안 돼요' 문의가 쌓여 있었다." }] },
+        { t: emp ? "아침에 출근 전 고친다" : "아침에 일어나서 고친다", eff: { vb_users: -0.06, vb_rep: -2 }, text: `잠은 잤다. 아침에 '${AL ? "결제" : "예약"} 안 돼요' 문의가 쌓여 있었다.` }] },
     { id: "x1", ph: "mid", ok: emp && (V.lv >= 2 || V.coRisk), t: "사내 코드 유출 오해", x: "보안팀에서 메일이 왔다. 내 PC에서 외부 AI 서비스로 코드가 올라간 기록이 있다고. 점심시간에 개인 프로젝트를 잠깐 열었을 뿐인데.",
       c: [{ t: "업무 코드와 무관하다는 자료를 정리해 낸다", check: { stat: "num", dc: 45 }, ok: { text: "\"확인했습니다. 다만 회사 PC에선 쓰지 마세요.\" 경고로 끝났다.", eff: { eye: 3, mental: -2 } }, ng: { text: "설명이 꼬였다. 팀장 면담까지 갔다.", eff: { eye: 10, mental: -6 } } },
         { t: "회사 PC에선 다시는 안 연다고 사과한다", eff: { eye: 5, mental: -3 }, text: "조용히 끝났다. 팀장의 눈빛이 한동안 달랐다." }] },
      
-    { id: "x5", ph: "mid", ok: !!np && np.price > 0 && np.done >= np.need / 2, onChoose: "vb_ev", t: "잠수 탄 의뢰인", x: `${np?.nm || "외주"} 중간 시안을 보낸 지 3주. 메신저의 '1'이 사라지지 않는다. 받은 건 착수금 ${won(np?.dep || 0)}뿐이고 잔금 ${won(Math.max(0, (np?.price || 0) - (np?.dep || 0)))}이 남았다. 사장님 가게 계정에는 어제도 새 글이 올라왔다.`,
+    { id: "x5", ph: "mid", ok: !!np && np.price > 0 && np.done >= np.need / 2, onChoose: "vb_ev", t: "잠수 탄 의뢰인", x: `${np?.nm || "외주"} 중간 시안을 보낸 지 3주. 메신저의 '1'이 사라지지 않는다. 받은 건 착수금 ${won(np?.dep || 0)}뿐이다. 시안을 보면 주기로 한 중도금까지 쳐서 받을 돈이 ${jo(won(Math.max(0, (np?.price || 0) - (np?.dep || 0))), "이", "가")} 남았다. 사장님 가게 계정에는 어제도 새 글이 올라왔다.`,
       c: [{ t: "중도금을 받기 전엔 작업을 멈춘다고 알린다", check: { stat: "talk", dc: 50 }, ok: { text: "\"아, 정신이 없어서요!\" 다음 날 중도금이 들어왔다.", eff: {} }, ng: { text: "'읽음'은 떴다. 답은 없다. 후기에 뭐라고 쓸지 걱정된다.", eff: { vb_rep: -3, mental: -3 } } },
         { t: "믿고 끝까지 만들어 둔다", eff: { hp: -4 }, text: "한 달 뒤 답이 왔다. \"출장이 길었어요. 그런데 그사이 메뉴가 바뀌어서…\"" },
         { t: "착수금만 받고 정리한다", eff: { mental: 2 }, text: "만든 데까지 압축해 보내고 계약 종료 메일을 썼다. 작업 칸이 하나 비었다." }] },
@@ -982,7 +982,7 @@ function evPool(s) {
     { id: "e10", ph: "late", ok: V.lv >= 3 && !canStartApp(s) && emp, once: 1, onChoose: "vb_ev", t: "나를 위한 SaaS", x: "회사에서 매주 3시간씩 하던 보고서 정리를 자동화 툴로 만들어 쓰고 있다. 같은 팀 선배가 이거 돈 주고 쓰고 싶다고 한다.",
       c: [{ t: "회사 데이터는 빼고 월 2만 원 구독 서비스로 출시한다", eff: { stat: { num: 0.8 }, eye: 4 }, text: "다른 회사 사람들도 쓸 수 있게 처음부터 다시 만들었다. 선배가 첫 결제자다." },
         { t: "회사 자산 문제가 될까 봐 혼자만 쓴다", eff: { mental: -1 }, text: "안전하다. 가끔 아깝다." }] },
-    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${offerK(s)}배, 약 ${won(mo * offerK(s))}을 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
+    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${offerK(s)}배, 약 ${jo(won(mo * offerK(s)), "을", "를")} 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
       c: [{ t: "매각하고 목돈을 쥔다", eff: {}, text: "계약서에 서명했다. 서버 알림이 더는 오지 않는다." },
         { t: "더 키우겠다며 거절한다", eff: { hp: -3, mental: 2 }, text: "\"생각 바뀌면 연락 주세요.\" 메일함에 그대로 남겨 뒀다." }] },
     { id: "e12", ph: "late", ok: V.lv >= 4 || V.rep >= 55, t: "기업 출강 요청", x: "한 중견기업 교육팀이 '비개발자 바이브코딩 1일 워크숍'을 부탁했다. 강사료는 하루 150만 원." + (emp ? " 평일이라 연차를 써야 한다." : ""),
@@ -999,7 +999,7 @@ function evPool(s) {
       c: [{ t: `전액 환불하고 합법적 구조로 다시 만든다 (환불 ${won(Math.round(mrr(s, A) * 0.6))})`, eff: { vb_cost: Math.round(mrr(s, A) * 0.6), vb_users: -0.15, vb_tech: 4 }, text: "한 달 매출이 사라졌다. 남은 사용자들은 \"믿고 쓴다\"고 했다." },
         { t: "새 키를 만들어 몰래 다시 돌린다", eff: { vb_ban: 1 }, text: "다시 돌아간다. 언제 또 막힐지 모른다." }] },
     { id: "e15", ph: "crisis", ok: AL && A.users >= 30 && !(V.bigFree > 0), onChoose: "vb_ev", t: "거대 플랫폼의 무료 기능", x: "내 앱과 똑같은 기능을 대형 플랫폼이 무료로 출시했다. 이번 달 해지율이 12%를 찍었다.",
-      c: [{ t: `${WHO[A?.who]?.n || "한 업종"} 쪽으로 특화해 깊게 판다`, eff: { stat: { sense: 0.8 } }, text: "업종 사장님들만 아는 기능을 넣었다. 잠깐 줄었다가 다시 늘 것이다." },
+      c: [{ t: `${WHO[A?.who]?.n || "한 업종"} 쪽으로 특화해 깊게 판다`, eff: { stat: { sense: 0.8 } }, text: `${WHO[A?.who]?.n || "그 업종 사람"}만 아는 기능을 넣었다. 잠깐 줄었다가 다시 늘 것이다.` },
         { t: "가격을 절반으로 내린다", eff: {}, text: "이탈은 멈췄다. 싸졌다는 소문이 먼저 돌았다. 남는 돈은 줄었다." }] },
      
     { id: "e17", ph: "crisis", ok: V.lv >= 2 && V.tool >= 1, t: "AI 요금 폭탄", x: `아침에 메일이 와 있다. "이번 달 사용량이 한도를 넘었습니다." 어젯밤 코디에게 '테스트 통과할 때까지 고쳐 줘'라고 시키고 잤다. 코디는 밤새 같은 오류를 고치고 또 고쳤다. 추가 요금 ${won(bill)}.`,
@@ -1009,10 +1009,12 @@ function evPool(s) {
   ];
 }
  
-const altNext = (V, k) => { const A = (V.altN ||= {}), n = A[k] || 0; A[k] = n + 1; const L = VB_ALT[k] || (k === "e14" ? VW.ban().map((x) => ({ t: x.title, x: x.text, c: x.choices })) : []); return n % (L.length + 1) ? L[n % (L.length + 1) - 1] : null; };
+ 
+const altAt = (n, L) => (n > 0 && L ? 1 + ((n - 1) % L) : 0);
+const altNext = (V, k, seen, L0) => { const A = (V.altN ||= {}), n = A[k] ?? (seen ? 1 : 0); A[k] = n + 1; const L = L0 || VB_ALT[k] || (k === "e14" ? VW.ban().map((x) => ({ t: x.title, x: x.text, c: x.choices })) : []); return L[altAt(n, L.length) - 1] || null; };
 function altDress(s, e, a) {
-  if (!a) return e; const A = topApp(s), f = (t) => String(t || "").split("{fee}").join(won(r5(30 * SYN.pi(s)))).split("{who}").join(WHO[A?.who]?.n || "한 업종").split("{앱}").join(A?.nm || "앱").split("{돈}").join(won(A ? Math.round(mrr(s, A) * 0.6) : 0));  
-  return { ...e, t: a.t, x: f(a.x), c: e.c.map((c, i) => { const q = a.c[i]; return !q ? c : { ...c, t: f(q.t), ...(c.ok ? { ok: { ...c.ok, text: f(q.ok) }, ng: { ...c.ng, text: f(q.ng) } } : { text: f(q.text) }) }; }) };
+  if (!a) return e; const A = topApp(s), al = A?.st === "live" ? 0 : 1, f = (t) => String((Array.isArray(t) ? t[al] : t) || "")  .split("{명}").join(Math.max(5, Math.round((A?.users || 0) / 3))).split("{fee}").join(won(r5(30 * SYN.pi(s)))).split("{who}").join(WHO[A?.who]?.n || "한 업종").replace(/\{앱:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(`'${A?.nm || "앱"}'`, a, b))  .split("{앱}").join(A?.nm || "앱").split("{돈}").join(won(A ? Math.round(mrr(s, A) * 0.6) : 0));  
+  return { ...e, t: f(a.t), x: f(a.x), c: e.c.map((c, i) => { const q = a.c[i]; return !q ? c : { ...c, t: f(q.t), ...(c.ok ? { ok: { ...c.ok, text: f(q.ok) }, ng: { ...c.ng, text: f(q.ng) } } : { text: f(q.text) }) }; }) };
 }
 function vbEvent(s, r, force) {
   const V = s.vibe, pool = evPool(s).filter((e) => e.ok);
@@ -1025,7 +1027,7 @@ function vbEvent(s, r, force) {
     if (!L.length) return null;
     e = r.pick(L);
   }
-  if (!V.seen.includes(e.id)) V.seen.push(e.id); V.seenT[e.id] = s.t; if (VB_ALT[e.id] || (e.id === "e14" && VW.ban(s).length)) e = altDress(s, e, altNext(V, e.id));
+  const was = V.seen.includes(e.id), foc = e.id === "e15" && !!topApp(s)?.focus; if (!was) V.seen.push(e.id); V.seenT[e.id] = s.t; if (VB_ALT[e.id] || (e.id === "e14" && VW.ban(s).length)) e = altDress(s, e, altNext(V, e.id, was || foc, foc ? VB_ALT.e15f : null));  
   s._vbEv = { id: e.id, ...(topApp(s) ? { app: topApp(s).id } : {}) };
   return { kind: "event", tag: "바이브코딩", title: e.t, text: e.x, choices: e.c, ...(e.onChoose ? { onChoose: e.onChoose } : {}) };
 }
@@ -1070,18 +1072,22 @@ function launch(s, r, A) {
   log(s, `바이브코딩: '${A.nm}' 출시 · ${VD[vd]}`, "work");
   const mn = A.mx && rpgOn(s) && probF(A.prob) !== A.mx ? mixLaunch(s, A) : null, sc = launchScene(s, A); if (bmL) sc.text += `\n\n${bmL}`; if (mn) sc.text += `\n\n${mn}`; return sc;  
 }
+ 
+const launchNo = (V) => (V.appLog || []).length + (V.pivN || 0), launchAt = (s, k, no, L) => L[(Math.max(0, no - 1) + Math.floor(VR.u01(`${vbKey(s)}:la:${k}`) * L.length)) % L.length];
 function launchScene(s, A) {
-  const n = A.users, X = {
-    hit: ["대박이 터졌다", `${jo(`'${A.nm}'`, "이", "가")} ${BM.on() && A.ch ? BM.where(A) : A.web ? "검색 첫 줄에 떴다" : "앱 장터 1위에 올랐다"}. 누가 커뮤니티에 "${WHO[A.who]?.n || "사장님"}들 이거 꼭 쓰세요"라고 올렸고, 하룻밤 사이 가입자가 ${n}명. 알림이 멈추지 않는다. 서버 그래프가 벽처럼 솟았다.`],
-    buzz: ["입소문이 돈다", `'${A.nm}' 출시 첫 주, 모르는 사람들이 서로 링크를 돌린다. 사용자 ${n}명. "이거 누가 만들었어요?" 문의가 온다.`],
-    meh: ["조용한 출시", `'${A.nm}' 출시. 사용자 ${n}명. 쓰는 사람은 쓴다. 서버비 정도는 나올 것 같다.`],
-    flop: ["쪽박", `'${A.nm}' 출시 한 달. 사용자 ${n}명. 그중 절반은 내 가족이다. ${BM.on() && A.ch ? BM.flopW(A) : A.web ? "공유한 링크는 단톡방 두 곳에서 멈췄다." : "앱 장터 검색 첫 페이지에 이름이 없다."}`],
+  const V = s.vibe, n = A.users, F = (t) => t.replace(/\{A:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(`'${A.nm}'`, a, b)).split("{A}").join(`'${A.nm}'`).split("{n}").join(n).split("{W}").join(WHO[A.who]?.n || "사장님");
+  const hitT = launchAt(s, "hit", V.hits || 1, VB_LAUNCH.hit), mehT = launchAt(s, "meh", (V.appLog || []).filter((x) => x.vd === "meh").length, VB_LAUNCH.meh), buzzT = launchAt(s, "buzz", (V.appLog || []).filter((x) => x.vd === "buzz").length, VB_LAUNCH.buzz), no = launchNo(V), post = launchAt(s, "post", no, VB_LAUNCH.post), watch = launchAt(s, "watch", no, VB_LAUNCH.watch);
+  const X = {
+    hit: ["대박이 터졌다", `${jo(`'${A.nm}'`, "이", "가")} ${BM.on() && A.ch ? BM.where(A) : A.web ? "검색 첫 줄에 떴다" : "앱 장터 '새로 나온 앱' 1위에 올랐다"}. ${F(hitT)}`],
+    buzz: ["입소문이 돈다", F(buzzT)],
+    meh: [F(mehT.t), F(mehT.x)],
+    flop: ["쪽박", `'${A.nm}' 출시 한 달. 사용자 ${n}명. ${n >= 4 ? `그중 ${Math.floor(n / 2)}명은 내 가족이다.` : "다 아는 이름이다."} ${BM.on() && A.ch ? BM.flopW(A) : A.web ? "공유한 링크는 단톡방 두 곳에서 멈췄다." : "앱 장터 검색 첫 페이지에 이름이 없다."}`],
   }[A.vd];
   if (A.vd === "flop" && A.st === "flop") return flopScene(s, A, X[1]);  
   return xScene(s, A, { title: X[0], text: X[1], onChoose: "vb_launch", vd: A.vd, ...(A.vd === "hit" ? { cine: "vb_hit" } : {}),
     choices: [
-      { t: "출시기를 개발 일지에 올린다", eff: {}, text: employed(s) ? "\"퇴근 후 만든 앱 출시기\" 글에 댓글이 달린다." : "\"혼자 만든 앱 출시기\" 글에 댓글이 달린다.", key: "post" },
-      { t: "조용히 숫자를 지켜본다", eff: {}, text: A.vd === "hit" ? "새로고침을 할 때마다 숫자가 바뀐다. 다들 같은 화면에서 멈춘다. 거기부터 고쳤다." : "그래프를 한참 봤다. 사람들이 나가는 화면이 하나 보였다. 거기부터 고쳤다.", key: "watch" },
+      { t: "출시기를 개발 일지에 올린다", eff: {}, text: post || (employed(s) ? "\"퇴근 후 만든 앱 출시기\" 글에 댓글이 달린다." : "\"혼자 만든 앱 출시기\" 글에 댓글이 달린다."), key: "post" },
+      { t: "조용히 숫자를 지켜본다", eff: {}, text: watch || (A.vd === "hit") ? watch || "새로고침을 할 때마다 숫자가 바뀐다. 다들 같은 화면에서 멈춘다. 거기부터 고쳤다." : "그래프를 한참 봤다. 사람들이 나가는 화면이 하나 보였다. 거기부터 고쳤다.", key: "watch" },
     ] });
 }
 function flopScene(s, A, head) {
@@ -1097,7 +1103,7 @@ function flopScene(s, A, head) {
 function serverScene(s, A) {
   const cost = r5((VB_APP.srv.cost + Math.floor((A.users || 0) / 100) * 10) * SYN.pi(s));
   return xScene(s, A, { title: "서버가 터졌다", onChoose: "vb_server", cost,
-    text: `새벽 2시, '${A.nm}' 접속이 끊겼다는 알림이 쏟아진다. 사용자 ${A.users}명이 한꺼번에 몰렸다. 무료 서버 한도는 진작 넘었다. "결제했는데 안 들어가져요" 문의가 쌓인다.`,
+    text: `새벽 2시, '${A.nm}' 접속이 끊겼다는 알림이 쏟아진다. ${(A.users || 0) < 200 ? `가입한 사람은 ${A.users}명인데 소문을 듣고 구경 온 사람이 그 백 배다. 다들 한꺼번에 들어왔다.` : `사용자 ${A.users}명이 한꺼번에 몰렸다.`} 무료 서버 한도는 진작 넘었다. "결제했는데 안 들어가져요" 문의가 쌓인다.`,
     choices: [
       { t: `서버를 늘린다 (−${won(cost)})`, eff: { hp: -4 }, text: "카드를 긁고 서버를 세 배로 늘렸다. 아침에는 다시 돌아갔다.", key: "add" },
       { t: `대기 명단을 건다 (${VB_APP.srv.wait}달 가입 절반)`, eff: { hp: -2 }, text: "\"순서대로 초대해 드려요.\" 기다리는 줄이 오히려 화제가 됐다.", key: "wait" },
@@ -1108,6 +1114,9 @@ function serverScene(s, A) {
 const RVB = BM2.RV, rvH = (s, k) => VR.u01(`${vbKey(s)}:rv:${k}`);
 function rivalNm(s, A) { const L = BM2.RV_N, w = PROBS[A.prob]?.w || "앱", i = Math.floor(rvH(s, A.id) * L.length); return `${L[(i + (s.vibe.rvN || 0)) % L.length]} ${w}`; }
 const rvX = (s, A, V) => ({ A: A?.nm || V.me, R: V.nm, W: WHO[A?.who]?.n || "사장님", P: BM2.RV_P[BM.chOf(A || {})], N: A?.clN || 1, U: Math.max(3, Math.round((A?.users || 10) * (V.k >= 3 ? 0.95 : 0.6) * (0.85 + 0.3 * rvH(s, V.id + V.k)))) });
+ 
+const keepLine = (A, m, pr, ad) => { const u = `내 쪽은 지금 사용자 ${A.users}명`, w = `한 달에 ${won(m)}쯤 남는다.`; if (ad) return `${u}, 광고가 붙어 ${w}`; if (A.pay === "once") return `${u}이다. 한 번 사면 끝인 앱이라 새로 산 사람 돈까지 쳐서 ${w}`; if (m <= (A.users || 0) * pr * 1.3) return `${u}, ${w}`;
+  return `${u}이다. ${pr}만은 한 자리 값인데 ${BM.chOf(A) === "direct" ? "직접 계약한 곳들이라 한 곳이 자리를 여럿 산다" : "한 명이 자리를 몇 개씩 묶어 산다"}. 그래서 ${w}`; };
  
 function rivalStep(s, A, notes) {
   const V = s.vibe; let q = V.rvl; const fold = () => { A.clW = Math.round(((A.clW || 0) + RVB.wFold) * 10) / 10; const L = BM2.RV_T.more; notes.push(`바이브코딩: ${BM2.rvFill((A.clN || 1) < 2 ? BM2.RV_T.one : L[A.clN % L.length], { A: A.nm, N: A.clN || 1 })} · 사용자 한도 −${Math.round((1 - appClone(A)) * 100)}%`); return null; };
@@ -1124,9 +1133,9 @@ function rivalGone(s, notes) {
 function rivalEnd(s, A, how) {
   const V = s.vibe, q = V.rvl, h = rvH(s, q.id + "e"), k = how || (h < 0.3 + 0.2 * (q.u || 0) ? "fold" : h < 0.75 && (A.users || 0) >= 10 && A.st === "live" ? "offer" : "peace"), T = BM2.RV_T[k], x = rvX(s, A, q), v = appValue(s, A, RVB.sellK), tk = Math.max(2, Math.round((A.users || 0) * RVB.take)), sw = Math.max(1, Math.round((A.users || 0) * RVB.swap));
   const c = { fold: [{ t: `자료 옮기기 기능을 만들어 받아 준다 (사용자 +${tk})`, eff: { hp: -6 }, text: "하룻밤에 옮기기 버튼을 만들었다. 넘어온 사람들이 제일 먼저 찾은 건 저쪽에만 있던 기능이었다. 그것도 베꼈다.", key: "take" }, { t: "만든 사람에게 밥을 산다 (개발 평판 +2)", eff: { mental: 4 }, text: "국밥을 앞에 두고 서로 베낀 기능을 세어 봤다. 저쪽이 하나 더 많았다. 그 사람이 다음 일감을 하나 소개해 주겠다고 했다.", key: "meal" }],
-    offer: [{ t: `판다 (+${won(v)})`, eff: {}, text: `넘기는 날 저쪽 대표가 말했다. "사실 저희가 먼저 지쳤어요." 계약서에 도장을 찍고 나서 들었다.`, key: "sell" }, { t: "안 판다고 답한다 (화제 +10)", eff: { mental: 3 }, text: "답장은 한 줄. '저는 이걸로 밥 먹고 살아요.' 다음 날 저쪽 앱에 내 답장이 농담으로 걸렸다. 사람들이 구경을 왔다.", key: "stay" }],
+    offer: [{ t: `판다 (${RVB.sellK}달 치, +${won(v)})`, eff: {}, text: `넘기는 날 저쪽 대표가 말했다. "사실 저희가 먼저 지쳤어요." 계약서에 도장을 찍고 나서 들었다.`, key: "sell" }, { t: "안 판다고 답한다 (화제 +10)", eff: { mental: 3 }, text: "답장은 한 줄. '저는 이걸로 밥 먹고 살아요.' 다음 날 저쪽 앱에 내 답장이 농담으로 걸렸다. 사람들이 구경을 왔다.", key: "stay" }],
     peace: [{ t: "둘이 같이 발표를 한다 (개발 평판 +4)", eff: { hp: -5 }, text: "제목은 '서로 베끼며 배운 것'. 질문이 제일 많았던 건 누가 먼저 만들었냐는 거였다. 둘 다 손을 들었다.", key: "talk" }, { t: `안 맞는 손님은 서로 보내 주기로 한다 (사용자 +${sw})`, eff: {}, text: "악수를 하고 헤어졌다. 다음 주에 저쪽에서 손님이 넘어왔다. 나도 둘을 보냈다. 마음 아픈 순서로.", key: "swap" }] }[k];
-  return xScene(s, A, { title: BM2.rvFill(T.t, x), onChoose: "vb_clone", rvE: k, u: k === "peace" ? sw : tk, best: [], text: BM2.rvFill(T.x[0], x), choices: c });
+  return xScene(s, A, { title: BM2.rvFill(T.t, x), onChoose: "vb_clone", rvE: k, u: k === "peace" ? sw : tk, best: [], text: BM2.rvFill(T.x[(V.rvN || 0) % T.x.length], x), choices: c });
 }
 function rivalPick(s, A, k, sc) {  
   const V = s.vibe, q = V.rvl || {}, end = (d) => { A.clW = Math.max(0, Math.round(((A.clW || 0) + d) * 10) / 10); if (V.rvl) { V.rvl = null; V.rvN = (V.rvN || 0) + 1; V.rvT = s.t; } }, add = () => { const u = Math.max(0, sc.u || 0); A.users = (A.users || 0) + u; A.best = Math.max(A.best || 0, A.users); return `사용자 +${u}명`; };
@@ -1140,13 +1149,14 @@ function rivalPick(s, A, k, sc) {
 }
 function cloneScene(s, A) {
   const V = s.vibe, q = V.rvl || (V.rvl = { id: A.id, nm: rivalNm(s, A), me: A.nm, k: 1, t: s.t, u: 0 }), T = BM2.RV_T[Math.max(1, Math.min(3, q.k))], x = rvX(s, A, q), pr = A.price, B = VB_COMP_K.b, ad = !!PAYS[A.pay]?.fixP, v = appValue(s, A); s._vbClone = 1;
-  return xScene(s, A, { title: BM2.rvFill(T.t, x), onChoose: "vb_clone",
-    text: `${BM2.rvFill(T.x[Math.floor(rvH(s, q.id + "x" + q.k) * T.x.length)], x)} 내 쪽은 지금 사용자 ${A.users}명${ad ? "" : `, ${A.pay === "once" ? "구매가" : "구독료 월"} ${pr}만`}.`,
+  const rn = V.rvN || 0, two = (a, b) => (rn % 2 ? b : a);  
+  return xScene(s, A, { title: BM2.rvFill(rn && T.again ? T.again : T.t, x), onChoose: "vb_clone",
+    text: `${BM2.rvFill(T.x[(Math.floor(rvH(s, "x" + q.k) * T.x.length) + rn) % T.x.length], x)} ${keepLine(A, Math.round(v / VB_APP.sell), pr, ad)}`,  
     choices: [
-      { t: ad ? "광고를 줄여 맞선다 (광고 수익 ↓)" : `값을 ${B.cut}만 내려 맞선다 (${pr}만 → ${Math.max(1, Math.round((pr - B.cut) * 10) / 10)}만)`, eff: {}, text: "가격표를 고쳤다. 남는 돈은 줄었지만 떠나려던 사람 몇이 남았다.", key: "cut" },
-      { t: "기능 업데이트로 앞선다 (다음 달 행동력 −2)", eff: { hp: -4 }, text: ["따라 하기 어려운 기능 두 개를 붙였다. 주말이 사라졌다.", "답장부터 다 보내고 새 기능을 올렸다. 이번에는 저쪽이 열흘 걸렸다.", "새벽 네 시에 업데이트를 올렸다. 다음 날 비교 글 맨 위 댓글이 바뀌어 있었다."][Math.max(1, Math.min(3, q.k)) - 1], key: "upd" },
-      ...((A.users || 0) >= 10 ? [{ t: `지금 값에 판다 (+${won(v)})`, eff: {}, text: "이 시장을 눈여겨보던 회사가 사겠다고 했다. 사용자 명단과 코드를 넘겼다.", key: "sell" }] : []),
-      { t: "신경 쓰지 않는다", eff: {}, text: ["설마 다 넘어가겠어.", "저쪽 앱을 지우고 알림도 껐다. 내 할 일 목록은 그대로다.", "'둘 다 써 보세요.' 댓글 하나만 달고 창을 닫았다."][Math.max(1, Math.min(3, q.k)) - 1], key: "ignore" },
+      { t: ad ? "광고를 줄여 맞선다 (광고 수익 ↓)" : `값을 ${B.cut}만 내려 맞선다 (${pr}만 → ${Math.max(1, Math.round((pr - B.cut) * 10) / 10)}만)`, eff: {}, text: two("가격표를 고쳤다. 남는 돈은 줄었지만 떠나려던 사람 몇이 남았다.", "가격표를 고치고 공지를 올렸다. '왜 진작 안 그랬어요?'라는 답이 제일 먼저 달렸다. 그분은 남았다."), key: "cut" },
+      { t: "기능 업데이트로 앞선다 (다음 달 행동력 −2)", eff: { hp: -4 }, text: [two("따라 하기 어려운 기능 두 개를 붙였다. 주말이 사라졌다.", "저쪽이 못 본 구석을 손봤다. 내 사용자도 못 본 구석이다. 며칠 뒤 한 분이 알아봤다. 주말은 벌써 썼다."), "답장부터 다 보내고 새 기능을 올렸다. 이번에는 저쪽이 열흘 걸렸다.", "새벽 네 시에 업데이트를 올렸다. 다음 날 비교 글 맨 위 댓글이 바뀌어 있었다."][Math.max(1, Math.min(3, q.k)) - 1], key: "upd" },
+      ...((A.users || 0) >= 10 ? [{ t: `지금 값에 판다 (${VB_APP.sell}달 치, +${won(v)})`, eff: {}, text: "이 시장을 눈여겨보던 회사가 사겠다고 했다. 사용자 명단과 코드를 넘겼다.", key: "sell" }] : []),
+      { t: "신경 쓰지 않는다", eff: {}, text: [two("설마 다 넘어가겠어.", "비슷한 건 또 나온다. 화면을 끄고 하던 일을 마저 했다."), "저쪽 앱을 지우고 알림도 껐다. 내 할 일 목록은 그대로다.", "'둘 다 써 보세요.' 댓글 하나만 달고 창을 닫았다."][Math.max(1, Math.min(3, q.k)) - 1], key: "ignore" },
     ] });
 }
 function aiPriceScene(s) {
@@ -1222,7 +1232,7 @@ export function appTestScene(s, r, what) {
 function domScene(s) {
   const k = domSuggest(s)[0], g = domGain(s, k); s._vbDom = { k };
   return { kind: "event", tag: "바이브코딩", title: "도메인의 시대", onChoose: "vb_dom",
-    text: `바이브코딩이 흔해졌다. 발주 공고의 첫 줄이 바뀌었다. "우리 업계 경험자만." 만들 줄 아는 사람은 넘치고, 업계를 아는 사람이 모자란다. 내 분야를 정할 때다(최대 ${VB_CH.dom.max}개). 분야 밖 문의는 크게 줄고, 분야 안의 일은 이해도가 찰수록 제값을 받는다. 유지보수 계약과 내 앱도 같은 길을 간다.`,
+    text: `바이브코딩이 흔해졌다. 발주 공고의 첫 줄이 바뀌었다. "우리 업계 경험자만." 만들 줄 아는 사람은 넘치고, 업계를 아는 사람이 모자란다. 내 분야를 정할 때다(최대 ${VB_CH.dom.max}개). 고르고 나면 다른 업계에서는 문의가 뚝 끊긴다. 그 업계 말을 알아들을수록 값을 덜 깎인다. 맡아 둔 유지보수도, 내 앱도 그렇다.`,
     choices: [
       { t: `${DOMS[k].n}부터 판다${g > 0 ? "(지금 내 회사·주변과 맞는 분야)" : ""}`, eff: {}, text: `소개 글 첫 줄을 고쳤다. "${DOMS[k].n} 업무를 아는 개발자." 아직은 이름뿐이다. 나머지 한 자리는 바이브코딩 화면에서 고른다.` },
       { t: "바이브코딩 화면에서 천천히 고른다", eff: {}, text: "분야 열 개를 적어 놓고 하나씩 지워 본다. 고르기 전까지는 문의가 눈에 띄게 준다." },
@@ -1454,7 +1464,7 @@ export default {
     if (employed(s) && V.rets.length + (liveApps(s).length ? 2 : 0) >= 3 && r.chance(V.ok ? 0.03 : 0.07)) { applyEff(s, { eye: 2 }); notes.push("점심시간마다 노트북을 여는 걸 팀장이 봤다(회사 눈치 +)"); }
     if (SYN.on(s, "vb_night")) s.hp = clamp(s.hp - 2, 0, s.hpMax);
     if (V.bomb && s.t - V.bomb >= 12) V.bomb = 0;  
-    if (V.bomb && r.chance(0.06)) { V.bomb = 0; V.rep = clamp(V.rep - 15, 0, 100); const lost = V.rets.pop(); scenes.push({ kind: "story", tag: "바이브코딩", title: "들켰다", text: `조용히 고쳤던 보안 구멍을 고객의 지인이 찾아냈다. "왜 말 안 했어요?" ${lost ? `${lost.nm} 유지보수가 끊겼고, ` : ""}재능마켓 후기에 별 하나가 박혔다.`, choices: [{ t: "계속", eff: { mental: -8 }, text: "" }] }); }
+    if (V.bomb && r.chance(0.06)) { V.bomb = 0; V.rep = clamp(V.rep - 15, 0, 100); const lost = V.rets.pop(); scenes.push({ kind: "story", tag: "바이브코딩", title: "들켰다", text: `${VB_ALT.found[altAt((V.altN?.e13 || 1) - 1, VB_ALT.e13.length)]  } "왜 말 안 했어요?"${lost ? ` 소문을 듣고 '${lost.nm}' 쪽도 유지보수를 끊었다.` : ""} 재능마켓 후기에는 별 하나가 박혔다.`, choices: [{ t: "계속", eff: { mental: -8 }, text: "" }] }); }
     if (V.hide && employed(s) && V.lv >= 3 && r.chance(0.04)) { V.hide = 0; applyEff(s, { eye: 12 }); notes.push("인사팀이 사업자등록 기록으로 미신고 겸직을 찾아냈다(회사 눈치 +12)"); }
      
     const sum = (o, ks) => ks.reduce((a, n) => a + (o[n] || 0), 0);
@@ -1491,7 +1501,7 @@ export default {
     if (VR.VB_RPG_ON && !V.rpg) openTick(s, scenes);  
     if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes);  
     VO.tick(s, scenes);  
-    VW.month(s, notes, scenes);  
+    const jfN = scenes.length; VW.month(s, notes, scenes); GU.jfMonth(s, "vibe", notes, scenes, Math.min(jfN, 1));  
     BM2.tick(s, r, scenes, liveApps(s).filter(onAir), notes);  
     return Math.round(profit);
   },
@@ -1582,7 +1592,7 @@ export default {
       }
       if (ev === "e10" && i === 0 && !canStartApp(s)) { const A = newApp(s, { who: "biz", prob: "report", pay: "sub", total: VB_APP.mid + 10 }); A.web = true; out.push(`내 앱 출시: '${A.nm}'(보고서 자동화 구독)`); s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(...launchAll(s, r, A)); }  
       if (ev === "e11" && i === 0) { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app) || topApp(s); if (A) { const x = sellApp(s, A.id, offerK(s)); if (x.ok) { const amt = Math.max(100, x.amt); if (amt > x.amt) { s.cash += amt - x.amt; addMoney(s, "inc", "바이브코딩 앱 매각", amt - x.amt); V.soldAmt += amt - x.amt; } out.push(`매각 대금 +${won(amt)}`); } } }
-      if (ev === "e15") { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app && onAir(x)) || topApp(s); if (A) { if (i === 0) { A.focus = true; V.bigFree = 4; A.users = Math.round(A.users * 0.9); out.push(`'${A.nm}' 특화: 한동안 이탈, 이후 사용자 한도 +20%`); } else { A.price = Math.max(1, Math.round(A.price / 2 * 10) / 10); A.users = Math.round(A.users * 0.97); A.buzz = Math.min(80, (A.buzz || 0) + 30); out.push(`'${A.nm}' 값 ${A.price}만으로`, "화제 +30");   } } }
+      if (ev === "e15") { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app && onAir(x)) || topApp(s); if (A) { if (i === 0) { const had = A.focus; A.focus = true; V.bigFree = 4; A.users = Math.round(A.users * 0.9); out.push(had ? `'${A.nm}' 더 깊게: 한동안 이탈 · 사용자 한도 +20%는 그대로` : `'${A.nm}' 특화: 한동안 이탈, 이후 사용자 한도 +20%`); } else { A.price = Math.max(1, Math.round(A.price / 2 * 10) / 10); A.users = Math.round(A.users * 0.97); A.buzz = Math.min(80, (A.buzz || 0) + 30); out.push(`'${A.nm}' 값 ${A.price}만으로`, "화제 +30");   } } }
       return out;
     },
     vb_dom(s, r, i) { const k = s._vbDom?.k; s._vbDom = null; if (i !== 0 || !k) return ["바이브코딩 화면의 '도메인' 칸에서 고른다"]; const x = pickDom(s, k); return x.ok ? [`내 도메인: ${DOMS[k].n}`, `지금 단가 ${Math.round(domPriceMul(s, k) * 100)}%`] : []; },
@@ -1655,7 +1665,7 @@ export default {
     if (VR.VB_RPG_ON) { if (V.rpg || VR.VB_OPEN0) rpgOf(s, V); else if (V.endT === undefined && (V.lv || 1) >= VR.VB_LATEO.lv && (V.m || 0) >= 60) V.endT = s.t - TR.LATE.gap;   } },  
   milestones: [
     { key: "vb_auto", title: "회사 일을 코디가 했다", test: (s) => employed(s) && (s.vibe?.builds || 0) >= 1 && !(s.vibe.projects || []).some((p) => p.own === "auto"), lines: ["월요일마다 세 시간 걸리던 보고서 정리가 버튼 하나로 끝났다.", "\"이거 어떻게 했어?\" 옆자리가 물었다. 웃기만 했다."] },
-    { key: "vb_lv2", title: "첫 외주", test: (s) => (s.vibe?.lv || 0) >= 2, lines: ["동네 가게 예약 버튼에 내가 만든 화면이 떴다.", "후기 세 줄. 포트폴리오 첫 페이지가 찼다."] },
+    { key: "vb_lv2", title: "첫 외주", test: (s) => (s.vibe?.lv || 0) >= 2, lines: ["동네 가게 예약 버튼에 내가 만든 화면이 떴다.", "후기가 세 줄 달렸다. 셋째 줄은 '사장님이 친절해요'다. 사장님 얘기다."] },
     { key: "vb_lv3", title: "매달 들어오는 돈", test: (s) => (s.vibe?.lv || 0) >= 3, lines: ["월초마다 유지보수비가 들어온다.", "외주를 안 받은 달에도 통장이 비지 않는다."] },
     { key: "vb_app", title: "내 앱 출시", test: (s) => liveApps(s).some((A) => onAir(A) && (A.users || 0) >= 1), lines: ["알림이 울렸다. 모르는 사람이 내 앱을 쓰기 시작했다.", "출시 날 밤, 서버 그래프만 보다가 잠들었다."] },
     { key: "vb_lv4", title: "업종 전문가", test: (s) => (s.vibe?.lv || 0) >= 4, lines: ["같은 업종 사장님들이 서로 나를 소개한다.", "템플릿을 고쳐 쓰니 3주 일이 1주가 됐다."] },
@@ -1695,9 +1705,9 @@ MGP.reg("vibe5", {
   sub: (s, d) => `유지보수 고객 ${d.n || 2}곳. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
   gain: "급한 일을 잘 골라내면 평판이 조금 올라요. 못 골라도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ ind: d.ind || "", n: d.n || 2 }),
-  scene: (s, d) => { const a = !d.up && s.vibe ? altNext(s.vibe, "m5") : null; if (s.vibe) s.vibe.m5v = a ? VB_ALT.m5.indexOf(a) + 1 : 0; if (a) { const f = (t) => String(t).split("{n}").join(d.n || 2).split("{when}").join(atWork(s) ? "퇴근길에" : "저녁을 먹고"); return { title: f(a.title), bg: "online", text: f(a.text), yes: f(a.yes), no: f(a.no), noText: f(a.noText) }; }
+  scene: (s, d) => { const a = d.up ? VB_M5UP[d.up]   : s.vibe ? altNext(s.vibe, "m5") : null; if (s.vibe) s.vibe.m5v = a && !d.up ? VB_ALT.m5.indexOf(a) + 1 : 0; if (a) { const f = (t) => String(t).split("{n}").join(d.n || 2).split("{when}").join(atWork(s) ? "퇴근길에" : "저녁을 먹고"); return { title: f(a.title), bg: "online", text: f(a.text), yes: f(a.yes), no: f(a.no), noText: f(a.noText) }; }
     return { title: d.up ? "메시지함이 터졌다" : atWork(s) ? "퇴근길 메시지 열두 통" : "저녁 메시지 열두 통", bg: "online",
-    text: `${d.up ? `${LV[d.up]?.n || "다음 단계"}가 되고 나니 맡은 가게가 ${d.n || 2}곳이다.` : `유지보수를 맡은 가게가 ${d.n || 2}곳이다.`} ${atWork(s) ? "퇴근길에" : "저녁을 먹고"} 메시지함을 열었다. 열두 통. 느낌표가 많은 것도, 'ㅎㅎ'로 끝나는 것도 있다. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
+    text: `${d.up ? `${{ 3: "다달이 봐 주기로 한 가게가 생겼다.", 4: "한 업종에서 이름이 조금 알려졌다.", 5: "이제 이 일로 먹고살 만하다." }[d.up] || "일이 늘었다."} 맡은 가게가 ${d.n || 2}곳이다.` : `유지보수를 맡은 가게가 ${d.n || 2}곳이다.`} ${atWork(s) ? "퇴근길에" : "저녁을 먹고"} 메시지함을 열었다. 열두 통. 느낌표가 많은 것도, 'ㅎㅎ'로 끝나는 것도 있다. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
     yes: "하나씩 읽고 오늘 밤 일을 고른다", no: "온 순서대로 고친다", noText: "위에서부터 차례로 열었다. 새벽 한 시에 끝났다. 급한 건 맨 아래 있었다." }; },
   great(s, d, L) { const V = s.vibe; if (!V) return; V.rep = clamp(V.rep + VB_MG5.rep, 0, 100); L.push(`개발 평판 +${VB_MG5.rep}`); },
   said: (s, d, t) => VB_ALT.m5?.[(s.vibe?.m5v || 0) - 1]?.said?.[t] || ({ great: "결제가 막힌 집, 남의 이름이 보이던 집부터 고쳤다. 버튼 색은 목요일로 미뤘다. 새벽 전에 잤다.", good: "급한 건 거의 다 잡았다. 한 통은 아침에 봤다.", mid: "절반쯤 맞게 골랐다. 버튼 색을 고치는 사이 주문 알림 하나를 늦게 봤다.", fail: "느낌표 많은 것부터 고쳤다. 진짜 급한 건 아침에야 봤다." })[t] || "",
@@ -1709,4 +1719,4 @@ MGP.reg("vibe5", {
   news: "유지보수 메시지를 처음으로 급한 순서대로 나눠 고쳤다.",
   demo: (s) => ({ job: "vibe", up: 3, ind: s.vibe?.niche || "", n: Math.max(2, s.vibe?.rets?.length || 0) }),
 });
-VW.use({ apps: (s) => liveApps(s).filter((A) => onAir(A) && A.st === "live").sort((a, b) => (b.users || 0) - (a.users || 0)) });  
+GU.use({ vb: VW }); VW.use({ apps: (s) => liveApps(s).filter((A) => onAir(A) && A.st === "live").sort((a, b) => (b.users || 0) - (a.users || 0)) });  

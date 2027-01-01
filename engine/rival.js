@@ -184,7 +184,7 @@ export function rivalMonth(s, r, notes, scenes) {
      
     const used = V.list.filter((x) => x.job === job).length;
     if (!busy && used < V.cap[job] && s.t - V.since[job] >= AFTER && (V.ema[job] || 0) >= 30 && s.t - V.lastT[job] >= GAP_APPEAR && r.chance(P_APPEAR)) {
-      const cands = RIVALS[job].list.filter((d) => !SEAH_IDS.has(d.id) && !V.list.some((x) => x.id === d.id) && !(RIVAL_WHO[d.id] && !whoOk(s, RIVAL_WHO[d.id])));
+      const cands = RIVALS[job].list.filter((d) => !SEAH_IDS.has(d.id) && !(d.id === "pr_new" && s.pr?.lt?.on != null)   && !V.list.some((x) => x.id === d.id) && !(RIVAL_WHO[d.id] && !whoOk(s, RIVAL_WHO[d.id])));
       if (cands.length) { const d = r.pick(cands); const x = spawn(s, r, job, d); V.lastT[job] = s.t; scenes.push(meetScene(s, x)); busy = true; }
     }
   }
@@ -253,10 +253,13 @@ function okEv(s, e, x) {
   if (HUMAN.has(e.id) && defOf(x).bot) return false;
   if (e.need === "on" && x.st !== "on") return false;
   if (e.need === "ally" && x.st !== "ally" && !x.fr) return false;
+  if (e.g === false && x.st === "ally") return false;  
   if (e.kind && x.kind !== e.kind) return false;
   return !e.ok || e.ok(s, x);
 }
 
+ 
+export const peace = (s, sc) => sc?.onChoose === "rv_ev" && EVS.find((e) => e.id === sc.ev)?.g === false && (s.rv?.list || []).some((x) => x.id === sc.rv && x.st === "ally");
  
 const C = (t, eff, text, x) => ({ t, eff, text, ...(x ? { x } : {}) });
 const K = (t, stat, dd, ok, ng) => ({ t, check: { stat, dd }, ok, ng });  
@@ -272,7 +275,7 @@ function meetScene(s, x) {
   const d = defOf(x), Wd = wordsOf(x), on = ONLINE(x.job), h = callOf(x);
   const wn = x.who && CHAR[x.who]?.name, sr = x.sen && d.sr, knew = !!(sr && x.knew), ban = BANMAL.has(x.who);
    
-  const intro = sr ? (knew ? sr.a : s.tst?.j === x.job && sr.c ? sr.c : x.met ? sr.b.replace(/(소문으로만|말로만|이름만) 듣던|이름만 알던|영상으로만 보던/, "몇 번 인사한") : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro);  
+  const intro = sr ? (knew ? sr.a : s.tst?.j === x.job && sr.c ? sr.c : x.met ? sr.b.replace(/(소문으로만|말로만|이름만) 듣던|이름만 알던|영상으로만 보던/, "몇 번 인사한") : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : x.n === wn ? (x.met ? "아는 이름이 보였다.\n" : "처음 보는 이름이 보였다.\n")   : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro);  
   const spy = on ? { cs: "취준생인 척 상담을 넣어 본다", insta: "부계정으로 조용히 지켜본다", tarot: "손님인 척 상담을 받아 본다", webnovel: "1화부터 정주행해 본다", tutoring: "학부모인 척 문의해 본다", petsit: "보호자인 척 예약 문의를 넣어 본다", carwash: "고객인 척 예약을 넣어 본다", buying: "고객인 척 견적을 받아 본다", vibe: "고객인 척 견적을 넣어 본다" }[x.job] : "손님인 척 정찰을 간다";
   return { kind: "event", tag: "라이벌", title: `라이벌 등장 · ${x.n}`, ...(x.who ? { who: x.who, expr: "smile" } : {}), text: `${intro}\n(${KIND_N[x.kind]} · 실력 ${x.sk} · 가격 내 ${x.pc}% · ${D.SIDEJOBS[x.job].n} 이익 −${pct(x.p)} 압박)`, onChoose: "rv_meet", rv: x.id, cine: cine("rival_appear"),
     choices: fixChecks([

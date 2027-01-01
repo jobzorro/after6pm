@@ -66,6 +66,7 @@ const monK = (n) => (n >= 1 && n <= 12 ? NUMK[n] + " 달" : n + "달");
 const SEAS = ["겨울", "겨울", "봄", "봄", "봄", "여름", "여름", "여름", "가을", "가을", "가을", "겨울"];
 const calOf = (s, t) => ((((s.cal - 1 - (s.t - t)) % 12) + 12) % 12) + 1;
 function agoOf(s, t, season = true) { const d = Math.max(0, s.t - t), y = Math.round(d / 12), se = season ? " " + SEAS[calOf(s, t) - 1] : ""; if (d < 5) return d <= 1 ? "지난달" : `${monK(d)} 전`; if (y <= 0) return "올해" + (season ? se : " 초"); if (y === 1) return "작년" + se; if (y === 2) return "재작년" + se; return `${y}년 전${se}`; }
+const nthYr = (s, t) => Math.max(1, Math.floor((s.t - t) / 12) + 1);  
 const yrsOf = (s, t) => Math.max(1, Math.round((s.t - t) / 12));
 const mask = (n) => String(n || "").slice(0, 1) + "○○";
 
@@ -286,7 +287,7 @@ export function careBest(s, n = BAL.care.per) {
 export function careAct(s, arg) {
   const M = of(s), T = TX(), C = BAL.care, ids = (arg ? String(arg).split(",").map(Number).filter(Boolean) : careBest(s)).slice(0, C.per), lines = []; let say = "";
   if (M.cr?.t !== s.t) M.cr = { t: s.t, n: 0 }; M.cr.n++;
-  for (const id of ids) { const m = byId(s, id), k = careKind(s, m); if (!k) continue; const v = { who: m.n, yr: `${yrsOf(s, m.t)}년 차` };
+  for (const id of ids) { const m = byId(s, id), k = careKind(s, m); if (!k) continue; const v = { who: m.n, yr: `${nthYr(s, m.t)}년 차` };
     m.cn = (m.cn || 0) + 1; m.ct = s.t;
     if (k === "re") { m.cr = (m.cr || 0) + 1; m.cb = Math.round(((m.cb || 0) + (s.t - m.t <= C.nearMo ? C.near : C.far)) * 100) / 100; m.rd = nextSeason(s); const x = pickH(T.care?.fail, hsh(s, `cf:${m.id}:${s.t}`));
       lines.push(`${m.n}: 다시 챙겼어요. ${((m.rd - s.t + s.cal - 1) % 12) + 1}월 발표에 다시 넣기로 했어요`); if (x && !say) say = `${fill(x.me, v)}\n\n${fill(x.re, v)}`;
@@ -322,11 +323,13 @@ export function listView(s, flt = {}) {
 function refP(s) { const M = of(s), R = BAL.ref; let n = 0; for (const m of M.L) if (m.r > 0 && m.ct !== undefined && s.t - m.ct <= (m.rp ? R.moRep : R.mo)) n++; return Math.min(R.max, R.base + R.per * n); }
 function refPick(s) { const M = of(s), c = M.L.filter((m) => m.r > 0 && s.t - (m.rt || m.t) >= 2 && !m.from); if (!c.length) return null; const w = c.map((m) => (m.cn >= 2 ? 3 : m.cn === 1 ? 2 : 1)); let x = u01(s, `rfw:${s.t}`) * w.reduce((a, b) => a + b, 0); for (let i = 0; i < c.length; i++) { x -= w[i]; if (x <= 0) return c[i]; } return c[c.length - 1]; }
  
+ 
+function sibName(s, an, nm) { if (!an || !nm) return nm; const cut = (n) => surList().find((x) => n.startsWith(x)) || n.slice(0, 1), n = cut(an) + nm.slice(cut(nm).length); return n === an || usedNames().has(n) || (of(s).L || []).some((m) => m.n === n) || (s.cs?.c2?.inbox || []).some((x) => x.nm === n) ? nm : n; }
 export function newInq(s, c) {
   if (!ready()) return; const M = of(s), N = M.refNext; if (!N || c.back || c.tier === "mini") return;
   const a = byId(s, N.by); M.refNext = null; if (!a) return;
   const rels = TX().ref || [], rl = rels.length ? rels[hsh(s, `rl:${c.id}`) % rels.length] : null;
-  c.rf = a.id; c.pb = BAL.ref.pb; if (rl) { c.rl = rl.relN; c.rli = rels.indexOf(rl); } a.refN = (a.refN || 0) + 1; M.refT = s.t; M.sq.push({ k: "ref", cid: c.id, by: a.id });
+  c.rf = a.id; c.pb = BAL.ref.pb; if (rl) { c.rl = rl.relN; c.rli = rels.indexOf(rl); if (rl.rel === "sib") c.nm = sibName(s, a.n, c.nm); } a.refN = (a.refN || 0) + 1; M.refT = s.t; M.sq.push({ k: "ref", cid: c.id, by: a.id });
 }
 export function backSq(s, b, c, mode) { if (!ready()) return; const M = of(s); if (mode === "no") { if (s.t - (M.noT ?? -99) < 30) return; M.noT = s.t; }   M.sq.push({ k: "back", mid: b.mid || 0, cid: c ? c.id : 0, mode, side: b.side ? 1 : 0 }); }
  
@@ -336,7 +339,7 @@ const BYC = (t) => String(t || "").replace(/"[^"\n]+"/g, (q, i, all) => (all[i -
 const SC = (ev, title, text, choices, mt, bg) => ({ kind: "event", tag: "컨설팅", title, text: BYC(text), onChoose: "cs_ev", ev, mt, bg: bg || "cowork", best: [], choices: choices.map(([t, tx]) => ({ t, eff: {}, text: tx || "" })) });
 function refScene(s, q, H) {
   const [c, at] = findCase(s, q.cid), a = peek(s, q.by), L = TX().ref || []; if (!c || !a || !L.length) return null;
-  const X = L[c.rli ?? 0] || L[0], sit = (TX().sit || [])[c.si], v = { who: a.n, ago: agoOf(s, a.rt || a.t), where: whereOf(a, true), yr: `${yrsOf(s, a.rt || a.t) + 1}년 차`, new: c.nm, newjob: c.f === "public" ? "공기업" : c.sub || JOBN(c.job), newsit: sit?.tag || "서류에서 계속 떨어짐" };
+  const X = L[c.rli ?? 0] || L[0], sit = (TX().sit || [])[c.si], v = { who: a.n, ago: agoOf(s, a.rt || a.t), where: whereOf(a, true), yr: `${nthYr(s, a.rt || a.t)}년 차`, new: c.nm, newjob: c.f === "public" ? "공기업" : c.sub || JOBN(c.job), newsit: sit?.tag || "서류에서 계속 떨어짐" };
   const free = at === "in" && H.free(c.tier) > 0, meal = Math.round(BAL.ref.meal * pi(s)), ch = [];
   if (at === "in") { ch.push([fill(X.ok, v) + (free ? "" : " (문의함에)"), fill(X.ok_t, v), free ? "take" : "keep"]); ch.push([fill(X.later, v), fill(X.later_t, v), "keep"]); } else ch.push([fill(X.ok, v), fill(X.ok_t, v), "keep"]);
   ch.push([`${fill(X.meal, v)} (−${won(meal)})`, fill(X.meal_t, v), "meal"]);

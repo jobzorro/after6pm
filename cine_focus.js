@@ -629,7 +629,15 @@ export const CINE_FOCUS = {
 "story/tr_2_juggle": [33, 52],
 };
  
+ 
+export const CINE_DOWN = {
+"cg/baby_1": .22, "cg/ch_sign_1": .12, "cg/fin_burnout_2": .3, "cg/fin_burnout_f_2": .3, "cg/fin_family_1": .34, "cg/fin_fireplus_2": .3,
+"cg/lover_4": .14, "cg/propose_2": .08, "cg/ps_end_lost_1": .24, "cg/uc_open_4": .24, "kidcg/m_trip_2": .16, "kidcg/m_walk_2": .34, "cg/full_petsit_3": .26,
+};
+ 
+const CINE_WHOLE = /^(kidcg\/f_|story\/tr_1_cross|story\/tr_2_juggle|cg\/pr_multi(_m)?_4$|cg\/baby_m_4$)/;
+ 
 export function cineFocus(url) {
   const m = String(url || "").match(/img\/((?:cg|kidcg|story)\/[^/?#]+)\.webp/), f = m && (CINE_FOCUS[m[1]] || [47, 53]);
-  return f ? { c: (f[0] + f[1]) / 200, s: Math.min(1, (f[1] - f[0] + 4) / 100) } : null;
+  return f ? { c: (f[0] + f[1]) / 200, s: Math.min(1, (f[1] - f[0] + 4) / 100), k: CINE_DOWN[m[1]] ?? (m[1].startsWith("cg/igp_") ? .1 : .03), whole: CINE_WHOLE.test(m[1]) } : null;
 }

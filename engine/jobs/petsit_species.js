@@ -52,10 +52,11 @@ export const fill = (t, h) => { const nm = h?.pet || "아이"; return String(t |
 
  
 export function openSp(s, g, gate) { return SP_ORDER.filter((k) => { const o = SPECIES[k].open; return o != null && (o === "gate" ? gate : g >= o); }); }
+const petUsed = (s, n) => [...(s.petsit.homes || []).map((h) => `${h.pet || ""} ${h.n || ""}`), ...(s.petsit.iq || []).map((q) => q.pet || "")].some((t) => t.includes(n));  
 function mkCard(s, r, k, areas, names, ref) {
   const C = s.petsit, S = SPECIES[k], c = { id: "K" + (C.iqSeq = (C.iqSeq || 0) + 1), sp: k, area: r.pick(areas) };
   if (S.base) { const L = names.filter((n) => spOfName(n) === k); c.hn = r.pick(L.length ? L : names); }
-  else { c.an = r.pick(S.an); c.pet = r.pick(S.pets || PET_N); }
+  else { c.an = r.pick(S.an); const L = S.pets || PET_N, F = L.filter((n) => !petUsed(s, n)); c.pet = r.pick(F.length ? F : L); }
   if (ref) c.ref = 1;
   return c;
 }

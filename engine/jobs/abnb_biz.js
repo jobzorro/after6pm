@@ -4,8 +4,9 @@
  
  
  
+import * as JF from "../jobfun.js";
 import * as D from "../defs.js";
-import { addMoney, log, won } from "../core.js";
+import { addMoney, jo, log, won } from "../core.js";
 import * as SYN from "../syn.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -105,6 +106,7 @@ export function sell(s, id, price) {
   const q = quote(s, u), key = price != null ? Math.max(0, price - q.dep) : q.key;
   s.cash += q.dep; addMoney(s, "inc", "보증금 회수", q.dep);
   if (key > 0) { s.cash += key; addMoney(s, "inc", "에어씨앤씨 숙소 양도", key); }
+  if (key > 0) JF.ear("airbnb", "sold", s, u, price != null ? "offer" : "self");  
   A.units = A.units.filter((x) => x !== u);
   const B = (A.bz = A.bz || { sold: 0, keySum: 0 }), y = Math.floor((u.months || 0) / 12), m = (u.months || 0) % 12, cum = Math.round(u.cum || 0);
   if (key > 0) { B.sold = (B.sold || 0) + 1; B.keySum = (B.keySum || 0) + key; const cr = Math.min(AB_BIZ.carry.max, Math.round((u.reviews || 0) * AB_BIZ.carry.rev)); if (cr > 0) B.carry = { t: s.t, rev: cr, rating: u.rating, name: u.name }; }
@@ -138,7 +140,7 @@ export function month(s, r, notes, scenes, n0) {
 function offerScene(s, u, q, price) {
   const y = Math.floor((u.months || 0) / 12) + 1;
   return { kind: "event", tag: "에어씨앤씨", title: "숙소 넘겨받고 싶다는 연락", onChoose: "ab_bzoffer", bz: { id: u.id, price },
-    text: `${u.name}, ${y}년 차. 호스트 단톡방에서 개인 메시지가 왔다. "후기 ${u.reviews || 0}개짜리 숙소 그대로 넘겨받고 싶어요. 가구랑 계정 포함해서요." 보증금 포함 ${won(price)}. 그냥 넘기면 받는 값은 ${won(q.total)}이고, 처음 넣은 돈은 ${won(u.invested || 0)}였다.`,
+    text: `${u.name}, ${y}년 차. 호스트 단톡방에서 개인 메시지가 왔다. "후기 ${u.reviews || 0}개짜리 숙소 그대로 넘겨받고 싶어요. 가구랑 계정 포함해서요." 보증금 포함 ${won(price)}. 그냥 넘기면 받는 값은 ${won(q.total)}이고, 처음 넣은 돈은 ${jo(won(u.invested || 0), "이었다", "였다")}.`,
     choices: [
       { t: `넘긴다 (${won(price)})`, eff: {}, text: "도어락 비밀번호를 바꿔 주고 열쇠 꾸러미를 건넸다. 통장 숫자를 두 번 확인했다." },
       { t: "안 넘긴다", eff: {}, text: "\"아직은 제가 더 해 볼게요.\" 답장을 보내고 다음 주 예약 달력을 열었다." },

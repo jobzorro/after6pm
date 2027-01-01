@@ -126,6 +126,15 @@ export function planRows(cards, esc, S) {
  
 export const ivRow = () => `<div class="row" style="margin:4px 0 2px;gap:6px"><span class="grow tiny muted" data-vbivtip>누구를 고르면 그 사람에게 직접 물어볼 수 있어요</span><button class="btn sm" data-vbiv disabled style="opacity:.5">고객 인터뷰 ⚡1</button></div>`;
  
+export function ivTip(S, pick, cards, asked, esc) {
+  const who = VB.WHO[pick.who], nOf = (k) => cards.prob.find((x) => x.k === k)?.n || VB.PROBS?.[k]?.n || k, M = { good: "써 보고 싶대요", mid: "그럭저럭이래요", bad: "별로래요" }, mk = (k) => VB.ivMark(S, pick.who, k);
+  const best = cards.prob.find((x) => mk(x.k) === "good"), left = cards.prob.filter((x) => mk(x.k) === "").length, ch = VB.BM.FIT[pick.who]?.[0], cN = (cards.ch || []).find((x) => x.k === ch)?.n;
+  return `<div class="a6bm-ivt" data-vbiv0 style="margin:6px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid var(--gold);background:rgba(245,192,78,.08)"><b>${esc(who?.n || "")} 인터뷰에서 들은 말</b>
+    ${asked.map((k) => `<div class="small" style="margin-top:4px">${esc(nOf(k))} · <b class="${({ good: "good", mid: "", bad: "bad" })[mk(k)]}">${M[mk(k)] || ""}</b></div>`).join("")}
+    ${best ? `<div class="small" style="margin-top:8px">추천: 문제는 <b class="gold">${esc(best.n)}</b>${cN ? ` · 올릴 곳은 <b class="gold">${esc(cN)}</b>` : ""}</div><button class="btn sm gold" style="width:100%;min-height:40px;margin-top:6px" data-vbrec="prob:${esc(best.k)}${cN ? `,ch:${esc(ch)}` : ""}">추천대로 고르기</button>`
+    : `<div class="small" style="margin-top:8px">${left ? `아직 안 물어본 문제가 ${left}개 있어요. 이 사람 말고 다른 사람을 골라 봐도 돼요.` : "이 사람은 시큰둥해요. 다른 사람을 골라 봐요."}</div>`}</div>`;
+}
+ 
 export function onPick(w, S, pick, cards, kind, c) {
   if (!cards.ch) return; const $ = (q) => w.querySelector(q);
   if (kind === "ch" || kind === "sk") { const webSk = (cards.sk?.[pick.prob] || []).some((x) => x.k === pick.sk && x.web); if (webSk && pick.ch === "store") { pick.ch = "web"; w.querySelectorAll('[data-vbpk="ch"]').forEach((x) => x.classList.toggle("on", x.dataset.k === "web")); c?.toast?.([], "웹·노코드로 만든 앱은 웹사이트에 올려요"); } }

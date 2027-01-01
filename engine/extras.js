@@ -3,6 +3,7 @@
  
  
  
+import * as D from "./defs.js";  
 import * as GEN from "../gen/data.js";
 const XD = GEN.EXTRAS;
 import * as FIT from "./fit.js";  
@@ -382,7 +383,7 @@ function nagMonth(s, notes, scenes) {
   }
    
    
-  if (age >= EMPTY.from && !nagging && !(typeof process !== "undefined" && process.env?.NOEMPTY)) {  
+  if (!D.LONE_ON   && age >= EMPTY.from && !nagging && !(typeof process !== "undefined" && process.env?.NOEMPTY)) {  
     if (!lover && !s.fam?.spouse) {
       V.emp = (V.emp || 0) + 1; s.mental = Math.max(0, s.mental + EMPTY.mental);
       const L = X.empty || [], eff = `공허함: 스태미너 회복 −${EMPTY.rec} · 멘탈 −${-EMPTY.mental}`;

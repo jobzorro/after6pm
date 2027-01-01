@@ -35,7 +35,7 @@ export const rentUpOf = (s, job, u) => (landLock(s) ? 0 : landlordGood(s, job, u
 export function rentUpLine(s, job, u) {  
   const v = rentUpOf(s, job, u);
   if (!v) return `${u.name}: 재계약, 월세 그대로 (건물 장기 임대 · ${won(u.rent)})`;
-  return `${u.name}: 재계약, 월세 +${Math.round(v * 100)}%${v < SPACE_RENT ? " (건물주가 반기는 곳)" : ""} (${won(u.rent)})`;
+  return `${u.name}: 재계약, 월세 +${Math.round(v * 100)}%${v < SPACE_RENT ? " (건물주가 반기는 곳)" : ""} (새 월세 ${won(u.rent)})`;
 }
 
  

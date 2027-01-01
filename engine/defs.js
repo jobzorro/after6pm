@@ -260,6 +260,7 @@ export const ACTIONS = {
   ab_clean: { n: "청소·턴오버", sn: "청소", track: "일", ap: 1, hp: 5, stat: { body: 0.2 }, desc: "체크아웃 뒤 청소·침구. 못 채우면 별점 하락" },
   ab_photo: { n: "사진·소개 다듬기", track: "일", ap: 1, hp: 2, desc: "사진·설명 품질 +(감각)" },
   ab_host: { n: "게스트 응대", track: "일", ap: 1, hp: 2, stat: { charm: 0.2 }, desc: "외국어로 응대. 성공하면 별점 +, 외국어 +" },
+  ...Object.fromEntries(["ab", "pr", "cw", "wn", "in", "cs", "cl", "pn", "tr", "vb", "uc", "tu", "ch"].flatMap((k) => [[k + "_odd", { n: "이달에만 하는 일", track: "일", ap: 1, hp: 2, hide: true, desc: "이달의 사정에 맞는 일" }], [k + "_inv", { n: "옛 손님 부르기", track: "일", ap: 1, hp: 1, hide: true, desc: "예전에 만난 한 사람을 다시 부른다" }]])),  
   ab_reply: { n: "후기 답글 달기", track: "일", ap: 1, hp: 1, desc: "밀린 후기에 답글. 별점 +(슈퍼호스트 조건)" },
   ab_team: { n: "팀에 부르기", track: "사람", ap: 1, hp: 2, desc: "가까운 사람에게 숙소 일을 같이 하자고 해요(호감·말빨)" },
   ab_ask: { n: "명의 부탁하기", track: "사람", ap: 1, hp: 2, mental: -2, desc: "동료·친구에게 숙소 명의를 빌려 달라고 설득해요(호감·말빨)" },
@@ -676,7 +677,7 @@ export const CS_LEVELS = [
 ];
 
  
-export const LIVING = { single: 95, single0: 130, married: 220, kid: [0, 120, 80, 110, 150] };  
+export const LIVING = { single: 95, single0: 130, married: 180, kid: [0, 120, 80, 110, 150] };  
 export const HOUSING = {
   oneroom: { n: "원룸 월세", rent: 55, dep: 1000 },
   aunt: { n: "이모네 방", rent: 25, dep: 1000 },  
@@ -811,6 +812,16 @@ export const SIDEJOBS = {
   pioneer: { n: "취미 개척", type: "네트워크", ic: "spark", fit: ["sense", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁 + 연습", inc: "처음엔 거의 안 남는다 · 이름이 나면 클래스·키트·워크숍", line: "세상에 없던 취미를 만들고, 그 분야 1호 전문가가 된다.", hint: "보드게임·코딩·글쓰기·플라워 모임에서, '이거 하는 사람이 없네' 싶은 순간에" },  
 };
  
+ 
+ 
+export const OPEN_PLAN = [["1.0", ["pr", "carwash", "tarot", "insta", "webnovel", "cs", "airbnb", "club", "pioneer"]], ["1.1", ["vibe", "ucafe"]], ["1.2", ["tutoring", "buying"]], ["1.3", ["petsit", "chicken"]]];
+export const OPEN_AT = (typeof process !== "undefined" && process.env?.LINEUP_AT) || (typeof location !== "undefined" && (/-lineup(1\.\d)/i.exec(location.hash || "") || [])[1]) || "1.0";
+export const OPEN_LIVE = false;  
+export const LINEUP_ON = (OPEN_LIVE || _envOn("LINEUP") || _envOn("LINEUP_AT") || _hashOn("-lineup(on|1\\.)")) && _sw("LINEUP", "-lineup");  
+const LINE_SET = new Set(OPEN_PLAN.slice(0, Math.max(1, OPEN_PLAN.findIndex(([v]) => v === OPEN_AT) + 1)).flatMap(([, L]) => L));
+export const openJob = (k) => !LINEUP_ON || LINE_SET.has(k);
+export const openList = () => Object.keys(SIDEJOBS).filter((k) => SIDEJOBS[k].play && openJob(k) && !(CLUB1_ON && k === "pioneer"));  
+ 
 export const SJ_SPACE = ["pr", "airbnb", "ucafe", "chicken"];  
 export const SJ_PLATFORM = ["pr", "cs", "airbnb", "chicken", "tarot", "webnovel", "tutoring", "vibe"];  
 export const SJ_SLOTS = 2;  
@@ -895,7 +906,7 @@ export const SYNERGY = [
 export const MACRO = [
   { id: "winter", n: "경기 한파", m: 12, w: 3, text: "소비가 얼어붙었다. 회식도 모임도 줄고, 회사는 연봉 동결을 발표했다. 1년 동안 파티룸 예약 −20%, 협찬 −40%, 구조조정 3배, 투자 수익도 나빠진다.", textQ: "소비가 얼어붙었다. 회식도 모임도 줄고, 뉴스는 연봉 동결과 구조조정 소식뿐이다. 1년 동안 파티룸 예약 −20%, 협찬 −40%, 투자 수익도 나빠진다.", news: "경기 한파 본격화… 자영업 매출 '뚝', 기업 채용 동결" },
   { id: "infl", n: "물가 급등", m: 12, w: 2, text: "장바구니 물가가 무섭게 오른다. 1년 동안 물가가 해마다 4%씩 더 오른다. 생활비, 청소비, 공사비가 모두 비싸진다.", news: "소비자물가 5%대… 외식비·공과금 줄인상" },
-  { id: "rentup", n: "상가 임대료 급등", m: 18, w: 2, text: "상권마다 월세가 뛰었다. 1년 반 동안 새 매물 월세가 파티룸 +20%, 숙소·무인카페 +15%. 이미 계약한 곳은 재계약 때 법정 상한 5%까지만 오른다.", news: "핫플 상가 임대료 급등… 젠트리피케이션 우려" },
+  { id: "rentup", n: "상가 임대료 급등", m: 18, w: 2, text: "상권마다 월세가 뛰었다. 1년 반 동안 새 매물 월세가 파티룸 +20%, 숙소와 다른 가게 +15%. 이미 계약한 곳은 재계약 때 법정 상한 5%까지만 오른다.", news: "핫플 상가 임대료 급등… 젠트리피케이션 우려" },
   { id: "bigcomp", n: "대형 파티룸 프랜차이즈 진출", m: 18, w: 2, need: (s) => act(s, "pr"), text: "대기업 계열 공간 브랜드가 파티룸 시장에 들어왔다. 근처에 깔끔한 체인점이 줄줄이 생긴다. 1년 반 동안 예약 −6%, 주변 경쟁도 더 빨리 는다.", news: "대기업 공간 브랜드, 파티룸 시장 진출 선언" },
   { id: "algo", n: "인별 알고리즘 변경", m: 6, w: 2, need: (s) => act(s, "insta") || (s.cs?.ch?.insta?.f || 0) > 500, text: "인별이 알고리즘을 바꿨다. 팔로워 증가가 반토막 났다. 6개월 동안.", news: "인별 알고리즘 개편… 크리에이터 도달률 급감" },
   { id: "intl", n: "국제 관계 악화", m: 9, w: 1.5, need: (s) => act(s, "airbnb"), text: "외교 갈등으로 단체 관광이 끊겼다. 9개월 동안 외국인 예약 −50%.", news: "외교 갈등 장기화… 외국인 관광객 '반토막'" },
@@ -1414,6 +1425,22 @@ export const TAXDAY_ON = TAXPRO_ON && _sw("TAXDAY", "taxday");
 export const TASTE_ON = _sw("TASTE", "taste");  
 export const FUN4_ON = _sw("FUN4", "fun4");  
 export const F4AGE_ON = FUN4_ON && _sw("F4AGE", "f4age");  
+export const MID40_ON = _sw("MID40", "mid40");  
+const JF_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "chicken", "club", "pioneer", "vibe", "ucafe", "tarot", "tutoring"];  
+export const JF_JOBS = typeof process !== "undefined" && process.env?.JFJ ? process.env.JFJ.split(",") : [...JF_LIVE, ...(typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? [/-jfj_([a-z]+)/.exec(location.hash)?.[1]].filter((x) => x && !JF_LIVE.includes(x)) : [])];  
+const _jobs = (env, key, live) => { const e = typeof process !== "undefined" ? process.env?.[env] : null; if (e != null) return e.split(",").filter(Boolean); const m = typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? new RegExp(`-${key}_([a-z]+)`).exec(location.hash)?.[1] : null; return m && !live.includes(m) ? [...live, m] : live; };
+export const PLAY_JOBS = _jobs("PLJ", "plj", ["ucafe", "chicken", "vibe", "pioneer"]), WOUND_JOBS = _jobs("WDJ", "wdj", ["ucafe", "chicken", "vibe", "pioneer", "tutoring"]);  
+export const JF_ON = _sw("JF", "jf");  
+const TEN_LIVE = ["pr", "webnovel", "insta", "cs", "carwash"];  
+export const TEN_ON = _sw("TEN", "ten");  
+export const TEN_JOBS = typeof process !== "undefined" && process.env?.TENJ ? process.env.TENJ.split(",") : [...TEN_LIVE, ...(typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? [/-tenj_([a-z]+)/.exec(location.hash)?.[1]].filter((x) => x && !TEN_LIVE.includes(x)) : [])];  
+const ANS_LIVE = true;  
+export const ANS_ON = ANS_LIVE ? _sw("ANS", "ans") : (typeof process !== "undefined" && process.env?.ANS === "1") || (typeof location !== "undefined" && /-anson/.test(location.hash || ""));  
+export const LONE_ON = _sw("LONE", "lone");  
+export const TIMEB_ON = _sw("TIMEB", "timeb");  
+export const BET_ON = _sw("BET", "bet");  
+export const BET2_ON = BET_ON && _sw("BET2", "bet2");  
+export const BET2_JOBS = (typeof process !== "undefined" && process.env?.BET2J ? process.env.BET2J.split(",") : ["pr", "carwash", "webnovel", "insta", "cs", "airbnb", "club", "pioneer", "vibe", "ucafe", "tutoring", "buying", "petsit", "chicken", "tarot"]);  
 export const BIGEV_ON = _sw("BIGEV", "bigev");  
 export const TUHALF_ON = FUN4_ON && _sw("TUHALF", "tuhalf");  
 export const LATE6_ON = BIGEV_ON && _sw("LATE6", "late6");  
@@ -1422,6 +1449,8 @@ export const NIGHT2_ON = FUN4_ON && _sw("NIGHT2", "night2");
 export const LATEJ_ON = _sw("LATEJ", "latej");  
 export const MID4_ON = _sw("MID4", "mid4");  
 export const UCPRE_ON = _sw("UCPRE", "ucpre");  
+export const PRICE_ON = !(typeof process !== "undefined" && process.env?.PRICE === "0") && !_hashOn("priceoff")  ;  
+export const AGAIN_ON = _sw("AGAIN", "again");  
 export const PROM_ON = _sw("PROM", "prom");  
 export const PARGOOD_ON = _sw("PARGOOD", "pargood");  
 export const F4NODE_ON = FUN4_ON && _sw("F4NODE", "f4node");  

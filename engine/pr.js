@@ -1,7 +1,7 @@
  
 import * as FIT from "./fit.js";  
 import * as D from "./defs.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R, pushUnl, runway, jo } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, ensureRel, giveBrk, addAff, monthlySpend, R, pushUnl, runway, jo } from "./core.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js";  
@@ -10,7 +10,9 @@ import { JOBEV } from "../gen/data.js";
 import * as RD from "./round.js";
 export const PR_R1 = { occ: 1   }; if (typeof process !== "undefined" && process.env?.PRR1) PR_R1.occ = +process.env.PRR1;
 const PR_KOCC = (typeof process !== "undefined" && +process.env?.PRK) || D.PR_K;  
+import * as ANS from "./ans.js";  
 import * as GU from "./jobs/guest.js";  
+import * as LTX from "./prlite.js";  
 import * as MKT from "./prmkt.js";  
 import * as PW from "./prwave.js";  
 import * as RVW from "./review.js";  
@@ -27,8 +29,8 @@ import { makeDay } from "./jobs/dayjob.js";
  
  
 export const DAYPR = makeDay({ key: "pr", pre: "pr_", tag: "파티룸", full: "pr",
-  get: (s) => (s.pr?.rooms?.some((x) => x.status === "open") ? s.pr : null),
-  lv: (s) => { const n = s.pr.rooms.length; return n >= 3 ? 2 : n >= 2 ? 1 : 0; },
+  get: (s) => (s.pr?.rooms?.some((x) => x.status === "open" && !x.lite) ? s.pr : null),  
+  lv: (s) => { const n = ownRooms(s).length; return n >= 3 ? 2 : n >= 2 ? 1 : 0; },
   pay(s, v) { s.cash += v; addMoney(s, "inc", "파티룸 매출", v); s.pr.dayM = (s.pr.dayM || 0) + v; return v; },
   cost(s, v) { s.cash -= v; addMoney(s, "exp", "파티룸 비용", v); s.pr.dayM = (s.pr.dayM || 0) - v; return v; },
   num: { k: 0.5, p: 0.2, fp: 0.4, gap: 4, half: [3, 2], per: 1, sg: 1 } });  
@@ -91,6 +93,11 @@ export function mkt(s, dk) {
 }
  
 const oldIn = (mine) => { const C = PR_MV.comp, m = Math.max(0, ...mine.map((x) => x.months || 0)); return m >= C.from ? Math.min(C.max, C.yr * (Math.floor((m - C.from) / 12) + 1)) * MK : 0; };
+const OFFER_AGAIN = [  
+  { x: (n) => `${n} 문 앞에 누가 줄자를 들고 서 있다. "저 여기서 청혼했어요. 제가 이어서 하고 싶어요."`, r: ["열쇠를 건넸다. 그 사람은 청혼한 자리에 서서 사진부터 찍었다.", "안 판다고 했다. 그 사람은 청혼한 자리를 줄자로 재고 갔다. 집에 똑같이 만들겠단다."] },
+  { x: (n) => `예약도 없이 온 사람이 ${n} 소파에 앉았다 일어났다 한다. "이 소파까지 해서 얼마면 넘기시겠어요?" 묻고는 본인이 먼저 불렀다.`, r: ["소파까지 넘겼다. 새 사장님은 그 소파에 앉아서 도장을 찍었다.", "안 판다고 했다. 그러면 소파만은 안 되겠냐고 한다. 그것도 안 된다고 했다."] },
+  { x: (n) => `${n} 옆 가게 사장님이 사위를 데려왔다. "얘가 회사를 그만두고 여기를 하고 싶다네요." 사위는 벌써 창문을 열어 보고 있다.`, r: ["사위가 열쇠를 받았다. 장인이 더 좋아한다. 간판은 장인이 벌써 골라 놨단다.", "안 판다고 했다. 옆 가게 사장님이 고맙다며 커피를 놓고 갔다. 사위는 회사를 더 다니기로 했다."] },
+];
 function mktMonth(s, r, notes, scenes = []) {
   for (const dk of Object.keys(D.DISTRICTS)) {
     const M = mkt(s, dk), d = D.DISTRICTS[dk];
@@ -101,7 +108,7 @@ function mktMonth(s, r, notes, scenes = []) {
     else if (!M.war && mine.length && s.t - (M.warT ?? -99) >= W.gap && r.chance(W.p * (1 + Math.max(0, M.comp - d.comp[0]) * 0.3) * (isPeak(s.cal) ? 0.5 : 1.3))) {
       const who = r.int(0, 3), cut = r.range(W.cut[0], W.cut[1]); M.war = { until: s.t + r.int(W.len[0], W.len[1]), cut, who }; M.warT = s.t;
       const cl = RVW.compList("pr", dk, refPrice(s, mine[0]), Math.min(5, Math.max(3, M.comp)), s.t, null);
-      s._prWar = { dk }; scenes.push(RVW.warScene({ job: "pr", where: d.n, who: cl[who % cl.length].n, cut, list: mine.map((x) => ({ id: x.id, name: x.name, price: x.price })) }));
+      s._prWar = { dk }; scenes.push(RVW.warScene({ job: "pr", where: d.n, who: cl[who % cl.length].n, cut, list: mine.map((x) => ({ id: x.id, name: x.name, price: x.price })), n: askN(s, "pr_war") }));
     }
     const occ = mine.length ? mine.reduce((a, x) => a + x.last.occ, 0) / mine.length : 0.5;
     const H = D.PR_HARD, pIn = 0.035 + H.compIn + (isPeak(s.cal) ? 0.02 : 0) + (occ > 0.7 ? 0.05 : 0) + (mine.some((x) => (x.buzz || 0) > 50) ? 0.02 : 0) + (s.era.bigcomp ? 0.07 : 0) - (s.era.winter ? 0.02 : 0) + oldIn(mine);
@@ -135,15 +142,16 @@ export function decorCost(s, rm, picks) {
 }
 export const avgProfit = (rm) => { const h = rm.hist.slice(-6); return h.length ? h.reduce((a, x) => a + x.profit, 0) / h.length : 0; };
 export const conceptOk = (L, k, s) => { const c = D.CONCEPTS[k]; return (c.req ? c.req(L) : null) || (s ? PW.lockWhy(s, k) : null); };  
+export const ownRooms = (s) => s.pr.rooms.filter((x) => !x.lite);  
 export function quote(s, L, o) {
-  const it = D.INTERIORS[o.interior ?? 1], scale = L.size / 22, pi = SYN.pi(s), n = s.pr.rooms.length + 1, sf = D.scaleF(n);
+  const it = D.INTERIORS[o.interior ?? 1], scale = L.size / 22, pi = SYN.pi(s), n = ownRooms(s).length + 1, sf = D.scaleF(n);
   let interior = Math.round(it.cost * scale * pi * sf * (D.PR_COND[L.cond || "empty"]?.cost ?? 1) * mod(s, "interiorCost", 1) * mod(s, "openCost", 1) * (1 - helperPower(s, "pr_interior") * 0.12));
   if (o.self) interior = Math.round(interior * 0.65);
   const ondol = o.ondol && L.hid.ondolOk !== false ? Math.round(250 * scale * pi * sf) : 0;
   let kit = Math.round((D.CONCEPTS[o.concept]?.kit || 0) * pi * sf);
   let furn = Math.round(400 * pi * sf);
    
-  const cr = carryFor(s, L), cf = cr ? carryCut() : 0; let carry = null;
+  const cr = carryFor(s, L), cf = !cr ? 0 : cr.cap != null ? Math.min(carryCut(), cr.cap / Math.max(1, interior + furn + kit)) : carryCut();   let carry = null;
   if (cr) { const b = interior + furn + kit; interior = Math.round(interior * (1 - cf)); furn = Math.round(furn * (1 - cf)); if (cr.concept === o.concept) kit = Math.round(kit * (1 - cf)); carry = { name: cr.name, save: b - interior - furn - kit, cut: cf, reviews: carryRev(cr), rating: cr.rating }; }
   return { interior, ondol, kit, furn, total: L.dep + L.key + interior + ondol + kit + furn, sf, pi, carry };
 }
@@ -152,6 +160,7 @@ export function quote(s, L, o) {
 export const avg12 = (rm) => { const h = (rm.hist || []).slice(-12); return h.length ? h.reduce((a, x) => a + hProfit(x), 0) / h.length : 0; };  
  
 export function keyQuote(s, rm) {
+  if (rm.lite) return 0;  
   const K = PR_MV.key, pi = SYN.pi(s), ap = ((rm.hist || []).length >= 12 ? avg12(rm) : avgProfit(rm)) / pi;
   const rf = clamp((rm.rating - 4.0) / 0.8, 0, 1), vf = clamp((rm.reviews || 0) / K.rev, 0, 1);
   let key = ap <= 0 ? K.lo * 0.5 * rf : K.lo + (K.hi - K.lo) * clamp(ap / K.ap, 0, 1) * (K.w[0] + K.w[1] * rf + K.w[2] * vf);
@@ -173,7 +182,7 @@ function leave(s, rm, key) {
 }
  
 export const trend = (s, rm) => (rm.pk > 0 ? avg12(rm) / SYN.pi(s) / rm.pk - 1 : 0);
-export const moveDue = (s, rm) => rm.status === "open" && (rm.months >= PR_MV.move.at || (rm.months >= PR_MV.move.minM && trend(s, rm) <= -PR_MV.move.drop));
+export const moveDue = (s, rm) => !rm.lite && rm.status === "open" && (rm.months >= PR_MV.move.at || (rm.months >= PR_MV.move.minM && trend(s, rm) <= -PR_MV.move.drop));
 export const staleOf = (rm) => rm.stale || 0;
  
 export function moveInfo(s, rm) {
@@ -216,6 +225,7 @@ export function wantChoose(s, i) { const k = Object.keys(PR_WANT)[i]; if (!k) re
 export function monthStart(s) {
   for (const rm of s.pr.rooms) { rm.ap = 0; rm.promo = 0; }
   if (!s.pr.rooms.length && !s.pr.want && s.pr.wantAskT != null && s.t >= s.pr.wantAskT && !s.pr.wantAsked) { s.pr.wantAsked = s.t; (s.sceneQ = s.sceneQ || []).push(wantScene(s)); }  
+  if (liteDue(s)) { const sc = liteOffer(s); s.pr.lt = { ...(s.pr.lt || {}), ask: s.t }; (s.sceneQ = s.sceneQ || []).push(sc); }  
    
   s.pr.listings = s.pr.listings.filter((l) => s.t - l.t <= 2);
 }
@@ -267,7 +277,7 @@ export function can(s, id, arg) {
   if (id === "pr_post") return !MKT.on() ? "없는 행동이에요" : MKT.canPost(s);
   if (id === "pr_course") return s.t - pr.courseT < 6 ? `다음 교육은 ${6 - (s.t - pr.courseT)}달 뒤` : pr.know >= 80 ? "배울 만큼 배웠어요" : null;
   if (id === "pr_teach") return pr.rooms.length < 3 || pr.know < 50 ? `지점 3곳·노하우 50부터(지금 ${pr.rooms.length}곳·${Math.round(pr.know)})` : pr.teachT === s.t ? "이번 달은 강의했어요" : null;
-  if (id === "pr_club") return !SYN.on(s, "club") ? "파티룸과 이어진 취미 모임에 다녀야 해요(와인·보드게임·밴드·러닝·사진)" : pr.clubT === s.t ? "이번 달 행사를 열었어요" : null;
+  if (id === "pr_club") return !SYN.on(s, "club") ? "파티룸과 이어진 취미 모임에 다녀야 해요(와인·보드게임·밴드·러닝·사진)" : s.era?.pandemic > 0 ? "모임 금지 기간이라 행사를 못 열어요"   : pr.clubT === s.t ? "이번 달 행사를 열었어요" : null;
   if (id === "pr_reply") return pr.rooms.some((x) => x.status === "open" && (x.unrep || 0) >= 1) ? null : "답글 달 후기가 없어요";
   if (id === "pr_review") return pr.rooms.some((x) => x.status === "open") ? null : "운영 중인 지점이 없어요";
   if (["pr_visit", "pr_landlord", "pr_appcheck"].includes(id)) { const L = pr.listings.find((x) => x.id === arg); if (!L) return "매물을 먼저 고르세요"; const k = { pr_visit: "visit", pr_landlord: "meet", pr_appcheck: "app" }[id]; if (L.seen[k]) return "이미 확인했어요"; return null; }
@@ -319,7 +329,7 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "pr_search") {
     const dk = arg || "univ";
     const n = 3 + (helpers(s, "pr_realty").length ? 1 : 0);
-    const first = !pr.rooms.length && !pr.want; if (first) pr.srchN = (pr.srchN || 0) + 1;  
+    const first = !pr.rooms.length && !pr.want && pr.lt?.how !== "find"; if (first) pr.srchN = (pr.srchN || 0) + 1;  
     const bad = first && pr.srchN <= 2; if (first && pr.srchN === 2 && pr.wantAskT == null) pr.wantAskT = s.t + 1;
     const ls = Array.from({ length: n }, () => makeListing(s, r, dk, bad));
     if (r.chance(0.5) && !bad) { const ll = landlordListing(s, r); if (ll) ls.push(ll); }
@@ -403,13 +413,14 @@ export function contract(s, listingId, o) {
    
   if (!L.nego) nego(s, R(s), listingId, negoBest(s));  
   const rule = rentRule(s, L);
-  if (rule && !pr.rooms.length) return { ok: false, rule: rule.k, msg: `"내가 찾아본 규칙에 어긋난다." ${rule.why} 첫 매물은 규칙 안에서 잡자.` };
+  const own = pr.rooms.filter((x) => !x.lite);  
+  if (rule && !own.length) return { ok: false, rule: rule.k, msg: `"내가 찾아본 규칙에 어긋난다." ${rule.why} 첫 매물은 규칙 안에서 잡자.` };
   const qt = quote(s, L, { ...o, ondol: o.ondol && L.hid.ondolOk }); const total = qt.total;
   const lack = total - s.cash;
   if (lack > 0) { const lim = 6000 - (s.loans.find((l) => l.n === "사업자대출")?.amt || 0); if (lack > lim + creditRoom(s) * 0.5) return { ok: false, msg: `돈이 ${won(lack)} 모자랍니다(사업자대출 한도 ${won(Math.max(0, lim))})` }; addLoan(s, "사업자대출", Math.min(lack + 100, Math.max(0, lim)), 0.048); s.cash += Math.min(lack + 100, Math.max(0, lim)); }
   s.cash -= total; addMoney(s, "exp", "파티룸 개업 투자", total);
    
-  const n = Math.max(pr.rooms.length, ...pr.rooms.map((x) => +(String(x.name || "").match(/^(\d+)호점/) || [0, 0])[1])) + 1;  
+  const n = Math.max(own.length, ...pr.rooms.map((x) => +(String(x.name || "").match(/^(\d+)호점/) || [0, 0])[1])) + 1;  
   const ondolInstalled = !!(o.ondol && L.hid.ondolOk);
   const rm = { id: "R" + (++pr.seq), name: `${n}호점 ${D.DISTRICTS[L.dk].n}`, ...L, concept: o.concept, interior: o.interior ?? 1, ondol: ondolInstalled, price: Math.round(mkt(s, L.dk).price * D.CONCEPTS[o.concept].priceF * it.priceF * sizeP(L)),
     status: "setup", rv: 1, buzz: 0, decor: { ...(L.pre || {}) }, self: o.self ? 3 : 0, selfQ: 0, openT: null, rating: 0, reviews: 0, complaints: 0, months: 0, ap: 0, promo: 0, invested: total, notice: null, last: null, hist: [] };
@@ -429,7 +440,7 @@ export function contract(s, listingId, o) {
   return { ok: true, msg: `${rm.name} 계약! ${o.self ? "셀프 공사 3번 필요" : "업체 공사 중, 다음 달 오픈"}${rm.cy ? ` · ${rm.cy.name}의 가구·후기를 옮겼어요(−${won(rm.cy.save)})` : ""}${rule ? ` (규칙 밖 매물: ${rule.why})` : ""}`, room: rm, warn: rule ? rule.why : null };
 }
 export function setPrice(s, roomId, price) { const rm = s.pr.rooms.find((x) => x.id === roomId); if (rm) rm.price = clamp(Math.round(price), 5, PRICE_MAX); }
-export function setConcept(s, roomId, concept) { const rm = s.pr.rooms.find((x) => x.id === roomId); if (!rm || rm.concept === concept) return { ok: false }; const why = conceptOk(rm, concept, s); if (why) return { ok: false, msg: why }; const c = Math.round((300 * rm.size / 22 + (D.CONCEPTS[concept].kit || 0)) * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "컨셉 변경 공사", c); rm.concept = concept; rm.rating = Math.max(3.8, rm.rating - 0.1); if (rm.stale) rm.stale *= PR_MV.stale.concept;   return { ok: true, msg: `컨셉 변경 (${won(c)})` }; }
+export function setConcept(s, roomId, concept) { const rm = s.pr.rooms.find((x) => x.id === roomId); if (!rm || rm.concept === concept) return { ok: false }; if (rm.lite) return { ok: false, msg: "빌린 방이라 컨셉은 못 바꿔요" }; const why = conceptOk(rm, concept, s); if (why) return { ok: false, msg: why }; const c = Math.round((300 * rm.size / 22 + (D.CONCEPTS[concept].kit || 0)) * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "컨셉 변경 공사", c); rm.concept = concept; rm.rating = Math.max(3.8, rm.rating - 0.1); if (rm.stale) rm.stale *= PR_MV.stale.concept;   return { ok: true, msg: `컨셉 변경 (${won(c)})` }; }
 export function buySystem(s, key, roomId) {
   const sys = s.pr.sys, def = D.SCALE.systems[key];
   const nOpen = s.pr.rooms.length;
@@ -458,10 +469,11 @@ export function sellAll(s, price) {
  
  
 export const RESTORE_PY = 12;
-export const restoreCost = (s, rm) => Math.round(RESTORE_PY * rm.size * SYN.pi(s) / 10) * 10;
+export const restoreCost = (s, rm) => rm.lite ? 0 : Math.round(RESTORE_PY * rm.size * SYN.pi(s) / 10) * 10;
 export const closeValue = (s, rm) => Math.max(0, rm.dep - restoreCost(s, rm));  
  
 export function transferWhy(s, rm) {
+  if (rm.lite) return "석주원 사장님에게 빌린 방이에요";
   if (rm.status !== "open") return "아직 문을 안 연 곳이에요";
   if (rm.notice) return "계약 해지 통보를 받은 곳은 넘길 수 없어요";
   if (rm.hid?.landlord === "싫어함") return "건물주가 새 임차인(양도)을 안 받아 줘요";
@@ -481,6 +493,7 @@ export function transferRoom(s, roomId, why) {
 }
 export function shutRoom(s, roomId, why) {
   const pr = s.pr; const rm = pr.rooms.find((x) => x.id === roomId); if (!rm) return [];
+  if (rm.lite) return liteBack(s, rm, "back");
   const rc = restoreCost(s, rm), back = closeValue(s, rm);
   s.cash += back; addMoney(s, "inc", "지점 양도·보증금", back); pr.sold++; pr.soldSum += back - rm.dep; pr.shut = (pr.shut || 0) + 1;
   pr.rooms = pr.rooms.filter((x) => x !== rm); pr.sys.smartlock = pr.sys.smartlock.filter((x) => x !== rm.id);
@@ -491,7 +504,7 @@ export function shutRoom(s, roomId, why) {
 export function stable(rm) { if (!rm || rm.status !== "open" || rm.months < 6) return false; const h = (rm.hist || []).slice(-6); return h.length >= 6 && h.filter((x) => x.profit > 0).length >= 5 && avgProfit(rm) > 0; }
  
 export function bundle(s) {
-  const n = s.pr.rooms.filter((x) => x.status === "open").length;
+  const n = ownRooms(s).filter((x) => x.status === "open").length;
   if (n < 2) return { n, occ: 0, cost: 0 };
   return { n, occ: Math.min(0.08, 0.04 * (n - 1)) + (s.pr.sys.booking ? 0.02 : 0), cost: n >= 3 ? 0.12 : 0.07 };
 }
@@ -535,6 +548,7 @@ export function cutAdvice(s, rm) {
 }
 export function closeRoom(s, roomId) {
   const pr = s.pr; const rm = pr.rooms.find((x) => x.id === roomId); if (!rm) return { ok: false };
+  if (rm.lite) return { ok: true, key: 0, back: rm.dep, closed: true, msg: liteBack(s, rm, "back")[0] };  
   const open = rm.status === "open", why = open ? transferWhy(s, rm) : null;  
   const rc = why ? restoreCost(s, rm) : 0, back = why ? closeValue(s, rm) : resale(s, rm), key = why ? 0 : back - rm.dep;  
   s.cash += back; addMoney(s, "inc", "지점 양도·보증금", back); pr.sold++; pr.soldSum += back - rm.dep; if (!why) leave(s, rm, key); else pr.shut = (pr.shut || 0) + 1;  
@@ -545,8 +559,80 @@ export function closeRoom(s, roomId) {
 }
 
  
+const LT = LTX.LT;
+export const liteDue = (s) => LTX.LT_ON && RD.isR1(s) && SJ.isActive(s, "pr") && !s.pr.rooms.length && !s.pr.sold && s.pr.lt?.ask == null && s.cash >= liteNow(s) && s.cash < LT.max * SYN.pi(s);
+const lt10 = (s, v) => Math.round(v * SYN.pi(s) / 10) * 10;  
+export const liteNow = (s) => lt10(s, LT.dep) + lt10(s, LT.furn);
+ 
+export const liteAgain = (s) => LTX.LT_ON && RD.isR1(s) && SJ.isActive(s, "pr") && !s.pr.rooms.length && s.pr.lt?.no != null && s.pr.lt.on == null;
+const liteRent = (s) => rentFor(s, { dk: LT.dk, size: LT.size, floor: 3, elevator: true, toilet: "in", walk: LT.walk }, 0.5);
+export function liteOffer(s) {
+  const k = s.tst?.j === "pr" ? "taste" : s.rel?.[LT.who]?.met != null ? "met" : "";
+  return LTX.offer({ won, cash: s.cash, dep: lt10(s, LT.dep), furn: lt10(s, LT.furn), rent: Math.round(liteRent(s) * LT.rent), know: k });
+}
+export function liteStart(s) {
+  if (s.pr.rooms.length || s.pr.lt?.on != null || !LTX.LT_ON) return { ok: false }; if (s.cash < liteNow(s)) return { ok: false, msg: `돈이 ${won(liteNow(s) - s.cash)} 모자라요` };
+  const pr = s.pr, full = liteRent(s), dep = lt10(s, LT.dep), furn = lt10(s, LT.furn), fdep = lt10(s, LT.full.dep), it = D.INTERIORS[1];
+  s.cash -= dep + furn; addMoney(s, "exp", "파티룸 개업 투자", dep + furn); ensureRel(s, LT.who);
+  const L = { dk: LT.dk, size: LT.size, cap: capOf(LT.size), floor: 3, elevator: true, parking: 0, toilet: "in", heating: "개별보일러", walk: LT.walk, key: 0, far: 0, cond: "turnkey", hid: { sound: "보통", access24: true, landlord: "환영", comp: mkt(s, LT.dk).comp, ondolOk: true }, seen: { visit: true, meet: true, app: true, sound: true, access24: true, landlord: true, comp: true, ondolOk: true } };
+  const rm = { id: "R" + (++pr.seq), name: "성숲길 평일방", ...L, t: s.t, rent: Math.round(full * LT.rent), dep, concept: LT.concept, interior: 1, ondol: false, price: Math.round(mkt(s, LT.dk).price * D.CONCEPTS[LT.concept].priceF * it.priceF * sizeP(L)),
+    status: "open", openT: s.t, rv: 1, buzz: 0, decor: bestDecor(LT.concept), self: 0, selfQ: 0, rating: 0, reviews: 0, complaints: 0, months: 0, ap: 0, promo: 0, invested: dep + furn, notice: null, last: null, hist: [], furnAt: 9999, used: 1,
+    lite: { rent: full, dep: fdep, need: fdep - dep + lt10(s, LT.full.fit), k: -1, ask: LT.at } };
+  rm.rating = clamp(it.star + mod(s, "star", 0) + (decorQ(s, rm) - 0.45) * 0.45, 3.4, 4.95);
+  pr.rooms.push(rm); pr.lt = { ...(pr.lt || {}), on: s.t }; delete pr.lt.no;
+  if (MKT.on()) { fill(s); (s.sceneQ = s.sceneQ || []).push(...MKT.openScenes(s, rm, null)); }
+  log(s, `석주원 사장님의 방을 평일만 빌렸다. 보증금 ${won(dep)}, 월세 ${won(rm.rent)}(온전한 월세의 4분의 1)`, "work");
+  return { ok: true, room: rm, msg: "평일방 열쇠를 받았어요. 이번 달부터 손님을 받아요" };
+}
+ 
+export function liteFresh(s, sc) {
+  const rm = s.pr?.rooms.find((x) => x.lite); let n = null;
+  if (sc.step === "offer") { if (!SJ.isActive(s, "pr") || s.pr.rooms.length || s.pr.lt?.on != null) return null; if (s.cash < liteNow(s)) { s.pr.lt = { ...(s.pr.lt || {}), no: s.t }; return null; } n = liteOffer(s); }
+  else if (!rm) return null;
+  else if (sc.step === "ask") n = liteAsk(s, rm);
+  else if (sc.step === "learn" && sc.k === 4) { const L = rm.last, left = L ? L.rev - L.cost : 0; n = LTX.lesson(4, { won, n: L?.bookings || 0, left, full: left - (rm.lite.rent - rm.rent) }); }
+  return n ? { ...sc, title: n.title, text: n.text, choices: n.choices } : sc;
+}
+ 
+export function liteBack(s, rm, how) {
+  const pr = s.pr; s.cash += rm.dep; addMoney(s, "inc", "지점 양도·보증금", rm.dep);
+  if (how === "find") { pr.carry = carryList(s); pr.carry.push({ t: s.t, dk: "", name: rm.name, cap: rm.invested - rm.dep, concept: rm.concept, size: rm.size, reviews: rm.reviews || 0, rating: rm.rating, buzz: rm.buzz || 0, decor: { ...(rm.decor || {}) }, deco: rm.deco || null, decoS: rm.decoS ?? null, decoAuto: !!rm.decoAuto, decoHand: rm.decoHand || 0 }); }
+  pr.rooms = pr.rooms.filter((x) => x !== rm); pr.sys.smartlock = pr.sys.smartlock.filter((x) => x !== rm.id); pr.lt = { ...(pr.lt || {}), end: s.t, how };
+  log(s, `평일방을 돌려줬다. 보증금 ${won(rm.dep)}을 받았다`, "work");
+  return [`평일방을 돌려주고 보증금 ${won(rm.dep)}을 받았어요`];
+}
+ 
+const liteLoan = (s, rm) => { const lack = rm.lite.need + 300 - s.cash; return lack > 0 ? Math.ceil(lack / 10) * 10 : 0; };
+const liteCan = (s, ln) => ln <= Math.min(LT.loan * SYN.pi(s), 6000 - (s.loans.find((l) => l.n === "사업자대출")?.amt || 0));  
+export function liteOwn(s, rm) {
+  const x = rm.lite; if (!x) return null; const ln = liteLoan(s, rm); if (ln && !liteCan(s, ln)) return null;
+  if (ln) { addLoan(s, "사업자대출", ln, 0.048); s.cash += ln; }
+  s.cash -= x.need; addMoney(s, "exp", "파티룸 개업 투자", x.need); rm.rent = x.rent; rm.dep = x.dep; rm.invested += x.need; rm.furnAt = s.t + R(s).int(D.PR_HARD.furn[0], D.PR_HARD.furn[1]); delete rm.lite;
+  const n = Math.max(0, ...s.pr.rooms.map((y) => +(String(y.name || "").match(/^(\d+)호점/) || [0, 0])[1])) + 1; rm.name = `${n}호점 ${D.DISTRICTS[rm.dk].n}`; s.pr.lt = { ...(s.pr.lt || {}), end: s.t, how: "own" };
+  log(s, `평일방을 온전히 넘겨받았다. ${rm.name}, 월세 ${won(rm.rent)}`, "work");
+  return [`${rm.name}: 이제 금요일과 토요일도 받아요`, `넘겨받은 돈 −${won(x.need)}${ln ? ` (사업자대출 ${won(ln)})` : ""}`, `월세 ${won(rm.rent)}`];
+}
+function liteAsk(s, rm) { const x = rm.lite, ln = liteLoan(s, rm); return LTX.ask({ won, need: x.need, rent: x.rent, now: rm.rent, dep: rm.dep, loan: ln, can: !ln || liteCan(s, ln), good: rm.hist.slice(-3).reduce((a, h) => a + h.profit, 0) > 0, again: rm.months > LT.at + 2, mo: rm.months }); }
+function liteMonth(s, rm, res) {
+  const x = rm.lite, left = res.rev - res.cost;
+  if (rm.months >= x.ask) { x.ask = rm.months + 6; return liteAsk(s, rm); }
+  if (x.k + 1 < LTX.LESSONS.length && rm.months >= x.k + 2) { x.k++; return LTX.lesson(x.k, { won, n: res.bookings, left, full: left - (x.rent - rm.rent) }); }
+  return null;
+}
+function liteChoose(s, i, sc) {
+  const rm = s.pr.rooms.find((y) => y.lite), c = sc?.choices?.[i] || {};
+  if (sc.step === "offer") { if (c.lt === "yes") { const o = liteStart(s); if (!o.ok) s.pr.lt = { ...(s.pr.lt || {}), no: s.t }; return [o.msg].filter(Boolean); } s.pr.lt = { ...(s.pr.lt || {}), no: s.t }; return ["보드에서 언제든 다시 물어볼 수 있어요"]; }
+  if (!rm) return [];
+  if (sc.step === "ask") return c.lt === "own" ? liteOwn(s, rm) || ["돈이 모자라 평일만 더 쓰기로 했다"] : c.lt === "find" ? liteBack(s, rm, "find") : [];
+  s.pr.know = Math.min(100, (s.pr.know || 0) + LT.know); const f = c.fx || {}, out = [`파티룸 노하우 +${LT.know}`];
+  if (f.buzz) { rm.buzz = Math.min(100, (rm.buzz || 0) + f.buzz); out.push(`입소문 +${f.buzz}`); } if (f.day) { rm.dayN = 1; out.push("다음 달 예약이 조금 는다"); }
+  if (f.cash) { const v = Math.round(f.cash * SYN.pi(s)); s.cash += v; addMoney(s, "inc", "파티룸 매출", v); out.push(`+${won(v)}`); }
+  return out;
+}
+
+ 
 export function needAp(s, rm) {
-  if (rm.status !== "open") return 0;
+  if (rm.status !== "open") return 0; if (rm.lite) return LTX.LT.ap;
   const sys = s.pr.sys;
   if (sys.manager) return 0.25;
   let n = 2 + rm.far * 0.5;
@@ -582,7 +668,7 @@ export function month(s, r, notes, scenes) {
   UND.fxNote(s, "pr", pr, notes, [[UND.TH.숙련, "이제 매물만 봐도 방음과 건물주 성향이 짐작돼요. 상권 궁합도 조사 없이 보여요"], [UND.TH.장인, `권리금·월세 흥정이 통할 확률이 ${Math.round(PR_UND.nego * 100)}%p 올라요`]]);
   const open = pr.rooms.filter((x) => x.status === "open");
   pr.know = Math.min(40, pr.know + open.length * 0.15) > pr.know ? Math.min(40, pr.know + open.length * 0.15) : pr.know;  
-  const nAll = pr.rooms.length;
+  const nAll = ownRooms(s).length;
   const halo = pr.rooms.some((x) => x.status === "open" && x.rating >= 4.6 && x.months >= 4);
   const B = bundle(s);  
   for (const rm of pr.rooms) {
@@ -611,6 +697,7 @@ export function month(s, r, notes, scenes) {
     for (const n of res.notes) notes.push(`${rm.name}: ${n}`);
     for (const sc of res.scenes) scenes.push(sc);
      
+    if (rm.lite) { const x = liteMonth(s, rm, res); if (x) scenes.push(x); }
     if (pr.rooms.includes(rm)) { const SL = PR_MV.stale;
       if (rm.months >= SL.from) { const was = rm.stale || 0; rm.stale = Math.min(SL.max * Math.max(1, MK), was + SL.yr * MK / 12); if (!was && rm.stale) notes.push(`${rm.name}: 문 연 지 ${Math.floor(rm.months / 12)}년. 단골이 "새로운 데 없나" 하기 시작했다(식상함: 예약이 해마다 조금씩 빠진다)`); }
       if (rm.months >= D.PR_YOUNG.mo + 12) rm.pk = Math.max(rm.pk || 0, avg12(rm) / SYN.pi(s));  
@@ -652,30 +739,31 @@ export function month(s, r, notes, scenes) {
   if (pr.sys.manager && nAll) { const c = Math.round(180 * pi); s.cash -= c; addMoney(s, "exp", "파티룸 비용", c); total -= c; }
    
   if (s.t - pr.offerT >= 4) {
-    const good = open.filter((x) => x.months >= 8 && x.rating >= 4.4 && avgProfit(x) > 30);
-    if (open.length >= 4 && pr.sys.manager && r.chance(0.012 + pr.know / 6000)) {
+    const good = open.filter((x) => !x.lite && x.months >= 8 && x.rating >= 4.4 && avgProfit(x) > 30);
+    if (open.length >= 4 && !open.some((x) => x.lite) && pr.sys.manager && r.chance(0.012 + pr.know / 6000)) {
       const sumP = open.reduce((a, x) => a + Math.max(0, avgProfit(x)), 0); const price = Math.round((sumP * r.range(20, 30) + pr.rooms.reduce((a, x) => a + x.dep, 0)) / 100) * 100;
       s._prExit = { price }; pr.offerT = s.t;
       scenes.push({ kind: "event", title: "공간 운영사의 인수 제안", tag: "파티룸", text: `공간 플랫폼 운영사에서 연락이 왔다. "${pr.rooms.length}개 지점을 한꺼번에 인수하고 싶습니다." 제시가는 보증금 포함 ${won(price)}. 지난 6개월 월평균 순이익은 ${won(sumP)}.`, onChoose: "pr_exit", choices: [{ t: `전부 넘긴다 (${won(price)})`, eff: {}, text: "도장을 찍었다. 통장 숫자를 세 번 다시 봤다." }, { t: "더 키워서 나중에 판다", eff: {}, text: "아직은 내 공간들이다." }, { t: "조건을 더 올려 본다", check: { stat: "num", dc: 55 }, ok: { text: "\"좋습니다, 15% 더 드리죠.\"", eff: {} }, ng: { text: "\"그럼 이번엔 없던 걸로 하죠.\" 상대가 일어섰다.", eff: {} } }] });
     } else if (good.length && r.chance(0.05 + pr.know / 2000)) {
       const rm = r.pick(good); const price = Math.round((rm.dep + Math.min(PR_MV.key.hi * SYN.pi(s), keyQuote(s, rm) * r.range(PR_MV.key.offer[0], PR_MV.key.offer[1]))) / 10) * 10;  
-      s._prOffer = { id: rm.id, price }; pr.offerT = s.t;
-      scenes.push({ kind: "event", title: "권리금 제안", tag: "파티룸", text: `${rm.name} 단골이었다는 사람이 찾아왔다. "여기 그대로 인수하고 싶어요." 보증금 포함 ${won(price)}. 처음 넣은 돈은 ${won(rm.invested)}였다.`, onChoose: "pr_offer", choices: [{ t: `판다 (${won(price)})`, eff: {}, text: "열쇠를 건넸다. 권리금 장사, 이런 거구나." }, { t: "안 판다", eff: {}, text: "아직 이 공간으로 더 벌 수 있다." }, { t: "더 불러 본다", check: { stat: "talk", dc: 50 }, ok: { text: "\"...알겠어요, 20% 더 드릴게요.\"", eff: {} }, ng: { text: "\"생각해 볼게요.\" 그 뒤로 연락이 없다.", eff: {} } }] });
+      s._prOffer = { id: rm.id, price }; pr.offerT = s.t; const V = turn(OFFER_AGAIN, askN(s, "pr_offer"));
+      scenes.push({ kind: "event", title: "권리금 제안", tag: "파티룸", text: `${V ? V.x(rm.name) : `${rm.name} 단골이었다는 사람이 찾아왔다. "여기 그대로 인수하고 싶어요."`} 보증금 포함 ${won(price)}. 처음 넣은 돈은 ${jo(won(rm.invested), "이었다", "였다")}.`, onChoose: "pr_offer", choices: [{ t: `판다 (${won(price)})`, eff: {}, text: V ? V.r[0] : "열쇠를 건넸다. 권리금 장사, 이런 거구나." }, { t: "안 판다", eff: {}, text: V ? V.r[1] : "아직 이 공간으로 더 벌 수 있다." }, { t: "더 불러 본다", check: { stat: "talk", dc: 50 }, ok: { text: "\"...알겠어요, 20% 더 드릴게요.\"", eff: {} }, ng: { text: "\"생각해 볼게요.\" 그 뒤로 연락이 없다.", eff: {} } }] });
     }
   }
    
   if (s.cal === PR_F30.dec.open && open.length && pr.decY !== s.year) { pr.decY = s.year; if (decFold(s)) notes.push(decNote(s)); else scenes.push(decScene(s)); }  
    
-  if (open.length && !scenes.length && r.chance(D.PR_REVIEW.evP)) { const rm = r.pick(open); if (pr.rooms.includes(rm)) { const sc = RVW.reviewEvent(s, r, "pr", rm, pr); if (sc) scenes.push(sc); } }
+  const openL = open.filter((x) => !x.lite);  
+  if (openL.length && !scenes.length && r.chance(D.PR_REVIEW.evP)) { const rm = r.pick(openL); if (pr.rooms.includes(rm)) { const sc = RVW.reviewEvent(s, r, "pr", rm, pr); if (sc) scenes.push(sc); } }
    
-  if (open.length && s.t - pr.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "partyroom"); if (ev) { pr.evT = s.t; scenes.push(ev); } }
+  if (openL.length && s.t - pr.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "partyroom"); if (ev) { pr.evT = s.t; scenes.push(ev); } }
   if (MKT.on()) MKT.monthEnd(s, r, notes, scenes, { igJob: s.ins?.f || 0 });  
   GU.month(s, "pr", notes, scenes, Math.max(0, ...pr.rooms.map((x) => x.months || 0)));  
   DAYPR.month(s, r, notes, scenes); total += pr.dayM || 0; pr.dayM = 0;  
   pr.profitHist.push(Math.round(total)); if (pr.profitHist.length > 24) pr.profitHist.shift();
    
   const avg3 = pr.profitHist.slice(-3).reduce((a, b) => a + b, 0) / 3;
-  const lv = !nAll ? 1 : open.length >= 4 && avg3 >= 600 ? 5 : open.length >= 2 ? 4 : avg3 >= 150 ? 3 : open.some((x) => x.reviews >= 10 && x.rating >= 4.5) ? 2 : 1;
+  const lv = !nAll ? 1 : open.length >= 4 && avg3 >= 600 ? 5 : open.filter((x) => !x.lite).length >= 2 ? 4 : avg3 >= 150 ? 3 : open.some((x) => x.reviews >= 10 && x.rating >= 4.5) ? 2 : 1;
   if (lv > pr.lv) { notes.push(`파티룸 Lv${lv} 「${D.PR_LEVELS[lv - 1].n}」`); log(s, `파티룸 Lv${lv} 「${D.PR_LEVELS[lv - 1].n}」`, "work"); }
   pr.lv = Math.max(pr.lv, lv);
   stageTick(s, notes, scenes);  
@@ -689,7 +777,7 @@ function settle(s, r, rm, ctx) {
   const winter = [12, 1, 2].includes(s.cal);
   const SEA = D.PR_SEASON[s.cal - 1];
   const sa = c.seas ?? 1, sw = 1 + (SEA.we - 1) * sa, sk = 1 + (SEA.wk - 1) * sa;  
-  let base = (d.we * (c.we ?? 1) * sw * 24 + d.wk * (c.wk ?? 1) * sk * 22 * BIG.fullWk(s)) / 46 * PR_KOCC * (d.fit[rm.concept] ?? 0.8);
+  let base = ((rm.lite ? 0 : d.we * (c.we ?? 1) * sw * 24) + d.wk * (c.wk ?? 1) * sk * 22 * BIG.fullWk(s) * (rm.lite ? LTX.LT.occ : 1)) / 46 * PR_KOCC * (d.fit[rm.concept] ?? 0.8);
   base *= s.cal === 12 ? (c.dec ?? 1) : isPeak(s.cal) ? 1 : (c.off ?? 1);
   let m = 1;
   m *= PW.occMult(s, rm);  
@@ -711,7 +799,7 @@ function settle(s, r, rm, ctx) {
   m *= 1 + (rm.rating - 4.5) * 0.6;
   const rampStart = ctx.halo ? (mod(s, "haloMult", 1) > 1 ? 0.85 : 0.7) : 0.45;
   m *= rm.months === 0 ? rampStart : rm.months === 1 ? Math.max(0.7, rampStart) : rm.months === 2 ? 0.9 : 1;
-  if (rm.months < D.PR_YOUNG.mo) m *= 1 + (D.PR_YOUNG.f - 1) * (rm.cy ? PR_MV.carry.young : 1) * (1 - rm.months / D.PR_YOUNG.mo);  
+  if (rm.months < D.PR_YOUNG.mo) m *= 1 + (D.PR_YOUNG.f - 1) * (rm.used ? LTX.LT.young : rm.cy ? PR_MV.carry.young : 1) * (1 - rm.months / D.PR_YOUNG.mo);  
   m *= SJ.ramp(s, "pr");  
   if (!MKT.on()) m *= 1 + Math.min(0.2, rm.promo * 0.12);
   const MX = MKT.on() ? MKT.mult(s, rm) : null; if (MX) m *= MX.m;  
@@ -730,7 +818,7 @@ function settle(s, r, rm, ctx) {
   m *= Math.pow(ref / pEff, SEA.el);
    
   const F = PR_F30, DP = s.cal === 12 ? F.dec.pol[s.pr.decPol || "half"] : null;
-  if (DP) m *= DP.occ;
+  if (DP) m *= DP.occ * ANS.crowdNow(s).occ;
   if (s.pr.depo) m *= F.depo.occ;
   if (s.pr.idCheck && F.minor.conc.includes(rm.concept)) m *= F.minor.idOcc;
    
@@ -741,12 +829,12 @@ function settle(s, r, rm, ctx) {
   m *= D.PR_HARD.effort[0] + D.PR_HARD.effort[1] * q;  
   const TRD = trendOn(s, rm); if (TRD) m *= 1 + PR_TREND.occ;  
   const occ = clamp(base * m * (1 + 0.07 * r.normal()), 0.03, Math.min(TRD ? PR_TREND.capMax : 1, (s.cal === 12 ? D.PR_HARD.decCap : isPeak(s.cal) ? D.PR_HARD.peakCap : D.PR_HARD.offCap) * (TRD ? PR_TREND.cap : 1)));  
-  const bookings = Math.round(occ * D.PR_SLOTS);
+  const bookings = Math.min(rm.lite ? LTX.LT.cap : 999, Math.round(occ * D.PR_SLOTS));
    
   const bigN = Z.split ? clamp(Math.round(bookings * Z.big * (1 + 0.2 * r.normal())), 0, bookings) : bookings;
-  const pAvg = bookings ? (bigN * pEff + (bookings - bigN) * pEff * Z.smallF) / bookings : pEff;
+  const pAvg = (rm.lite ? LTX.LT.price : 1) * (bookings ? (bigN * pEff + (bookings - bigN) * pEff * Z.smallF) / bookings : pEff);
   const RM = RVW.reviewMonth("pr", s.pr, bookings, bookings * pAvg, rm);  
-  const noshow = DP ? Math.round(bookings * DP.noshow) : 0, nsLoss = DP ? Math.round(noshow * pAvg * (1 - DP.keep)) : 0;  
+  const noshow = DP ? Math.round(bookings * (DP.noshow + ANS.crowdNow(s).ns)) : 0, nsLoss = DP ? Math.round(noshow * pAvg * (1 - DP.keep)) : 0;  
   const rev = Math.round(bookings * pAvg * DAYPR.perX(s)) - RM.disc - nsLoss;  
   if (Z.split && s.cal === 12 && bigN) notes.push(`12월 대형 단체 ${bigN}건(송년회·크리스마스, 최대 ${pplOf(rm.size)}명) · 작은 모임 ${bookings - bigN}건`);
   if (noshow) notes.push(`12월 노쇼·취소 ${noshow}건 (${DP.n}${nsLoss ? ` · 날린 매출 ${won(nsLoss)}` : " · 위약금으로 메움"})`);
@@ -758,7 +846,7 @@ function settle(s, r, rm, ctx) {
   const pi = SYN.pi(s), sf = D.scaleF(nAll);
   const cleanUnit = (s.pr.sys.cleanContract ? D.SCALE.cleanCost(nAll, cluster) : cleanH ? D.SCALE.cleanCost(nAll, cluster) * 0.7 : D.PR_COST.selfClean) * pi;  
   const UK = D.UTIL_K.pr;  
-  const util = Math.round((UK.base + (D.UTIL_K.season[s.cal] || 0)   + bookings * (UK.per + (winter ? (rm.ondol ? UK.ondol : rm.heating === "냉난방기만" ? UK.air : UK.boiler) : [7, 8].includes(s.cal) ? UK.ac : 0))) * (rm.size / 22) * pi * (0.6 + 0.4 * sf));
+  const util = Math.round((UK.base + (D.UTIL_K.season[s.cal] || 0)   + bookings * (UK.per + (winter ? (rm.ondol ? UK.ondol : rm.heating === "냉난방기만" ? UK.air : UK.boiler) : [7, 8].includes(s.cal) ? UK.ac : 0))) * (rm.size / 22) * pi * (0.6 + 0.4 * sf) * (rm.lite ? LTX.LT.util : 1));
   const mgmt = (rm.rent * 0.1 + util + bookings * (cleanUnit + D.SCALE.supply(nAll) * pi)) * knowCost(s) * (1 - (ctx.B?.cost || 0)) * PW.costMult(s, rm);  
   const adFee = MX ? MX.fee : Math.round(AD.fee * pi);  
   let cost = rm.rent + mgmt + adFee + rev * (D.PR_FEE + (s.era.fee ? 0.02 * mod(s, "feeShock", 1) : 0));
@@ -772,7 +860,7 @@ function settle(s, r, rm, ctx) {
   target -= (1 - q) * 0.6; if (MX) target -= MX.over;  
   if ((rm.unrep || 0) > D.PR_REVIEW.unrep.max) target -= D.PR_REVIEW.unrep.star;  
   if (rm.replyT === s.t) target += D.PR_REVIEW.reply.star;
-  if ([12, 1].includes(s.cal)) target += F.dec.pol[s.pr.decPol || "half"].star;  
+  if ([12, 1].includes(s.cal)) target += F.dec.pol[s.pr.decPol || "half"].star + ANS.crowdNow(s).star;  
    
   const H = D.PR_HARD; if (rm.furnAt === undefined) rm.furnAt = s.t + r.int(H.furn[0], H.furn[1]);
   if (s.t >= rm.furnAt) { target -= H.furnStar; if (s.t >= (rm.furnAsk ?? -1) && !scenes.length) { rm.furnAsk = s.t + 6; scenes.push(furnScene(s, rm)); } }
@@ -804,14 +892,14 @@ function settle(s, r, rm, ctx) {
     if (!s.pr.depoAsk && !scenes.length) { s.pr.depoAsk = s.t; scenes.push(depoAskScene(s, rm, dmg)); } }
    
   if (s.pr.depo && bookings >= 5 && !scenes.length && r.chance(F.depo.disputeP)) scenes.push(depoScene(s, rm));
-  if (F.minor.conc.includes(rm.concept) && bookings >= 4 && !scenes.length && r.chance(([2, 3].includes(s.cal) ? F.minor.pSpring : F.minor.p) * (rm.dk === "univ" ? 1.5 : 1))) {
+  if (!rm.lite && F.minor.conc.includes(rm.concept) && bookings >= 4 && !scenes.length && r.chance(([2, 3].includes(s.cal) ? F.minor.pSpring : F.minor.p) * (rm.dk === "univ" ? 1.5 : 1))) {
     if (s.pr.idCheck) { const l = Math.round(pAvg * 0.5); cost += l; notes.push(`입실 때 신분증 확인: 고등학생이 섞인 단체를 돌려보냈다(환불 ${won(l)})`); }
     else scenes.push(minorScene(s, rm, pAvg));
   }
    
    
-  if (rm.months > 0 && rm.months % 24 === 0) { const g = rm.hid.landlord === "환영" ? PR_MV.rent.good : PR_MV.rent.up, pct = Math.round(r.range(g[0], g[1]) * 1000) / 10, up = SP.landLock(s) ? 1 : 1 + pct / 100;   { const was0 = rm.rent; rm.rent = Math.round(rm.rent * up); if (up > 1) MGP.event(s, "deal1", { job: "pr", id: rm.id, name: rm.name, was: was0, now: rm.rent, pct, lo: PR_MV.rent.good[0] * 100, months: rm.months });   } notes.push(up > 1 ? `재계약, 월세 ${won(rm.rent)}(+${pct}%${rm.hid.landlord === "환영" ? " · 건물주가 조금만 올렸다" : ""}). 새 자리로 옮기면 그때 시세로 새 계약이다` : `재계약, 월세 ${won(rm.rent)} 그대로(건물 장기 임대)`); }
-  if (isPeak(s.cal) && rev > 150 && !scenes.length && r.chance((s.cal === 12 ? 0.16 : 0.09) * (1 - (s.pr.know || 0) / 250) * (helpers(s, "pr_repair").length ? 0.6 : 1))) { const sc = crisis(s, r, rm, rev); if (sc) scenes.push(sc); }
+  if (rm.months > 0 && rm.months % 24 === 0 && !rm.lite) { const g = rm.hid.landlord === "환영" ? PR_MV.rent.good : PR_MV.rent.up, pct = Math.round(r.range(g[0], g[1]) * 1000) / 10, up = SP.landLock(s) ? 1 : 1 + pct / 100;   { const was0 = rm.rent; rm.rent = Math.round(rm.rent * up); if (up > 1) MGP.event(s, "deal1", { job: "pr", id: rm.id, name: rm.name, was: was0, now: rm.rent, pct, lo: PR_MV.rent.good[0] * 100, months: rm.months });   } notes.push(up > 1 ? `재계약, 월세 ${won(rm.rent)}(+${pct}%${rm.hid.landlord === "환영" ? " · 건물주가 조금만 올렸다" : ""}). 새 자리로 옮기면 그때 시세로 새 계약이다` : `재계약, 월세 ${won(rm.rent)} 그대로(건물 장기 임대)`); }
+  if (!rm.lite && isPeak(s.cal % 12 + 1)   && rev > 150 && !scenes.length && r.chance((s.cal === 11 ? 0.16 : 0.09) * (1 - (s.pr.know || 0) / 250) * (helpers(s, "pr_repair").length ? 0.6 : 1))) { const sc = crisis(s, r, rm, rev); if (sc) scenes.push(sc); }
   if (RVW.topOn(rm) && !rm.topOn) notes.push(`플랫폼 상위 노출! 후기 ${rm.reviews}개·별점 ${rm.rating.toFixed(2)} (예약 +${Math.round(D.PR_REVIEW.top.occ * 100)}%)`); else if (!RVW.topOn(rm) && rm.topOn) notes.push("상위 노출에서 밀려났다(후기 50개·별점 4.8)"); rm.topOn = RVW.topOn(rm);
   return { occ, bookings, rev, cost, notes, scenes, need, q, ig, bl, util: Math.min(utilB, cost), ad: adFee, pay: RM.pay, disc: RM.disc, newRev: RM.add, big: Z.split ? bigN : 0, split: Z.split, pAvg: Math.round(pAvg * 10) / 10, ...(MX ? { fn: MKT.funnel(s, rm, MX, bookings) } : {}) };
 }
@@ -877,16 +965,31 @@ const CRISIS = [
   { id: "cleaner", n: "청소 업체 펑크", ok: (s) => s.cal === 11 && s.pr.sys.cleanContract, stat: "hands", text: (rm) => `12월 연속 예약 한가운데, 청소 업체가 "인력이 없어요" 문자 한 통. ${rm.name} 다음 손님 입실까지 2시간.` },
   { id: "police", n: "소음 신고·경찰 출동", ok: (s, rm) => s.cal === 12 && rm.hid.sound !== "좋음", stat: "talk", text: (rm) => `새벽 1시, ${rm.name} 앞에 경찰차가 섰다. 옆 건물에서 소음 신고. 건물주에게서도 전화가 온다.` },
 ];
+ 
+const CR_TXT = {
+  "보일러 고장": { why: "돈을 돌려줘도 보일러는 그대로라 고치는 값은 따로 든다.", kw: "수리비", lab: ["보일러 긴급 수리", "보일러 수리", "부품값"], r: ["밤 11시에 기사님이 왔다. 바닥이 따뜻해지자 손님들이 케이크를 두고 바닥에 누웠다.", "공구함을 들고 달려가 새벽 네 시에 보일러를 돌렸다. 후기에 '사장님 멋있어요'가 달렸다. 바닥 얘기는 없다.", "뚜껑을 열었는데 다시 안 닫혔다. 결국 업체를 불렀고 환불까지 했다."] },
+  "온돌 배관 터짐": { why: "돈을 돌려줘도 물은 계속 나온다. 배관 고치는 값은 따로 든다.", kw: "배관 수리비", lab: ["배관 긴급 수리", "배관 수리", "부품값"], r: ["기사님이 새벽까지 바닥을 뜯고 배관을 이었다. 다음 손님은 장판이 새것이라고 좋아했다.", "터진 데를 찾아 밤새 배관을 이었다. 바닥이 다시 따뜻하다. 후기에 '사장님 바지가 다 젖어 있었음'이라고 적혔다.", "엉뚱한 데를 뜯었다. 물 나오는 데가 두 군데가 됐다. 업체를 부르고 환불까지 했다."] },
+  "에어컨 고장": { why: "돈을 돌려줘도 찬바람은 안 나온다. 고치는 값은 따로 든다.", kw: "수리비", lab: ["에어컨 긴급 수리", "에어컨 수리", "부품값"], r: ["기사님이 한 시간 만에 왔다. 찬바람이 나오자 손님들이 손뼉을 쳤다. 오늘 이 동네만 여섯 대째란다.", "실외기 앞에 쪼그려 앉아 두 시간을 뜯었다. 찬바람이 나왔다. '사우나인 줄'은 안 달렸다. '사장님만 사우나'가 달렸다.", "다시 조이고 나니 나사가 세 개 남았다. 바람은 아예 안 나온다. 결국 업체를 불렀고 환불까지 했다."] },
+  "이중 예약": { why: "한 팀은 다른 방을 구해 드려야 한다. 그 방값은 따로 든다.", kw: "다른 방값", lab: ["급히 빌린 방값", "다른 방값", "저녁값"], r: ["길 건너 파티룸을 웃돈 주고 빌렸다. 케이크 하나가 촛불을 켠 채 길을 건넜다. 안 꺼졌다.", "두 팀 사이에 서서 한참 얘기했다. 한 팀이 저녁을 먹고 오기로 했다. 저녁은 내가 샀다. 나가기 전에 케이크를 한 조각씩 바꿔 갔다.", "먼저 예약한 쪽을 가리려고 화면을 폈다. 둘 다 1분 차이로 먼저란다. 결국 다른 방을 빌리고 환불까지 했다."] },
+  "윗집 누수": { why: "돈을 돌려줘도 천장은 젖어 있다. 천장 고치는 값은 따로 든다.", kw: "천장 공사비", lab: ["긴급 누수 공사", "천장 공사", "벽지값"], r: ["업체를 불러 그날로 물을 막았다. 윗집하고 돈 얘기는 나중에 하기로 했다. 아직 나중이다.", "윗집에 올라가 두 시간을 얘기했다. 배관은 윗집이 고치고 나는 벽지만 바르기로 했다. 내려올 때 귤을 한 봉지 받았다.", "윗집은 자기네 물이 아니란다. 말하는 동안에도 떨어졌다. 천장은 내 돈으로 막고 손님들에게 환불까지 했다."] },
+  "단체 손님 파손": { why: "소파와 빔프로젝터는 어차피 새로 사야 한다. 그 값은 따로 든다.", kw: "새로 사는 값", lab: ["급히 새로 산 값", "소파·빔프로젝터 교체", "남은 수리비"], r: ["소파와 빔프로젝터를 세 시간 안에 새로 들였다. 벽의 케이크는 내가 닦았다. 딸기 맛이었다.", "단체 대표와 사진을 한 장씩 넘기며 통화했다. 소파와 빔프로젝터는 그쪽이 물어 주기로 했다. 케이크는 말도 안 꺼냈는데 먼저 미안하단다.", "대표는 원래 부서져 있었다고 한다. 통화가 길어지는 사이 다음 팀이 왔다. 새로 사고 그 팀에는 환불까지 했다."] },
+  "청소 업체 펑크": { why: "돈을 돌려줘도 청소는 누가 해야 한다. 급히 부르는 값은 따로 든다.", kw: "청소비", lab: ["급히 부른 청소비", "청소비", "청소용품값"], r: ["웃돈을 얹어 다른 업체를 불렀다. 네 명이 와서 40분 만에 끝냈다. 다음 손님은 10분 일찍 왔다.", "혼자 두 시간에 끝냈다. 고무장갑을 낀 채로 손님을 맞았다. 후기에 '호텔 같음. 장갑까지'라고 적혔다.", "절반쯤 치웠는데 손님이 문을 열었다. 색종이를 같이 주웠다. 늦게라도 업체를 부르고 환불했다."] },
+  "소음 신고·경찰 출동": { why: "돈을 돌려줘도 벽은 그대로 얇다. 소리 막는 값은 따로 든다.", kw: "방음 공사비", lab: ["급히 댄 방음재", "방음 공사", "떡값"], r: ["그 새벽에 문틈과 벽에 방음재를 댔다. 경찰차가 가고도 손님들은 한참 속삭이며 놀았다.", "경찰에게 사과하고 옆 건물에 사과하고 건물주에게 전화로 또 사과했다. 아침에는 떡을 돌렸다. 옆 건물에서 방값을 물어봤다.", "설명하는 내 목소리가 제일 컸다. 옆 건물 불이 두 개 더 켜졌다. 방음 공사를 약속하고 손님에게는 환불했다."] },
+};
+const crTxt = (n) => CR_TXT[n] || { why: "", kw: "수리비", lab: ["긴급 수리", "수리", "부품값"], r: ["새벽에 기사님이 왔다. 손님들은 거의 몰랐다.", "밤새 붙어서 해결했다. 손님이 \"사장님 멋있어요\" 후기를 남겼다.", "더 망가뜨렸다. 결국 업체를 불렀고 환불까지 했다."] };
+ 
+const askN = (s, k) => s.rul?.n?.[k] || 0, turn = (L, n) => (n > 0 ? L[(n - 1) % L.length] : null);
+export const PR_KEEP = 2;  
 export const PR_REFUND = 0.35;  
 export function crisis(s, r, rm, rev) {  
   const L = CRISIS.filter((c) => c.ok(s, rm)); if (!L.length) return null; const c = r.pick(L);
   const pi = SYN.pi(s), fixF = (1 - Math.min(0.6, helperPower(s, "pr_repair") * 0.5)) * mod(s, "damageMult", 1);
   const sib = s.pr.rooms.some((x) => x !== rm && x.status === "open");
-  const loss = Math.round(rev * r.range(0.25, 0.4) * (sib ? 0.6 : 1)), fix = Math.round(r.int(80, 250) * pi * fixF);
-  return { kind: "event", title: `성수기 사고 · ${c.n}`, tag: "파티룸", prEv: { id: rm.id, loss, fix, n: c.n, nm: rm.name }  , text: `${c.text(rm)} (밤새 그대로 두면 전액 환불 약 ${won(loss)}${sib ? ", 다른 지점으로 옮겨 드려서 이만큼으로 줄었다" : ""})`, onChoose: "pr_crisis", choices: [
-    { t: `긴급 출장 수리·대응 (${won(Math.round(fix * 1.6))})`, eff: {}, text: "새벽에 기사님이 왔다. 손님들은 거의 몰랐다." },
-    { t: `먼저 사과하고 일부를 돌려준다 (−${won(Math.round(loss * PR_REFUND) + fix)}, 별점 +)`, eff: {}, text: "사과 문자 12통. 후기에는 '이렇게까지 챙겨 주는 사장님은 처음'이라고 적혔다." },
-    { t: `내가 직접 달려간다 (${D.STATS[c.stat]} 판정, 다음 달 행동력 −2)`, check: { stat: c.stat, dc: 55 }, ok: { text: "밤새 붙어서 해결했다. 손님이 \"사장님 멋있어요\" 후기를 남겼다.", eff: {} }, ng: { text: "더 망가뜨렸다. 결국 업체를 불렀고 환불까지 했다.", eff: {} } },
+  const loss = Math.round(rev * r.range(0.25, 0.4) * (sib ? 0.6 : 1)), fix = Math.round(r.int(80, 250) * pi * fixF), T = crTxt(c.n);
+  return { kind: "event", title: `성수기 사고 · ${c.n}`, tag: "파티룸", prEv: { id: rm.id, loss, fix, n: c.n, nm: rm.name }  , text: `${c.text(rm)} 예약한 분들에게 전부 돌려주면 약 ${won(loss)}이다.${sib ? " 다른 지점으로 옮겨 드릴 수 있는 팀은 뺀 값이다." : ""} ${T.why}`, onChoose: "pr_crisis", choices: [
+    { t: `긴급 출장 수리·대응 (${won(Math.round(fix * 1.6))}, 예약은 그대로 · 후기 +${PR_KEEP})`, eff: {}, text: T.r[0] },
+    { t: `먼저 사과하고 일부를 돌려준다 (${T.kw}까지 −${won(Math.round(loss * PR_REFUND) + fix)}, 별점 +)`, eff: {}, text: "사과 문자 12통. 후기에는 '이렇게까지 챙겨 주는 사장님은 처음'이라고 적혔다." },
+    { t: `내가 직접 달려간다 (${D.STATS[c.stat]} 판정, 다음 달 행동력 −2)`, check: { stat: c.stat, dc: 55 }, ok: { text: T.r[1], eff: {} }, ng: { text: T.r[2], eff: {} } },
   ] };
 }
  
@@ -904,21 +1007,28 @@ function evOf(s, sc, old, kind) {
 const goneRoom = (s, o) => { s._sceneText = `${jo(o?.nm || "그 지점", "은", "는")} 이미 내 손을 떠난 곳이다. 새 주인 연락처만 알려 줬다.`; return []; };  
 export function crisisChoose(s, i, ok, sc) {
   const o = evOf(s, sc, s._prCrisis, "crisis"); delete s._prCrisis; if (!o) return goneRoom(s, o); const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return goneRoom(s, o);
-  const pay = (v, k) => { s.cash -= v; addMoney(s, "exp", k, v); };
-  if (i === 0) { const c = Math.round(o.fix * 1.6); pay(c, "파티룸 사고 수리"); return [`긴급 수리 −${won(c)}`]; }
-  if (i === 1) { const back = Math.round(o.loss * PR_REFUND); pay(back, "파티룸 환불"); pay(o.fix, "파티룸 사고 수리"); rm.rating = clamp(rm.rating + 0.06, 2.5, 5); rm.buzz = Math.min(100, (rm.buzz || 0) + 10); return [`환불 −${won(back)}`, `수리 −${won(o.fix)}`, `${rm.name} 별점 +0.06`, "입소문 +10"]; }
+  const pay = (v, k) => { s.cash -= v; addMoney(s, "exp", k, v); }, lab = crTxt(o.n).lab;
+  if (i === 0) { const c = Math.round(o.fix * 1.6); pay(c, "파티룸 사고 수리"); rm.reviews = (rm.reviews || 0) + PR_KEEP; return [`${lab[0]} −${won(c)}`, `${rm.name} 후기 +${PR_KEEP}`]; }
+  if (i === 1) { const back = Math.round(o.loss * PR_REFUND); pay(back, "파티룸 환불"); pay(o.fix, "파티룸 사고 수리"); rm.rating = clamp(rm.rating + 0.06, 2.5, 5); rm.buzz = Math.min(100, (rm.buzz || 0) + 10); return [`환불 −${won(back)}`, `${lab[1]} −${won(o.fix)}`, `${rm.name} 별점 +0.06`, "입소문 +10"]; }
   s.apNext -= 2;
-  if (ok) { const c = Math.round(o.fix * 0.3); pay(c, "파티룸 사고 수리"); rm.buzz = Math.min(100, (rm.buzz || 0) + 4); return [`부품값 −${won(c)}`, "입소문 +4", "다음 달 행동력 −2"]; }
+  if (ok) { const c = Math.round(o.fix * 0.3); pay(c, "파티룸 사고 수리"); rm.buzz = Math.min(100, (rm.buzz || 0) + 4); return [`${lab[2]} −${won(c)}`, "입소문 +4", "다음 달 행동력 −2"]; }
   pay(o.loss, "파티룸 환불"); pay(Math.round(o.fix * 1.3), "파티룸 사고 수리"); rm.rating = clamp(rm.rating - 0.15, 2.5, 5);
-  return [`환불 −${won(o.loss)}`, `수리 −${won(Math.round(o.fix * 1.3))}`, `${rm.name} 별점 −0.15`, "다음 달 행동력 −2"];
+  return [`환불 −${won(o.loss)}`, `${lab[1]} −${won(Math.round(o.fix * 1.3))}`, `${rm.name} 별점 −0.15`, "다음 달 행동력 −2"];
 }
  
+const FURN_AGAIN = [  
+  { x: (n, y, w) => `${n} 소파 가운데에 앉은 손님이 혼자 못 일어났다. 둘이 양팔을 당겼다. 벽지가 뜬 데에는 누가 웃는 얼굴 스티커를 붙여 놨다. 문을 연 지 ${y}년이다. 전부 바꾸면 ${w}.`, r: ["새 소파에서는 다들 혼자 일어난다. 스티커는 떼어서 냉장고에 붙였다.", "이제 앉아도 안 빠진다. 벽지의 스티커는 그대로 뒀다. 그걸 찾는 손님이 있다.", "소파 옆에 짚고 일어날 의자를 하나 뒀다. 돈은 굳었고 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `문을 연 지 ${y}년 된 ${n}에서는 손님들이 소파 양쪽 끝에만 앉는다. 가운데로 갔다가 셋이 한데 굴러왔단다. 들뜬 벽지는 테이프로 붙여 놨는데 이제 테이프가 더 누렇다. 전부 바꾸면 ${w}.`, r: ["새 소파가 왔다. 단골들은 버릇대로 양쪽 끝에 앉는다. 가운데가 제일 새것이다.", "소파와 조명이 새것이다. 벽지 테이프도 새것으로 갈았다. 그건 내 책상에 있던 거다.", "가운데에 방석을 넣어 높였다. 이제 손님들이 양쪽으로 미끄러진다. 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n} 후기에 사진이 올라왔다. 꺼진 소파 자리에 케이크를 놓았더니 딱 맞는다고 한다. 뒤로 들뜬 벽지도 같이 찍혔다. 별은 셋이다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["싹 바꾸고 나니 꺼진 자리가 없다. 케이크를 놓던 그 손님이 제일 서운해했다.", "소파는 반듯하고 조명은 환하다. 환하니까 들뜬 벽지가 더 잘 보인다. 1년 반은 버틸 것 같다.", "담요를 덮고 사진을 새로 찍어 올렸다. 다음 후기에 '담요 밑이 궁금함'이라고 적혔다."] },
+  { x: (n, y, w) => `${n} 소파에서 동전이 나왔다. 꺼진 틈에 손을 넣어 보는 게 손님들 놀이가 됐단다. 오늘은 4,300원이다. 벽지도 들떠서 그 뒤에까지 손이 들어간다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["헌 소파를 들어내니 밑에서 9천 원이 더 나왔다. 새 소파값에 보탰다.", "소파와 조명을 바꿨다. 놀이가 없어졌다. 이제 다들 벽지 뒤에 손을 넣는다.", "틈에 500원을 하나 넣어 뒀다. 손님들은 좋아한다. 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n} 단골이 소파 한쪽에 '내 자리'라고 이름표를 붙여 놨다. 그 사람 모양대로 꺼져서 남이 앉으면 안 맞는다. 조명은 깜빡이고 벽지는 귀퉁이부터 일어난다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["새 소파는 아직 누구 모양도 아니다. 단골이 앉아 보더니 3년만 달라고 한다.", "소파와 조명을 바꾸고 이름표는 떼어 드렸다. 벽지는 아직 혼자 일어나 있다.", "방석을 얹었더니 단골이 방석만 들고 옆자리로 갔다. 별점은 조금씩 내려간다."] },
+];
 export function furnScene(s, rm) {
-  const c = Math.round(D.INTERIORS[rm.interior].cost * D.PR_HARD.furnCost * (rm.size / 22) * SYN.pi(s) / 10) * 10;
-  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", prEv: { id: rm.id, c, nm: rm.name }  , text: `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
-    { t: `전부 새로 바꾼다 (${won(c)})`, eff: {}, text: "새집 냄새가 난다. 별점이 다시 오를 것 같다." },
-    { t: `소파와 조명만 바꾼다 (${won(Math.round(c * 0.45))})`, eff: {}, text: "급한 불은 껐다. 1년 반쯤은 버틸 것 같다." },
-    { t: "아직은 버틴다", eff: {}, text: "돈은 아꼈다. 별점은 조금씩 내려간다." },
+  const c = Math.round(D.INTERIORS[rm.interior].cost * D.PR_HARD.furnCost * (rm.size / 22) * SYN.pi(s) / 10) * 10, V = turn(FURN_AGAIN, askN(s, "pr_furn"));
+  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", prEv: { id: rm.id, c, nm: rm.name }  , text: V ? V.x(rm.name, Math.floor(rm.months / 12), won(c)) : `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
+    { t: `전부 새로 바꾼다 (${won(c)})`, eff: {}, text: V ? V.r[0] : "새집 냄새가 난다. 별점이 다시 오를 것 같다." },
+    { t: `소파와 조명만 바꾼다 (${won(Math.round(c * 0.45))})`, eff: {}, text: V ? V.r[1] : "급한 불은 껐다. 1년 반쯤은 버틸 것 같다." },
+    { t: "아직은 버틴다", eff: {}, text: V ? V.r[2] : "돈은 아꼈다. 별점은 조금씩 내려간다." },
   ] };
 }
 export function furnChoose(s, i, sc) {  
@@ -974,7 +1084,7 @@ export function jobEvent(s, r, job) {
  
 export function valueF(s, rm) { const ap = avgProfit(rm) / SYN.pi(s); return ap <= 0 ? 0.8 : ap < 50 ? 0.8 + 0.2 * ap / 50 : Math.min(1.3, 1 + (ap - 50) / 150 * 0.3); }
  
-export function roomValue(s, rm) { if (rm.status !== "open") return rm.dep + Math.min(rm.key * 0.5, PR_MV.key.hi * SYN.pi(s)); const f = valueF(s, rm), k = keyQuote(s, rm); return Math.round(f < 1 ? (rm.dep + k) * f : rm.dep + Math.min(PR_MV.key.hi * SYN.pi(s), k * f)); }
+export function roomValue(s, rm) { if (rm.lite) return rm.dep; if (rm.status !== "open") return rm.dep + Math.min(rm.key * 0.5, PR_MV.key.hi * SYN.pi(s)); const f = valueF(s, rm), k = keyQuote(s, rm); return Math.round(f < 1 ? (rm.dep + k) * f : rm.dep + Math.min(PR_MV.key.hi * SYN.pi(s), k * f)); }
 export function value(s) { return s.pr.rooms.reduce((a, rm) => a + roomValue(s, rm), 0); }
  
 export const RESERVE_MONTHS = 4;
@@ -994,9 +1104,9 @@ export function todos(s) {
   const cyL = carryList(s); if (cyL.length) { const c0 = cyL[0]; t.push({ lv: 0, text: `${c0.name}의 가구·후기를 들고 갈 수 있어요: ${PR_MV.carry.mo - (s.t - c0.t)}달 안에 다른 동네에 새 지점 열기`, go: "pr", at: `[data-prflow="district"]` }); }
    
   if (!s.sj?.coachOff) {
-    for (const rm of s.pr.rooms) if (rm.status === "open" && (rm.red || 0) >= 3) { const A = cutAdvice(s, rm); if (A.seasonal) { t.push({ lv: 0, text: `코치 · ${rm.name} 비수기 적자 ${rm.red}달째(1년으로 보면 흑자): 비수기 대비금만 챙기기`, go: "pr", at: `[data-fk="pr-${rm.id}"] > summary`, pre: { prSel: rm.id } }); continue; } t.push({ lv: 2, text: `코치 · ${rm.name} ${rm.red}달 연속 적자: ${A.rec === "hold" ? `버티려면 ${A.fixes[0] ? A.fixes[0].a : "성수기까지 비용 줄이기"}` : A.rec === "transfer" ? `양도 시세 ${won(A.tv)} · 정리를 생각할 때` : `폐업하면 보증금−원상복구 ${won(A.cv)} · 정리를 생각할 때`}`, go: "pr", at: [`[data-a6b2="pr:${rm.id}"]`, `[data-fk="pr-${rm.id}"] > summary`], pre: { prSel: rm.id } }); }
+    for (const rm of s.pr.rooms) if (rm.status === "open" && !rm.lite && (rm.red || 0) >= 3) { const A = cutAdvice(s, rm); if (A.seasonal) { t.push({ lv: 0, text: `코치 · ${rm.name} 비수기 적자 ${rm.red}달째(1년으로 보면 흑자): 비수기 대비금만 챙기기`, go: "pr", at: `[data-fk="pr-${rm.id}"] > summary`, pre: { prSel: rm.id } }); continue; } t.push({ lv: 2, text: `코치 · ${rm.name} ${rm.red}달 연속 적자: ${A.rec === "hold" ? `버티려면 ${A.fixes[0] ? A.fixes[0].a : "성수기까지 비용 줄이기"}` : A.rec === "transfer" ? `양도 시세 ${won(A.tv)} · 정리를 생각할 때` : `폐업하면 보증금−원상복구 ${won(A.cv)} · 정리를 생각할 때`}`, go: "pr", at: [`[data-a6b2="pr:${rm.id}"]`, `[data-fk="pr-${rm.id}"] > summary`], pre: { prSel: rm.id } }); }
     const open = s.pr.rooms.filter((x) => x.status === "open");
-    if (s.pr.rooms.length === 1 && stable(open[0])) t.push({ lv: 1, text: `코치 · 1호점이 6달 흑자. 2호점을 볼 때예요(방 하나면 공실·월세 위험이 한 곳에 몰려요)`, go: "pr", at: `[data-prflow="district"]` });
+    if (s.pr.rooms.length === 1 && !open[0]?.lite && stable(open[0])) t.push({ lv: 1, text: `코치 · 1호점이 6달 흑자. 2호점을 볼 때예요(방 하나면 공실·월세 위험이 한 곳에 몰려요)`, go: "pr", at: `[data-prflow="district"]` });
     else if (s.pr.rooms.length === 2 && open.length === 2 && open.every(stable)) t.push({ lv: 0, text: "코치 · 두 곳 다 안정. 3호점까지 가면 매니저를 쓸 수 있어요", go: "pr", at: `[data-prflow="district"]` });
     else if (s.pr.rooms.length >= 3 && !s.pr.sys.manager) t.push({ lv: 0, text: "코치 · 지점 3곳: 운영 매니저(월 180만)를 켜면 관리 행동력이 지점당 0.25", go: "pr", at: `[data-sys="manager"]` });
   }
@@ -1052,7 +1162,7 @@ const STG_U = {
   3: { t: "방이 둘. 한 방에서 넘친 예약이 옆 방으로 간다.", L: [["규모의 경제", "청소·비품 단가 할인, 통합 예약관리", "scale"], ["모두 관리", "모자란 지점을 한 번에 관리", "all"]] },
   4: { t: "세 곳. 이제 방이 아니라 사업을 굴린다.", L: [["운영 매니저", "월급을 주고 관리를 맡긴다", "scale"], ["엑시트·창업 컨설팅·강의", "노하우 카드에서", "know"]] },
 };
-const stgNow = (s) => { const P = s.pr, n = P.rooms.length; if (n >= 3) return 4; if (n >= 2) return 3; return P.rooms.some((x) => x.status === "open" && x.months >= STG_REQ.mo && x.rating >= STG_REQ.rt) ? 2 : 1; };
+const stgNow = (s) => { const P = s.pr, n = ownRooms(s).length; if (n >= 3) return 4; if (n >= 2) return 3; return P.rooms.some((x) => x.status === "open" && x.months >= STG_REQ.mo && x.rating >= STG_REQ.rt) ? 2 : 1; };
 export function stageOf(s) {
   const P = s.pr; if (!P) return 1; if (!D.PR_STAGE_ON) return 9; const g = stgNow(s);
   if (!P.stg) P.stg = { sg: g, sn: g }; else if (g > P.stg.sg) P.stg.sg = g;
@@ -1104,21 +1214,31 @@ function decNote(s) { const P = PR_F30.dec.pol, cur = s.pr.decPol || "half", ll 
 const DEC_OPEN = [
   "9월 1일 0시, 올해도 12월 예약 문이 열린다. 작년 송년회 총무에게서 먼저 문자가 와 있다. \"올해도 그 방 되죠?\"",
   "9월 첫날 새벽, 알림이 쉬지 않는다. 동네 파티룸 셋이 벌써 크리스마스이브 마감 공지를 올렸다.",
-  "올해는 회사 송년회가 줄었다는 기사가 돌았다. 대신 친구끼리 모이는 작은 연말 모임 문의가 늘었다. 9월 1일 0시, 예약 문을 연다.",
+  "올해는 회사 송년회가 줄었다는 기사가 돌았다. 대신 회사를 그만둔 사람끼리 모인다는 문의가 늘었다. 9월 1일 0시, 예약 문을 연다.",
   "9월 1일 0시. 이제 손님들이 먼저 안다. \"여기 12월은 9월에 다 차요.\" 새로고침 소리가 들리는 것 같다.",
+  "9월 1일 0시. 첫 예약이 12월 26일로 들어왔다. \"저는 사람 없는 날이 좋아요.\" 그다음부터는 전부 이브만 찾는다.",
+  "9월 1일 0시, 12월 예약 문을 연다. 알람을 맞춰 놨다는 분이 셋이다. 셋이 같은 회사 사람인데 서로 모른다.",
+  "9월 첫날, 반팔을 입고 12월 예약을 받는다. 첫 손님이 난방은 잘되냐고 묻는다. 지금은 에어컨을 틀어 놨다.",
+];
+const DEC_HALF = [  
+  "공지를 올렸다. 3분 만에 크리스마스이브가 찼다.",
+  "공지에서 '7일 전'만 굵게 했다. 그날 밤 세 분이 그럼 8일 전에는 얼마냐고 물었다. 50%다.",
+  "공지를 올리자 이브부터 나가고 마지막 금요일이 뒤를 이었다. 첫째 주 화요일은 비었다. 거기는 해마다 빈다.",
+  "공지를 올렸다. 규정을 끝까지 읽고 전화한 분은 한 명이다. 그분은 예약을 안 하고 글이 좋다고만 했다.",
 ];
 export const decTest = { fold: (s) => decFold(s), note: (s) => decNote(s), scene: (s) => decScene(s) };  
 function decScene(s) {
   const P = PR_F30.dec.pol, cur = s.pr.decPol || "half", dn = s.pr.decN || 0; if (PR_DEC2.on) s.pr.decN = dn + 1;
   const ll = PR_DEC2.on ? decLastLine(s) : "", head = PR_DEC2.on && dn > 0 ? DEC_OPEN[(dn - 1) % DEC_OPEN.length] : "9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.", mk = (k) => (PR_DEC2.on && dn > 0 && k === cur ? " · 지금 규정" : "");
   const bigRm = s.pr.rooms.filter((x) => x.status === "open" && capOf(x.size) >= 40).sort((a, b) => b.size - a.size)[0];  
-  const bigLine = bigRm ? ` ${bigRm.name}(${bigRm.size}평·최대 ${pplOf(bigRm.size)}명)에는 송년회 단체 문의가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
-  return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec",
-    text: `${head}${bigLine}${ll ? " " + ll : ""} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
+  const bigLine = bigRm ? ` ${bigRm.months < 6 ? "새로 연 " : ""}${bigRm.name}(${bigRm.size}평·최대 ${pplOf(bigRm.size)}명)에는 ${head.includes("송년회가 줄었") ? "동창회와 산악회 문의" : "송년회 단체 문의"}가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
+  const CR = ANS.crowd(s, Math.max(0, dn - 1)), cw = (k) => (CR ? { sub: CR.e[k].t } : {});
+  return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec", ...(CR ? { crE: CR.e } : {}),
+    text: `${head}${bigLine}${ll ? " " + ll : ""}${CR ? "\n\n" + CR.line : ""} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
     choices: [
-      { t: `7일 전까지 취소하면 50% 환불 (무난${mk("half")})`, eff: {}, text: "공지를 올렸다. 3분 만에 크리스마스이브가 찼다." },
-      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음${mk("full")})`, eff: {}, text: "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까." },
-      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음${mk("none")})`, eff: {}, text: "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다." },
+      { t: `7일 전까지 취소하면 50% 환불 (무난${mk("half")})`, ...cw("half"), eff: {}, text: DEC_HALF[dn % DEC_HALF.length] },
+      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음${mk("full")})`, ...cw("full"), eff: {}, text: "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까." },
+      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음${mk("none")})`, ...cw("none"), eff: {}, text: "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다." },
     ] };
 }
 function depoAskScene(s, rm, dmg) {
@@ -1126,7 +1246,7 @@ function depoAskScene(s, rm, dmg) {
   return { kind: "event", tag: "파티룸", title: "보증금을 받을까", onChoose: "pr_depoask",
     text: `${rm.name} 손님이 빔프로젝터 렌즈를 깨고 연락이 끊겼다. 수리비 ${won(dmg)}은 내 몫이다. 옆 가게 사장님은 보증금 ${K.amt}만 원을 받는다고 한다.`,
     choices: [
-      { t: "지금처럼 안 받는다", eff: {}, text: "보증금 있는 곳은 예약이 덜 잡힌다. 이런 날도 있는 거다." },
+      { t: "지금처럼 안 받는다", eff: {}, text: "렌즈값은 내가 냈다. 대신 예약 창에 '보증금' 세 글자가 없다. 그걸 보고 온 손님도 있다고 믿기로 했다." },
       { t: `보증금 ${K.amt}만 원을 받는다 (파손 손해 −${Math.round((1 - K.dmg) * 100)}%, 예약 −${Math.round((1 - K.occ) * 100)}%, 돌려줄 때 분쟁)`, eff: {}, text: "예약 안내문에 한 줄을 더했다. '보증금은 퇴실 확인 후 돌려드립니다.'" },
     ] };
 }
@@ -1165,7 +1285,7 @@ export function f30Scene(s, r, what) {
 const F30_CHOOSE = {
   pr_mk(s, r, i, ok, sc) { return MKT.choose(s, r, i, ok, sc, s.ins?.f || 0); },  
   pr_move(s, r, i, ok, sc) { const rm = prRoom(s, sc); if (!rm) return []; if (i !== 1 || transferWhy(s, rm)) return ["보드 지점 카드에서 '지금 넘기면 받는 돈'을 달마다 볼 수 있어요"]; const dn = D.DISTRICTS[rm.dk].n; return [closeRoom(s, rm.id).msg, `${dn}에 다시 열면 들고 가기 혜택이 없어요(다른 동네에서만)`]; },  
-  pr_dec(s, r, i) { const k = ["half", "full", "none"][i] || "half"; s.pr.decPol = k; const P = PR_F30.dec.pol[k]; if (PR_DEC2.on) { const R = s.pr.decRun; s.pr.decRun = R && R.k === k ? { k, n: R.n + 1, f: 0 } : { k, n: 1, f: 0 }; } return [`12월 취소 규정: ${P.n}`, P.desc]; },
+  pr_dec(s, r, i, okv, sc) { const k = ["half", "full", "none"][i] || "half"; s.pr.decPol = k; const P = PR_F30.dec.pol[k]; if (PR_DEC2.on) { const R = s.pr.decRun; s.pr.decRun = R && R.k === k ? { k, n: R.n + 1, f: 0 } : { k, n: 1, f: 0 }; } return [`12월 취소 규정: ${P.n}`, P.desc, ...ANS.crowdPick(s, k, sc?.crE)]; },
   pr_depoask(s, r, i) { if (i !== 1) return []; return [setDepo(s, true).msg, "보드 '운영 규칙'에서 바꿀 수 있어요"]; },
   pr_depo(s, r, i, ok, sc) {
     const rm = prRoom(s, sc), o = sc?.f30; if (!rm || !o) return [];
@@ -1185,6 +1305,7 @@ const F30_CHOOSE = {
  
 export const PR_CHOOSE = {
   ...F30_CHOOSE,
+  pr_lite(s, r, i, ok, sc) { return liteChoose(s, i, sc); },  
   pr_rv(s, r, i, ok, sc) { return RVW.reviewChoose(s, r, i, ok, s.pr.rooms, sc); },
   pr_ease(s, r, i) { return easeChoose(s, i); },  
   ...DAYPR.choose,  

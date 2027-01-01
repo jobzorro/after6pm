@@ -1,6 +1,6 @@
  
 import * as TR from "../engine/jobs/tarot.js";
-import { s2Card } from "../goal_ui.js";  
+import * as BETU from "../bet_ui.js"; import * as BET from "../engine/bet.js";   import { s2Card } from "../goal_ui.js";  
 import { bigAsk } from "../ask_ui.js";  
 import * as TRU from "./tarot_rpg_ui.js";  
 
@@ -12,7 +12,7 @@ export default {
   icons: { tr_read: "msg", tr_practice: "book", tr_card: "cam", tr_booth: "users", tr_kit: "pen", tr_agent: "brief" },
   tile: (S) => (S.tarot.lv >= 2 ? `Lv${S.tarot.lv} · 문의 ${S.tarot.queue}건` : `연습 노트 ${S.tarot.notes}/20`),
   side: (S) => `타로 Lv${S.tarot.lv}${S.tarot.brand ? " 브랜드" : ""}`,
-  quick: (S) => { const T = S.tarot; if (T.agent) return null; if (T.lv === 1 && T.notes < 20) return "tr_practice"; if (T.queue > 0 || T.lv === 1) return "tr_read"; return "tr_card"; },
+  quick: (S) => { const T = S.tarot; if (T.agent || BET.live(S)) return null; if (T.lv === 1 && T.notes < 20) return "tr_practice"; if (T.queue > 0 || T.lv === 1) return "tr_read"; return "tr_card"; },
   cine: {
     tr_lv2: ["home", "타로"], tr_paid: ["online", "타로"], tr_lv3: ["online", "타로"], tr_lv4: ["cafe", "타로"], tr_lv5: ["tarot", "타로"],
     tr_brand: ["popup", "타로"], tr_heavy: ["home", "타로"],tr_end_wait: ["tarot", "타로 엔딩"], tr_end_goods: ["popup", "타로 엔딩"], tr_end_witch: ["home", "타로 엔딩"],
@@ -207,5 +207,5 @@ function stagePage(c) {
   const more = [g >= 2 ? actRow("tr_practice") : "", g >= 3 ? actRow("tr_card") : "", g >= 3 ? actRow("tr_booth", undefined, T.brand ? "'타로의 밤' 워크숍" : "플리마켓·카페 부스") : "", g >= 4 ? actRow("tr_kit") : "", g >= 4 || T.agent ? actRow("tr_agent", undefined, T.agent ? "위탁 해지" : "후배 리더에게 위탁(투잡 칸 +1)") : ""].join("");
   const moreNw = g >= 3 && (N.nw.booth || N.nw.kit) ? '<span class="trx-new">새로</span>' : "";
   const moreS = more ? `<div class="sec"${at("booth", "kit")}>다른 할 일${moreNw}</div><div class="acts" style="padding:0">${more}</div>` : "";
-  return `${boardHead("tarot")}${hero}${main}${RP ? TRU.topicCard(c, g) : ""}${nextS}${NX ? "" : s2Card(S, "tarot", esc)}${f30}${priceS}${kitS}${moreS}`;
+  return `${boardHead("tarot")}${hero}${BETU.card(c) || BETU.one(c) + main}${RP ? TRU.topicCard(c, g) : ""}${nextS}${NX ? "" : s2Card(S, "tarot", esc)}${f30}${priceS}${kitS}${moreS}`;
 }

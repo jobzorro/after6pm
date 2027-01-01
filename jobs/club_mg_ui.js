@@ -15,7 +15,7 @@ export function offer(S, sc, i, o) {
   const ch = sc.choices?.[i]; if (ch?.lock || (ch?.cost > 0 && S.cash < ch.cost)) return false;
   mgPrefetch(KEY); const G = MG[KEY], done = (r) => { if (r) S._clMg = { score: r.score, grade: r.grade, ...(PH ? { name: G.n } : {}) }; else delete S._clMg; o.closeWin(); o.go(); };
   o.openWin(`<h2>${o.esc(G.n)} <span class="tag gold">${first ? "처음 해 보는 일" : "큰 모임"}</span></h2><div class="small"><b class="gold">${o.esc(b.t)}</b></div><div class="small muted" style="margin-top:4px">${PH ? o.esc(PH.sub(S)) : "손님이 벌써 문 앞에 와 있다. 누구를 어디에 앉히느냐로 오늘 분위기가 갈린다."}</div>
-    <div class="tiny muted" style="margin-top:6px">${PH ? o.esc(PH.gain) : "잘 앉히면 만족도가 오르고 새 회원과 찬조금이 붙어요. 못 앉혀도 손해는 작아요. 건너뛰면 보통 결과예요."}</div>
+    <div class="tiny muted" style="margin-top:6px">${PH ? o.esc(PH.gain) : "잘 앉히면 회원 만족이 오르고 새 회원과 찬조금이 붙어요. 못 앉혀도 손해는 작아요. 건너뛰면 보통 결과예요."}</div>
     <div class="row" style="margin-top:12px"><button class="btn grow" data-cmskip>건너뛰기 (보통 결과)</button><button class="btn gold grow" data-cmplay>${PH ? "미니게임 하기" : "자리 배정 하기"}</button></div>`, (w) => {
     w.querySelector("[data-cmskip]").onclick = () => done(null);
     w.querySelector("[data-cmplay]").onclick = () => o.openWin(`<div class="mghost"></div><button class="mgquit" data-mgquit>그만하기 (보통 결과)</button>`, async (w2) => {

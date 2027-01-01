@@ -33,7 +33,7 @@ const nowOf = (s, c) => (c.k === "men" ? Math.round(s.mental) : c.k === "hp" ? M
 const NM = { by_cs: "이달 마감의 문의 답하기", by_book: "이달 마감의 정산 대조", in_post: "게시물 올리기", in_engage: "댓글함 정리", pn_log: "기록 남기기", pn_practice: "연습하기", pn_study: "연구하기" };
 export const nameOf = (id) => NM[id] || String(D.ACTIONS[id]?.n || id).replace(/\(.*$/, "").replace(/^이번 주 /, "");
 const names = (c) => [...new Set(c.ids.map((id) => nameOf(id)))].join(" 또는 ");
-export function condText(c) { return c.k === "men" ? `달을 마칠 때 멘탈 ${c.v} 이상` : c.k === "hp" ? `달을 마칠 때 스태미너 ${c.v} 이상` : c.k === "star" ? `별점 ${c.v.toFixed(1)} 이상인 방이 있으면` : c.k === "sat" ? `달을 마칠 때 만족도 ${c.v} 이상` : `이번 달 ${names(c)} ${c.n}번`; }
+export function condText(c) { return c.k === "men" ? `달을 마칠 때 멘탈 ${c.v} 이상` : c.k === "hp" ? `달을 마칠 때 스태미너 ${c.v} 이상` : c.k === "star" ? `별점 ${c.v.toFixed(1)} 이상인 방이 있으면` : c.k === "sat" ? `달을 마칠 때 회원 만족 ${c.v} 이상` : `이번 달 ${names(c)} ${c.n}번`; }
 export const met = (s, c) => nowOf(s, c) >= (c.k === "act" ? c.n : c.v);
 
  
