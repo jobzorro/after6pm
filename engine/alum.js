@@ -158,7 +158,7 @@ function finish(s, notes, scenes) {
   s.co.ref = { k: r, boss: CT.CO_MOVE.ref[r] ?? 0, t: s.t };
   meta(s).party = CT.teamNow(s).filter((id) => s.rel[id] && !s.rel[id].spouse);
   notes.push(CT.fill(s, A().hand?.[m.hand ? "clean" : "loose"] || ""));
-  const P = A().party?.[s.co.type]; if (P && working(s)) { const x = sc(s, P, {}, { onChoose: "al_party", tag: "송별회", now: true }); if (x) scenes.push(x); }
+  const P = A().party?.[s.co.type]; if (P && working(s)) { const x = sc(s, P, {}, { onChoose: "al_party", tag: "송별회", now: true }); if (x) { x.rpH = "지난달 마지막 출근 날 저녁이었다. "; x.text = x.rpH + x.text;   scenes.push(x); } }
   if (m.boomOk) { book(s); s.flags.boom = s.flags.boom || {}; s.flags.boom[s.co.cid || "first"] = s.t; const B = sc(s, A().exit?.boom_open, {}, { onChoose: "al_x", now: true }); if (B) scenes.push(B); }
   if (full) {
     const gone = !working(s), res = gone ? { ok: true } : quitCompany(s, { quiet: 1 });   if (!res.ok) { delete s.co.move; notes.push(res.msg); return; }

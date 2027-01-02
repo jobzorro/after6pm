@@ -19,10 +19,10 @@ export const JOB = {
     give: { name: [{ star: 0.06, buzz: 8 }, { star: 0.03, buzz: 4 }, { star: -0.03 }], cash: [{ star: 0.02 }, {}, {}], calm: [{ nb: 12, mental: 8 }, { nb: 6, mental: 4 }, { mental: -2 }] } },
 };
  
-export const Q3 = { cut: { name: 0.08, cash: 0.15, calm: 0.05 }, up: { name: [[0.1, 8], [0.05, 6], [-0.05, 4]], calm: [[0.03, 12], [0.02, 8], null] }, lump: [0.9, 0.45, 0.1], big: 0.8, ok: 0.52, from: 12, y4: 48, y10: 120 };
+export const Q3 = { cut: { name: 0.08, cash: 0.15, calm: 0.05 }, up: { name: [[0.1, 8], [0.05, 6], [-0.05, 4]], calm: [[0.03, 12], [0.02, 8], null] }, lump: [0.9, 0.45, 0.1], big: 0.8, ok: 0.52, from: 12, y4: 36, y10: 72, max: 2 };  
 if (typeof process !== "undefined" && process.env?.Q3X) Object.assign(Q3, JSON.parse(process.env.Q3X));  
 const T = (j) => GEN.QUEST3?.[j] || {}, rows = (j) => T(j).q || [];
-const box = (s, j) => { const a = (s.q3 && typeof s.q3 === "object" ? s.q3 : (s.q3 = {})), b = (a[j] ||= {}); b.u ||= {}; b.l ||= []; if (!Array.isArray(b.up)) b.up = []; return b; };
+const box = (s, j) => { const a = (s.q3 && typeof s.q3 === "object" ? s.q3 : (s.q3 = {})), b = (a[j] ||= {}); b.u ||= {}; b.l ||= []; if (!Array.isArray(b.sn)) b.sn = []; if (!Array.isArray(b.up)) b.up = []; return b; };
 const top = (L, k) => (L || []).filter((u) => u.r * k > 0).sort((a, c) => (c.r - a.r) * k || c.m - a.m)[0] || null;
 const need = (s, j, o, A) => o?.a || (A.lab === "상담" ? Math.max(4, Math.min(A.n, 4 + Math.floor((mon(s, j) - 13) / 12))) : A.n);  
 const hs = (s, k) => h01(`${s.seed}:${s.ng?.n || 1}:q3:${k}`);
@@ -39,12 +39,20 @@ const fits = (s, j, x) => j !== "cs" || (s.cs?.ch?.kakao?.m || 0) >= 30 || !/오
  
 function three(s, j) {
   const b = box(s, j), v = (x) => (b.u[x.id] || 0) * 10 + (b.l.includes(x.id) ? 5 : 0) + hs(s, x.id + s.t);
-  const L = ["name", "cash", "calm"].map((k) => rows(j).filter((x) => x.kind === k && fits(s, j, x)).sort((a, c) => v(a) - v(c))[0]).filter(Boolean);
+  const L = ["name", "cash", "calm"].map((k) => rows(j).filter((x) => x.kind === k && fits(s, j, x) && (b.u[x.id] || 0) < Q3.max  ).sort((a, c) => v(a) - v(c))[0]).filter(Boolean);
+  while (L.length < 3) { const x = rows(j).filter((q) => !L.includes(q) && fits(s, j, q) && (b.u[q.id] || 0) < Q3.max).sort((a, c) => v(a) - v(c))[0]; if (!x) break; L.push(x); }  
   return L.sort((a, c) => hs(s, "o" + a.id + s.t) - hs(s, "o" + c.id + s.t));
 }
+ 
+function head(s, j, b) {
+  const A = T(j).again || {}, P = T(j).pick || {}, pair = (P0, k) => (P0?.x || []).map((x, i) => ({ k: k + i, t: P0.t[i], x })), un = (L) => L.filter((q) => fits(s, j, q.x) && !b.sn.includes(q.k));
+  const P1 = un([...pair(P, "p"), ...pair(A.pick, "a")]), G = b.g && A.af?.[KN[b.g.g]] ? un(A.af[KN[b.g.g]].map((q, i) => ({ k: KN[b.g.g] + i, ...q }))) : [];
+  const g = G.length && (!P1.length || b.sn.length % 3 !== 0), L = g ? G : P1; if (!L.length) { const all = [...pair(P, "p"), ...pair(A.pick, "a")].filter((q) => fits(s, j, q.x)).sort((a, c) => b.sn.indexOf(a.k) - b.sn.indexOf(c.k)); return all[0] || null; }  
+  const q = [...L].sort((a, c) => hs(s, "h" + a.k) - hs(s, "h" + c.k))[0]; return g ? { ...q, x: q.x.split("{last}").join(b.g.n) } : q;
+}
 export function pickScene(s, j) {
-  const L = three(s, j), P0 = T(j).pick; if (L.length < 3 || !P0) return null; const P = { t: [...P0.t], x: P0.x.filter((x) => fits(s, j, x)) }; const n = Object.values(box(s, j).u).reduce((a, x) => a + x, 0), w = room(s, j);
-  return mk(s, j, P.t[P0.x.indexOf(P.x[(n + Math.floor(hs(s, "px") * 4)) % P.x.length])] || P.t[n % P.t.length], fill(s, j, P.x[(n + Math.floor(hs(s, "px") * 4)) % P.x.length], { w }), L.map((x) => ({ t: fill(s, j, x.n, { w }), sub: fill(s, j, x.s, { w }), eff: {}, text: fill(s, j, x.go, { w }) })), { ph: "pick", L: L.map((x) => x.id), w });
+  const b = box(s, j), L = three(s, j), w = room(s, j), h = L.length >= 2 && head(s, j, b); if (!h) return null;
+  return mk(s, j, fill(s, j, h.t, { w }), fill(s, j, h.x, { w }), L.map((x) => ({ t: fill(s, j, x.n, { w }), sub: fill(s, j, x.s, { w }), eff: {}, text: fill(s, j, (b.u[x.id] || 0) % 2 === 1 && T(j).again?.go2?.[x.id] || x.go, { w }) })), { ph: "pick", L: L.map((x) => x.id), w, h: h.k });
 }
 export function midScene(s, j, o) { const x = find(j, o.id), m = x?.mid?.[o.n % x.mid.length]; if (!m) return null; return mk(s, j, fill(s, j, m.t, o), fill(s, j, m.x, o), m.c.map((c) => ({ t: fill(s, j, c.t, o), sub: fill(s, j, c.sub, o), eff: { ...c.e }, text: fill(s, j, c.r, o) })), { ph: "mid", id: o.id, v: m.c.map((c) => c.v) }, { tag: fill(s, j, x.n, o) }); }
 export function grade(s, j, o) {  
@@ -85,10 +93,10 @@ export function after(s, id, res) {
 }
 export function choose(s, i, sc) {  
   const f = sc?.q3, j = f?.j; if (!j || !JOB[j]) return []; const b = box(s, j);
-  if (f.ph === "pick") { const id = f.L?.[i], x = find(j, id); if (!x) return []; const n = b.u[id] || 0; b.u[id] = n + 1; b.l = [id, ...b.l].slice(0, 6); b.o = { id, n, t: s.t, c: 0, ...(f.w ? { w: f.w } : {}) }; const A = act(j, x); b.o.a = need(s, j, null, A); return [`두 달 동안 ${A.lab} ${b.o.a}번`]; }
+  if (f.ph === "pick") { const id = f.L?.[i], x = find(j, id); if (!x) return []; const n = b.u[id] || 0; b.u[id] = n + 1; if (f.h) { b.sn = b.sn.filter((q) => q !== f.h); b.sn.push(f.h); } b.l = [id, ...b.l].slice(0, 6); b.o = { id, n, t: s.t, c: 0, ...(f.w ? { w: f.w } : {}) }; const A = act(j, x); b.o.a = need(s, j, null, A); return [`두 달 동안 ${A.lab} ${b.o.a}번`]; }
   const o = b.o; if (!o || o.id !== f.id) return []; const x = find(j, o.id);
   if (f.ph === "mid") { o.v = f.v?.[i] ?? 0; return []; }
-  const g = f.g, out = [], e = { ...(JOB[j].give[x.kind]?.[g] || {}) }; if (e.mental) { out.push(...applyEff(s, { mental: e.mental })); delete e.mental; }
+  b.g = { n: fill(s, j, x.n, o), g: f.g }; const g = f.g, out = [], e = { ...(JOB[j].give[x.kind]?.[g] || {}) }; if (e.mental) { out.push(...applyEff(s, { mental: e.mental })); delete e.mental; }
   if (x.kind === "cash") { const v = Math.round((o.b || 0) * Q3.lump[g]); if (v > 0) { s.cash += v; addMoney(s, "inc", GU.jobOf(j).inc[0], v); s.luckY = (s.luckY || 0) + v; out.push(`목돈 +${won(v)}`); } }
   GU.give(s, j, e, out); const u = Q3.up[x.kind]?.[g]; if (u) { b.up.push({ r: u[0], m: u[1], n: u[0] > 0 ? "좋은 소문 덕" : "안 좋은 소문 탓" }); out.push(`${u[1]}달 동안 벌이 ${u[0] > 0 ? "+" : "−"}${Math.round(Math.abs(u[0]) * 100)}%`); }
   delete b.o; return out;

@@ -3,7 +3,7 @@
  
  
  
-import * as D from "./defs.js";
+import * as D from "./defs.js"; import * as CTX from "./ctx.js";
 import * as GEN from "../gen/data.js";
 import * as RD from "./round.js";
 import { hashStr } from "./rng.js";
@@ -53,14 +53,14 @@ export function info(s) {
     : { g, t: kidHome(s) ? "아이와 사는 집" : m < 12 ? "혼자 지내는 중" : `혼자 지낸 지 ${Math.floor(m / 12)}년${m % 12 ? ` ${m % 12}달` : ""}`, d: `멘탈 ${LN.cap[g - 1]}까지 · 회복 −${LN.rec[g - 1]} · 달마다 멘탈 −${LN.mental[g - 1]}${LN.ap[g - 1] ? ` · 행동력 −${LN.ap[g - 1]}` : ""}${leakP(s) ? ` · 번 돈 ${leakP(s)}%가 샌다` : ""}${oldT(s)}` };
 }
 const line = (s, k) => { const L = T()[k] || []; if (!L.length) return ""; const I = ((s.lone ||= { m: 0 }).i ||= {}); const n = I[k] ?? hn(`${s.seed}|${k}`) % L.length; I[k] = (n + 1) % L.length; return L[n % L.length]; };
-const fill = (s, t) => { const id = loverOf(s), nm = id ? X.name(id) : ""; return String(t || "").replace(/\{lover\}(이|을|은|과|으로)?(?=[^가-힣]|$)/g, (_, a) => (a ? X.jo(nm, a) : nm)).split("{lover}").join(nm); };
-const scOf = (s, x, o) => ({ kind: "event", bg: "home", view: "home", pace: "keep", onChoose: "lone", title: fill(s, x.t), text: fill(s, x.x), choices: x.c.map((c) => ({ t: fill(s, c.t), text: fill(s, c.r), eff: {} })), ...o });
+const fill = (s, t) => { const id = loverOf(s), nm = id ? X.name(id) : ""; return String(t || "").replace(/\{lover\}(이|을|은|과|으로)?(?=[^가-힣]|$)/g, (_, a) => (a ? X.jo(nm, a) : nm)).split("{lover}").join(nm).replace(/\{j:([^|{}]*)\|([^{}]*)\}/g, (_, a, b) => (id && X.jon?.(s, id) ? a : b)); };  
+const scOf = (s, x, o) => ({ kind: "event", bg: "home", view: "home", pace: "keep", onChoose: "lone", title: fill(s, x.t), text: fill(s, x.x), choices: x.c.map((c) => ({ t: fill(s, c.t), text: fill(s, c.r), eff: {} })), ...(x.lb ? { lb: x.lb } : {}), ...o });
  
 const NEAR = new Set(["solo_fever", "solo_ricecake", "solo_clam", "solo_leak", "solo_boiler"]); const nextTo = (s) => (s.dr?.O || []).some((o) => o.id === "nextdoor" && (o.A?.[0] === 0 || o.A?.[0] === 1));
  
 const bodyNear = (s) => s.t - Math.max(s.pa?.sq ?? -99, s.pa?.st ?? -99, ...(s.dr?.O || []).filter((o) => o.id === "l_heart").map((o) => o.q ?? o.t ?? -99)) < 6;
 function soloScene(s) {
-  const out = X.coOut(s), L = (T().solo || []).filter((x) => (!x.w || (x.w === "in") === !out) && !(NEAR.has(x.id) && nextTo(s)) && !(x.id === "solo_surgery" && bodyNear(s))); if (!L.length) return null; const seen = ((s.lone ||= {}).seen ||= []);
+  const out = X.coOut(s), L = (T().solo || []).filter((x) => CTX.ok(s, x) && (!x.w || (x.w === "in") === !out) && !(NEAR.has(x.id) && nextTo(s)) && !(x.id === "solo_surgery" && bodyNear(s))); if (!L.length) return null; const seen = ((s.lone ||= {}).seen ||= []);
   const C = L.filter((x) => !seen.includes(x.id)), P = C.length ? C : L.filter((x) => !x.one   && !seen.slice(-8).includes(x.id)), x = P[hn(`${s.seed}|solo|${s.t}`) % P.length]; if (!x) return null; if (seen.includes(x.id)) seen.splice(seen.indexOf(x.id), 1); seen.push(x.id);
   const h = LN.hurt[x.k] || LN.hurt.table, sc = scOf(s, x, { tag: "혼자 사는 일", id: "lone_solo", lone: { k: "solo", w: x.w } });
   const bad = { ...(h.cash ? { cash: -Math.round(h.cash * X.pi(s)), cashAs: x.as || (x.k === "sick" ? "병원비" : "대신해 줄 사람 비용") } : {}), ...(h.hp ? { hp: h.hp } : {}), ...(h.ap ? { ap: h.ap } : {}), ...(h.mental ? { mental: h.mental } : {}) };

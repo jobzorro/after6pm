@@ -10,6 +10,7 @@
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import { h01 } from "./fun4.js";
+import * as CTX from "./ctx.js";
 const OFF = new Set(typeof process !== "undefined" && process.env?.L45X ? process.env.L45X.split(",") : []);
 export const on = (k) => !!D.LIFE45_ON && !OFF.has(k);
 const TX = () => GEN.L45 || {};
@@ -41,7 +42,7 @@ export function say(s, raw, c, nq) {
 }
 const sals = (x) => (x?.c?.some((q) => q.e?.sal) ? { sal: x.c.map((q) => q.e?.sal || 0) } : null);  
 function mk(s, x, c, l4, o = {}) {  
-  return { kind: "event", tag: o.tag || "생활", title: fill(s, x.t, c), text: say(s, x.x, c, x.nq), ...(x.nq ? { noLead: 1 } : {}), ...(c.id != null ? { who: c.id } : {}), ...(o.bg || x.bg ? { bg: o.bg || x.bg, view: o.bg || x.bg } : {}), onChoose: "l45", l4: sals(x) ? { ...l4, ...sals(x) } : l4, pace: "keep", best: [], ...(o.now ? { now: 1 } : {}),
+  return { kind: "event", tag: o.tag || "생활", title: fill(s, x.t, c), text: say(s, x.x, c, x.nq), ...(x.nq ? { noLead: 1 } : {}), ...(c.id != null ? { who: c.id } : {}), ...(o.bg || x.bg ? { bg: o.bg || x.bg, view: o.bg || x.bg } : {}), onChoose: "l45", l4: sals(x) ? { ...l4, ...sals(x) } : l4, pace: "keep", best: [], ...(o.now ? { now: 1 } : {}), ...(x.lb ? { lb: x.lb } : {}),
     choices: x.c.map((q) => { const w = q.win?.r ? (o.win ? q.win : q.lose) : q; return { t: fill(s, q.t, c), text: say(s, w.r, c, x.nq), eff: eff(s, w.e), ...(q.sub ? { sub: q.sub } : {}) }; }) };
 }
 const queued = (s, f, scenes) => [...(scenes || []), ...(s.sceneQ || []), ...(s.sceneLater || []), s.pending].some((x) => x?.onChoose === "l45" && f(x.l4 || {}));
@@ -67,7 +68,7 @@ function palMonth(s, scenes) {
     if (!o) { if (s.t < PA.t0[i] || put1 || X.endT(s) - s.t < 14 && nth(s) > 1) continue; if (slotCo(i) && !X.emp(s)) continue; const id = palPick(s, i), a = id != null && arcPick(s, i); if (!a) continue; P.L[i] = o = { id, a, A: [], t: s.t }; P.u.push(a); }
     const k = o.A.length, S = arcs()[o.a].steps; if (k >= S.length || put1) continue;
     if (o.q != null) { if (s.t - o.q < 5 || queued(s, (f) => f.k === "pal" && f.i === i, scenes)) continue; o.q = null; }
-    if (k && s.t - o.t < PA.gap[k - 1]) continue;
+    if (k && s.t - o.t < PA.gap[k - 1]) continue; if (!CTX.ok(s, S[k])) continue;
     scenes.push(mk(s, S[k], { id: o.id, A: o.A }, { k: "pal", i, id: o.id, a: o.a, n: k }, { tag: arcs()[o.a].n })); o.q = s.t; put1 = 1;
   }
    
@@ -141,20 +142,20 @@ export function wearM(s) { if (!on("wear") || s.mental <= WR.base) return 0; ret
  
 export const RP = { from: 27   };
 export const noAgain = (s) => on("rep") && (s.startAge ?? 27) + s.t / 12 >= RP.from;  
-const keyOf = (sc) => { if (sc.f4?.a) return null;   const R = TX().rep || {}, T = String(sc.title || ""); if (sc.id && sc.id !== "jf_inv" && R[sc.id]) return sc.id; for (const q of [T, T.replace(/^.+? · /, "")]) { const k = (sc.onChoose || "") + ":" + q; if (q && R[k]) return k; } return null; };  
-function fitV(s, v, sc) { if (v.sib) { const K = s.fam?.kids || [], me = sc?.kid != null ? K.find((q) => q.id === sc.kid) : null; if (!sc || !K.some((q) => q !== me && s.t - q.born >= 32 && (!me || me.born - q.born >= 12))) return false; }   const a = Math.floor((s.startAge ?? 27) + s.t / 12), rk = s.co?.rank || 0, kids = s.fam?.kids || [], F = v.fam;
+const keyOf = (sc) => { if (sc.f4?.a) return null;   const R = TX().rep || {}, T = String(sc.title || "").replace(/^다시 · /, ""); if (sc.id && sc.id !== "jf_inv" && R[sc.id]) return sc.id; for (const q of [T, T.replace(/^.+? · /, "")]) { const k = (sc.onChoose || "") + ":" + q; if (q && R[k]) return k; } return null; };  
+function fitV(s, v, sc) { if (v.lb && !/^kd_/.test(sc?.onChoose || "") && !CTX.ok(s, v)) return false; if (v.lb && /^kd_/.test(sc?.onChoose || "") && CTX.bad(s, v.lb.filter((q) => q !== "tot" && q !== "kid"))) return false;   if (v.sib) { const K = s.fam?.kids || [], me = sc?.kid != null ? K.find((q) => q.id === sc.kid) : null; if (!sc || !K.some((q) => q !== me && s.t - q.born >= 32 && (!me || me.born - q.born >= 12)) || /입학/.test(sc.title || "") && me && K.some((q) => Math.abs(me.born - q.born) > 29 && Math.abs(me.born - q.born) < 43)  ) return false; }   const a = Math.floor((s.startAge ?? 27) + s.t / 12), rk = s.co?.rank || 0, kids = s.fam?.kids || [], F = v.fam;
   if (v.age && !(a >= v.age[0] && a < v.age[1])) return false; if (v.rk && !(X.emp(s) && rk >= v.rk[0] && rk <= v.rk[1])) return false; if (v.co && !v.co.includes(s.co?.type)) return false; if (v.rich && (s.cash < 0 || (s.lastSide ?? 0) < 0)) return false;
   if (v.alone && Object.values(s.rel || {}).some((x) => x.lover)) return false; if (F === "solo" && X.sp(s)) return false; if (F === "wed" && !X.sp(s)) return false; if (F === "kid" && !kids.some((q) => s.t - q.born >= 36 && s.t - q.born < 144)) return false; if (F === "teen" && !kids.some((q) => s.t - q.born >= 144)) return false; return true; }
 const tail = (a, b) => { const m = /\s*(\([^()]*\))\s*$/.exec(a || ""); return m && !/\([^()]*\)\s*$/.test(b) ? `${b} ${m[1]}` : b; };  
 function repSc(s, sc) {
   const k = keyOf(sc); if (!k || sc._rp) return sc; const L = TX().rep[k], U = ((s.rp ||= {})[k] ||= []), n0 = sc.rpN || (k.startsWith("pm:") ? 6 : 1);  
-  const V = L.filter((v) => fitV(s, v, sc) && (!v.af || U.includes(v.af))), orig = U.filter((u) => u === "0").length, fresh = V.filter((v) => !U.includes(v.id)).sort((a, b) => (b.age ? 1 : 0) + (b.fam ? 1 : 0) + hs(s, k + b.id) - (a.age ? 1 : 0) - (a.fam ? 1 : 0) - hs(s, k + a.id));
+  const V = L.filter((v) => fitV(s, v, sc) && (!v.af || U.includes(v.af)) && !(k === "lv_gate:부모님 첫인사" && v.af && !/^다시 · /.test(sc.title || ""))  ), orig = U.filter((u) => u === "0").length, fresh = V.filter((v) => !U.includes(v.id)).sort((a, b) => (b.age ? 1 : 0) + (b.fam ? 1 : 0) + hs(s, k + b.id) - (a.age ? 1 : 0) - (a.fam ? 1 : 0) - hs(s, k + a.id));
   let v = null; if (orig < n0 && (U.length || (nth(s) + Math.floor(hs(s, k) * 2)) % 2 === 1 || !fresh.length)) v = null; else if (fresh.length) v = fresh[0]; else { const old = [...V.map((q) => q.id), "0"].sort((a, b) => U.lastIndexOf(a) - U.lastIndexOf(b))[0]; v = V.find((q) => q.id === old) || null; }
   U.push(v ? v.id : "0"); if (U.length > 40) U.shift(); if (!v) return { ...sc, _rp: 1 };
   const F = (t) => { let o = String(t); for (const [a, b] of Object.entries(sc.rpF || {})) o = o.split(`{${a}}`).join(String(b)); return o; };
   if (/\{(co|hint|car|carul|km|age|y)\}/.test(F(v.title) + F(v.text) + (v.choices || []).map((w) => F(`${w.t || ""}${w.text || ""}${w.ok || ""}${w.ng || ""}`)).join(""))) return { ...sc, _rp: 1 };  
   const nq = !X.emp(s) ? (t) => t.replace(/한 달은 투잡을 쉰다/g, "한 달은 일을 줄인다") : (t) => t, pre = /^(.+? · )/.exec(sc.title || "")?.[1] || "", nt = F(v.title);  
-  return { ...sc, _rp: 1, title: pre && !nt.includes(" · ") && k.endsWith(":" + sc.title.slice(pre.length)) ? pre + nt : nt, text: F(v.text) + (sc.rpT || ""), choices: (sc.choices || []).map((c, i) => { const w = c.key && v.choices?.some((q) => q.key) ? v.choices.find((q) => q.key === c.key) : v.choices?.[i];  
+  return { ...sc, _rp: 1, title: pre && !nt.includes(" · ") && k.endsWith(":" + sc.title.slice(pre.length)) ? pre + nt : nt, text: (sc.rpH || "") + F(v.text) + (sc.rpT || ""), choices: (sc.choices || []).map((c, i) => { const w = c.key && v.choices?.some((q) => q.key) ? v.choices.find((q) => q.key === c.key) : v.choices?.[i];  
     if (!w) return c; const r = { ...c }; if (w.t) r.t = nq(tail(c.t, F(w.t))); if (w.ng && c.textBad) r.textBad = F(w.ng); if (w.text) r.text = F(w.text) + (c.rpT || ""); if (w.ok && c.ok) r.ok = { ...c.ok, text: F(w.ok) }; if (w.ng && c.ng) r.ng = { ...c.ng, text: F(w.ng) }; if (w.outs) r.rpO = w.outs; return r; }) };
 }
  
@@ -165,7 +166,7 @@ export const repN = (s, k, base) => { const L = TX().rep?.[k]; return on("rep") 
 const OLD_LN = { y12: [4, 11], y18: [1, 4, 6] };  
 function longSc(s, sc) {
   const id = sc.who, q = s.rel?.[id], T = TX().long, c = X.ch(id); if (!T || !q || !c || q.met == null) return sc; if (X.far?.(s, id) || (q.aff || 0) < 30  ) return { ...sc, _ln: 1 };   const y = (s.t - q.met) / 12, k = y >= 18 ? "y18" : y >= 12 ? "y12" : y >= 7 ? "y7" : y >= 3 ? "y3" : y >= 1 ? "y1" : null; if (!k || !T[k]?.length) return { ...sc, _ln: 1 };
-  const V = ((s.say ||= {}).ln ||= { u: [], t: {} }); if (V.t[id] != null && s.t - V.t[id] < 12) return { ...sc, _ln: 1 }; const L = T[k].map((_, i) => i).filter((i) => !V.u.includes(k + i) && !(OLD_LN[k]?.includes(i) && (c.age ?? 27) + s.t / 12 < 42)); if (!L.length) return { ...sc, _ln: 1 };
+  const V = ((s.say ||= {}).ln ||= { u: [], t: {} }); if (V.t[id] != null && s.t - V.t[id] < 12) return { ...sc, _ln: 1 }; const L = T[k].map((_, i) => i).filter((i) => !V.u.includes(k + i) && !(q.lover && /언제 밥 한번/.test(T[k][i]))   && !(OLD_LN[k]?.includes(i) && (c.age ?? 27) + s.t / 12 < 42)); if (!L.length) return { ...sc, _ln: 1 };
   const i = L[Math.floor(hs(s, "ln" + id + s.t) * L.length)]; V.u.push(k + i); V.t[id] = s.t; return { ...sc, _ln: 1, text: `${fill(s, T[k][i], { id })} ${sc.text}` };
 }
  
@@ -280,17 +281,30 @@ function dareMonth(s, scenes) {
     if (n === 1 && o.w != null && !o.g) { o.g = Math.round(o.p * (o.w ? o.x : o.y) / 10) * 10; }
     if (o.id === "l_spdream" && !needOk(s, ["sp"])) { if (n === 1 && o.g > 0 && !o.gd) { X.gain(s, o.g, D0.n); X.log(s, `${D0.n}: 둘이 걸었던 돈이 정리돼 ${X.won(o.g)}이 돌아왔다.`); } o.end = 1; continue; }  
     if (!needOk(s, n === 1 && o.w != null ? [] : (D0.need || []).filter((k) => (k !== "emp" || n === 1) && !(isLL(o.id) && (k === "short" || k === "rich"))))) { o.end = 1; continue; }  
-    if (/^m_/.test(o.id) && X.emp(s) && o.cid !== (s.co?.cid || "first")) { o.end = 1; continue; }  
-    const S = n === 1 ? (o.w === 1 && D0.s2w) || (o.w === 0 && D0.s2l) || D0.s2 : D0.s3r && X.rich(s) ? D0.s3r : D0.s3; if (!S) { o.end = 1; continue; } o.q = s.t; put1 = 1; scenes.push(dareSc(s, S, { A: o.A, pay: X.won(o.p || 0), got: X.won(o.g || 0) }, { k: "dare", id: o.id, n }, D0.n)); }
+    if (CO_DR.test(o.id) && o.cid && X.emp(s) && o.cid !== (s.co?.cid || "first")) { o.end = 1; continue; }  
+    const S = n === 1 ? (o.w === 1 && D0.s2w) || (o.w === 0 && D0.s2l) || D0.s2 : D0.s3r && X.rich(s) ? D0.s3r : D0.s3; if (!S) { o.end = 1; continue; } if (!CTX.ok(s, S, "sub")   && !isLL(o.id)) { if (s.t - o.t <= (n === 1 ? DR.s2 : DR.s3) + 3) continue; if (!(n === 1 && o.w != null)) { o.end = 1; continue; }   } o.q = s.t; put1 = 1; scenes.push(dareSc(s, S, { A: o.A, pay: X.won(o.p || 0), got: X.won(o.g || 0) }, { k: "dare", id: o.id, n }, D0.n)); }
   V.O = V.O.filter((o) => !o.end);
   if (!put1 && !hot && age >= DR.from && age < DR.to && (V.T == null || s.t - V.T >= (age >= DR.late ? DR.gapL : DR.gap)) && !V.O.some((o) => !o.A.length)) {
-    const L = T.dares.filter((x) => !isLL(x.id) && startOk(s, x.id) && !V.u.includes(x.id) && (!["opday", "h_near"].includes(x.id) || !s.be?.fam)   && age >= x.age[0] && age < x.age[1] && needOk(s, x.need) && x.s1.c.every((q) => !q.pay || wealth(s) >= q.pay.min * X.pi(s) * 1.6)).sort((a, b) => a.age[1] - b.age[1] + (hs(s, "dr" + a.id) - hs(s, "dr" + b.id)) * 10);
-    if (L.length) { const x = L[0]; V.u.push(x.id); V.T = s.t; V.O.push({ id: x.id, A: [], t: s.t, q: s.t, ...(/^m_/.test(x.id) ? { cid: s.co?.cid || "first" } : {}) }); scenes.push(dareSc(s, x.s1, {}, { k: "dare", id: x.id, n: 0 }, x.n)); put1 = 1; }
+    const L = T.dares.filter((x) => !isLL(x.id) && startOk(s, x.id) && CTX.ok(s, x.s1) && !V.u.includes(x.id) && (!["opday", "h_near"].includes(x.id) || !s.be?.fam)   && age >= x.age[0] && age < x.age[1] && needOk(s, x.need) && x.s1.c.every((q) => !q.pay || wealth(s) >= q.pay.min * X.pi(s) * 1.6)).sort((a, b) => a.age[1] - b.age[1] + (hs(s, "dr" + a.id) - hs(s, "dr" + b.id)) * 10);
+    if (L.length) { const x = L[0]; V.u.push(x.id); V.T = s.t; V.O.push({ id: x.id, A: [], t: s.t, q: s.t, ...(CO_DR.test(x.id) ? { cid: s.co?.cid || "first" } : {}) }); scenes.push(dareSc(s, x.s1, {}, { k: "dare", id: x.id, n: 0 }, x.n)); put1 = 1; }
   }
   const left = X.endT(s) - s.t; if (!put1 && X.endT(s) > 200 && left <= 12 && left >= 9 && !V.u.some(isLL)) { const x = T.dares.find((q) => isLL(q.id) && needOk(s, q.need)); if (x) { V.u.push(x.id); V.T = s.t; V.O.push({ id: x.id, A: [], t: s.t, q: s.t }); scenes.push(dareSc(s, x.s1, {}, { k: "dare", id: x.id, n: 0 }, x.n)); put1 = 1; } }
+  if (burstMonth(s, V, scenes, put1)) put1 = 1;
   const W = (V.lo ||= { n: 0 }); W.n = s.mental <= DR.low ? W.n + 1 : Math.max(0, W.n - 1);  
-  if (W.o) { const q = (T.low || []).find((x) => x.id === W.o.id); if (!q) W.o = null; else if (W.o.A.length && s.t - W.o.t >= DR.low2 && !(q.id === "mom" && s.be?.fam)) { scenes.push(mk(s, q.s2, { A: W.o.A }, { k: "low", n: 1 }, { tag: "몸과 마음", now: 1 })); W.o.t = s.t + 99; } else if (s.t - W.o.t > 6 && W.o.t < s.t) W.o = null; }
-  else if (!put1 && W.n >= DR.lowN && (W.T == null || s.t - W.T >= DR.lowGap)) { const U = (W.u ||= []), all = (T.low || []).filter((x) => needOk(s, x.need) && !(x.id === "mom" && s.be?.fam)  ), L = all.filter((x) => !U.includes(x.id)), q = L[0]  ; if (q) { const c = [...L].sort((a, b) => hs(s, "lo" + a.id) - hs(s, "lo" + b.id))[0]; U.push(c.id); W.T = s.t; W.o = { id: c.id, A: [], t: s.t }; scenes.push(mk(s, c.s1, {}, { k: "low", n: 0 }, { tag: "몸과 마음", now: 1 })); } }
+  if (W.o) { const q = (T.low || []).find((x) => x.id === W.o.id); if (!q) W.o = null; else if (W.o.A.length && scenes.some((z) => z.l4?.k === "burst")) {   } else if (W.o.A.length && s.t - W.o.t >= DR.low2 && !(q.id === "mom" && s.be?.fam) && CTX.ok(s, q.s2)) { scenes.push(mk(s, q.s2, { A: W.o.A }, { k: "low", n: 1 }, { tag: "몸과 마음", now: 1 })); W.o.t = s.t + 99; } else if (s.t - W.o.t > 6 && W.o.t < s.t) W.o = null; }
+  else if (!put1 && W.n >= DR.lowN && (W.T == null || s.t - W.T >= DR.lowGap)) { const U = (W.u ||= []), all = (T.low || []).filter((x) => needOk(s, x.need) && CTX.ok(s, x.s1) && !(x.id === "mom" && s.be?.fam)  ), L = all.filter((x) => !U.includes(x.id)), q = L[0]  ; if (q) { const c = [...L].sort((a, b) => hs(s, "lo" + a.id) - hs(s, "lo" + b.id))[0]; U.push(c.id); W.T = s.t; W.o = { id: c.id, A: [], t: s.t }; scenes.push(mk(s, c.s1, {}, { k: "low", n: 0 }, { tag: "몸과 마음", now: 1 })); } }
+}
+ 
+ 
+export const BU = { at: 28, n: 2, gap: 14, back: 3 };
+const CO_DR = /^m_|^(abroad|l_desk|l_rumor|number|follow|oneof)$/;  
+function burstMonth(s, V, scenes, put1) {
+  const L = TX().burst; if (!D.BURST_ON || !L?.length) return false; const B = (V.bu ||= { n: 0, u: [] }); B.n = s.mental <= BU.at ? B.n + 1 : 0;
+  if (B.o) { const x = L.find((q) => q.id === B.o.id), k = B.o.A.length; if (!x || (k ? k > 1 || !needOk(s, x.need) : s.t - B.o.t > 4)) { B.o = null; return false; } if (!k || put1 || s.t - B.o.t < BU.back || B.o.q != null || !CTX.ok(s, x.b)) { if ((B.o.q != null && s.t - B.o.q > 4) || (k && B.o.q == null && s.t - B.o.t > BU.back + 3)) B.o = null;   return false; }
+    B.o.q = s.t; scenes.push(mk(s, x.b, { A: B.o.A }, { k: "burst", id: x.id, n: 1 }, { tag: "몸과 마음", now: 1 })); return true; }
+  if (put1 || B.n < BU.n || (B.T != null && s.t - B.T < BU.gap)) return false;
+  const x = L.filter((q) => !B.u.includes(q.id) && needOk(s, q.need) && CTX.ok(s, q.a)).sort((a, b) => hs(s, "bu" + a.id) - hs(s, "bu" + b.id))[0]; if (!x) return false;
+  B.u.push(x.id); B.T = s.t; B.n = 0; (V.lo ||= { n: 0 }).T = s.t; V.lo.n = 0; B.o = { id: x.id, A: [], t: s.t }; scenes.push(mk(s, x.a, {}, { k: "burst", id: x.id, n: 0 }, { tag: "몸과 마음", now: 1 })); return true;
 }
 export function betScene(s, win) { const L = TD().bet?.[win ? "y" : "n"]; if (!on("dare") || !L?.length) return null; const n = s.stat?.l45b || 0; (s.stat ||= {}).l45b = n + 1; return mk(s, L[(n + Math.floor(hs(s, "bt") * L.length)) % L.length], {}, { k: "none" }, { tag: "승진 심사", now: 1 }); }
  
@@ -299,16 +313,16 @@ export function memo(s) { const x = W2().memo; if (!wayOn(s) || !x) return null;
 const OPB = [null, { pct: 0.12, months: 4 }, { pct: 0.2, months: 4 }];  
 export function openNight(s, j) { const x = W2().open?.[j]; if (!wayOn(s) || !x || s.wy?.op != null) return null; const sc = mk(s, x, {}, { k: "open", j }, { tag: `${X.jn(j)} · 고른 날 밤`, bg: "home", now: 1 }); sc.choices = sc.choices.map((c, i) => { const e = { ...c.eff }; delete e.sj_int; return { ...c, eff: OPB[i] ? { ...e, boost: { ...OPB[i], mine: 1 } } : e }; }); return sc; }
 export const MID = [25, 28, 31];
-function midMonth(s, scenes) { const all = W2().mid || [], k0 = s.wy?.mid?.k, L = k0 ? all : all.filter((q) => needOk(s, q.need)); if (!L.length || s.t < MID[0] || s.t > 34) return; const M = ((s.wy ||= {}).mid ||= { k: L[Math.floor(hs(s, "mid") * L.length)].id, A: [] }), x = L.find((q) => q.id === M.k), n = M.A.length; if (!x?.steps[n] || !needOk(s, x.need) || s.t < MID[n] + (M.sh || 0) || M.q === n) return; M.q = n; scenes.push(mk(s, x.steps[n], { A: M.A }, { k: "mid29", n }, { tag: x.n, now: 1 })); }
+function midMonth(s, scenes) { const all = W2().mid || [], k0 = s.wy?.mid?.k, L = k0 ? all : all.filter((q) => needOk(s, q.need)); if (!L.length || s.t < MID[0] || s.t > 34) return; const M = ((s.wy ||= {}).mid ||= { k: L[Math.floor(hs(s, "mid") * L.length)].id, A: [] }), x = L.find((q) => q.id === M.k), n = M.A.length; if (!x?.steps[n] || !needOk(s, x.need) || s.t < MID[n] + (M.sh || 0) || M.q === n || !CTX.ok(s, x.steps[n])) return; M.q = n; scenes.push(mk(s, x.steps[n], { A: M.A }, { k: "mid29", n }, { tag: x.n, now: 1 })); }
 
  
 const W4 = () => TX().way4 || {};
 function babyMonth(s, scenes) {
   const T = W4().baby || []; if (!T.length || !X.sp(s)) return; const k = (s.fam?.kids || []).filter((q) => s.t - q.born >= 1 && s.t - q.born <= 6).slice(-1)[0], V = (s.bb ||= { u: [] }); if (!k) return;
-  if (V.b !== k.born) { if (s.t - k.born > 3) return; const L = T.filter((x) => !V.u.includes(x.id) && needOk(s, x.need)).sort((a, b) => b.need.length - a.need.length); if (!L.length) return; V.b = k.born; V.k = L[0].id; V.A = []; V.q = null; V.u.push(V.k); }
-  const x = T.find((q) => q.id === V.k), n = V.A?.length ?? 9; if (!x?.steps[n] || V.q === n || s.t - k.born < n + 1) return; if (!needOk(s, x.need)) { V.A = Array(9).fill(0); return; } V.q = n; scenes.push(mk(s, x.steps[n], { A: V.A }, { k: "baby", n, b: V.b }, { tag: x.n, now: 1, bg: "home" }));
+  if (V.b !== k.born) { if (s.t - k.born > 3) return; const L = T.filter((x) => !V.u.includes(x.id) && needOk(s, x.need) && CTX.ok(s, x.steps[0])  ).sort((a, b) => b.need.length - a.need.length); if (!L.length) return; V.b = k.born; V.k = L[0].id; V.A = []; V.q = null; V.u.push(V.k); }
+  const x = T.find((q) => q.id === V.k), n = V.A?.length ?? 9; if (!x?.steps[n] || V.q === n || s.t - k.born < n + 1 || !CTX.ok(s, x.steps[n])) return; if (!needOk(s, x.need)) { V.A = Array(9).fill(0); return; } V.q = n; scenes.push(mk(s, x.steps[n], { A: V.A }, { k: "baby", n, b: V.b }, { tag: x.n, now: 1, bg: "home" }));
 }
-function co2Month(s, scenes) { const W = s.wy, L = (W5(W?.g5)?.co2 || W4().co2)?.[W?.co]; if (!L?.length || W.c2 || !X.emp(s) || s.t < WY.ppl || s.t > WY.ppl || W.rk0 == null) return; W.c2 = 1; scenes.push(mk(s, L.length > 1 ? L[(s.co?.rank || 0) > W.rk0 ? 0 : 1] : L[0], { A: [W.co] }, { k: "none" }, { tag: "회사", now: 1 })); }
+function co2Month(s, scenes) { const W = s.wy, L = (W5(W?.g5)?.co2 || W4().co2)?.[W?.co]; if (!L?.length || W.c2 || !X.emp(s) || s.t < WY.ppl || s.t > WY.ppl || W.rk0 == null || !CTX.ok(s, L[0])) return; W.c2 = 1; scenes.push(mk(s, L.length > 1 ? L[(s.co?.rank || 0) > W.rk0 ? 0 : 1] : L[0], { A: [W.co] }, { k: "none" }, { tag: "회사", now: 1 })); }
 
  
 const W3 = () => TX().way3 || {};
@@ -319,7 +333,7 @@ function frMonth(s, scenes) {
   if (t >= FR.low && t <= FR.low + 3 && X.sj(s).length && (s.hist || []).filter((h) => h.side).length >= 8 && !W.lw && T.low?.length && !scenes.some((x) => x?.onChoose === "l45" && x.now)) { W.lw = 1; const L = T.low.filter((q) => needOk(s, q.need)); scenes.push(mk(s, L[Math.floor(hs(s, "lw") * L.length)], {}, { k: "none" }, { tag: "그만둘까", now: 1, bg: "home" })); }
   let o = W.fr; if (o && !o.end && !(X.ch(o.id) && s.rel?.[o.id] && X.okP(s, o.id))) o.end = 1;
   if (!o && t >= FR.from && t <= 14) { const L = Object.keys(s.rel || {}).filter((id) => { const q = s.rel[id], c = X.ch(id); return c && q.met > 0 && t - q.met >= FR.met && !c.co && !c.team && !X.mate(s, id) && X.okP(s, id) && !isPal(s, id); }).sort((a, b) => s.rel[b].aff - s.rel[a].aff); if (L.length) { const k = T.fr[Math.floor(hs(s, "fr") * T.fr.length)].id; o = W.fr = { id: L[0], k, A: [], t: t - FR.gap }; } }
-  if (!o || o.end || t > FR.to) return; const a = T.fr.find((x) => x.id === o.k), n = o.A.length; if (!a?.steps[n]) { o.end = 1; return; } if (o.q != null && t - o.q < 4) return; if (t - o.t < FR.gap) return;
+  if (!o || o.end || t > FR.to) return; const a = T.fr.find((x) => x.id === o.k), n = o.A.length; if (!a?.steps[n]) { o.end = 1; return; } if (o.q != null && t - o.q < 4) return; if (t - o.t < FR.gap || !CTX.ok(s, a.steps[n])) return;
   o.q = t; scenes.push(mk(s, a.steps[n], { id: o.id, A: o.A }, { k: "fr", id: o.id, n }, { tag: a.n, now: 1 }));
 }
 
@@ -369,10 +383,10 @@ const FVT = () => TX().favor || [];
 export function favorTalk(s, id, q) {  
   if (!on("favor") || q !== 2 || !FVT().length || s.t < 3 || !X.okP(s, id) || isPal(s, id) || X.boss(s) === id) return null; const F = (s.fv ||= { c: {}, u: [], L: [] }); F.c[id] = (F.c[id] || 0) + 1;
   if (F.c[id] < FV.need || (F.t != null && s.t - F.t < FV.gap) || F.L.length || F.u.length >= FV.max || (s.wy?.fr && !s.wy.fr.end && s.wy.fr.id === id)) return null; const c = X.ch(id), w = X.mate(s, id) ? "co" : c.co || c.team ? "any" : "town";
-  if (X.far?.(s, id)) return null; const P = FVT().filter((x) => !F.u.includes(x.id) && !(s.ng?.agn?.fv || []).includes(x.id)), L = P.filter((x) => x.who === w), A = L.length ? L : P.filter((x) => x.who === "any"); if (!A.length) return null; const x = A[Math.floor(hs(s, "fv" + F.u.length) * A.length)];
+  if (X.far?.(s, id)) return null; const P = FVT().filter((x) => !F.u.includes(x.id) && CTX.ok(s, x.a) && !(s.ng?.agn?.fv || []).includes(x.id)), L = P.filter((x) => x.who === w), A = L.length ? L : P.filter((x) => x.who === "any"); if (!A.length) return null; const x = A[Math.floor(hs(s, "fv" + F.u.length) * A.length)];
   F.c[id] = 0; F.u.push(x.id); F.t = s.t; return mk(s, x.a, { id, A: [] }, { k: "fv", id, a: x.id, n: 0 }, { tag: "부탁", now: 1 });
 }
-function favorMonth(s, scenes) { const F = s.fv; if (!F?.L?.length) return; for (const o of [...F.L]) { const x = FVT().find((q) => q.id === o.a); if (!x || !X.okP(s, o.id) || (x.who === "co" && !(X.emp(s) && X.mate(s, o.id))) || s.t - o.t > FV.back + 4) { F.L = F.L.filter((q) => q !== o); continue; } if (s.t - o.t < FV.back || o.q) continue; o.q = 1; scenes.push(mk(s, x.b, { id: o.id, A: o.A }, { k: "fv", id: o.id, a: o.a, n: 1 }, { tag: x.n })); } }
+function favorMonth(s, scenes) { const F = s.fv; if (!F?.L?.length) return; for (const o of [...F.L]) { const x = FVT().find((q) => q.id === o.a); if (!x || !X.okP(s, o.id) || (x.who === "co" && !(X.emp(s) && X.mate(s, o.id))) || s.t - o.t > FV.back + 4) { F.L = F.L.filter((q) => q !== o); continue; } if (s.t - o.t < FV.back || o.q || !CTX.ok(s, x.b)) continue; o.q = 1; scenes.push(mk(s, x.b, { id: o.id, A: o.A }, { k: "fv", id: o.id, a: o.a, n: 1 }, { tag: x.n })); } }
 
  
  
@@ -384,11 +398,11 @@ const a2Ph = (s) => { const a = ageOf(s), P = ["any"]; if (s.fam.marriedT != nul
 function arc2Month(s, scenes) {
   if (!A2D().length && !A2J().length) return; const V = (s.arc2 ||= { u: [], O: [] }), old = s.ng?.agn?.a2 || [], big = scenes.filter((x) => x?.choices?.length > 1 && (x.tag || x.now || x.kind)).length;
   V.O = V.O.filter((o) => a2Ok(s, o) && s.t - o.t <= A2.back + 5);
-  const ap = apartNow(s);   for (const o of V.O) if (!(ap && o.d != null) && o.A.length === 1 && !o.q && s.t - o.t >= A2.back && (big < A2.busy || s.t - o.t >= A2.back + 2)) { const x = a2Of(o.a); o.q = s.t; scenes.push(mk(s, o.j ? { ...x.b, nq: 1 } : x.b, { id: o.d, A: o.A }, { k: "a2", a: o.a, d: o.d, j: o.j, n: 1 }, { tag: x.n })); return; }
+  const ap = apartNow(s);   for (const o of V.O) if (!(ap && o.d != null) && o.A.length === 1 && !o.q && s.t - o.t >= A2.back && (big < A2.busy || s.t - o.t >= A2.back + 2)) { const x = a2Of(o.a); if (!CTX.ok(s, x.b)) continue; o.q = s.t; scenes.push(mk(s, o.j ? { ...x.b, nq: 1 } : x.b, { id: o.d, A: o.A }, { k: "a2", a: o.a, d: o.d, j: o.j, n: 1 }, { tag: x.n })); return; }
   if (big >= A2.busy || V.O.some((o) => !o.A.length)) return; if (s.t > X.endT(s) - 5) return;
-  for (const j of X.sj(s)) { const t0 = s.sj?.onT?.[j]; if (t0 == null || V.O.some((o) => o.j === j)) continue; const m = s.t - t0, x = A2J().find((q) => q.job === j && !V.u.includes(q.id) && !old.includes(q.id) && m >= A2.at[q.s - 1] && m <= A2.at[q.s - 1] + (A2S.has(j) ? A2.lateS : A2.late) && (q.s < 2 || !A2S.has(j) || X.shop(s, j)) && needOk(s, q.need)  ); if (x) { V.u.push(x.id); V.O.push({ a: x.id, j, A: [], t: s.t }); scenes.push(mk(s, { ...x.a, nq: 1 }, { A: [] }, { k: "a2", a: x.id, j, n: 0 }, { tag: X.jn(j) })); return; } }
+  for (const j of X.sj(s)) { const t0 = s.sj?.onT?.[j]; if (t0 == null || V.O.some((o) => o.j === j)) continue; const m = s.t - t0, x = A2J().find((q) => q.job === j && !V.u.includes(q.id) && !old.includes(q.id) && m >= A2.at[q.s - 1] && m <= A2.at[q.s - 1] + (A2S.has(j) ? A2.lateS : A2.late) && (q.s < 2 || !A2S.has(j) || X.shop(s, j)) && needOk(s, q.need)   && CTX.ok(s, q.a)); if (x) { V.u.push(x.id); V.O.push({ a: x.id, j, A: [], t: s.t }); scenes.push(mk(s, { ...x.a, nq: 1 }, { A: [] }, { k: "a2", a: x.id, j, n: 0 }, { tag: X.jn(j) })); return; } }
   const d = s.fam?.spouse; if (d == null || ap || !X.sp(s) || V.O.some((o) => o.d != null) || s.t - (s.fam.marriedT ?? s.t) < A2.wed || (V.T != null && s.t - V.T < A2.gap)) return;
-  const P = a2Ph(s), F = A2D().filter((x) => P.includes(x.ph) && !V.u.includes(x.id) && needOk(s, x.need)), N = F.filter((x) => !old.includes(x.id)), G = N.length ? N : F, now = G.filter((x) => x.ph !== "any"), L = now.length && hs(s, "a2p" + V.u.length) < 0.7 ? now : G; if (!L.length) return;
+  const P = a2Ph(s), F = A2D().filter((x) => P.includes(x.ph) && !V.u.includes(x.id) && needOk(s, x.need) && CTX.ok(s, x.a)), N = F.filter((x) => !old.includes(x.id)), G = N.length ? N : F, now = G.filter((x) => x.ph !== "any"), L = now.length && hs(s, "a2p" + V.u.length) < 0.7 ? now : G; if (!L.length) return;
   const x = [...L].sort((p, q) => hs(s, "a2" + p.id) - hs(s, "a2" + q.id))[0]; V.u.push(x.id); V.T = s.t; V.O.push({ a: x.id, d, A: [], t: s.t }); scenes.push(mk(s, x.a, { id: d, A: [] }, { k: "a2", a: x.id, d, n: 0 }, { tag: "둘의 일" }));
 }
 
@@ -397,10 +411,11 @@ export const BD = { back: 5, late: 4 };
 const B9 = () => TX().big || {}, bdAll = () => [...Object.values(B9().promo || {}).flat(), ...["kid1", "kid2", "wed", "photo"].flatMap((k) => B9()[k] || [])];
 function bigMonth(s, scenes) {
   if (!on("big9") || !TX().big) return; const now = { rk: s.co?.rank || 0, kn: (s.fam?.kids || []).length, mt: s.fam?.marriedT ?? null, cid: s.co?.cid || "first" }, V = (s.bd ||= { ...now, O: [], u: [] }), old = { rk: V.rk, kn: V.kn, mt: V.mt, cid: V.cid };
-  Object.assign(V, now); const isP = (id) => Object.values(B9().promo || {}).flat().some((x) => x.id === id), sc9 = (x, id, c) => [isP(id) ? { ...x, nq: 1 } : x, { ...c, ...(isP(id) || !X.sp(s) ? {} : { id: s.fam.spouse }) }], kd = s.fam?.kids || [], fit = (x) => (x.id === "bd_k2_boots" ? kd[0] && s.t - kd[0].born >= 24 : x.id === "bd_k1_glass" ? kd.length === 1 : true); const add = (L0) => { const L = (L0 || []).filter(fit), A = L.filter((x) => !V.u.includes(x.id)), P = A.length ? A : L; if (!P.length || V.O.some((o) => !o.A.length)) return; const x = P[Math.floor(hs(s, "bd" + V.u.length) * P.length)]; V.u.push(x.id); V.O.push({ a: x.id, A: [], t: s.t, q: s.t, cid: now.cid, sp: s.fam?.spouse ?? null }); scenes.push(mk(s, ...sc9(x.a, x.id, { A: [] }), { k: "bd", a: x.id, n: 0 }, { tag: x.n, now: 1 })); };
+  Object.assign(V, now); const isP = (id) => Object.values(B9().promo || {}).flat().some((x) => x.id === id), sc9 = (x, id, c) => [isP(id) ? { ...x, nq: 1 } : x, { ...c, ...(isP(id) || !X.sp(s) ? {} : { id: s.fam.spouse }) }], kd = s.fam?.kids || [], fit = (x) => (x.id === "bd_k2_boots" ? kd[0] && s.t - kd[0].born >= 24 : x.id === "bd_k1_glass" ? kd.length === 1 : true); const add = (L0) => { const L = (L0 || []).filter((x) => fit(x) && CTX.ok(s, x.a))  , A = L.filter((x) => !V.u.includes(x.id)), P = A.length ? A : L; if (!P.length || V.O.some((o) => !o.A.length)) return; const x = P[Math.floor(hs(s, "bd" + V.u.length) * P.length)]; V.u.push(x.id); V.O.push({ a: x.id, A: [], t: s.t, q: s.t, cid: now.cid, sp: s.fam?.spouse ?? null }); scenes.push(mk(s, ...sc9(x.a, x.id, { A: [] }), { k: "bd", a: x.id, n: 0 }, { tag: x.n, now: 1 })); };
   V.O = V.O.filter((o) => s.t - o.t <= BD.back + BD.late && bdAll().some((x) => x.id === o.a) && (isP(o.a) ? X.emp(s) && o.cid === now.cid : o.sp == null || (X.sp(s) && s.fam.spouse === o.sp)));
-  for (const o of V.O) if (o.A.length === 1 && o.q == null && s.t - o.t >= BD.back) { const x = bdAll().find((q) => q.id === o.a); o.q = s.t; scenes.push(mk(s, ...sc9(x.b, o.a, { A: o.A }), { k: "bd", a: o.a, n: 1 }, { tag: x.n, now: 1 })); break; }
-  if (now.rk > old.rk && now.cid === old.cid && X.emp(s)) { const k = now.rk >= 5 ? (s.be?.co?.id === "exec" || scenes.some((q) => q?.be?.id === "exec") ? null : "임원") : X.rank(now.rk); if (k && B9().promo?.[k] && !V.pk?.includes(k)) { (V.pk ||= []).push(k); add(B9().promo[k]); return; } }
+  for (const o of V.O) if (o.A.length === 1 && o.q == null && s.t - o.t >= BD.back) { const x = bdAll().find((q) => q.id === o.a); if (!CTX.ok(s, x.b)) continue; o.q = s.t; scenes.push(mk(s, ...sc9(x.b, o.a, { A: o.A }), { k: "bd", a: o.a, n: 1 }, { tag: x.n, now: 1 })); break; }
+  if (now.rk > old.rk && now.cid === old.cid && X.emp(s)) { const k = now.rk >= 5 ? (s.be?.co?.id === "exec" || scenes.some((q) => q?.be?.id === "exec") ? null : "임원") : X.rank(now.rk); if (k && B9().promo?.[k] && !V.pk?.includes(k)) { if (!B9().promo[k].some((x) => CTX.ok(s, x.a))) V.wk = { k, t: s.t, cid: now.cid, rk: now.rk };   else { (V.pk ||= []).push(k); add(B9().promo[k]); return; } } }
+  if (V.wk) { const w = V.wk; if (s.t - w.t > 6 || !X.emp(s) || now.cid !== w.cid || now.rk !== w.rk || V.pk?.includes(w.k)) delete V.wk; else if (s.t > w.t && !V.O.some((o) => !o.A.length) && B9().promo[w.k].some((x) => CTX.ok(s, x.a))) { delete V.wk; (V.pk ||= []).push(w.k); add(B9().promo[w.k]); return; } }
   if (now.kn > old.kn && now.kn <= 2) { add(B9()[now.kn === 1 ? "kid1" : "kid2"]); return; }
   if (now.mt != null && now.mt !== old.mt && s.t - now.mt <= 2) add(B9()[s.fam?.nocer ? "photo" : "wed"]);
 }
@@ -421,9 +436,9 @@ function tenMonth(s, scenes) {
   V.br = (s.cash || 0) < P.broke.cash ? (V.br || 0) + 1 : 0; const out = !X.emp(s) && (s.co?.quit || s.co?.fired); V.q = out ? V.q ?? s.t : null;
   V.O = V.O.filter((o) => { const x = all.find((q) => q.id === o.a); return x?.b && s.t - o.t <= P.back + P.late && needOk(s, x.need) && (x.k !== "night" || (X.emp(s) && o.cid === (s.co?.cid || "first"))) && (x.k !== "full" || out); });
   const W = wholeOf(s); if (W) { const L = all.filter((x) => x.k === "whole"), n = W.w || 0; if (L[n] && s.t - W.t0 >= P.whole[n]) { W.w = n + 1; put(L[n], L[n].a, [], 9); return; } }
-  for (const o of V.O) if (o.A.length === 1 && o.q == null && s.t - o.t >= P.back) { const x = all.find((q) => q.id === o.a); o.q = s.t; put(x, x.b, o.A, 1); return; }
+  for (const o of V.O) if (o.A.length === 1 && o.q == null && s.t - o.t >= P.back) { const x = all.find((q) => q.id === o.a); if (!CTX.ok(s, x.b, "cust")) continue; o.q = s.t; put(x, x.b, o.A, 1); return; }
   if (V.O.some((o) => !o.A.length) || hyOn(s) || scenes.filter((x) => x?.onChoose === "l45" && x.now).length || s.ended) return;
-  const go = (k) => { const L = all.filter((x) => x.k === k && !V.u.includes(x.id) && needOk(s, x.need) && (!x.age || (ageOf(s) >= x.age[0] && ageOf(s) < x.age[1]))).sort((a, b) => (b.need || []).length - (a.need || []).length + (hs(s, "tn" + a.id) - hs(s, "tn" + b.id)) * 3), x = L[0]; if (!x) return false; V.u.push(x.id); V.T[k] = s.t; V.O.push({ a: x.id, A: [], t: s.t, q: s.t, cid: s.co?.cid || "first" }); put(x, x.a, [], 0); return true; }, far = (k, g) => V.T[k] == null || s.t - V.T[k] >= g;
+  const go = (k) => { const L = all.filter((x) => x.k === k && !V.u.includes(x.id) && needOk(s, x.need) && CTX.ok(s, x.a) && !(x.id === "fl_09" && s.co?.fired)   && (!x.age || (ageOf(s) >= x.age[0] && ageOf(s) < x.age[1]))).sort((a, b) => (b.need || []).length - (a.need || []).length + (hs(s, "tn" + a.id) - hs(s, "tn" + b.id)) * 3), x = L[0]; if (!x) return false; V.u.push(x.id); V.T[k] = s.t; V.O.push({ a: x.id, A: [], t: s.t, q: s.t, cid: s.co?.cid || "first" }); put(x, x.a, [], 0); return true; }, far = (k, g) => V.T[k] == null || s.t - V.T[k] >= g;
   if (s.t >= P.broke.from && V.br >= P.broke.run && far("broke", P.broke.gap) && go("broke")) return;
   if (out && X.sj(s).length && s.t - V.q >= P.full.rest && far("full", V.u.filter((id) => all.find((x) => x.id === id)?.k === "full").length < P.full.many ? P.full.gap : P.full.gapL) && go("full")) return;
   if (X.emp(s) && !(wayOn(s) && G3.at.some((a) => s.t >= a && s.t <= a + 1))   && !s.co?.move && (s.co?.rank || 0) < 5   && s.t >= P.night.from && far("night", P.night.gap) && V.u.filter((id) => all.find((x) => x.id === id)?.k === "night").length < P.night.max) go("night");
@@ -442,9 +457,9 @@ const hyKeep = (s, x, o) => (x.need || []).every((k) => (k === "sj" || k === "st
 const hyAll = () => TX().half || [], hyOn = (s) => !!s.hy?.o;
 function halfMonth(s, scenes) {
   const all = hyAll(); if (!on("half") || !all.length || s.ended) return; const V = (s.hy ||= { u: [] }), w = wayOn(s), sc = (x, n) => scenes.push(dareSc(s, { ...x.steps[n], nq: 1 }, { A: V.o.A, ...((x.need || []).includes("sp") ? { id: s.fam?.spouse } : {}) }, { k: "hy", a: x.id, n }, x.n));
-  if (V.o) { const o = V.o, x = all.find((q) => q.id === o.a), n = o.A.length; if (!x?.steps[n] || !hyKeep(s, x, o) || s.t - o.t0 > 12) { V.o = null; return; } if (o.q !== n && s.t - o.t0 >= HY.at[n]) { o.q = n; sc(x, n); } return; }
+  if (V.o) { const o = V.o, x = all.find((q) => q.id === o.a), n = o.A.length; if (!x?.steps[n] || !hyKeep(s, x, o) || s.t - o.t0 > 12) { V.o = null; return; } if (o.q !== n && s.t - o.t0 >= HY.at[n] && CTX.ok(s, x.steps[n], "cust")) { o.q = n; sc(x, n); } return; }
   if (V.u.length) return; const [a, b] = w ? HY.first : HY.late; if (s.t < a + (w ? 0 : Math.floor(hs(s, "hy") * 16)) || s.t > b || apartNow(s) || (s.dr?.O || []).some((o) => o.A.length === 1) || scenes.some((x) => x?.onChoose === "l45" && x.now)) return;
-  const L = all.filter((x) => !!x.first === w && needOk(s, x.need) && !(s.ng?.agn?.hy || []).includes(x.id)), x = (L.length ? L : all.filter((q) => !!q.first === w && needOk(s, q.need))).sort((p, q) => hs(s, "hy" + p.id) - hs(s, "hy" + q.id))[0]; if (!x) return;
+  const L = all.filter((x) => !!x.first === w && needOk(s, x.need) && CTX.ok(s, x.steps[0]) && !(s.ng?.agn?.hy || []).includes(x.id)), x = (L.length ? L : all.filter((q) => !!q.first === w && needOk(s, q.need))).sort((p, q) => hs(s, "hy" + p.id) - hs(s, "hy" + q.id))[0]; if (!x) return;
   V.u.push(x.id); V.o = { a: x.id, A: [], t0: s.t, q: 0, co: s.co?.cid || "" }; (s.agN ||= {}).hy = [...new Set([...(s.ng?.agn?.hy || []), x.id])].slice(-8); sc(x, 0);
 }
 function halfPick(s, i, sc, f) {
@@ -453,7 +468,7 @@ function halfPick(s, i, sc, f) {
  
 const JOBEV = new Set(["guest", "jf", "cs_ev", "css_ev", "prs_ev", "pr_mk", "cw_ev", "ps_ev", "tr_ev", "tu_ev"]);
 function ease10(s, scenes) {
-  if (!on("ten") || s.ended) return; if (soldOut(s)) for (let i = scenes.length - 1; i >= 0; i--) if (JOBEV.has(scenes[i]?.onChoose) && !scenes[i].unl && !scenes[i].now && scenes[i].pace !== "keep") scenes.splice(i, 1);
+  if (!on("ten") || s.ended) return; if (soldOut(s) || CTX.on() && CTX.closed(s)  ) for (let i = scenes.length - 1; i >= 0; i--) if (JOBEV.has(scenes[i]?.onChoose) && !scenes[i].unl && !scenes[i].now && scenes[i].pace !== "keep") scenes.splice(i, 1);
   const L = scenes.filter((x) => x && x.choices?.length > 1); let over = L.length - 3; if (s.t < 2 || over <= 0) return;
   for (const x of [...L].reverse()) { if (over <= 0) break; if (x.now || x.unl || x.warn || x.cine || x.kind === "year" || x.pace) continue; const k = x.onChoose || ""; if (["al_ev", "lone", "prs_ev", "yc_ev", "car_ch", "pl_g", "x_pe", "inv_ev", "co_ev"].includes(k)) { x.pace = "soft"; over--; } }
 }
@@ -515,7 +530,7 @@ export function demo(s, h) {
 export function month(s, scenes) {  
   if (!D.LIFE45_ON || s.over) return; level(s, scenes); if (on("last")) lastMonth(s, scenes); if (on("way") && wayOn(s) && s.t <= 48) wayMonth(s, scenes); if (s.ended) return; if (on("after")) afterMonth(s, scenes); if (on("date")) dateMonth(s, scenes); bigMonth(s, scenes); halfMonth(s, scenes); tenMonth(s, scenes); if (on("dare")) { dareMonth(s, scenes); apartMonth(s, scenes); if (wayOn(s)) midMonth(s, scenes); } if (on("baby")) babyMonth(s, scenes); if (wayOn(s)) { co2Month(s, scenes); frMonth(s, scenes); if (on("g3")) g3Month(s, scenes); } if (on("favor")) favorMonth(s, scenes); if (on("arc2")) arc2Month(s, scenes); if (on("pals")) palMonth(s, scenes); thin(s, scenes); ease10(s, scenes); homeTalk(s, scenes);
 }
-export const stale = (s, sc) => { const f = sc?.onChoose === "l45" && sc.l4; if (!f) return false; if (f.k === "pal") { const o = s.pa?.L?.[f.i]; return !o || o.id !== f.id || o.a !== f.a || o.A.length !== f.n || !X.okP(s, f.id); } if (f.k === "solo") return !X.alone(s) || (s.pa?.so?.length || 0) !== f.n; if (f.k === "fr") { const o = s.wy?.fr; return !o || o.end || o.id !== f.id || o.A.length !== f.n || !X.okP(s, f.id); } if (f.k === "baby") return s.bb?.b !== f.b || s.bb.A.length !== f.n; if (f.k === "back") return !X.sj(s).includes(s.wy?.oj); if (f.k === "g3") return !!s.g3?.o || !X.sj(s).includes(f.j); if (f.k === "fv") return !X.okP(s, f.id) || (f.n ? !s.fv?.L?.some((q) => q.id === f.id && q.a === f.a) : false); if (f.k === "a2") { const o = s.arc2?.O?.find((q) => q.a === f.a); return !o || o.A.length !== f.n || !a2Ok(s, o); } if (f.k === "apart") return !X.sp(s) || !apartNow(s) && s.dr?.O?.find((q) => q.id === "l_apart")?.A.length !== 1; if (f.k === "hy") { const o = s.hy?.o; return !o || o.a !== f.a || o.A.length !== f.n; } if (f.k === "ten") return tenStale(s, f); if (f.k === "bd") return !s.bd?.O?.some((q) => q.a === f.a && q.A.length === f.n); if (f.k === "co") return !X.emp(s); if (f.k === "date") { const o = s.d3?.o; return !o || o.id !== f.id || o.A.length !== f.n || !X.alone(s) || !X.okP(s, f.id); } if (f.k === "after") { const o = s.af?.L?.[f.a]; return !o || o.A.length !== f.n || (f.a === "out" && !(s.co?.fired || s.co?.quit || s.co?.retired)) || (f.a === "reloc" && !(s.co?.remote > 0)); } if (f.k === "dare") { const o = s.dr?.O?.find((q) => q.id === f.id); return !o || o.A.length !== f.n || (!f.n && !needOk(s, TD().dares?.find((q) => q.id === f.id)?.need)); } return false; };
+export const stale = (s, sc) => { const f = sc?.onChoose === "l45" && sc.l4; if (!f) return false; if (f.k === "pal") { const o = s.pa?.L?.[f.i]; return !o || o.id !== f.id || o.a !== f.a || o.A.length !== f.n || !X.okP(s, f.id); } if (f.k === "solo") return !X.alone(s) || (s.pa?.so?.length || 0) !== f.n; if (f.k === "fr") { const o = s.wy?.fr; return !o || o.end || o.id !== f.id || o.A.length !== f.n || !X.okP(s, f.id); } if (f.k === "baby") return s.bb?.b !== f.b || s.bb.A.length !== f.n; if (f.k === "burst") { const o = s.dr?.bu?.o; return !o || o.id !== f.id || o.A.length !== f.n; } if (f.k === "back") return !X.sj(s).includes(s.wy?.oj); if (f.k === "g3") return !!s.g3?.o || !X.sj(s).includes(f.j); if (f.k === "fv") return !X.okP(s, f.id) || (f.n ? !s.fv?.L?.some((q) => q.id === f.id && q.a === f.a) : false); if (f.k === "a2") { const o = s.arc2?.O?.find((q) => q.a === f.a); return !o || o.A.length !== f.n || !a2Ok(s, o); } if (f.k === "apart") return !X.sp(s) || !apartNow(s) && s.dr?.O?.find((q) => q.id === "l_apart")?.A.length !== 1; if (f.k === "hy") { const o = s.hy?.o; return !o || o.a !== f.a || o.A.length !== f.n; } if (f.k === "ten") return tenStale(s, f); if (f.k === "bd") return !s.bd?.O?.some((q) => q.a === f.a && q.A.length === f.n); if (f.k === "co") return !X.emp(s); if (f.k === "date") { const o = s.d3?.o; return !o || o.id !== f.id || o.A.length !== f.n || !X.alone(s) || !X.okP(s, f.id); } if (f.k === "after") { const o = s.af?.L?.[f.a]; return !o || o.A.length !== f.n || (f.a === "out" && !(s.co?.fired || s.co?.quit || s.co?.retired)) || (f.a === "reloc" && !(s.co?.remote > 0)); } if (f.k === "dare") { const o = s.dr?.O?.find((q) => q.id === f.id); return !o || o.A.length !== f.n || (!f.n && !needOk(s, TD().dares?.find((q) => q.id === f.id)?.need)); } return false; };
 export function choose(s, i, sc) { const v = X.emp(s) ? sc.l4?.sal?.[i] || 0 : 0, out = choose0(s, i, sc) || []; if (!v) return out; s.co.payBoost = (s.co.payBoost || 1) * (1 + v / 100); return [...out, `연봉 ${v > 0 ? "+" : "−"}${Math.abs(v)}% · 다음 달부터 쭉`]; }
 function choose0(s, i, sc) {
   const f = sc.l4 || {}, W = (s.wy ||= {}), nx = (x) => (s.sceneQ ||= []).unshift(x), J = wj();
@@ -544,6 +559,8 @@ function choose0(s, i, sc) {
     if (f.n === 1 && o.g > 0 && !o.gd) { o.gd = 1; X.gain(s, o.g, D0.n); out.push(`돈 +${X.won(o.g)}`); } return out; }
   else if (f.k === "baby") { if (s.bb?.A.length === f.n) s.bb.A.push(i); }
   else if (f.k === "low") { const W3 = s.dr?.lo; if (W3?.o) { if (f.n) W3.o = null; else { W3.o.A.push(i); W3.o.t = s.t; } W3.n = 0; } }
+  else if (f.k === "burst") { const B = s.dr?.bu, o = B?.o, x = TX().burst?.find((q) => q.id === f.id); if (!o || !x) return []; if (f.n) { const hard = o.A[0] === 2; B.o = null; if (hard) { s.hp = Math.max(1, (s.hp || 0) - 4); s.mental = Math.max(0, (s.mental || 0) - 4); return ["버틴 값: 스태미너 −4 · 멘탈 −4"]; } return []; }
+    o.A.push(i); o.t = s.t; X.log(s, `몸이 먼저 멈췄다: ${x.n}`); const c = x.a.c[i]; if (c?.apn) { s.dr.ap = (s.dr.ap || 0) + c.apn; return [`${c.apn}달 동안 행동력 −1`]; } return []; }
   else if (f.k === "open") W.op = i; else if (f.k === "memo") W.me = i; else if (f.k === "mid29") W.mid?.A.push(i);
   else if (f.k === "mid") s.ly?.m.push(i); else if (f.k === "day") X.log(s, `쉰 생일: ${sc.choices[i]?.t || ""}`);
   return [];

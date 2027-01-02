@@ -1177,7 +1177,7 @@ export const INV_EV = [
       { t: "계좌 20%를 100배로", style: "rash", stake: { inv: 0.2 }, outs: [[0.05, 5, "진짜 터졌다. 여섯 배. 손이 떨려 앱을 지웠다."], [0.95, -1, "1% 움직였을 뿐인데 강제 청산. 몇 초 만이었다."]], eff: { hp: -2 } },
     ] },
   { id: "kimchi", title: "김치 프리미엄 10%", w: 0.7, need: (s) => s.invest >= 1000, pre: { inv: 0.03 },
-    text: "국내 코인 값이 해외보다 10% 비싸다. 이른바 김치 프리미엄. 조금 갖고 있던 코인 덕에 계좌가 {pre} 늘었다.",
+    text: "국내 코인 값이 해외보다 10% 비싸다. 이른바 김치 프리미엄. 갖고 있던 코인 덕에 계좌가 {pre} 늘었다.",
     choices: [
       { t: "프리미엄 붙은 값에 덜어 판다", style: "calm", sell: 0.05, bonus: 0.05, out: "비쌀 때 팔았다. 원래 비율로 깔끔하게 정리.", eff: { mental: 2 } },
       { t: "더 붙을 때까지 기다린다", style: "mid", stake: { inv: 0.05 }, outs: [[0.45, 0.1, "프리미엄이 15%까지 붙었다. 그때 팔았다."], [0.55, -0.12, "프리미엄이 하루 만에 꺼졌다."]] },
@@ -1436,6 +1436,8 @@ export const PLAY_JOBS = _jobs("PLJ", "plj", ["ucafe", "chicken", "vibe", "pione
 export const LOW3_JOBS = _jobs("L3J", "l3j", ["cs", "buying", "petsit"]);  
 export const JF_ON = _sw("JF", "jf");  
 export const MSHAPE_ON = _sw("MSHAPE", "-mshape");  
+export const CTX_ON = _sw("CTX", "-ctx");  
+export const BURST_ON = _sw("BURST", "-burst");  
 export const QUEST3_ON = _sw("QUEST3", "-quest3");  
 const TEN_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "buying", "petsit"];  
 export const TEN_ON = _sw("TEN", "ten");  

@@ -18,7 +18,7 @@ import * as FIT from "./fit.js";
 import { CHAR, won, fireInfo } from "./core.js";
 import * as RD from "./round.js";
 import { atWork } from "./leave.js";  
-import * as D from "./defs.js";
+import * as D from "./defs.js"; import * as CTX from "./ctx.js";
 import * as CT from "./coteam.js";
 import * as MVJ from "./move.js";
 import * as AL from "./alum.js";
@@ -41,7 +41,7 @@ const OWNER = { pub: "x12", gym: "x13", cafe: "x11", realty: "x07" };
 const TENY = 120;  
 const tenYr = (s, k) => { const R = s.reg?.[k]; const t0 = R?.gt?.[1]; return t0 != null && s.t - t0 >= TENY; };
  
-function vPick(s, key, L) { if (!L?.length) return null; const C = st(s), n = C.n["v:" + key] || 0; if (n >= L.length) return null; return { v: L[(n + hn(`${s.seed}|c40|${key}`)) % L.length], use: () => { C.n["v:" + key] = n + 1; } }; }
+function vPick(s, key, L) { L = L || []; if (!L.length) return null; const C = st(s), n = C.n["v:" + key] || 0; const h = hn(`${s.seed}|c40|${key}`); for (let i = n; i < L.length; i++) { const v = L[(i + h) % L.length]; if (CTX.ok(s, v)) return { v, use: () => { C.n["v:" + key] = i + 1; } }; }   return null; }
 
  
 export function month(s, notes, scenes) {
@@ -115,7 +115,7 @@ function offerBig(s, y) {
   return done("offer", mkScene(s, y, "offer", p.v, { to, stem: "co", V: { co: to.name } }));
 }
  
-const HEIR = (s, k) => (k === "pub" || k === "realty") && PL.gradeOf(s, k) >= 4;  
+const HEIR = (s, k) => ((k === "pub" || k === "realty") && PL.gradeOf(s, k) >= 4) || (k === "gym" && PL.gradeOf(s, k) >= 3)  ;  
 function shopBig(s, y) {
   const G = T().shop || {}, own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 2 && !PL.gone(s, k) && tenYr(s, k) && !HEIR(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   if (own) { const p = vPick(s, "shop.own", G.own); if (p) { p.use(); return done("shop", mkScene(s, y, "shop", p.v, { spk: OWNER[own], pk: own, bg: OWN_BG[own], V: { place: PL.nameOf(own) } })); } }

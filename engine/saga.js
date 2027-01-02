@@ -336,7 +336,7 @@ export const SAGA_CHOOSE = {
       S2.h.push({ a: act, t: sc.title, br: S2.br || null, at: s.t });
       applyX(s, strand, P.x, out);
       if (P.to && !toO) out.push(`${strand === "R" ? G.rv.n : G.ms.n || "나"} · ${brShow(P.to)}`);
-      if (strand === "M" && act === 6 && P.pupil) out.push("첫 제자가 생겼다");
+      if (strand === "M" && act === 6 && P.pupil) out.push("따르는 제자가 생겼다");
     } else { (G.xh = G.xh || []).push({ k: key, t: sc.title, at: s.t }); applyX(s, "X", P.x, out); }
     return out;
   },

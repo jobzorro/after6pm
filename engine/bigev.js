@@ -5,7 +5,7 @@
  
  
 import * as D from "./defs.js"; import * as M4 from "./mid40.js";  
-import * as GEN from "../gen/data.js"; import * as L45 from "./life45.js";
+import * as GEN from "../gen/data.js"; import * as L45 from "./life45.js"; import * as CTX from "./ctx.js";
 const TXT = () => GEN.BIGEV || {};
 export const on = () => !!D.BIGEV_ON;
 const X = { stay: () => [], exec: () => [], emp: () => true, leave: () => false, open: () => null, eff: () => [], pay: () => {}, sp: () => null, jon: () => false, boss: () => "팀장", bossN: () => "팀장", side: () => "", co: () => "회사", log: () => {}, spAff: () => 0, coOk: () => true, endAge: () => 50 };
@@ -48,7 +48,7 @@ export const EV = {
 export const IDS = Object.keys(EV), SLOT = ["co", "fam"];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const h01 = (t) => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-const one = (s, id, k, L) => (Array.isArray(L) ? L[Math.floor(h01(`${s.seed}:${s.ng?.n || 1}:be:${id}:${s.be?.[EV[id].k]?.t0 ?? 0}:${k}`) * L.length)] : L);
+const one = (s, id, k, L0) => { const L1 = Array.isArray(L0) ? L0.filter((x) => CTX.ok(s, x)) : [], L = L1.length ? L1 : L0;   return Array.isArray(L) ? L[Math.floor(h01(`${s.seed}:${s.ng?.n || 1}:be:${id}:${s.be?.[EV[id].k]?.t0 ?? 0}:${k}`) * L.length)] : L; };
 const jong = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return c >= 0 && c < 11172 ? c % 28 : 0; };
 const JOSA = { 이: ["이", "가"], 가: ["이", "가"], 은: ["은", "는"], 는: ["은", "는"], 을: ["을", "를"], 를: ["을", "를"], 과: ["과", "와"], 와: ["과", "와"] };
 const put = (w, j) => w + (j && JOSA[j] ? (jong(w) ? JOSA[j][0] : JOSA[j][1]) : "");

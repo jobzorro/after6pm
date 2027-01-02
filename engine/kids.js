@@ -58,6 +58,7 @@ const LINES0 = {
 };
 const NAMES0 = { F: ["하윤", "서아", "지아", "하린", "서윤", "지우", "수아", "아린", "채아", "다온", "윤슬", "나은", "예린", "소율", "시아", "이서", "가은", "유나", "하은", "로아"], M: ["도윤", "이준", "시우", "하준", "서준", "은우", "지호", "건우", "유준", "선우", "로운", "이안", "도하", "시온", "한결", "태오", "우진", "주원", "준서", "민재"] };
 const OLD_G = { 하린: "F", 서아: "F", 유나: "F", 지안: "F", 도윤: "M", 이준: "M", 시우: "M", 건우: "M" };  
+const KSHOP = new Set(["pr", "chicken", "ucafe", "airbnb", "buying", "club"]);  
 const STAT_T = { talk: "chatter", write: "bookworm", sense: "artist", mkt: "merchant", hands: "maker", num: "neat", charm: "sweet", career: "grownup", body: "sporty" };
 
  
@@ -466,7 +467,7 @@ export function evScene(s, e, k) {
   const X = y ? { "{sib이}": jo(yc, "이", "가"), "{sib은}": jo(yc, "은", "는"), "{sib}": yc } : {}, F = (q) => fill(s, q, k, X);
   if (e.id === "ke_roll" && s.bb?.k === "b_mitt" && s.bb.b === k.born) e = { ...e, title: "뒤집기 선수", text: "{k이} 이제 눕혀 놓으면 3초 만에 뒤집는다. 식탁에 다녀오면 반대쪽을 보고 있다." };  
   if (e.id === "ke_drawing" && (s.co?.quit || s.co?.fired)) e = { ...e, choices: e.choices.map((c, i) => (i === 1 ? { ...c, t: "일하는 책상 앞에 붙인다", text: "일이 막힐 때마다 눈이 간다. 냉장고한테도 팔다리가 있다. 볼 때마다 냉장고가 제일 신났다." } : c)) };  
-  let text = nar(F(e.text)); const tl = e.typeLine?.[k.type], tr = Array.isArray(e.tlAt)  ; if (tl && !tr) text += " " + nar(F(tl));
+  let text = nar(F(e.text)); const tl = (!(s.sj?.active || []).some((j) => KSHOP.has(j)) && e.typeLine2?.[k.type]) || e.typeLine?.[k.type], tr = Array.isArray(e.tlAt)  ; if (tl && !tr) text += " " + nar(F(tl));
   const ch = (e.choices || []).map((c) => c.check ? { t: F(c.t), check: c.check, ok: { ...(c.ok || {}), text: nar(F(c.ok?.text)), eff: effM(s, c.ok?.eff) }, ng: { ...(c.ng || {}), text: nar(F(c.ng?.text)), eff: effM(s, c.ng?.eff) } }
     : { t: F(c.t), eff: effM(s, c.eff, c.typeEff?.[k.type]), text: nar(F(c.text)), ...(c.x ? { x: c.x } : {}), ...(c.eff?.cash < 0 ? { cost: -M(s, c.eff.cash) } : {}) });
   if (tr) for (const i of e.tlAt) if (ch[i] && !ch[i].check) ch[i].text = [nar(F(e.tlPre)), tl ? nar(F(tl)) : "", ch[i].text].filter(Boolean).join(" ");

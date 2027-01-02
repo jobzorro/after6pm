@@ -6,7 +6,7 @@ import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, pushUnl, creditRoom, addLoan, jo } from "../core.js";  
 import * as SYN from "../syn.js";
 import * as MGP from "../mg_phase.js";  
-import * as SJ from "../sj.js";  
+import * as CTX from "../ctx.js"; import * as SJ from "../sj.js";  
 import * as UND from "../und.js";  
 import * as TRR from "../tr_rpg.js";  
 import * as TREE from "../tree.js";  
@@ -239,7 +239,7 @@ function evList(s) {
 }
 export const evListTest = (s) => evList(s);  
 function pickEvent(s, r) {
-  const T = s.tarot, L = evList(s).filter((e) => { try { return e.ok(); } catch (x) { return false; } });
+  if (CTX.on() && CTX.closed(s)) return null;   const T = s.tarot, L = evList(s).filter((e) => { try { return e.ok(); } catch (x) { return false; } });
   const fresh = L.filter((e) => !T.seen.includes(e.id));
    
   const must = fresh.find((e) => ["e01", "e02", "e05", "e15", "e04"].includes(e.id));

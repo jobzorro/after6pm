@@ -193,6 +193,7 @@ function laScene(s) {
 }
 
  
+export const bAgain = (s) => bScene(s);
 function bScene(s) {
   const x = T(s), again = x.path === "later", known = chaeKnown(s) || !!x.chae, pro = !!s.taxPro && !again;  
   const intro = again ? `5월이 또 다가온다. 채 세무사에게서 메시지가 왔다. "작년에 생각해 본다고 하셨죠. 올해는 정해요." 노트북을 들고 카페로 갔다. 홈택수 내역과 밤마다 정리한 엑셀 한 장.`

@@ -382,13 +382,14 @@ const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|�
 export function coworkers(s) { return s.cast.filter((id) => CT.isNowMate(s, id)); }  
  
 const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : job === "tutoring" ? (s.tutoring?.studs || []).length > 0   : job === "ucafe" ? !!s.uc?.stores?.some((x) => x.pre)   : false);
+const wellOff = (s) => { const h = (s.hist || [])[s.hist.length - 1]; return !!h && (h.side || 0) > 0 && (h.side || 0) >= (h.sal || 0) && (h.sal || 0) > 0; };  
 export function refresh(s, r) {  
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); }  
   for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {
      
     const Q = (s.sceneQ = s.sceneQ || []), late = s.t - p.t0 > 1;
     if (Q.some((x) => x?.kind === "year") || (s.t - p.t0 < 3 && Q.some((x) => x?.kind === "story" && x.cine))) continue;
-    p.shock = s.t; if (pastShock(s, job)) continue; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } }  
+    p.shock = s.t; if (pastShock(s, job) || wellOff(s)) continue; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } }  
   if (!(s.co.quit || s.co.fired)) {
     const [pLo, pHi] = D.CO_PPL[s.co.type] || [3, 5], pool = r.shuffle(coworkers(s).filter((id) => !s.rel[id]?.spouse && !WL.cutOf(s, id) && !HL.isHidden(s, id)  )).slice(0, r.int(pLo, pHi));  
     for (const sp of Object.values(s.spot)) for (const id of pool) { const i = sp.indexOf(id); if (i >= 0) sp.splice(i, 1); }

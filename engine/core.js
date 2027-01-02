@@ -49,7 +49,7 @@ import "./jobs/abnb_fun.js"; import "./jobs/plain_fun.js";   import * as LONE fr
 import * as CAR from "./car.js";  
 import * as ABSTG from "./jobs/abnb_stage.js";  
 import * as RGN from "./regnew.js";   import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; import * as F3 from "./first3.js";   import * as QR from "./qrule.js";    
-import * as VBJ from "./jobs/vibe.js"; import * as BE from "./bigev.js"; import * as AG from "./again.js"; import * as L45 from "./life45.js"; import * as MSH from "./mshape.js"; import * as Q3 from "./quest3.js";         import * as M4 from "./mid40.js";   import * as BET from "./bet.js"; import * as BET2 from "./bet2.js";     import * as CHK from "./jobs/chicken.js"; import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as GU from "./jobs/guest.js"; import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
+import * as CTX from "./ctx.js";   import * as VBJ from "./jobs/vibe.js"; import * as BE from "./bigev.js"; import * as AG from "./again.js"; import * as L45 from "./life45.js"; import * as MSH from "./mshape.js"; import * as Q3 from "./quest3.js";         import * as M4 from "./mid40.js";   import * as BET from "./bet.js"; import * as BET2 from "./bet2.js";     import * as CHK from "./jobs/chicken.js"; import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as GU from "./jobs/guest.js"; import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {};  
@@ -977,7 +977,7 @@ function hard2(s, sc, ruled) {
 }
 
 const MEET_BY = [
-  (c, j) => `${c.name}. ${j}란다. 처음 십 분은 서로 날씨 이야기만 했다. 그다음부터는 시계를 안 봤다.`,
+  (c, j) => `${c.name}. ${j}란다. 첫마디는 둘 다 날씨였다. 하필 흐리지도 맑지도 않은 날이었다.`,
   (c, j) => `${c.name}, ${j}라고 했다. 같은 데서 웃고 같은 데서 고개를 저었다.`,
   (c, _, j) => `이름은 ${c.name}, 하는 일은 ${j}. 명함 대신 번호부터 주고받았다.`,
   (c, j) => `${c.name}. ${j}란다. 둘이 동시에 말을 꺼냈다가 동시에 멈췄다. 세 번 그랬다.`,  
@@ -1095,7 +1095,7 @@ function roleTalk(s, r, id, ovr) {
   const band = rel.aff >= 45 ? "high" : rel.aff >= 20 ? "mid" : "low", AB = RT.by?.[id] && !PTK.isJon(c.lines?.hello || "요.") ? null   : CT.aboveTalk(s, id), AX = AB ? SAY.M() : null, ABN = AX?.above_open?.[c.rank]?.[band], ABP = AX?.above_pick?.[c.rank]?.[band], ab1 = band === "low" || (CT.newcomer(s) && s.t - s.co.newT < 12), T = AB && ABN && ABP ? { open: [...(ab1 ? AB.open : []), ...ABN], opts: [...(ab1 ? AB.opts : []), ...ABP] } : AB || FIT.dress(s, "role", id, RT.by?.[id]?.[band], id)   || RT.roles?.[c.rank]?.[band];  
   if (!T?.opts?.length) return null;
   const nm = callName(s, c), f = (t) => String(t || "").replace(/\{name\}/g, nm).replace(/\{who\}/g, c.name);
-  const RX = SAY.M(), bk = RT.by?.[id]?.[band] || AB ? null : c.rank, OP0 = [...(T.open || []), ...(bk ? RX.role_open?.[bk]?.[band] || [] : [])], OP1 = s.t - (s.co.newT ?? 0) < 12 ? OP0 : OP0.filter((t) => !/처음엔 다|이 회사는 결재가|첫 실수는|점심은 입에 맞|신입 때는 모르는|혼자 30분 넘게|다들 괜찮다고만/.test(t))  , OP = OP1.length ? OP1 : OP0, raw = ovr || !OP.length ? "" : SAY.fresh(s, "ro:" + id, OP, r), RQ = D.PT_QA_ON && raw ? GEN.ROLE_QA?.[raw] : null;  
+  const RX = SAY.M(), bk = RT.by?.[id]?.[band] || AB ? null : c.rank, OP0 = [...(T.open || []), ...(bk ? RX.role_open?.[bk]?.[band] || [] : [])], OP1 = s.t - (s.co.newT ?? 0) < 12 ? OP0 : OP0.filter((t) => !/처음엔 다|이 회사는 결재가|첫 실수는|점심은 입에 맞|신입 때는 모르는|혼자 30분 넘게|다들 괜찮다고만/.test(t))  , OP2 = s.t - (s.rel[id]?.met ?? s.t) < 12 ? OP1 : OP1.filter((t) => !/인턴도 회의|복사 용지는 어디서|인사 연습을 하고|제 자리 전화가|전화 처음 받아|버튼 찾았어요/.test(t))  , OP = OP2.length ? OP2 : OP1.length ? OP1 : OP0, raw = ovr || !OP.length ? "" : SAY.fresh(s, "ro:" + id, OP, r), RQ = D.PT_QA_ON && raw ? GEN.ROLE_QA?.[raw] : null;  
   const base = 3 + s.st.charm / 25, open = ovr || f(raw);
   const XO = [...T.opts, ...(bk ? RX.role_pick?.[bk]?.[band] || [] : [])], OPT = XO.length > 3 ? [2, 1, 0].map((q) => rpPick(s, id, XO.filter((o) => o.q === q))).filter(Boolean) : T.opts;  
   const order = (RQ?.length === 3 ? RQ : OPT.length === 3 ? OPT : T.opts).map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
@@ -1578,6 +1578,7 @@ export function openScene(s, sc) {
   sc = hardUp(s, sc);  
   try { sc = MGP.deco(s, sc); } catch (e) { console.warn("[미니게임 되풀이]", e); }  
   sc = AG.deco(s, sc);  
+  if (CTX.on() && !CTX.emp(s) && sc.choices?.some((c) => /^휴가를? 내고 /.test(c.t || ""))) sc = { ...sc, choices: sc.choices.map((c) => ({ ...c, t: String(c.t || "").replace(/^휴가를? 내고 /, "") })) };  
   sc = houseFill(s, sc);  
   sc.choices = (sc.choices || []).map((ch) => ({ ...ch, pct: ch.check ? Math.round(chk(s, ch.check) * 100) : null }));
   if (P5.solo(s)) sc = { ...sc, title: P5.sx(s, sc.title), text: P5.sx(s, sc.text), choices: P5.sxAll(s, sc.choices) };  
@@ -1700,6 +1701,7 @@ export function sceneOk(s, x, cal = s.cal) { if (D.LIFE45_ON && /^loc_gym_/.test
   if (w.kidMin !== undefined || w.kidMax !== undefined) { const lo = w.kidMin ?? 0, hi = w.kidMax ?? 99; if (!s.fam.kids.some((k) => { const a = (s.t - k.born) / 12; return a >= lo && a < hi; })) return false; }
   if (w.kidLast !== undefined && (s.fam.pregnant != null || s.fam.kids.some((k) => (s.t - k.born) / 12 < w.kidLast))) return false;  
   if (w.after && Object.entries(w.after).some(([k, n]) => s.flags[k] == null || s.t - s.flags[k] < n)) return false;  
+  if (!CTX.ok(s, x) || !CTX.officeOk(s, x)) return false;  
   if (noHQ(s) && (x.where === "office" || HQ_ONLY.has(x.id))) return false;  
   if (w.co && (s.co.quit || s.co.fired || LVE.on(s) || ![].concat(w.co).includes(s.co.type))) return false;  
   if (w.rankMin !== undefined || w.rankMax !== undefined) { if (s.co.quit || s.co.fired || s.co.retired || LVE.on(s)) return false; const rk = s.co.rank || 0; if (rk < (w.rankMin ?? 0) || rk > (w.rankMax ?? 99)) return false; }
@@ -1953,7 +1955,7 @@ for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(CHB_CHOOSE)) SCENE_FN[k] = fn;  
 function aftTick(s, notes) { if (!s.aft?.length) return; const L = s.aft.filter((x) => x.t <= s.t + 1); if (!L.length) return; s.aft = s.aft.filter((x) => x.t > s.t + 1); for (const x of L) if (!x.j || SJ.isActive(s, x.j)) { const a = `〈${x.h}〉 그 뒤: ${x.x}`; notes.push(a); } }
 SCENE_FN.lone = (s, r, i, okv, sc) => LONE.choose(s, i, sc, r); SCENE_FN.timeb = (s, r, i, okv, sc) => TMB.choose(s, i, sc);
-LONE.use({ due: (s) => BET.due(s) || BET2.due(s), won, jo, name: (id) => CHAR[id]?.name || "", log: (s, t) => log(s, t, "life"), pi: (s) => SYN.pi(s), money: (s, v) => { s.cash += v; addMoney(s, "inc", "부모님 적금 봉투", v); }, nope: (id) => WED.typeOf(id) === "never", coOut: (s) => !!(s.co.quit || s.co.fired),
+LONE.use({ jon: (s, id) => !!LOVE.jonOf?.(id, s), due: (s) => BET.due(s) || BET2.due(s), won, jo, name: (id) => CHAR[id]?.name || "", log: (s, t) => log(s, t, "life"), pi: (s) => SYN.pi(s), money: (s, v) => { s.cash += v; addMoney(s, "inc", "부모님 적금 봉투", v); }, nope: (id) => WED.typeOf(id) === "never", coOut: (s) => !!(s.co.quit || s.co.fired),
   meet: (s, r, lead) => { const L = s.cast.filter((id) => { const c = CHAR[id]; return c && !s.rel[id] && isRomanceable(s, c) && !HL.isHidden(s, id) && !(c.team && !CT.Q.appTeam) && !FIT.isCoWorker(id) && FIT.canMeet(s, id) && !FIT.frozen(s, id) && !(c.hire && !(s.co.hired || []).includes(id)); }); if (!L.length) return ["소개해 줄 만한 사람이 다 결혼했단다"]; const id = r.pick(L); ensureRel(s, id);   s.sceneQ.unshift(meetScene(s, id, lead)); return ["소개 자리가 잡혔다"]; },
   propose: (s, r, id) => { const x = s.rel[id]; if (!x?.lover) return []; const hb = HL.beat(s, id, "propose"); if (hb) { s.sceneQ.unshift(hb); return []; } if (x.aff < 70 || !LOVE.canPropose(s, id) || HL.lockMsg(s, id, "propose")) { addAff(s, id, 6); return ["이야기를 시작한 것만으로 호감 +6"]; } if (s.cash - 300 < -creditRoom(s)) { addAff(s, id, 6); return ["반지 살 돈(300만)부터 모으기로 했다 · 호감 +6"]; } const W = WED.act(s, r, id, "propose", { weddingScene, minAff: LOVE.LVT.prop.aff }); if (W) { if (W.ok && W.scene) { s.sceneQ.unshift(W.scene); return W.lines || []; } addAff(s, id, 6); return [W.msg, "이야기를 시작한 것만으로 호감 +6"].filter(Boolean); } s.cash -= 300; addMoney(s, "exp", "프러포즈 반지", 300); s.sceneQ.unshift(weddingScene(s, id)); return ["반지를 골랐다 −300만"]; } });  
 TMB.use({ bet: (s, k) => BET2.hours(s, k) || BET.hours(s, k), due: (s) => BET.due(s) || BET2.due(s), won, pi: (s) => SYN.pi(s), eyeM: (s) => eyeMult(s), car: (s) => CAR.hasCar(s), leave: (s) => LVE.on(s), kidAge: (s) => (s.fam?.kids || []).map((k) => (s.t - (k.born ?? s.t)) / 12), boss: (s) => SEAT.bossN(s) });  
@@ -2438,7 +2440,7 @@ function coStale(s, sc) { if (sc?.onChoose === "al_ev" && sc.alKind === "guest" 
  
 function jobStale(s, sc) { const c = sc?.onChoose, j = c === "guest" ? sc.gu?.j : c === "ps_ev" || c === "ps_note" ? "petsit" : null; return !!j && !!D.SIDEJOBS[j] && !SJ.isActive(s, j) && !(j === "pr" && s.pr?.rooms?.length); }
  
-function freshSc(s, sc) { if (Q3.stale(s, sc)) return null; if (sc?.onChoose === "pr_lite" && !(sc = PR.liteFresh(s, sc))) return null;   if (LOVE.lvStale?.(s, sc)) return null; if (sc?.onChoose === "cs_ag" && sc.ag === "pick") sc = { ...CS.agencyScene(s), pace: sc.pace };   if (sc?.mgp?.k === "webnovel4") { const w = s.webnovel?.work; if (!w || w.goal - w.ep > 10) { if (s.mgp?.once) delete s.mgp.once.webnovel4; return null; } }   if (sc?.onChoose === "rejob_offer" && !MVJ.canStart(s)) return null;   if (sc?.rmId != null && !s.pr?.rooms?.some((q) => q.id === sc.rmId && q.status === "open")) return null;   if (sc?.onChoose === "al_boss" && !s.co?.move) return null; if (sc?.id === "co_mentee" && s.co?.move) return null;     if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || L45.stale(s, sc) || LONE.stale(s, sc) || TMB.stale(s, sc) || M4.stale(s, sc) || JF.stale(s, sc) || PLAY.stale(s, sc) || BET.stale(s, sc) || BET2.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))   || jobStale(s, sc)) return null; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); return null; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) return null;   return sc; }
+function freshSc(s, sc) { if (Q3.stale(s, sc)) return null; if (sc?.onChoose === "tx_b" && s.taxPro && /투잡 세금은 어떻게 하고/.test(sc.text || "")) sc = TX.bAgain(s);   if (sc?.lb && CTX.bad(s, sc.lb, sc.l4?.k === "hy" || sc.l4?.k === "ten" ? "cust" : "")) return null;   if (CTX.on() && CTX.closed(s) && (["guest", "tr_ev"].includes(sc?.onChoose) || (sc?.kind === "event" && !sc.onChoose && !sc.now && !sc.cine && sc.pace !== "keep" && stemOf(sc) === "sj"))) return null;   if (sc?.onChoose === "pr_lite" && !(sc = PR.liteFresh(s, sc))) return null;   if (LOVE.lvStale?.(s, sc)) return null; if (sc?.onChoose === "cs_ag" && sc.ag === "pick") sc = { ...CS.agencyScene(s), pace: sc.pace };   if (sc?.mgp?.k === "webnovel4") { const w = s.webnovel?.work; if (!w || w.goal - w.ep > 10) { if (s.mgp?.once) delete s.mgp.once.webnovel4; return null; } }   if (sc?.onChoose === "rejob_offer" && !MVJ.canStart(s)) return null;   if (sc?.rmId != null && !s.pr?.rooms?.some((q) => q.id === sc.rmId && q.status === "open")) return null;   if (sc?.onChoose === "al_boss" && !s.co?.move) return null; if (sc?.id === "co_mentee" && s.co?.move) return null;     if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || L45.stale(s, sc) || LONE.stale(s, sc) || TMB.stale(s, sc) || M4.stale(s, sc) || JF.stale(s, sc) || PLAY.stale(s, sc) || BET.stale(s, sc) || BET2.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))   || jobStale(s, sc)) return null; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); return null; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) return null;   return sc; }
 MSH.use({ fresh: freshSc, open: (s, x) => openScene(s, x), pass: (s, x) => L45.pass(s, x), choose: (s, i) => choose(s, i), soft: softSc });
  
 function softSc(s, sc) {
@@ -2516,7 +2518,7 @@ function companyMonth(s, r, notes, scenes) {
         const p = clamp((nx.exec ? 0.3 : 0.6) + mod(s, "promoBonus", 0) + (g === "S" ? 0.25 : g === "A" ? 0.12 : 0) + (co.boss - 50) / 200, 0.05, 0.92);
         const pass = r.chance(p), desk = s.dr?.O?.some((o) => o.id === "l_desk" && s.t - Math.max(o.t ?? -99, o.q ?? -99) < 24);  
         if (desk) notes.push("희망퇴직 면담이 있었던 뒤라 승진 심사 명단에 없었다");
-        else if (pass) { co.rank++; co.yrsRank = 0; co.pts = 0; co.lastEval.promo = D.RANKS[co.rank].n; notes.push(`${D.RANKS[co.rank].n} 승진!`); const exS = nx.exec && L45.on("last") ? BE.execSc(s) : null;   if (nx.exec && !exS && SEAT.dropLead(s)) notes.push("임원이 되어 팀장 보직·보직 수당은 끝"); log(s, `${jo(D.RANKS[co.rank].n, "으로", "로")} 승진했다.`, "work"); scenes.push(exS || story(nx.exec ? "임원이 됐다" : "승진", nx.exec ? `인사 발령: ${nx.n}. 차 키와 기사님, 그리고 1년짜리 계약서. 이제 해마다 성적표가 계약서가 된다.` : `인사 발령 메일. ${nx.n}. 명함이 바뀐다. 일도 늘 것 같은 예감.`)); }
+        else if (pass) { co.rank++; co.yrsRank = 0; co.pts = 0; co.lastEval.promo = D.RANKS[co.rank].n; notes.push(`${D.RANKS[co.rank].n} 승진!`); const exS = nx.exec && L45.on("last") ? BE.execSc(s) : null;   if (nx.exec && !exS && SEAT.dropLead(s)) notes.push("임원이 되어 팀장 보직·보직 수당은 끝"); log(s, `${jo(D.RANKS[co.rank].n, "으로", "로")} 승진했다.`, "work"); scenes.push(exS || story(nx.exec ? (D.RANKS[co.rank - 1]?.exec ? "한 층 위로" : "임원이 됐다") : "승진", nx.exec && D.RANKS[co.rank - 1]?.exec ? `인사 발령: ${nx.n}. 방이 한 층 올라갔다. 창이 하나 늘었고 계약서는 이번에도 1년짜리다.` : nx.exec ? `인사 발령: ${nx.n}. 차 키와 기사님, 그리고 1년짜리 계약서. 이제 해마다 성적표가 계약서가 된다.` : `인사 발령 메일. ${nx.n}. 명함이 바뀐다. 일도 늘 것 같은 예감.`)); }
         else notes.push("승진 심사 탈락. 내년을 기약한다");
       }
     }
@@ -2542,10 +2544,10 @@ function companyMonth(s, r, notes, scenes) {
     const need = D.RANKS[co.rank].career;
     const L = [];
     if (s.st.career < need * 0.8 && co.rank >= 1) L.push([4, ev("weak", "역량이 모자라다는 말", `새로 온 본부장이 내 보고서를 세 번 반려했다. "${D.RANKS[co.rank].n}이면 이 정도는 해야죠." 직급에 맞는 커리어(${need})보다 지금 커리어(${Math.round(s.st.career)})가 낮다.`, ["주말을 반납하고 공부한다 (다음 달 행동력 −2, 커리어 +5)", "버틴다 (올해 평가는 C 이하)"])]);
-    const beBusy = BE.busy(s, "co"); if (!beBusy && co.rank >= 1 && co.type !== "startup" && !(co.remote > 0)  ) L.push([2, ev("reloc", "지방 발령", `인사팀 메일: "${r.pick(["울산", "구미", "여수", "창원", "광양", "천안"])} 사업장 순환 근무 대상자로 선정되셨습니다." 기간은 1년 반. 주말에만 집에 올 수 있다.`, ["간다 (1년 반 동안 행동력 −1, 대신 평가 유리)", "못 간다고 버틴다 (팀장 호감·성과 크게 −)", "이참에 이직을 알아본다"])]);
-    if (!beBusy && !(D.LGD_ON && s.seat?.lead != null) && !D.RANKS[co.rank]?.exec  ) L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]);  
+    const beBusy = BE.busy(s, "co"); if (!beBusy && co.rank >= 1 && co.type !== "startup" && s.t >= 36   && RD.endAgeOf(s) - s.age > 2   && !D.RANKS[co.rank]?.exec && !(co.remote > 0)  ) L.push([2, ev("reloc", "지방 발령", `인사팀 메일: "${r.pick(["울산", "구미", "여수", "창원", "광양", "천안"])} 사업장 순환 근무 대상자로 선정되셨습니다." 기간은 1년 반. 주말에만 집에 올 수 있다.`, ["간다 (1년 반 동안 행동력 −1, 대신 평가 유리)", "못 간다고 버틴다 (팀장 호감·성과 크게 −)", "이참에 이직을 알아본다"])]);
+    if (!beBusy && !CTX.remote(s) && !(D.LGD_ON && s.seat?.lead != null) && !D.RANKS[co.rank]?.exec  ) L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]);  
     if (!co.freeze && s.t - Math.max(s.seen?.life_salary_nego ?? -99, s.seen?.co_salary_freeze ?? -99) >= 12  ) L.push([2, ev("freeze", "올해 연봉 동결", "회사 실적이 나빠 전 직원 연봉이 동결됐다. 성과급도 장담할 수 없다고 한다.", ["어쩔 수 없지", "경력기술서를 열어 둔다 (헤드헌터 제안 +)"])]);
-    if (!beBusy) L.push([2, ev("reorg", "조직 개편", "팀이 쪼개지고 합쳐졌다. 하던 일의 절반이 다른 팀으로 갔다. 성과를 처음부터 다시 쌓아야 한다.", ["새 업무를 빨리 익힌다 (행동력 −1)", "흐름에 맡긴다"])]);
+    if (!beBusy && !CTX.remote(s)  ) L.push([2, ev("reorg", "조직 개편", "팀이 쪼개지고 합쳐졌다. 하던 일의 절반이 다른 팀으로 갔다. 성과를 처음부터 다시 쌓아야 한다.", ["새 업무를 빨리 익힌다 (행동력 −1)", "흐름에 맡긴다"])]);
     if (!(L45.on10() && (s.co.crN || 0) >= 2))   L.push([2, evNow("crunch", "야근 시즌", "분기 마감, 신규 프로젝트, 감사까지 한꺼번에 왔다. 한 달 내내 막차를 탔다.", ["끝까지 버틴다 (스태미너 −15, 성과 +10)", "적당히 선을 긋는다 (성과 −5)"])]);
     if (s.t >= 24   && !D.RANKS[co.rank]?.exec && co.rank < D.RANKS.length - 1 && co.rank < (D.COMPANY_TYPES[co.type]?.top ?? 99)  ) L.push([1, ev("peer", "동기가 먼저 승진했다",   "동기 단톡방에 축하 메시지가 쏟아졌다. 나는 이모티콘 하나를 보냈다.", ["축하한다고 진심으로 말한다", "조용히 경력기술서를 연다"])]);
     if (s.era.ai) L.push([3, ev("ai", "AI가 우리 팀 일을 한다", "회사가 AI 도구를 들였다. 우리 팀 보고서 절반을 AI가 쓴다. 팀 인원을 줄인다는 소문이 돈다.", ["AI 쓰는 법을 먼저 배운다 (다음 달 행동력 −1, 커리어 +3)", "설마, 하고 넘긴다 (올해 평가 C 이하)"])]);
@@ -2768,7 +2770,7 @@ export function invSit(s) {
   const ph = s.invPh || { p: "n" }, sp = Math.max(1, monthlySpend(s));
   return { ph: ph.p, phM: ph.p === "n" ? 0 : Math.max(1, s.t - (ph.t ?? s.t) + 1), cashM: Math.floor(Math.max(0, s.cash) / sp), hold: s.invHold || 0, rate: !!s.era?.rate, cold: !!(s.era?.winter || s.era?.slump), warm: !!s.era?.recovery };
 }
-const invSitLine = (s) => {   const x = invSit(s), L = [`시장 ${x.ph === "b" ? `하락장 ${x.phM}개월째` : x.ph === "r" ? `회복장 ${x.phM}개월째` : "보통"}`, `비상금 생활비 ${x.cashM >= 24 ? Math.floor(x.cashM / 12) + "년" : x.cashM + "달"} 치`]; if (x.hold >= 12) L.push(`계좌에 손 안 댄 지 ${Math.floor(x.hold / 12)}년`); if (x.rate) L.push("금리 인상기"); if (x.cold) L.push("경기 한파"); else if (x.warm) L.push("경기 회복기"); return "지금 내 사정 · " + L.join(" · "); };
+const invSitLine = (s) => {   const x = invSit(s), L = [`시장 ${x.ph === "b" ? `하락장 ${x.phM}개월째` : x.ph === "r" ? `회복장 ${x.phM}개월째` : "보통"}`, `비상금 생활비 ${x.cashM >= 24 ? Math.floor(x.cashM / 12) + "년" : x.cashM + "달"} 치`]; if (x.hold >= 12) L.push(`${Math.floor(x.hold / 12)}년째 안 팔고 버티는 중`); if (x.rate) L.push("금리 인상기"); if (x.cold) L.push("경기 한파"); else if (x.warm) L.push("경기 회복기"); return "지금 내 사정 · " + L.join(" · "); };
  
  
 const INV_RN = { 0.1: "10분의 1", 0.2: "5분의 1", 0.25: "4분의 1", 0.33: "3분의 1", 0.5: "절반" };

@@ -15,7 +15,7 @@ import { ACT } from "./f4_act_txt.js";
 import { ACT2 } from "./f4_act2_txt.js";
 import * as TB from "./f4_tu_back.js";
 import * as CB from "./f4_ch_back.js";
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as CTX from "./ctx.js";
 import * as BE from "./bigev.js"; import * as GU from "./jobs/guest.js";  
 var NX; export function useNight(o) { NX = { ...(NX || {}), ...o }; }   var VW; export function useVibe(o) { VW = o; }  
 const all6 = (J) => Object.keys(J?.own || {}).length >= 6;  
@@ -506,7 +506,7 @@ function nightSet(s) {
   if (s.f4) delete s.f4.now; if (!F4.big.includes(s.cal) || s.age < F4.night.from) return; const jobs = D.NIGHT2_ON ? [...Object.keys(JB), ...Object.keys({ ...NJ, ...(NX || {}) })].filter((j) => njob(s, j)) : Object.keys(JB).filter((j) => mine(s, j) && JB[j].ok(s)); if (!jobs.length && (!D.NIGHT2_ON || !s.sj?.active?.length)) return;
   const F = (s.f4 ||= {}), N = (F.ng ||= {}); N.h ||= {}; N.sk ||= {}; const job = jobs[Math.floor(hs(s, "nj") * jobs.length)], o = [];
   const seenN = (id) => N.c?.[id] ?? (N.h[id] != null ? 1 : 0);  
-  for (const src of [...NSRC, "ppl", "co"]) { if ((o.length >= 2 && src === "co" && o.some((y) => y.src === "co")) || (src === "co" && !X.emp(s)) || (src === "job" && !job) || (o.length >= 2 && src === "ppl" && o.some((y) => y.src === "ppl"))) continue;   const P = nPool({ src, job }), L = P.filter((x) => !o.some((y) => y.id === x.id) && !BE.block(s, x.id) && nOk(s, { ...x, job }) && seenN(x.id) <= (x.alt?.length || 0)  ); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; { const v = nVer(s, x[0], N.h[x[0].id]); o.push({ src, id: x[0].id, job, ...(v ? { v } : {}) }); } }
+  for (const src of [...NSRC, "ppl", "co"]) { if ((o.length >= 2 && src === "co" && o.some((y) => y.src === "co")) || (src === "co" && !X.emp(s)) || (src === "job" && (!job || CTX.closed(s) && CTX.on()  )) || (o.length >= 2 && src === "ppl" && o.some((y) => y.src === "ppl"))) continue;   const P = nPool({ src, job }), L = P.filter((x) => !o.some((y) => y.id === x.id) && !BE.block(s, x.id) && nOk(s, { ...x, job }) && seenN(x.id) <= (x.alt?.length || 0)  ); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; { const v = nVer(s, x[0], N.h[x[0].id]); o.push({ src, id: x[0].id, job, ...(v ? { v } : {}) }); } }
   if (o.length < 2) { delete N.t; return; } N.t = s.t; N.o = o; N.d = 0; delete N.p;
 }
 const nGet = (o) => { const x = nPool(o).find((y) => y.id === o.id), a = x && o.v ? x.alt?.[o.v - 1] : null; return a ? { ...x, t: a.t, h: a.h, x: a.x, c: x.c.map((c, i) => ({ ...c, ...a.c[i] })), ...(x.m ? { m: { ...x.m, ...a.m } } : {}) } : x; };  

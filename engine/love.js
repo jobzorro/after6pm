@@ -554,7 +554,7 @@ function parWait(s, id, x) { const P = [].concat(HL.DEF[id]?.gate?.parents || []
 const PAR_CALL = ["다시 영상통화를 걸었다. 이번엔 할 말을 종이에 적어 화면 밖에 붙여 뒀다.", "또 화면 앞에 앉았다. 지난번보다 조명이 밝은 자리로 옮겼다."];
 function gateScene(s, id, k) {
   const sc = gateScene0(s, id, k), kk = k === "sideq" ? "parents" : k, n = gateSt(s, id, kk).n || (s.rel[id]?.tn?.mt?.[kk] || (s.rel[id]?.wedN || 0) >= 1 ? 1 : 0) || (["wait", "fail"].includes(gateSt(s, id, kk).st) ? 1 : 0);
-  if (sc && n >= 1 && k !== "sideq") { const L = kk === "parents" && /영상통화|화면 너머|화면 속/.test(sc.text || "") ? PAR_CALL : GATE_AGAIN[kk] || GATE_AGAIN.life; sc.text = `${L[(n - 1) % L.length]}\n${sc.text}`; if (sc.title && !/^다시/.test(sc.title)) sc.title = `다시 · ${sc.title}`; }
+  if (sc && n >= 1 && k !== "sideq") { const L = kk === "parents" && /영상통화|화면 너머|화면 속/.test(sc.text || "") && !/거실|현관|밥상|쥐여 주/.test(sc.text || "")   ? PAR_CALL : GATE_AGAIN[kk] || GATE_AGAIN.life; sc.text = `${L[(n - 1) % L.length]}\n${sc.text}`; if (sc.title && !/^다시/.test(sc.title)) sc.title = `다시 · ${sc.title}`; }
   return sc;
 }
 function gateScene0(s, id, k) {
@@ -563,7 +563,9 @@ function gateScene0(s, id, k) {
   const add = k === "money" ? `${debt(s) >= 1 ? `내 빚 ${won(debt(s))}` : "내 빚은 없다"}${(s.sj?.active || []).length ? `${debt(s) >= 1 ? "," : "."} 지난달 투잡은 ${(s.lastSide ?? 0) >= 0 ? won(s.lastSide ?? 0) : `${won(-s.lastSide)} 적자`}` : ""}.`   : k === "parents" && P?.parents?.line ? lvtFill(s, id, P.parents.line) : "";
   const eff = k === "life" ? EFF_GATE : EFF_GATE;
   if (D.PT_QA_ON && k === "parents" && add) { const sc = mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, title: (D_GATE.parents || {}).title, data: { gate: "parents", sq: 0 } }); if (sc) { sc.text = `${add}\n${sc.text}`; return sc; } }  
-  return mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, add, title: (D_GATE[k === "sideq" ? "parents" : k] || {}).title,   data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } }) || mkScene(s, id, D_GATE[k], { fn: "lv_gate", tag: "관문", eff, shuffle: true, add, data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } });
+  const gt = mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, add, title: (D_GATE[k === "sideq" ? "parents" : k] || {}).title,   data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } }) || mkScene(s, id, D_GATE[k], { fn: "lv_gate", tag: "관문", eff, shuffle: true, add, data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } });
+  if (gt && k === "money" && debt(s) < 1) for (const c of gt.choices || []) { c.t = String(c.t).replace("빚까지 하나도 빼지 않고", "카드값까지 하나도 빼지 않고").replace("대출 하나를 슬쩍 빼고", "카드 하나를 슬쩍 빼고"); if (c.text) c.text = c.text.replace("대출 안내문이 왔다", "그 카드 명세서가 왔다"); }  
+  return gt;
 }
  
 export function rejectLine(s, id) { const L = LT().rejectReal; return lvtFill(s, id, hpick(s, L, "rj", id, s.t) || "\"고마워요. 근데 아직은… 친구로 있고 싶어요.\""); }
