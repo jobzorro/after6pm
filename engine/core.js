@@ -49,7 +49,7 @@ import "./jobs/abnb_fun.js"; import "./jobs/plain_fun.js";   import * as LONE fr
 import * as CAR from "./car.js";  
 import * as ABSTG from "./jobs/abnb_stage.js";  
 import * as RGN from "./regnew.js";   import { caughtScene } from "./caught.js"; import * as ORD from "./order.js"; import * as F3 from "./first3.js";   import * as QR from "./qrule.js";    
-import * as VBJ from "./jobs/vibe.js"; import * as BE from "./bigev.js"; import * as AG from "./again.js"; import * as L45 from "./life45.js";       import * as M4 from "./mid40.js";   import * as BET from "./bet.js"; import * as BET2 from "./bet2.js";     import * as CHK from "./jobs/chicken.js"; import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as GU from "./jobs/guest.js"; import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
+import * as VBJ from "./jobs/vibe.js"; import * as BE from "./bigev.js"; import * as AG from "./again.js"; import * as L45 from "./life45.js"; import * as MSH from "./mshape.js"; import * as Q3 from "./quest3.js";         import * as M4 from "./mid40.js";   import * as BET from "./bet.js"; import * as BET2 from "./bet2.js";     import * as CHK from "./jobs/chicken.js"; import * as LJB from "./late_job.js"; import * as UCP from "./uc_pre.js";   import * as PMS from "./promise.js";   import * as GU from "./jobs/guest.js"; import * as F4 from "./fun4.js";   import * as TST from "./taste.js";   import * as TX from "./taxpro.js";   import * as R34 from "./r34.js";    
 
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 const FIRST = GEN.FIRST || {};  
@@ -622,6 +622,7 @@ function act0(s, id, arg) {
   if (res.lines) res.lines = res.lines.map((l) => { const m = /^(\S+) \+0\.0(?=$| )/.exec(l); return m ? `${jo(m[1], "은", "는")} 이번 달에 더 안 는다` : l; });  
   res.ok = true; if (SIDE_ACTS.test(id)) { try { ORD.note(s, id, arg, cash0 - s.cash); } catch (e) { console.warn("[특별 주문]", e); } }  
   if (D.FUN4_ON) { try { F4.after(s, id, arg, res); } catch (e) { console.warn("[갈래 일]", e); } }  
+  if (D.QUEST3_ON) { try { Q3.after(s, id, res); } catch (e) { console.warn("[석 달의 일]", e); } }  
   if (D.JF_ON) { try { JF.after(s, id, arg, res); } catch (e) { console.warn("[투잡 재미]", e); } }  
   if (D.PLAY_JOBS.length) { try { PLAY.after(s, id, res); } catch (e) { console.warn("[새 놀이]", e); } }  
    
@@ -1956,7 +1957,7 @@ LONE.use({ due: (s) => BET.due(s) || BET2.due(s), won, jo, name: (id) => CHAR[id
   meet: (s, r, lead) => { const L = s.cast.filter((id) => { const c = CHAR[id]; return c && !s.rel[id] && isRomanceable(s, c) && !HL.isHidden(s, id) && !(c.team && !CT.Q.appTeam) && !FIT.isCoWorker(id) && FIT.canMeet(s, id) && !FIT.frozen(s, id) && !(c.hire && !(s.co.hired || []).includes(id)); }); if (!L.length) return ["소개해 줄 만한 사람이 다 결혼했단다"]; const id = r.pick(L); ensureRel(s, id);   s.sceneQ.unshift(meetScene(s, id, lead)); return ["소개 자리가 잡혔다"]; },
   propose: (s, r, id) => { const x = s.rel[id]; if (!x?.lover) return []; const hb = HL.beat(s, id, "propose"); if (hb) { s.sceneQ.unshift(hb); return []; } if (x.aff < 70 || !LOVE.canPropose(s, id) || HL.lockMsg(s, id, "propose")) { addAff(s, id, 6); return ["이야기를 시작한 것만으로 호감 +6"]; } if (s.cash - 300 < -creditRoom(s)) { addAff(s, id, 6); return ["반지 살 돈(300만)부터 모으기로 했다 · 호감 +6"]; } const W = WED.act(s, r, id, "propose", { weddingScene, minAff: LOVE.LVT.prop.aff }); if (W) { if (W.ok && W.scene) { s.sceneQ.unshift(W.scene); return W.lines || []; } addAff(s, id, 6); return [W.msg, "이야기를 시작한 것만으로 호감 +6"].filter(Boolean); } s.cash -= 300; addMoney(s, "exp", "프러포즈 반지", 300); s.sceneQ.unshift(weddingScene(s, id)); return ["반지를 골랐다 −300만"]; } });  
 TMB.use({ bet: (s, k) => BET2.hours(s, k) || BET.hours(s, k), due: (s) => BET.due(s) || BET2.due(s), won, pi: (s) => SYN.pi(s), eyeM: (s) => eyeMult(s), car: (s) => CAR.hasCar(s), leave: (s) => LVE.on(s), kidAge: (s) => (s.fam?.kids || []).map((k) => (s.t - (k.born ?? s.t)) / 12), boss: (s) => SEAT.bossN(s) });  
-SCENE_FN.jf = (s, r, i, okv, sc) => JF.choose(s, i, sc); SCENE_FN.play = (s, r, i, okv, sc) => PLAY.choose(s, i, sc);   SCENE_FN.m4 = (s, r, i, okv, sc) => M4.choose(s, i, sc); SCENE_FN.bet = (s, r, i, okv, sc) => (sc?.yb ? BET2 : BET).choose(s, i, sc, okv);
+SCENE_FN.q3 = (s, r, i, okv, sc) => Q3.choose(s, i, sc);   SCENE_FN.jf = (s, r, i, okv, sc) => JF.choose(s, i, sc); SCENE_FN.play = (s, r, i, okv, sc) => PLAY.choose(s, i, sc);   SCENE_FN.m4 = (s, r, i, okv, sc) => M4.choose(s, i, sc); SCENE_FN.bet = (s, r, i, okv, sc) => (sc?.yb ? BET2 : BET).choose(s, i, sc, okv);
 BET2.use({ eyeM: (s) => eyeMult(s), leave: (s) => LVE.on(s), eff: applyEff, won, nw: netWorth, log: (s, t) => log(s, t, "work"), money: (s, v, lab) => addMoney(s, v > 0 ? "inc" : "exp", lab, Math.abs(v)), met: (s) => LONE.met?.(s), alive: (s, k) => !!s[{ insta: "ins", airbnb: "ab", ucafe: "uc" }[k] || k] && !(k === "chicken" && !s.chicken.stores?.length) && !(k === "pr" && !s.pr.rooms?.length), run: (s, k) => { const J = GU.jobOf(k); return !J?.ok || !!J.ok(s); }   });
 BET.use({ eyeM: (s) => eyeMult(s), leave: (s) => LVE.on(s), eff: applyEff, won, jo, nw: netWorth, log: (s, t) => log(s, t, "work"), money: (s, v) => addMoney(s, "inc", "타로 책 인세", v) });
 M4.use({ lone: (s) => LONE.stage(s), won, jo, log: (s, t) => log(s, t, "work"), stop: (s, k) => shutJob(s, k), busy: (s, k) => BET.live(s, k) || BET2.live(s, k) });
@@ -2133,6 +2134,7 @@ export function endMonth(s) {
   if (s.pending || s.over || s.ended) return null;
   try { ORD.snap(s); } catch (e) { console.warn("[특별 주문]", e); }  
   const r = R(s), M = s.month, notes = M.notes;
+  try { MSH.sweep(s); } catch (e) { console.warn(e); }  
   const leftQ = (s.sceneQ || []).filter(Boolean).slice(-12);  
   const scenes = []; UNLQ = { sc: scenes, L: [] };  
   { const f = TST.due(s) ? TST.scene(s) : null; if (f) scenes.push(f); }  
@@ -2273,11 +2275,14 @@ export function endMonth(s) {
   try { F3.month(s, scenes); } catch (e) { console.warn("[첫 석 달]", e); }  
   try { L45.month(s, scenes); } catch (e) { console.warn("[인생 줄기]", e); }  
   try { RULE.month(s, scenes); } catch (e) { console.warn("[가게 규칙]", e); }  
+  try { Q3.flush(s, scenes); } catch (e) { console.warn("[석 달의 일]", e); }
   s.sceneQ = paceScenes(s, scenes.filter(Boolean), yearSc);
   { const paced = s.sceneQ.slice(); if (!s.over && !s.ended) monthStart(s); tidyQ(s, paced); }
   if (leftQ.length) s.sceneQ = [...leftQ.filter((x) => !s.sceneQ.includes(x)), ...s.sceneQ];
   if (!s.over && !s.ended) { try { ORD.fresh(s, notes); } catch (e) { console.warn("[특별 주문]", e); } }  
   if (!s.over && !s.ended) foldEvents(s, receipt);  
+  try { MSH.shape(s); } catch (e) { console.warn("[한 달의 모양]", e); }  
+  { const f = FOLDS.get(s); if (f && f.t === s.t) f.q = (s.sceneQ || []).length; }  
   return receipt;
 }
  
@@ -2385,7 +2390,7 @@ export function unfold(s, k) {
   Object.assign(s, pre, keep);
   const ks = new Set(f.keys); let first = -1;
   (s.sceneQ || []).forEach((x, j) => { const kk = foldKey(x); if (kk && ks.has(kk)) { x._nofold = 1; if (kk === k && first < 0) first = j; } });
-  if (first > 0) s.sceneQ.unshift(...s.sceneQ.splice(first, 1));
+  if (first >= 0) { const [x] = s.sceneQ.splice(first, 1); s.sceneQ.unshift(x); x._front = 1; try { MSH.shape(s); } catch (e) { console.warn("[한 달의 모양]", e); } }
   return true;
 }
  
@@ -2432,8 +2437,16 @@ function coStale(s, sc) { if (sc?.onChoose === "al_ev" && sc.alKind === "guest" 
 }
  
 function jobStale(s, sc) { const c = sc?.onChoose, j = c === "guest" ? sc.gu?.j : c === "ps_ev" || c === "ps_note" ? "petsit" : null; return !!j && !!D.SIDEJOBS[j] && !SJ.isActive(s, j) && !(j === "pr" && s.pr?.rooms?.length); }
+ 
+function freshSc(s, sc) { if (Q3.stale(s, sc)) return null; if (sc?.onChoose === "pr_lite" && !(sc = PR.liteFresh(s, sc))) return null;   if (LOVE.lvStale?.(s, sc)) return null; if (sc?.onChoose === "cs_ag" && sc.ag === "pick") sc = { ...CS.agencyScene(s), pace: sc.pace };   if (sc?.mgp?.k === "webnovel4") { const w = s.webnovel?.work; if (!w || w.goal - w.ep > 10) { if (s.mgp?.once) delete s.mgp.once.webnovel4; return null; } }   if (sc?.onChoose === "rejob_offer" && !MVJ.canStart(s)) return null;   if (sc?.rmId != null && !s.pr?.rooms?.some((q) => q.id === sc.rmId && q.status === "open")) return null;   if (sc?.onChoose === "al_boss" && !s.co?.move) return null; if (sc?.id === "co_mentee" && s.co?.move) return null;     if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || L45.stale(s, sc) || LONE.stale(s, sc) || TMB.stale(s, sc) || M4.stale(s, sc) || JF.stale(s, sc) || PLAY.stale(s, sc) || BET.stale(s, sc) || BET2.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))   || jobStale(s, sc)) return null; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); return null; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) return null;   return sc; }
+MSH.use({ fresh: freshSc, open: (s, x) => openScene(s, x), pass: (s, x) => L45.pass(s, x), choose: (s, i) => choose(s, i), soft: softSc });
+ 
+function softSc(s, sc) {
+  try { const js = JSON.stringify({ ...s, sceneQ: [], pending: null, inbox: null }), m = (q) => [q.cash, q.mental, q.hp, q.fam?.happy || 0, q.fam?.parents || 0, q.co?.perf || 0, q.co?.boss || 0, -(q.co?.eye || 0)], a = m(s);
+    return sc.choices.some((ch, i) => { if (ch.lock || ch.cost > 0) return false; const c = JSON.parse(js); c.pending = JSON.parse(JSON.stringify(sc)); const q = choose(c, i); return !!q && q.ok !== false && !c.over && m(c).every((v, k) => v >= a[k] - 0.01); }); } catch (e) { return false; }
+}
 export function nextQueuedScene(s) {  
-  while (s.sceneQ.length) { let sc = s.sceneQ.shift(); if (sc?.onChoose === "pr_lite" && !(sc = PR.liteFresh(s, sc))) continue;   if (LOVE.lvStale?.(s, sc)) continue; if (sc?.onChoose === "cs_ag" && sc.ag === "pick") sc = { ...CS.agencyScene(s), pace: sc.pace };   if (sc?.mgp?.k === "webnovel4") { const w = s.webnovel?.work; if (!w || w.goal - w.ep > 10) { if (s.mgp?.once) delete s.mgp.once.webnovel4; continue; } }   if (sc?.onChoose === "rejob_offer" && !MVJ.canStart(s)) continue;   if (sc?.rmId != null && !s.pr?.rooms?.some((q) => q.id === sc.rmId && q.status === "open")) continue;   if (sc?.onChoose === "al_boss" && !s.co?.move) continue; if (sc?.id === "co_mentee" && s.co?.move) continue;     if (famStale(s, sc) || coStale(s, sc) || BE.stale(s, sc) || L45.stale(s, sc) || LONE.stale(s, sc) || TMB.stale(s, sc) || M4.stale(s, sc) || JF.stale(s, sc) || PLAY.stale(s, sc) || BET.stale(s, sc) || BET2.stale(s, sc) || PMS.stale(s, sc) || (sc?.onChoose === "ucp" && !SJ.isActive(s, "ucafe"))   || jobStale(s, sc)) continue; if (sc?.onChoose === "ct_first" && LVE.on(s)) { (s.sceneLater = s.sceneLater || []).push({ ...sc, pace: "keep", _lt: s.t }); continue; }     if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue;   if (sc.choices?.length) { const op = openScene(s, sc); if (!L45.pass(s, op)) { s.pending = null; continue; }   return op; } }
+  while (s.sceneQ.length) { const sc = freshSc(s, s.sceneQ.shift()); if (!sc) continue; if (sc.choices?.length) { const op = openScene(s, sc); if (!L45.pass(s, op)) { s.pending = null; continue; }   return op; } }
   return null;
 }
 
@@ -3071,7 +3084,7 @@ export { C40, G45, SAGA, S2G, SEAT, TEV, BET2, M4 }; const BETB = { ...BET, live
 export const regAvail = (s) => PL.avail(s);
 export const regAsk = (s, k) => PL.ask(s, k);
 export { PL };
-export { JF }; export * as L3 from "./jobs/low3.js";   export { PLAY };   export { GU };   export { MGP };  
+export { JF }; export { Q3, MSH };   export * as L3 from "./jobs/low3.js";   export { PLAY };   export { GU };   export { MGP };  
 export { BARX as BAR };  
 export const isMateNow = (s, id) => CT.isNowMate(s, id), sasuNowOf = (s) => CT.sasuNow(s), bossTitleOf = (c) => CT.bossTitle(c);  
 export const bossNow = (s) => CT.bossOf(s);  

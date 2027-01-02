@@ -46,7 +46,7 @@ const J = {
 };
 const uGo = (s) => (D.JF_ON ? units(s).filter((u) => !(u.banned > 0) && u.regT == null) : units(s));  
 J.airbnb = { tag: "에어씨앤씨", key: "방", ok: (s) => uGo(s).length > 0, where: (s, k) => { const L = uGo(s); return L.length ? L[Math.floor(hs(s, "wh" + k) * L.length)].name : "우리 방"; }, inc: ["에어씨앤씨 매출", "에어씨앤씨 비용"],
-  give(s, o, out) { if (o.star) { for (const u of units(s)) u.rating = cl((u.rating || 4.4) + o.star, 3.4, 4.99); out.push(`별점 ${pm(o.star, 2)}`); } if (o.nb) { X.nbAdd?.(s, o.nb); out.push(`이웃 인심 ${pm(o.nb)}`); } } };
+  give(s, o, out) { if (o.star) { for (const u of units(s)) u.rating = cl((u.rating || 4.4) + o.star, 3.4, 4.99); out.push(`별점 ${pm(o.star, 2)}`); } if (o.buzz) { for (const u of uGo(s)) u.buzz = cl((u.buzz || 0) + o.buzz, 0, 100); out.push(`입소문 ${pm(o.buzz)}`); } if (o.nb) { X.nbAdd?.(s, o.nb); out.push(`이웃 인심 ${pm(o.nb)}`); } } };
 J.webnovel = { tag: "웹소설", lines: 1, skip: (s, x) => x.id === "wg_09" && !["hyun", "murim", "fan", "regress", "hunter", "game"].includes(s.webnovel?.work?.g),   key: "작품", ok: (s) => (s.webnovel?.work?.ep || 0) >= 3 && !s.webnovel.work.fin, where: () => "작품", inc: ["웹소설 연재 수익", "웹소설 비용"],
   give(s, o, out) { const W = s.webnovel, w = W.work; if (!w) return; if (o.read) { w.fans = Math.max(0, (w.fans || 0) * (1 + o.read / 100)); out.push(`독자 ${pm(o.read, 1)}%`); } if (o.ret) { w.retain = cl(w.retain + o.ret / 100, 0.5, 0.98); out.push(`연독률 ${pm(o.ret, 1)}%p`); } if (o.stk) { W.bank = cl(W.bank + o.stk, 0, 80); out.push(`비축분 ${pm(o.stk)}화`); } } };
 J.tarot = { tag: "타로", key: "자리", ok: (s) => !!s.tarot && (s.tarot.months || 0) >= 1, where: () => "카페 구석 자리", inc: ["타로 상담료", "타로 비용"],

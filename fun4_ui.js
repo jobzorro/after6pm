@@ -1,6 +1,6 @@
  
  
-import { F4 as F4K, on, situView, nightView, nightGo, plan, wayView, faceName, start, workLeft } from "./engine/fun4.js";
+import * as Q3 from "./engine/quest3.js";   import { F4 as F4K, on, situView, nightView, nightGo, plan, wayView, faceName, start, workLeft } from "./engine/fun4.js";
 import * as L3 from "./engine/jobs/low3.js"; import * as PMS from "./engine/promise.js";  
 import * as JF from "./engine/jobfun.js"; import * as PLAY from "./engine/play.js";  
 import { runList } from "./order_ui.js";
@@ -61,9 +61,9 @@ export const face = (S, id) => { const j = jobOf(id); return j && on() ? faceNam
  
 export function home(c) {
   if (!on()) return ""; const { S, esc } = c; let out = "";
-  const L = (S.sj?.active || []).filter((j) => JOBS.includes(j)).map((j) => situView(S, j)).concat(JF.jobs(S).map((j) => JF.view(S, j))).filter(Boolean);
+  const L = (S.sj?.active || []).filter((j) => JOBS.includes(j)).map((j) => situView(S, j)).concat(JF.jobs(S).map((j) => JF.view(S, j) || (Q3.view(S, j) ? { job: j, tag: JF.tagOf(j), t: "" } : null))).filter(Boolean).sort((a, b) => (Q3.view(S, b.job) ? 1 : 0) - (Q3.view(S, a.job) ? 1 : 0))  ;
   const pv = PMS.view(S), pb = pv ? `<button type="button" class="o pm" data-f4pm aria-label="${esc(pv.t)}">${esc(pv.s)} ${pv.n}/${pv.of} ›</button>` : ""; let pu = 0; const pin = () => (pu++ ? "" : pb);  
-  if (L.length) { const v = L[0], w = L[1]; out += `<div class="f4hm"><button type="button" class="m" data-f4go="${v.job}"><b>${esc(v.tag)}</b><span class="tx">${esc(v.t)}</span><em>›</em></button>${w ? `<button type="button" class="o" data-f4go="${w.job}">${esc(w.tag)} ›</button>` : pin()}</div>`; }
+  if (L.length) { const v = L[0], w = L[1]; out += `<div class="f4hm"><button type="button" class="m" data-f4go="${v.job}"><b>${esc(v.tag)}</b><span class="tx">${esc(((q) => (q ? `${q.lab} ${q.c}/${q.of} · ${q.t}` : v.t))(Q3.view(S, v.job)))}</span><em>›</em></button>${w ? `<button type="button" class="o" data-f4go="${w.job}">${esc(w.tag)} ›</button>` : pin()}</div>`; }
   const n = nightView(S);
   if (n && !n.done && n.o.length) out += `<div class="f4hm"><button type="button" class="m" data-f4night><b>이달의 큰 저녁</b><span class="tx">${n.o.length === 2 ? "둘" : "셋"} 중 하나만 간다</span><em>⚡${n.ap} ›</em></button>${pin()}</div>`;
   if (pv && !pu) out += `<div class="f4hm"><button type="button" class="m" data-f4pm><b>${esc(pv.s)} ${pv.n}/${pv.of}</b><span class="tx">${esc(pv.line)}</span><em>›</em></button></div>`;
@@ -76,8 +76,10 @@ const invBtn = (c, job) => { if (!JF.invL(c.S, job).length) return ""; const t =
  
 function fallRow(c, job) { const f = JF.fallNow(c.S, job), P = JF.playOf(c.S, job), st = (k) => `border-color:var(--${k})`; return (f ? `<div class="f4sit" style="${st(f.bad ? "red" : "green")}"><small>${f.bad ? "아직 남은 일" : "좋은 한 해"}</small>${c.esc(f.t)} · ${f.left}달 남음</div>` : "") + (P?.name && c.S.t - P.t <= 2   ? `<div class="f4sit" style="padding:8px 12px"><small style="display:inline">${c.esc(P.name)}</small> ${P.n}번 가운데 ${P.g}번 맞혔다</div>` : ""); }
  
+ 
+function q3Row(c, job) { const q = Q3.view(c.S, job); return q ? `<small>${c.esc(q.n)} · ${c.esc(q.lab)} ${q.c}/${q.of}${q.full ? " · 할 만큼 했다" : ""}</small><span style="display:block;margin-bottom:8px">${c.esc(q.t)}</span>` : ""; }
 function jfTop(c, job) {
-  if (JF.on()) { const v = c.S.sj?.active?.includes(job) ? JF.view(c.S, job) : null; if (v) { css(); return `${fallRow(c, job)}<div class="f4sit"><small>이달의 사정</small>${c.esc(v.t)}${v.up && !v.done && (v.first || /: /.test(v.up)) && !(JF.odd(c.S, job) && !v.first) ? `<span class="up">▲ ${c.esc(v.first ? v.up : v.up.split(": ")[0])  }</span>` : ""}${v.first && v.dn ? `<span class="dn">▼ ${c.esc(v.dn)}</span>` : ""}${jfBtn(c, job, v)}</div>${invBtn(c, job)}`; } return invBtn(c, job); } return "";  
+  if (JF.on()) { const v = c.S.sj?.active?.includes(job) ? JF.view(c.S, job) : null; if (v) { css(); return `${fallRow(c, job)}<div class="f4sit">${q3Row(c, job)}<small>이달의 사정</small>${c.esc(v.t)}${v.up && !v.done && (v.first || /: /.test(v.up)) && !(JF.odd(c.S, job) && !v.first) ? `<span class="up">▲ ${c.esc(v.first ? v.up : v.up.split(": ")[0])  }</span>` : ""}${v.first && v.dn ? `<span class="dn">▼ ${c.esc(v.dn)}</span>` : ""}${jfBtn(c, job, v)}</div>${invBtn(c, job)}`; } const q = q3Row(c, job); if (q) css(); return (q ? `<div class="f4sit">${q}</div>` : "") + invBtn(c, job); } return "";  
 }
 const l3Top = (c, job) => { const L = L3.rows(c.S, job); if (!L.length) return ""; css(); return L.map(([n, t, sh]) => `<div class="f4sit"><small>${c.esc(n)}</small>${c.esc(t)}${sh ? `<span class="l3sh">${sh.map(([a, b]) => `<i><b>${c.esc(b)}</b>${c.esc(a)}</i>`).join("")}</span>` : ""}</div>`).join(""); };  
 const plTop = (c, job) => {  

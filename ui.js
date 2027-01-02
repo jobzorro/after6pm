@@ -68,7 +68,7 @@ import * as DF from "./engine/decofx.js";
 import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js";  
 import * as CMR from "./engine/jobs/club_more.js";  
 import * as RLU from "./shop_rule_ui.js";  
-import * as MKT from "./engine/prmkt.js"; import * as MKU from "./pr_mkt_ui.js"; import * as LTU from "./prlite_ui.js";     import * as F3 from "./engine/first3.js"; import * as F3U from "./first3_ui.js";   import * as QR from "./engine/qrule.js"; import * as QRU from "./qrule_ui.js";   import * as ODU from "./order_ui.js";  
+import * as NTU from "./note_ui.js";   import * as MKT from "./engine/prmkt.js"; import * as MKU from "./pr_mkt_ui.js"; import * as LTU from "./prlite_ui.js";     import * as F3 from "./engine/first3.js"; import * as F3U from "./first3_ui.js";   import * as QR from "./engine/qrule.js"; import * as QRU from "./qrule_ui.js";   import * as ODU from "./order_ui.js";  
 import * as L3U from "./low3_ui.js";   import * as FDU from "./feed_ui.js";   import * as BIGU from "./bigev_ui.js";   import * as BETU from "./bet_ui.js"; import * as BET2U from "./bet2_ui.js"; import * as LFU from "./life_ui.js";     import * as F4U from "./fun4_ui.js";  
 import * as TXMG from "./tax_mg_ui.js";  
 import * as TSTU from "./taste_ui.js";  
@@ -946,7 +946,7 @@ function pgHome() {
     const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an${F4U.face(S, id) ? " f4fn" : ""}">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.apv ? a.apv(S) : a.ap}</em>`}${QRU.chip(qrCtx(), id)}</button>`; };
   const lk = quick.length + locked.length <= 8 ? locked : [];
   const t0 = td[0];
-  return `${homeGoal()}${QRU.strip(qrCtx(), true)}${F4U.home(f4Ctx())}${BIGU.home(f4Ctx())}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
+  return `${NTU.home(S)}${homeGoal()}${QRU.strip(qrCtx(), true)}${F4U.home(f4Ctx())}${BIGU.home(f4Ctx())}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
     <i class="os-pan-hint" aria-hidden="true">↕</i><div class="os-pan" data-ospan><div class="os-bg" style="background-image:url(${bg})"></div>${heroB ? img(heroB, "body hero2", "나") : img(meSrc(myExpr()), "face hero", "나")}</div>
     <div class="when"><b>${S.year}년 ${S.cal}월</b><span>${E.ageNow(S)}세 · ${esc(job)}</span></div>
     <div class="side">${[!S.sj.active.length ? `<span>투잡 없음 · 회사원</span>` : "", LFU.sleepTag(S), SJ.isActive(S, "pr") ? `<span>파티룸 ${S.pr.rooms.length}곳 · Lv${S.pr.lv}${UNDU.homeTag(S, "pr")}</span>` : "", SJ.isActive(S, "cs") ? `<span>컨설팅 Lv${S.cs.lv}${S.cs.open ? "" : " 준비 중"}${UNDU.homeTag(S, "cs")}</span>` : "", ...REG.JOBS.filter((P) => UJ[P.key]?.side && SJ.isActive(S, P.key)).map((P) => { try { return `<span>${esc(UJ[P.key].side(S))}${UNDU.homeTag(S, P.key)}</span>`; } catch (e) { return ""; } }), S.fam.kids.length ? `<span>아이 ${S.fam.kids.length}명</span>` : "", ...S.hb.joined.map((h) => `<span>${esc(D.HOBBIES[h].n)}</span>`), ...(D.UND_ON ? ["insta", "airbnb", "ucafe"].filter((k) => SJ.isActive(S, k)).map((k) => `<span>${esc(D.SIDEJOBS[k].n.split(" ")[0])}${UNDU.homeTag(S, k)}</span>`) : [])].filter(Boolean).slice(0, 2).join("")}</div>
@@ -2458,7 +2458,12 @@ function sjNo() {
     <div class="row" style="margin-top:12px"><button class="btn grow" data-g="co">회사로</button><button class="btn grow" data-g="hobby">취미로</button><button class="btn gold grow" data-close>알겠어</button></div></div>`, (w) => w.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { closeWin(); go(b.dataset.g); }), false, true);
 }
  
-function resumeChain() { if (S && (S.pending || S.sceneQ?.length)) continueChain(); else render(); }
+ 
+const noteNeed = (sc) => !!cineKey(sc) || AG.pick(S, sc) >= 0;
+function noteWin() {
+  return NTU.open({ S, E, XR, esc, img, face: (id) => faceSrc(id, "neutral"), won, openWin, closeWin, save, FX, stat: (k) => D.STATS[k], hints: (sc) => (S.t < E.HINT_T ? hintsOf(sc) : []), fuzz: lvFuzz, needWin: noteNeed, toWindow: showScene, cont: continueChain, cut: (k, who) => lvCutPlay(k, null, who) });
+}
+function resumeChain() { if (S && (S.pending || S.sceneQ?.length || NTU.due(S))) continueChain(); else render(); }
  
 const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story" || !!x.f3 || x.id === "life_30th"  );  
 const endLeft = () => !!S && !S.over && !!S.ended && !FIN_ON && (endKeep(S.pending) || (S.sceneQ || []).some(endKeep));
@@ -2473,6 +2478,7 @@ function continueChain() {
   }
   render();
   if (S.pending) return showScene();
+  if (NTU.due(S) && noteWin()) return;  
   const nx = E.nextQueuedScene(S); if (nx) return showScene();
   if (S.gc?.offers?.length && !S.over && !S.ended) return CU.pickWin(gcx(), continueChain);  
   if (S.over || S.ended) render();
@@ -2518,7 +2524,7 @@ function endMonthFlow(force) {
     ${rc.jobs?.length > 1 ? rc.jobs.map(([n, v]) => `<div class="dl rc-jb" data-rck="j:${esc(n)}"><span>${esc(n)}</span><span class="${v < 0 ? "out" : ""}">${v < 0 ? "−" : ""}${won(Math.abs(v))}</span></div>`).join("") : ""}<div class="dl" data-rck="net"><span>투잡 순수익${rc.jobs?.length === 1 ? ` (${esc(rc.jobs[0][0])})` : ""}</span><span>${won(rc.side)}</span></div><div class="dl" data-rck="cash"><span>잔고</span><span>${won(rc.cash)}</span></div></div>
     ${receiptNotes(rc.fold ? rc.notes.filter((n) => !rc.fold.some((f) => f.line === n)) : rc.notes)}${foldHtml(rc)}
     ${!S.over && S.debtLate > 0 ? `<div class="danger-box"><b>⚠ 카드값 연체 ${S.debtLate}개월째</b><div>신용 한도까지 다 써서 잔고가 마이너스예요. <b>3개월 연속</b>이면 개인회생(이번 인생 끝)이에요. 남은 기회 <b>${3 - S.debtLate}번</b>.</div><div class="tiny">살릴 방법: 적자 지점 양도·매각 · 비싼 지출 줄이기 · 야근·성과로 월급 지키기 · 투잡 수입 올리기</div></div>` : (() => { const rw = E.runway(S); return !S.over && rw.months <= 3 ? `<div class="danger-box warn"><b>⚠ ${rw.months ? `이대로면 ${rw.months}달 뒤` : "다음 달이면"} 돈이 바닥나요</b><div>월 ${won(-rw.net)} 적자 · 남은 신용 한도 ${won(rw.credit)}. 한도를 다 쓰고 3달 연속 마이너스면 개인회생이에요.</div></div>` : ""; })()}
-    <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>${S.sceneQ.length ? `다음 (사건 ${S.sceneQ.length})` : "다음 달 시작"}</button>`, (el) => { const go = () => { const want = ui.rcGo; ui.rcGo = null; closeWin(); continueChain(); if (!S.over && !S.ended) toast([`행동력 ${S.apMax}`, `스태미너 ${Math.round(S.hp)}`], `${S.year}년 ${S.cal}월`); if (want) rcGoLater(want); }; el.querySelector("[data-ok]").onclick = go; foldBind(el, rc, go); RCU.bind(el, { S, rc, prev: rcBefore, esc, save, onGo: (g) => { ui.rcGo = g; el.querySelector("[data-ok]").click(); } }); }, true);
+    <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>${S.sceneQ.length ? `다음 (${NTU.btnText(S)})` : "다음 달 시작"}</button>`, (el) => { const go = () => { const want = ui.rcGo; ui.rcGo = null; closeWin(); continueChain(); if (!S.over && !S.ended && !$modal.querySelector(".a6nt")  ) toast([`행동력 ${S.apMax}`, `스태미너 ${Math.round(S.hp)}`], `${S.year}년 ${S.cal}월`); if (want) rcGoLater(want); }; el.querySelector("[data-ok]").onclick = go; foldBind(el, rc, go); RCU.bind(el, { S, rc, prev: rcBefore, esc, save, onGo: (g) => { ui.rcGo = g; el.querySelector("[data-ok]").click(); } }); }, true);
 }
 
  
@@ -2629,7 +2635,7 @@ function openWin(html, onBind, lock, center) {
   bg.addEventListener("click", (e) => { if (e.target === bg && !lock) closeWin(); });
   $modal.querySelectorAll("[data-close]").forEach((b) => b.onclick = closeWin);
   const t0 = performance.now();  
-  $modal.querySelector(".win").addEventListener("click", (e) => { if (e.isTrusted && performance.now() - t0 < 400 && e.target.closest("[data-ch],[data-ok],[data-force],[data-close],[data-fold],[data-ag]")) { e.stopPropagation(); e.preventDefault(); } }, true);
+  $modal.querySelector(".win").addEventListener("click", (e) => { if (e.isTrusted && performance.now() - t0 < 400 && e.target.closest("[data-ch],[data-ok],[data-force],[data-close],[data-fold],[data-ag],[data-ntc],[data-ntw],[data-ntx]")) { e.stopPropagation(); e.preventDefault(); } }, true);
   onBind && onBind($modal);
 }
 function closeWin() { $modal.innerHTML = ""; }
@@ -2704,7 +2710,7 @@ function bind() {
   q("[data-char]", (el) => charWin(el.dataset.char, el.closest("[data-spotbox]")?.dataset.spotbox));
   q("[data-ppl]", (el) => pplOpen(el.dataset.ppl));
   q("[data-todo]", (el) => todoGo(el.dataset.todo));
-  q("[data-qrw]", () => QRU.open(qrCtx()));  
+  q("[data-nthome]", () => { if (NTU.reopen(S)) continueChain(); }); q("[data-qrw]", () => QRU.open(qrCtx()));  
   q("[data-ostodo]", () => todoWin());  
   q("[data-oshex]", () => hexWin());  
   q("[data-bo]", () => { const n = S.burnouts || 0; toast([], (n >= 2 ? "🔥 번아웃 2번 · 한 번 더 오면 이번 인생은 끝나요. 멘탈 30 밑이면 쉬기부터!" : n === 1 ? "🔥 번아웃 1번 · 두 번 남았어요. 멘탈 30 밑이면 위험해요" : "번아웃 0번 · 세 번 오면 이번 인생은 끝나요. 멘탈 30 밑이면 위험해요") + BETU.ezWord(S)); });  
@@ -3454,6 +3460,7 @@ function autoTest(n) {
   if (/-jf_sit/.test(h) && /-jfj_/.test(h) && E.JF.on()) { const j = /-jfj_([a-z]+)/.exec(h)[1], m = /-jf_sit_([a-z0-9]+)/.exec(h); E.JF.start(S); if (m && S.jf?.[j]) S.jf[j].c = { id: m[1], v: 0, t: S.t, sg: "" }; if (/-jf_late/.test(h) && S.jf?.[j]) { S.age = 45; S.jf[j].t0 = S.t - 170; S.cal = 7; for (const x of (E.JF.txt(j).inv || []).slice(0, 3)) { S.jf[j].f[x.of] = S.t - 60; S.jf[j].p[x.of] = x.g; } } ui.page = j; ui.win = null; render(); }
   else if (/-jf_sit/.test(h) && E.JF.on()) { for (const u of S.ab?.units || []) u.months = Math.max(u.months || 0, 6); E.JF.start(S); { const m = /-jf_sit_([a-z0-9]+)/.exec(h); if (m) S.jf.airbnb.c = { id: m[1], v: 0, t: S.t, sg: "" }; } if (/-jf_late/.test(h)) { S.age = 45; S.ab.t0 = S.t - 170; S.cal = 7; for (const o of ["af_pot", "af_two", "bf_rain"]) { S.jf.airbnb.f[o] = S.t - 60; S.jf.airbnb.p[o] = 1; } }   if (/-jf_sithome/.test(h)) ui.page = "home"; else ui.page = "airbnb"; ui.win = null; render(); }  
   { const m = /-pl_(play|name|wound|back)(?:_([a-z0-9]+))?(?=-|$)/.exec(h); if (m) { const j = (/-(?:plj|wdj)_([a-z]+)/.exec(h) || [])[1]; if (j && E.PLAY) { S.pending = null; S.sceneQ = []; const sc = E.PLAY.demo(S, j, m[1], m[2]); if (sc) { E.openScene(S, sc); render(); showScene(); } } } }  
+  { const m = /-q3_(pick|mid|end)(?:_(q\d+))?(?:\.(\d))?/.exec(h); if (m) { S.pending = null; S.sceneQ = []; const sc = E.Q3.demo(S, m[1], m[2], m[3], h.includes("-airbnb") ? "airbnb" : "cs"); if (sc) { E.openScene(S, sc); save(); render(); showScene(); } } }  
   { const m = /-l3_(hire|hl|thawlose|thaw|item2|item|shelf|story|roomold|room|turn|call)(?:_([a-z0-9]+))?(?=-|$)/.exec(h); if (m) { S.pending = null; S.sceneQ = []; const j = /^(hire|hl|thaw)/.test(m[1]) ? "cs" : /^(item|shelf|story)/.test(m[1]) ? "buying" : "petsit", sc = E.L3.demo(S, j, m[1], m[2]); if (sc) { E.openScene(S, sc); render(); showScene(); } } }  
   { const m = /-jf_(first|back|own|team|inv|visit|play|fall|fmid|fback)(?:_([a-z0-9_.]+))?(-miss)?(?=-|$)/.exec(h); if (m && E.JF.on()) { S.pending = null; S.sceneQ = []; const sc = E.JF.demo(S, (/-jfj_([a-z]+)/.exec(h) || [])[1] || "airbnb", m[1], m[2], m[3]); if (sc) { E.openScene(S, sc); render(); showScene(); } } }  
   { const m = /-gu_([a-z]+(?:_[a-z0-9]+)?)(?:\.(\d))?(?:\.(\d))?(?=-|$)/.exec(h), j = h.includes("-carwash") ? "carwash" : h.includes("-airbnb") ? "airbnb" : h.includes("-tarot") ? "tarot" : h.includes("-webnovel") ? "webnovel" : ["insta", "petsit", "ucafe", "club", "pioneer", "chicken", "tutoring", "cs"].find((k) => new RegExp(`-${k}(?=-|$)`).test(h)) || "pr"; if (m) { S.pending = null; S.sceneQ = []; const sc = E.GU.demo(S, j, m[1], +(m[2] || 0), +(m[3] || 0)); if (sc) { E.openScene(S, sc); render(); showScene(); } } }  

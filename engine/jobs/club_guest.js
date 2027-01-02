@@ -63,7 +63,7 @@ export function month(s, notes, scenes) {
     if (k[0] === "R" && (s.rel?.[RV.id]?.lover || s.rel?.[RV.id]?.spouse)) { G.dn[k] = -1; continue; }
     const sc = scene(s, G, k); if (!sc) { G.dn[k] = -1; continue; }
     G.dn[k] = s.t; G.lt = s.t; meet(s, k); if (k === "M5" && G.M.br === "결별") SAGA.markGone(s, MS.id);
-    G.nx = s.t + gapOf(s, G); scenes.push(sc); return;
+    G.nx = s.t + gapOf(s, G); sc.now = 1;   scenes.push(sc); return;
   }
 }
 function meet(s, k) { const id = k === "K2" ? RK.id : k[0] === "R" ? RV.id : MS.id, L = k === "R5" ? [id, RK.id] : [id]; for (const x of L) if (CHAR[x]) { if (s.cast && !s.cast.includes(x)) s.cast.push(x); const q = ensureRel(s, x); if (x !== MS.id) q.rival = true; } }

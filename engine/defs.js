@@ -1435,6 +1435,8 @@ const _jobs = (env, key, live) => { const e = typeof process !== "undefined" ? p
 export const PLAY_JOBS = _jobs("PLJ", "plj", ["ucafe", "chicken", "vibe", "pioneer"]), WOUND_JOBS = _jobs("WDJ", "wdj", ["ucafe", "chicken", "vibe", "pioneer", "tutoring"]);  
 export const LOW3_JOBS = _jobs("L3J", "l3j", ["cs", "buying", "petsit"]);  
 export const JF_ON = _sw("JF", "jf");  
+export const MSHAPE_ON = _sw("MSHAPE", "-mshape");  
+export const QUEST3_ON = _sw("QUEST3", "-quest3");  
 const TEN_LIVE = ["pr", "webnovel", "insta", "cs", "carwash", "buying", "petsit"];  
 export const TEN_ON = _sw("TEN", "ten");  
 export const TEN_JOBS = typeof process !== "undefined" && process.env?.TENJ ? process.env.TENJ.split(",") : [...TEN_LIVE, ...(typeof location !== "undefined" && /^#auto/.test(location.hash || "") ? [/-tenj_([a-z]+)/.exec(location.hash)?.[1]].filter((x) => x && !TEN_LIVE.includes(x)) : [])];  

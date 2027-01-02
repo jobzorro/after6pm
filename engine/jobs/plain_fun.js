@@ -3,7 +3,7 @@
  
 import * as D from "../defs.js";
 import * as JF from "../jobfun.js"; import * as PLAY from "../play.js";
-import * as GU from "./guest.js"; import * as L3 from "./low3.js";
+import * as GU from "./guest.js"; import * as L3 from "./low3.js"; import * as Q3 from "../quest3.js";  
 import * as SJ from "../sj.js"; import * as F4 from "../fun4.js";
 import { applyEff, canAct, jo, addMoney, won } from "../core.js";
 
@@ -24,7 +24,7 @@ const CFG = {
   petsit: { pre: "ps_", bg: "apt", first: /^ps_(visit|care|meet|report|promo|mpromo|edu)$/, cal: [[3, 7, 11], [1, 6, 11], [2, 6, 11]] },  
 };
 const OK = { pro: (s) => !!(s.petsit?.g?.reg && s.petsit?.g?.place && (s.petsit?.mem || 0) > 0)  , solo: (s) => !(s.petsit?.g?.place || s.petsit?.g?.staff || s.petsit?.staff > 0), crew: (s) => (s.chicken?.stores || []).some((x) => x.crew > 0)  , y1: (s, m) => m >= 12, y5: (s, m) => m >= 60, y10: (s, m) => m >= 120, y13: (s, m) => m >= 156, work: (s) => !(s.co?.quit || s.co?.fired), free: (s) => !!(s.co?.quit || s.co?.fired), w2: (s) => (s.webnovel?.done || 0) > 0 || (s.webnovel?.works || []).length > 0 };  
-GU.use({ jf: (s, j, notes, scenes, n0) => { PLAY.month(s, j, notes, scenes); if (CFG[j]) JF.month(s, j, notes, scenes, n0); } });  
+GU.use({ jf: (s, j, notes, scenes, n0) => { PLAY.month(s, j, notes, scenes); let q = []; try { q = Q3.run(s, j, notes); } catch (e) { console.warn("[석 달의 일]", e); } scenes.push(...q); if (CFG[j]) JF.month(s, j, notes, scenes, n0); for (const x of q) scenes.splice(scenes.indexOf(x), 1);   } });  
 for (const job of Object.keys(CFG)) {
   if (!(D.JF_JOBS || []).includes(job)) continue;
   const C = CFG[job], J = () => GU.jobOf(job), own = (s) => s.jf?.[job] || {};

@@ -25,6 +25,7 @@ var AD; const ad = () => (AD ||= {});
 export function use(job, a) { ad()[job] = a; }
 export const ear = (job, k, ...a) => { try { ad()[job]?.[k]?.(...a); } catch (e) { console.warn("[투잡 재미]", e); } };  
 export const txt = (job) => GEN.JOBFUN?.[job] || {};
+export const tagOf = (job) => ad()[job]?.tag || "";
 export const jobs = (s) => (on() ? Object.keys(ad()).filter((j) => s.sj?.active?.includes(j)) : []);
 export const box = (s, job) => { const O = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {}); const a = (s.jf = O(s.jf)), J = (a[job] = O(a[job])); for (const k of ["h", "n", "a", "f", "p", "b", "bk"]) J[k] = O(J[k]); return J; };
 const peek = (s, job) => s?.jf?.[job] || null;
