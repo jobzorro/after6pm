@@ -147,6 +147,8 @@ export function equipMonth(s, r, scenes) {
     if (V.eq[job] === undefined) { V.eq[job] = s.t + r.int(Q.every[0], Q.every[1]); continue; }
     if (s.t < V.eq[job] || s.pending?.onChoose === "mk_equip" || s.sceneQ?.some((x) => x.onChoose === "mk_equip")) continue;
     const pi = SYN.pi(s), c1 = Math.round(Q.cost * pi / 10) * 10, c2 = Math.round(Q.used * pi / 10) * 10, dead = (V.eqW[job] || 0) >= Q.waitMax, label = D.SIDE_ITEMS[job].label;
+    const nv = 1 + (T.askV || []).length; if (!dead && ((V.eqN ||= {})[job] || 0) >= nv) { s.cash -= c1; addMoney(s, "exp", label, c1); V.eqW[job] = 0; V.eq[job] = s.t + r.int(Q.every[0], Q.every[1]); ((V.add ||= {})[job] ||= []).push([`${Q.n} 교체`, c1]); continue; }  
+    if (!dead) V.eqN[job] = (V.eqN[job] || 0) + 1;
     const [[title, text], q] = dead ? [T.dead, "dead"] : askOf(s, job, T), say = (k) => T[k + "V"]?.[q] || T[k];    
     V.eq[job] = s.t + 1;  
     scenes.push({ kind: "event", tag: D.SIDEJOBS[job]?.n || job, title, text, onChoose: "mk_equip", eqJob: job, choices: [

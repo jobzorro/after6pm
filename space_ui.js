@@ -101,7 +101,7 @@ export function abPanels(c) {
   ${abF30(c)}`;
 }
  
-export function abLaw(c) { return c.S.ab.units.length ? lawCard(c) : ""; }
+export function abLaw(c) { return c.S.ab.units.length || (c.S.ab.names || []).some((h) => h.debt > 0)   ? lawCard(c) : ""; }
  
 const revN = (S, job) => D.PR_REVIEW.ev[(job === "pr" ? S.pr.revEv : S.ab.revEv) || "none"].n;
 const upN = (v) => v == null ? "동네 시세 따라감"   : (v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`);

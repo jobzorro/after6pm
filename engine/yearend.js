@@ -32,6 +32,8 @@ const LINES = {
   invBoom: [["돈이 일한 해", "내가 잘 때도 계좌는 야근했어요. 복리가 처음으로 얼굴을 보여 준 해."], ["계좌가 효자인 해", "올해 최고 직원은 내 투자 계좌였습니다."]],
   firstBlack: [["투잡 첫 흑자!", "드디어 빨간 숫자가 검은 숫자로. 작아도 이건 진짜 사업이에요."], ["손익분기점을 넘은 해", "적자 터널 끝에 불빛이 보였어요. 여기서부터가 진짜 시작이에요."]],
   promo: [["명함이 바뀐 해", "승진 축하해요! 본업도 챙기면서 투잡까지, 이건 시간 관리의 승리예요."], ["회사에서도 인정받은 해", "투잡 하느라 회사 소홀하단 말, 올해는 못 하게 됐어요 ㅎㅎ"]],
+  turn: [["명단이 뒤집힌 해", "빠졌던 이름이 연말에 다시 올라왔어요. 위에서 순서가 한 번 더 바뀌었대요."]],  
+  seat: [["회사가 자리를 하나 내민 해", "임원 계약서를 받아 봤어요. 받든 말든 올해 제일 무거운 종이예요."]],  
   gradeS: [["올해의 에이스", "평가 S. 팀장님이 이름을 기억하기 시작했어요."]],
   gradeLow: [["회사 눈치가 매서웠던 해", "평가가 아쉬웠어요. 투잡도 좋지만 본업은 월급의 원천이에요. 선퇴사 금지!"], ["팀장님과 서먹했던 해", "본업 점수가 떨어지면 투잡도 흔들려요. 내년엔 회사 일도 한 칸 더."]],
   loss: [["적자의 해", "투잡 통장이 마이너스. 그래도 배운 건 다 플러스예요… 라고 믿고 싶은 해 ㅎㅎ"], ["수업료 낸 해", "사업은 돈 내고 배우는 학교라는 걸 몸으로 배웠어요."], ["버틴 것도 실력인 해", "적자에도 문을 닫지 않았어요. 내년엔 숫자로 보답받길."]],
@@ -42,7 +44,7 @@ const LINES = {
   start: [["시작이 반인 해", "첫해는 원래 다 서툴러요. 서툴게라도 시작한 사람이 이깁니다."]],
   default: [["한 해 수고 많았어요", "회사도, 퇴근 후도, 오늘까지 버틴 나도. 다 잘했어요."], ["그래도 앞으로 간 해", "크게 티 나진 않아도 1년치 내가 쌓였어요."]],
 };
-const ORDER = ["fired", "quit", "full3", "full2", "full15", "full1", "married", "baby", "burnHit", "firstBlack", "crash", "promo", "burnNear", "invBoom", "loss", "gradeS", "gradeLow", "fireJump", "nwDown", "companyOnly", "start", "grind", "default"];
+const ORDER = ["fired", "quit", "full3", "full2", "full15", "full1", "married", "baby", "burnHit", "firstBlack", "crash", "seat", "turn", "promo", "burnNear", "invBoom", "loss", "gradeS", "gradeLow", "fireJump", "nwDown", "companyOnly", "start", "grind", "default"];
 export const LINE_COUNT = Object.values(LINES).reduce((a, v) => a + v.length, 0);
 
  
@@ -115,7 +117,7 @@ export function yearData(s) {
   const firedThisYear = s.co.fired && (s.log || []).some((l) => yt(l.t) && /해고|권고사직|희망퇴직|명예퇴직|퇴임|구조조정/.test(l.text));
   return {
     year: s.year, bet: Math.round(s.yb?.yv || 0)  , betN: s.yb?.y ? BET2.JB[s.yb.y.j]?.lab : "", months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), xs, inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.need ?? fi.target,   kcY: y0.kc == null ? 0 : Math.max(0, kidCut(s) - y0.kc),  
-    past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0), hi, ev, lv: !ev && work && s.co.lvY === s.year,  
+    past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0) && !(s.yearLog || []).some((y) => y.y < s.year && (y.side || 0) > 0)  , hi, ev, lv: !ev && work && s.co.lvY === s.year,  
     married: yt(s.fam.marriedT), baby: s.fam.kids.some((k) => yt(k.born)), burnHit: (s.burnouts || 0) > (y0.burn || 0), minMental,
     quit: !!quitThisYear, fired: !!firedThisYear, age: Math.floor(s.age), first: s.t - y0.t < 12 && y0.t <= 0,
     hl: (() => { try { return HL.yearLine(s, y0.t); } catch (e) { return ""; } })(),  
@@ -129,9 +131,9 @@ function lineKey(d, s) {
   const ok = {
     fired: d.fired, quit: d.quit, full3: d.work && d.x >= 3, full2: d.work && d.x >= 2, full15: d.work && d.x >= 1.5, full1: d.work && d.x >= 1,
     married: d.married, baby: d.baby, burnHit: d.burnHit, firstBlack: d.hasJob && d.firstBlack, crash: d.inv < 0 && -d.inv > Math.max(800, invBase * 0.12),
-    promo: !!d.ev?.promo, burnNear: d.minMental < 25, invBoom: d.inv > Math.max(1500, invBase * 0.15), loss: d.hasJob && d.side < 0,
-    gradeS: d.ev?.g === "S", gradeLow: d.ev && "CD".includes(d.ev.g), fireJump: d.fire - d.fire0 >= 0.08, nwDown: d.nw < d.nw0 - 300,
-    companyOnly: d.work && !d.hasJob, start: d.first, grind: d.hasJob && d.side > 0, default: true,
+    seat: !!d.ev?.promo && D.RANKS.some((q) => q.exec && q.n === d.ev.promo), turn: !!d.ev?.promo && !!s.wy?.c2 && s.wy.co != null   && s.t <= 37, promo: !!d.ev?.promo, burnNear: d.minMental < 25, invBoom: d.inv > Math.max(1500, invBase * 0.15), loss: d.hasJob && d.side < 0,
+    gradeS: d.ev?.g === "S", gradeLow: d.ev && "CD".includes(d.ev.g), fireJump: d.fire - d.fire0 >= 0.08 && d.nw >= d.nw0  , nwDown: d.nw < d.nw0 - 300,
+    companyOnly: d.work && !d.hasJob, start: d.first, grind: d.hasJob && d.side > 0 && d.nw >= d.nw0  , default: true,
   };
   return ORDER.find((k) => ok[k]);
 }
@@ -139,6 +141,7 @@ function pickLine(s, r, key) {
   const pool = LINES[key] || LINES.default, used = (s.yrUsed = s.yrUsed || []);
   let i = pool.findIndex((_, j) => !used.includes(key + j));
   if (i < 0) i = 0; else { const free = pool.map((_, j) => j).filter((j) => !used.includes(key + j)); i = free[Math.floor(r.next() * free.length)]; }
+  if (key === "married" && s.fam?.nocer) i = 0;  
   used.push(key + i); if (used.length > 15) used.shift();
   return { key, head: pool[i][0], sub: pool[i][1] };
 }
@@ -182,7 +185,7 @@ export function yearScene(s, r) {
     sc.full = { ...f, lv: g.lv, head: f.tu ? "본업 조건을 다 채웠어요" : g.head, body: f.tu ? `화상과외의 '본업으로 가려면' 조건을 다 채웠어요. 최근 1년 과외 순이익은 ${won(f.ty.sum)}으로 연봉의 ${f.ty.pct}%예요. 본업이 되면 낮 타임 · 종합반 · 조교 반이 열리고 월급은 끊겨요. 자리는 모집 채널을 넓혀야 차요.` : g.body(f, d) };
     sc.onChoose = "full_ev";
     sc.choices = [
-      { t: g.yes(f), eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 내일부터 출근지는 ${jo(f.jn, "이다", "다")}. 회사 일이 빠져 평일을 쓸 수 있다. 행동력 +2, 월급은 끊긴다.` },  
+      { t: g.yes(f), eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 이제 본업은 ${jo(f.jn, "이다", "다")}. 회사 일이 빠져 평일을 쓸 수 있다. 행동력 +2, 월급은 끊긴다.` },  
       { t: g.no, eff: { mental: 2 }, text: `조금 더 다니며 모으기로 했다. ${f.tu ? "조건을 계속 채우고 있으면 2년 뒤 결산에서 다시 이야기해요." : f.next ? `내년 결산에서 연봉의 ${f.next}배를 넘으면 다시 이야기해요.` : "언제든 퇴사 버튼은 회사 화면에 있어요."}` },
     ];
   }

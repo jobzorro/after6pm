@@ -49,7 +49,7 @@ const CSS = `
 details[data-f4gage]>summary{min-height:44px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 @media (max-height:700px){body[data-page="home"] .page:has(>.f4hm)>.a6mkt{display:none}body[data-page="home"] .page:has(>.f4hm) .os-news:has(.mk) .h,body[data-page="home"] .page:has(>.f4hm) .os-news:has(.mk) .src{display:none}body[data-page="home"] .page:has(>.f4hm) .os-news .mk{display:block;font-weight:700}}
 .f4plan small{font-size:12px;color:var(--muted)}
-.choices .f4sub{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);word-break:keep-all;overflow-wrap:break-word}
+.choices .f4sub{display:block;white-space:pre-line;margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);word-break:keep-all;overflow-wrap:break-word}
 .grid4.os-grid button .os-an.f4fn{white-space:normal;font-size:11.5px;letter-spacing:-.05em;line-height:1.1;word-break:keep-all}
 `;
 let put = false;

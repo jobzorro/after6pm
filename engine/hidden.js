@@ -9,6 +9,7 @@
  
  
  
+import * as L45 from "./life45.js";  
 import * as P5 from "./jobs/pioneer5.js";  
 import * as D from "./defs.js";
 import { CHAR, jo, log, addMoney, ensureRel } from "./core.js";
@@ -199,7 +200,7 @@ function hintScene(s, job, f) {
   const d = HID[job], hw = d.hint.who && CHAR[d.hint.who] && !s.rel[d.hint.who]?.spouse ? d.hint.who : null;
   if (hw) { if (!s.cast.includes(hw)) s.cast.push(hw); ensureRel(s, hw); }
   return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(hw ? { who: hw, expr: "smile" } : {}), text: job === "pioneer" ? P5.sx(s, d.hint.text("{n}", s, f)).split("{n}").join(hw ? CHAR[hw].name : "아는 사람") : d.hint.text(hw ? CHAR[hw].name : "아는 사람", s, f)  , onChoose: "hd_hint", hd: job,
-    choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(hw ? { aff: 3 } : {}) }, text: "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다." }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
+    choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(hw ? { aff: 3 } : {}) }, text: L45.resLine(s, "h2hint", "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다.") }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
 }
 function openPath(s, r, job, scenes, notes) {
   const x = J(s, job), d0 = HID[job], d = job === "pioneer" ? { ...d0, open: P5.sx(s, d0.open), rew: P5.sx(s, d0.rew), risk: P5.sx(s, d0.risk) } : d0, R = HID_REW[job], h = H(s);

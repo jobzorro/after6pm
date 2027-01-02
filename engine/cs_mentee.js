@@ -9,7 +9,7 @@
  
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
-import * as C2D from "./cs_data.js";
+import * as C2D from "./cs_data.js"; import { FAMS } from "./cs_rpg.js";
 import * as SYN from "./syn.js";
 import { hashStr as fnv } from "./rng.js";
 import { addMoney, won, jo } from "./core.js";  
@@ -86,6 +86,8 @@ export function nameFor(s, key) {
 
  
 const JOBN = (j) => C2D.JOBS[j]?.n || "";
+const one1 = (n) => { const P = String(n || "").split("·"); if (P.length < 2) return n || ""; const z = P[P.length - 1], i = z.lastIndexOf(" "); return P[0].includes(" ") || i < 0 ? P[0] : P[0] + z.slice(i); };  
+const note1 = (t) => String(t || "").replace(/'/g, "");  
 const CO_RV = { hq: "대기업 본사", aff: "대기업 계열사", midm: "중견 제조사", fin: "금융권", foreign: "외국계", retail: "유통 대기업", it: "IT 플랫폼 회사", startup: "스타트업" };
 const DK_BL = { lead: "vague", title: "vague", fact: "vague", one: "three", motive: "praise", ai: "ai", intent: "intent", first: "blank", case: "mute", link: "intent" };
 const JOB_WORD = [["기획", "plan"], ["재무", "fin"], ["회계", "fin"], ["인사", "hr"], ["구매", "buy"], ["영업", "sales"], ["마케팅", "mkt"], ["MD", "md"], ["PM", "pm"]];
@@ -95,15 +97,19 @@ const isPub = (m) => m.f === "public";
 const kindOf = (m) => (isMove(m) ? "move" : isPub(m) ? "pub" : "new");
 export const KIND_N = { new: "신입", move: "이직", pub: "공기업" };
 const pkN = (m) => C2D.PEOPLE[m.pk]?.n || (isMove(m) ? "경력 이직" : isPub(m) ? "공기업 준비생" : m.f === "interview" ? "면접 준비" : "신입 지원자");
+const IND_JOB = /상사|제약|의료기기|보험|홈쇼핑|은행|증권|선박|항공|호텔|객실|화장품|식품|자동차|반도체|배터리|게임|엔터|공공기관|정책금융|바이오|건축|토목|플랜트/;  
 function whereOf(m, won) {  
   const co = won && m.w ? m.w[0] : m.co, j = won && m.w ? m.w[1] : m.j;
   if (isPub(m)) return C2D.ORGS[co]?.n || "공기업";
   const cn = C2D.COS[co]?.n || "", jn = m.sub || JOBN(j);
-  return [cn, jn].filter(Boolean).join(" ") || (m.wd || pkN(m));
+  return [IND_JOB.test(jn) ? "" : cn, one1(jn)].filter(Boolean).join(" ") || (m.wd || pkN(m));
 }
 const jobLine = (m) => (isPub(m) ? "공기업" : m.sub || JOBN(m.w?.[1] ?? m.j) || (m.f === "interview" ? "면접" : ""));
-function sitPick(s, key, bl, pk, j) {  
-  const L = TX().sit || []; if (!L.length) return -1; const jOk = (x) => !x.j || !x.j.length || (!!j && x.j.includes(j)), E = L.map((x, i) => [x, i]).filter(([x]) => jOk(x));
+ 
+const SUB_F = Object.fromEntries(FAMS.flatMap((f) => f.subs.map((n) => [n, f.k]))), J_RE = { buy: /구매/, md: /MD/, pm: /PM|기획/, mkt: /마케팅|BM|홍보|광고/ };
+const jFit = (k, j, sub) => { const f = sub && SUB_F[sub]; if (!f) return j === (k === "bank" ? "fin" : k); return f === (k === "pm" ? "it" : k) && (!J_RE[k] || J_RE[k].test(sub)); };
+function sitPick(s, key, bl, pk, j, sub) {  
+  const L = TX().sit || []; if (!L.length) return -1; const jOk = (x) => !x.j || !x.j.length || (!!j && x.j.some((k) => jFit(k, j, sub))), E = L.map((x, i) => [x, i]).filter(([x]) => jOk(x));
   let c = E.filter(([x]) => x.bl.includes(bl) && (!pk || x.pk.includes(pk)));
   if (!c.length) c = E.filter(([x]) => x.bl.includes(bl));
   if (!c.length && pk) c = E.filter(([x]) => x.pk.includes(pk));
@@ -123,7 +129,7 @@ export function ledRec(s) {
  
 export function inq(s, c, old) {
   if (!ready()) return c; const nm = old ? { n: old.n, g: old.g } : nameFor(s, "c" + c.id);
-  c.nm = nm.n; c.ng = nm.g; c.si = sitPick(s, "c" + c.id, c.bl?.[0]?.k, c.pk, c.job); return c;
+  c.nm = nm.n; c.ng = nm.g; c.si = sitPick(s, "c" + c.id, c.bl?.[0]?.k, c.pk, c.job, c.sub); return c;
 }
  
 export function onCase(s, c) {
@@ -162,7 +168,7 @@ export function deskFlush(s) {
     const m = { id: ++M.seq, n: nm.n, g: nm.g, k: "dk", f: o.ni || "newgrad", t: s.t, r: ok ? 1 : -1, bl }; if (main) { m.pd = o.prod; m.t0 = s.t; }
     const j = jobOfWho(wd) || (o.ni === "public" ? null : DK_J[(h >>> 4) % DK_J.length]);
     if (j) m.j = j; if (o.km) m.km = 1; if (o.dk && main) m.rx = o.dk.rx ? 1 : 0; if (o.sub) m.sub = o.sub; if (!ok) m.fc = 1; if (!main) m.lt = 1;
-    m.pk = main ? (o.ni === "career" ? "mv3" : o.ni === "public" ? "pub" : "lib") : pickH(DK_PK[o.ni] || DK_PK.newgrad, h); if (o.ni !== "public") m.co = DK_CO[(h >>> 9) % DK_CO.length]; m.si = sitPick(s, "d" + o.qi, bl, m.pk, j);
+    m.pk = main ? (o.ni === "career" ? "mv3" : o.ni === "public" ? "pub" : "lib") : pickH(DK_PK[o.ni] || DK_PK.newgrad, h); if (o.ni !== "public") m.co = DK_CO[(h >>> 9) % DK_CO.length]; m.si = sitPick(s, "d" + o.qi, bl, m.pk, j, o.sub);
     M.L.push(m);
     if (ok && rv) setReview(s, m); else if (!ok && u01(s, `frv:${m.id}`) < BAL.failRev) setReview(s, m, "failthx");  
     if (main && ok && o.ni !== "career" && o.prod !== "coach" && s.cs.c2 && u01(s, `dbk:${m.id}`) < BAL.back.desk) { m.bk = 1; s.cs.c2.back.push({ t: s.t + BAL.back.lo + (hsh(s, `dbt:${m.id}`) % (BAL.back.hi - BAL.back.lo + 1)), side: 0, mid: m.id }); }
@@ -328,7 +334,7 @@ function sibName(s, an, nm) { if (!an || !nm) return nm; const cut = (n) => surL
 export function newInq(s, c) {
   if (!ready()) return; const M = of(s), N = M.refNext; if (!N || c.back || c.tier === "mini") return;
   const a = byId(s, N.by); M.refNext = null; if (!a) return;
-  const rels = TX().ref || [], rl = rels.length ? rels[hsh(s, `rl:${c.id}`) % rels.length] : null;
+  const rels = TX().ref || [], ya = nthYr(s, a.rt || a.t), fit = rels.filter((x) => (!x.pk || x.pk.includes(c.pk)) && (x.rel !== "lover" || !c.ng || (c.ng === (x.relN === "여자친구" ? "f" : "m") && a.g !== c.ng))   && ya >= (x.y || 0))  , RL = fit.length ? fit : rels, rl = RL.length ? RL[hsh(s, `rl:${c.id}`) % RL.length] : null;
   c.rf = a.id; c.pb = BAL.ref.pb; if (rl) { c.rl = rl.relN; c.rli = rels.indexOf(rl); if (rl.rel === "sib") c.nm = sibName(s, a.n, c.nm); } a.refN = (a.refN || 0) + 1; M.refT = s.t; M.sq.push({ k: "ref", cid: c.id, by: a.id });
 }
 export function backSq(s, b, c, mode) { if (!ready()) return; const M = of(s); if (mode === "no") { if (s.t - (M.noT ?? -99) < 30) return; M.noT = s.t; }   M.sq.push({ k: "back", mid: b.mid || 0, cid: c ? c.id : 0, mode, side: b.side ? 1 : 0 }); }
@@ -339,23 +345,28 @@ const BYC = (t) => String(t || "").replace(/"[^"\n]+"/g, (q, i, all) => (all[i -
 const SC = (ev, title, text, choices, mt, bg) => ({ kind: "event", tag: "컨설팅", title, text: BYC(text), onChoose: "cs_ev", ev, mt, bg: bg || "cowork", best: [], choices: choices.map(([t, tx]) => ({ t, eff: {}, text: tx || "" })) });
 function refScene(s, q, H) {
   const [c, at] = findCase(s, q.cid), a = peek(s, q.by), L = TX().ref || []; if (!c || !a || !L.length) return null;
-  const X = L[c.rli ?? 0] || L[0], sit = (TX().sit || [])[c.si], v = { who: a.n, ago: agoOf(s, a.rt || a.t), where: whereOf(a, true), yr: `${nthYr(s, a.rt || a.t)}년 차`, new: c.nm, newjob: c.f === "public" ? "공기업" : c.sub || JOBN(c.job), newsit: sit?.tag || "서류에서 계속 떨어짐" };
+  const X = L[c.rli ?? 0] || L[0], sit = (TX().sit || [])[c.si], v = { who: a.n, ago: agoOf(s, a.rt || a.t), where: whereOf(a, true), yr: `${nthYr(s, a.rt || a.t)}년 차`, new: c.nm, newjob: c.f === "public" ? "공기업" : one1(c.sub || JOBN(c.job)), newsit: note1(sit?.tag) || "서류에서 계속 떨어짐" };
   const free = at === "in" && H.free(c.tier) > 0, meal = Math.round(BAL.ref.meal * pi(s)), ch = [];
   if (at === "in") { ch.push([fill(X.ok, v) + (free ? "" : " (문의함에)"), fill(X.ok_t, v), free ? "take" : "keep"]); ch.push([fill(X.later, v), fill(X.later_t, v), "keep"]); } else ch.push([fill(X.ok, v), fill(X.ok_t, v), "keep"]);
   ch.push([`${fill(X.meal, v)} (−${won(meal)})`, fill(X.meal_t, v), "meal"]);
   return SC("mt_ref", X.title, fill(X.text, v), ch, { cid: c.id, by: a.id, ops: ch.map((x) => x[2]), meal });
 }
+const movedB = (s) => { const M = of(s); return M.L.some(isMove) || zOf(M).some((z) => { try { return isMove(unpack(z)); } catch (e) { return false; } }); };  
+ 
+function bkPick(s, m, L, won0) { const U = of(s).bu || [], K = (x) => (won0 ? "p" : "f") + L.indexOf(x), F = L.filter((x) => !U.includes(K(x))), Q = F.length ? F : L; return Q[hsh(s, `bk:${m.id}`) % Q.length]; }
+const bkUsed = (s, X, L, won0) => { const i = L.indexOf(X); if (i >= 0) { const M = of(s), k = (won0 ? "p" : "f") + i; M.bu = [...(M.bu || []).filter((q) => q !== k), k]; } };
 function backScene(s, q, H) {
   const m = q.mid ? peek(s, q.mid) : null; if (!m) return null; const [c, at] = findCase(s, q.cid), B = TX().back || {}, won0 = m.r > 0, L = won0 ? B.pass : B.fail; if (!L?.length) return null;
-  const X = (q.mode !== "no" && of(s).mv1 === m.id && B.mv) || L[hsh(s, `bk:${m.id}`) % L.length], sit = sitOf(m), v = { who: m.n, ago: agoOf(s, m.rt || m.t), yrs: `${yrsOf(s, m.rt || m.t)}년`, oldsit: sit?.tag || "", oldwhere: whereOf(m, won0), fixn: C2D.TAGS?.[(RVFIX[m.bl] || "head")] || "두괄식·소제목" };
+  const X = (q.mode !== "no" && of(s).mv1 === m.id && B.mv) || bkPick(s, m, L, won0), sit = sitOf(m), v = { who: m.n, ago: agoOf(s, m.rt || m.t), yrs: `${yrsOf(s, m.rt || m.t)}년`, oldsit: note1(sit?.tag), oldwhere: whereOf(m, won0), fixn: C2D.TAGS?.[(RVFIX[m.bl] || "head")] || "두괄식·소제목" };
   const ch = [];
   if (q.mode !== "no" && !c) return null;  
-  if (q.mode === "no") { if (H.mv?.(true)) ch.push(["\"그럼 이직 상담, 오늘부터 연다. 첫 손님 해.\"", `소개 글에 한 줄을 넣었다. '이직 상담도 봅니다.' ${jo(m.n, "이", "가")} 제일 먼저 하트를 눌렀다.`, "mv"]); ch.push([fill(X.no, v), fill(X.no_t, v), "no"]); }
+  if (q.mode === "no" && (movedB(s) || Object.keys(s.cs.c2?.open || {}).some((k) => k.startsWith("move"))  )) { if (H.mv?.(true)) ch.push(["\"그럼 이직 상담 자리를 다시 연다. 너부터 보자.\"", `소개 글에서 '이직 상담'을 맨 위로 올렸다. ${jo(m.n, "이", "가")} 제일 먼저 하트를 눌렀다.`, "mv"]); ch.push(["\"이직 상담은 요즘 자리를 닫아 뒀어. 다시 열면 먼저 부를게.\"", `${jo(m.n, "은", "는")} 알겠다고 한다. 기다리는 동안 그동안 한 일부터 적어 두겠단다.`, "no"]); }
+  else if (q.mode === "no") { if (H.mv?.(true)) ch.push(["\"그럼 이직 상담, 오늘부터 연다. 첫 손님 해.\"", `소개 글에 한 줄을 넣었다. '이직 상담도 봅니다.' ${jo(m.n, "이", "가")} 제일 먼저 하트를 눌렀다.`, "mv"]); ch.push([fill(X.no, v), fill(X.no_t, v), "no"]); }
   else { const free = at === "in" && H.free(c.tier) > 0;
     if (at === "on" || free) ch.push([fill(X.take, v), fill(X.take_t, v), at === "on" ? "keep" : "take"]);
     if (!won0 && X.hear && (at === "on" || free)) ch.push([fill(X.hear, v), fill(X.hear_t, v), at === "on" ? "hear" : "hear+take"]);
     if (at === "in") ch.push([fill(X.wait, v), fill(X.wait_t, v), "keep"]); }
-  return SC("mt_back", X.title, fill(X.text, v), ch, { cid: c ? c.id : 0, mid: m.id, ops: ch.map((x) => x[2]) });
+  bkUsed(s, X, L, won0); return SC("mt_back", X.title, fill(X.text, v), ch, { cid: c ? c.id : 0, mid: m.id, ops: ch.map((x) => x[2]) });
 }
 const RVFIX = { nojob: "narrow", high: "rate", mute: "dig", vague: "head", three: "one", ai: "deai", noapply: "volume", praise: "motive", intent: "intent", blank: "mock", nonum: "number", quitfirst: "stay", pncs: "ncs", ptime: "speed", pblind: "blind", pall: "orgpick", pint: "orgint" };
 function thirdScene(s, q) { const m = peek(s, q.mid), L = TX().third || []; if (!m || !L.length) return null; const X = L[hsh(s, `th:${m.id}:${s.t}`) % L.length], v = { who: m.n }; return SC("mt_third", X.title, fill(X.text, v), [[fill(X.a, v), fill(X.a_t, v)], [fill(X.b, v), fill(X.b_t, v)]], { mid: m.id }); }
@@ -365,7 +376,7 @@ export function choose(s, i, H) {
   const sc = s.pending, q = sc?.mt || {}, op = q.ops?.[i] || "", out = [], [c, at] = findCase(s, q.cid);
   if (sc.ev === "mt_third") { s.mental = clamp(s.mental - 2, 0, 100); out.push("멘탈 −2"); return out; }
   if (op === "meal") { const a = byId(s, q.by); s.cash -= q.meal; addMoney(s, "exp", "경조사·모임", q.meal); out.push(`돈 −${won(q.meal)}`); if (a) { a.ml = s.t; a.ct = s.t; a.cn = (a.cn || 0) + 1; if (a.rv === undefined && setReview(s, a)) { s.cs.reviews += 1; out.push(`${a.n}: 후기를 남겨 줬어요`); } else { s.cs.reviews += BAL.ref.mealRev; out.push(`${a.n}: 후기에 한 줄을 더 썼어요`); } } return out; }
-  if (op === "mv" && H.mv?.()) { const o = byId(s, q.mid); s.cs.c2.back.push({ t: s.t + 1, mid: q.mid }); if (o) o.bk = 1; M1(s, q.mid); out.push("이직 상담을 열었어요"); return out; }
+  if (op === "mv" && H.mv?.()) { const o = byId(s, q.mid); s.cs.c2.back.push({ t: s.t + 1, mid: q.mid }); if (o) o.bk = 1; if (!movedB(s)) M1(s, q.mid); out.push("이직 상담을 열었어요"); return out; }
   if (op.includes("hear") && c) { c.pb = (c.pb || 0) + BAL.back.hear; out.push("이번에는 설득이 조금 쉬워요"); }
   if (op.includes("take") && c && at === "in") { const r = H.take(c); if (r) out.push(`${c.nm} · ${C2D.FIELDS[c.f]?.n || ""} ${C2D.TIER_N[c.tier]}으로 받았어요`); }
   else if (op === "keep" && c && at === "in") out.push(`${c.nm}: 문의함에 올려 뒀어요`);

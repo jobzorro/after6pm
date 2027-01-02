@@ -150,7 +150,7 @@ export function prWaveMonth(s, r, notes, scenes) {
     const k = C.pre.k, W = CRISES[k]; C.sunk[k] = { t: s.t }; C.n++; C.pre = null; C.nextT = s.t + r.int(B.gap[0], B.gap[1]);
     log(s, `[컨셉 침몰] ${W.head} ('${cn(k)}')`, "work");
     const hit = rs.filter((x) => x.concept === k);
-    if (!hit.length) { scenes.push({ kind: "story", tag: "파티룸 업계", title: W.head, text: `${W.text}\n\n내 지점은 '${cn(k)}' 컨셉이 아니다. 이번 파도는 비켜 갔다.\n(앞으로 '${cn(k)}' 컨셉은 예약이 해마다 줄어요. 새로 열 때 피하세요)`, choices: [{ t: "다행이다", eff: {}, text: "" }] }); return; }
+    if (!hit.length) { notes.push(`[파티룸 업계] ${W.head}. 내 지점은 비켜 갔어요. 새로 열 때 '${cn(k)}' 컨셉은 피하세요(예약이 해마다 줄어요)`); return; }
     s.warnT = s.t; scenes.push(scene(s, k));
   }
 }

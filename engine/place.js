@@ -10,7 +10,7 @@
  
  
 import * as GEN from "../gen/data.js";
-import * as D from "./defs.js";
+import * as D from "./defs.js"; import * as L45 from "./life45.js";
 import * as FIT from "./fit.js";  
 import { CHAR, jo, won, log, applyEff, addAff, ensureRel, ageNow, openScene } from "./core.js";
 import * as HL from "./heroine.js";
@@ -65,7 +65,7 @@ export function visit(s, spotId) {
  
 function nextScene(s, k) {
   const R = recOf(s, k), X = PL()[k]; if (!X) return null;
-  if (book(s)._gm === s.t) return null;  
+  if (book(s)._gm === s.t || L45.plcWait(s, book(s)._gm)) return null;  
   while ((R.sg || 0) < (R.g || 0)) {
     const g = (R.sg || 0) + 1, sc = X.grade?.[g - 1];
     if (!sc || (X.owner && gone(s, k)) || (k === "newtown" && !unlocked(s, k))) { R.sg = g; continue; }

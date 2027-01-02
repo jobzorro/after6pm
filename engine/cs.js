@@ -197,21 +197,21 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
     cd.on = false; cd.warned = false; cd.at += r.int(C.gap[0], C.gap[1]); if (cd.at < s.t + C.warn + 2) cd.at = s.t + r.int(C.gap[0], C.gap[1]); cd.len = r.int(C.len[0], C.len[1]);
     const st = liveStat(s), d = Math.round((1 - st.mult) * 100);
     if (d >= 3) cd.hurt = true; else cd.healed = true;
-    const rateChip = st.cold && st.cold.ok ? `한파 합격률 ${Math.round(st.cold.rate * 100)}% · 평소 ${Math.round(st.cold.base * 100)}%` : "한파 때 결과가 난 신입 고객이 적어 합격률을 따지지 않았어요";  
+    const rateChip = st.cold && st.cold.ok && cd.hurt && st.cold.rate >= st.cold.base ? "한파 동안 맡은 사람이 적어서 붙은 사람도 적었어요"   : st.cold && st.cold.ok ? `한파 합격률 ${Math.round(st.cold.rate * 100)}% · 평소 ${Math.round(st.cold.base * 100)}%` : "한파 때 결과가 난 신입 고객이 적어 합격률을 따지지 않았어요";  
     if (cs.open) { scenes.push(L3.thaw(s, cd.hurt, [rateChip, cd.hurt ? `문의와 신뢰 −${d}%` : ""]) || (cd.hurt  
       ? chStory("컨설팅", "한파가 지나갔다", "한파가 지나갔다. 문의함이 조용하다.\n\n그동안 붙여 준 사람이 적었다. 후기를 못 모았으니 당연한 일이다. 다시 한 명씩 붙여 보내는 수밖에 없다.", "consult", [rateChip, `문의와 신뢰 −${d}%`, "합격자를 내면 회복돼요"])
       : chStory("컨설팅", "한파가 지나갔다", "버텼다. 붙은 사람보다 못 붙여 준 사람 이름이 더 오래 남는다.\n\n그래도 그동안 붙여 보낸 사람들이 후기를 남겨 줬다. 문의함은 조용해지지 않았다.", "consult", [rateChip, (st.cold && st.cold.ok ? "한파에도 합격률을 지켜 내서 문의가 빠지지 않았어요" : "문의는 빠지지 않았어요")]))); log(s, "채용 한파가 끝났다.", "work"); }
   } else if (cd.on && cs.open && !scenes.length && s.t - (cd.monoT ?? (cd.monoT = s.t)) >= C.monoGap) {
      
     const cand = [cs.guar && cs.gRefN ? "guar" : "", cs.refunds || cs.coldRefM ? "refund" : "", pass === 0 ? "nopass" : "", "busy", "nopass", "refund"].filter(Boolean), k = cand.find((x) => x !== cd.monoK) || "busy", m = COLD_MONO[k];
-    cd.monoT = s.t; cd.monoK = k; scenes.push(chStory("컨설팅", m[0], m[1], k === "busy" ? "consult" : "home", [`채용 한파 ${Math.max(0, cd.end - s.t)}달 남음`]));
+    cd.monoT = s.t; cd.monoK = k; scenes.push(chStory("컨설팅", m[0], m[1], k === "busy" ? "consult" : "home", ["채용 한파 진행 중"]));
   }
   if (ANS.on() && cs.lateQ && !scenes.length) { const x = ANS.lateScene(s, SYN.pi(s)); if (x) scenes.push(x); }
    
   if (!cd.on && cd.hurt && !cd.healed) { const st = liveStat(s); if (st.mult >= 0.995) { cd.healed = true; cd.hurt = false; if (cs.open && st.phase !== "after" && s.t - (cd.end ?? s.t) < L.postLen) scenes.push(chStory("컨설팅", "다시 합격 문자가 온다", "다시 합격 문자가 온다. 후기 칸이 채워진다.\n\n문의함도 따라서 시끄러워졌다. 한파 때 못 붙여 준 이름들은 지워지지 않는다. 그래도 다음 사람은 붙여 보냈다.", "consult", ["한파 뒤 문의 감소가 풀렸어요"])); } }
   if (cs.open && s.cal === 1) {
     const st = liveStat(s), d = Math.round((1 - st.mult) * 100);
-    if (d >= 5) notes.push(st.phase === "after" ? `컨설팅: 한파 때 합격률이 ${Math.round(st.cold.rate * 100)}%로 내려가 후기가 덜 모였어요. 문의와 신뢰 −${d}%. 합격자를 내면 회복돼요.` : `컨설팅: 최근 1년 합격 ${st.recent}명 · 평소 1년 ${st.usual}명${st.z >= L.dryFrom ? ` · ${st.z}달째 합격자 없음` : ""}. 최근 실적이 평소만 못해 문의와 신뢰가 ${d}% 줄었어요. 다시 합격자를 내면 돌아와요.`);
+    if (d >= 5) notes.push(st.phase === "after" && st.cold.rate >= st.cold.base ? `컨설팅: 한파 때 맡은 사람이 적어 후기가 덜 모였어요. 문의와 신뢰 −${d}%. 합격자를 내면 회복돼요.` : st.phase === "after" ? `컨설팅: 한파 때 합격률이 ${Math.round(st.cold.rate * 100)}%로 내려가 후기가 덜 모였어요. 문의와 신뢰 −${d}%. 합격자를 내면 회복돼요.` : `컨설팅: 최근 1년 합격 ${st.recent}명 · 평소 1년 ${st.usual}명${st.z >= L.dryFrom ? ` · ${st.z}달째 합격자 없음` : ""}. 최근 실적이 평소만 못해 문의와 신뢰가 ${d}% 줄었어요. 다시 합격자를 내면 돌아와요.`);
     if (cd.on) notes.push(`컨설팅: 채용 한파 ${Math.max(0, cd.end - s.t)}달 남았어요. 문의는 몰리지만 떨어지는 사람이 많으면 한파 뒤에 문의가 빠져요.`);
     const ps = premStat(s); if (ps.cut >= 0.05) notes.push(`컨설팅: AI가 늘어 ${D.CS_PRICE[ps.k].n} 가격대 문의가 ${Math.round(ps.cut * 100)}% 줄었어요. 저가는 줄지 않고, 실력과 합격 실적이 받쳐 주면 덜 맞아요.`);
     const fs = formStat(s); if (fs.f >= 0.05 && fs.a < fs.target) notes.push(`컨설팅: 자소서 수요가 ${Math.round(fs.f * 100)}% 새 전형으로 옮겨 갔어요. 전형 대응도 ${Math.round(fs.a)}. 새 전형 연구로 따라가면 되찾아요.`);
@@ -286,8 +286,8 @@ export function agencyScene(s) {
 }
  
 const MK_EV = [
-  { at: 1, title: "커리어노트 마케팅 · 첫 미팅", text: "회의실에 들어온 담당자가 명함을 내민다. 브랜드 마케터 서다인. 노트북을 열자마자 내 블로그 글 세 개를 띄운다. {서다인}\"글은 좋은데 검색어가 없어요. 취준생은 '자소서 잘 쓰는 법'이 아니라 '대기업 인사팀 자소서 첫 문장'을 쳐요.\"",
-    choices: [{ t: "합격 후기를 숫자로 정리해 넘긴다", eff: { stat: { mkt: 0.5 } }, text: "{서다인}\"이거예요. 숫자는 거짓말을 안 하거든요.\" 첫 달 글 열두 편의 제목이 그 자리에서 정해졌다.", mk: { lead: 0.05, n: 3 } }, { t: "말투만은 내 걸로 해 달라고 한다", eff: { stat: { write: 0.4 } }, text: "{서다인}\"좋아요. 대표님 말투 샘플 다섯 개만 주세요.\" 서다인이 녹음기를 켰다." }] },
+  { at: 1, title: "글만 주고받던 담당자", text: "그동안 메일로만 일하던 담당자를 처음 만났다. 명함을 내민다. 브랜드 마케터 서다인. 노트북을 열자마자 내 블로그 글 세 개를 띄운다. {서다인}\"글은 좋은데 검색어가 없어요. 취준생은 '자소서 잘 쓰는 법'이 아니라 '대기업 인사팀 자소서 첫 문장'을 쳐요.\"",
+    choices: [{ t: "합격 후기를 숫자로 정리해 넘긴다", eff: { stat: { mkt: 0.5 } }, text: "{서다인}\"이거예요. 숫자는 거짓말을 안 하거든요.\" 다음 달 글 열두 편의 제목이 그 자리에서 정해졌다.", mk: { lead: 0.05, n: 3 } }, { t: "말투만은 내 걸로 해 달라고 한다", eff: { stat: { write: 0.4 } }, text: "{서다인}\"좋아요. 대표님 말투 샘플 다섯 개만 주세요.\" 서다인이 녹음기를 켰다." }] },
   { at: 4, title: "제목 하나로 싸웠다", text: "서다인이 보낸 이번 주 제목은 '이 자소서 첫 문장, 인사팀은 3초 만에 버립니다'. 조회수는 오르는데 댓글에 '낚시'가 섞이기 시작했다. {서다인}\"솔직히 이런 게 클릭돼요. 대표님 결정이에요.\"",
     choices: [{ t: "자극적이어도 간다, 클릭이 먼저다", eff: { mental: -1 }, text: "문의가 확 늘었다. 그만큼 '생각보다 별거 없네요' 후기도 섞였다.", mk: { lead: 0.1, n: 3, rev: -1 } }, { t: "제목은 담백하게, 대신 사례를 앞에", eff: { stat: { write: 0.5 } }, text: "{서다인}\"알겠어요. 대신 사례는 제가 골라요.\" 늘어나는 속도는 느려도 후기가 단단해졌다.", mk: { rev: 1 } }] },
   { at: 9, title: "서다인의 고민", text: "미팅 끝에 서다인이 노트북을 덮는다. {서다인}\"대표님, 사적인 거 하나만요. 대기업 브랜드팀에서 연락이 왔어요. 연봉이 지금의 1.5배예요. 근데 여기서 대표님 같은 분들 키우는 게 재밌기도 하고요.\"",
@@ -864,6 +864,7 @@ function chBox(S) {
   const wy = ANS.way(S), up = Math.round((C.lead + (wy?.lead || 0)) * 100), pp = Math.round((C.pass + (wy?.pass || 0)) * 100), rf = Math.round(C.refund * K * 100), d = Math.round((1 - st.mult) * 100);
   const cr = st.cold, crTxt = cr.ok ? ` 이번 한파 합격률 ${Math.round(cr.rate * 100)}% (평소 ${Math.round(cr.base * 100)}%)` : cr.base > 0 ? ` 평소 합격률 ${Math.round(cr.base * 100)}%` : "";
   const why = st.phase === "cold" ? `지금은 문의가 몰려요. 떨어지는 사람이 많으면 한파 뒤에 문의가 빠져요.${crTxt}`
+    : st.phase === "after" && cr.rate >= cr.base ? `한파 때 맡은 사람이 적어 후기가 덜 모였어요. 문의 −${d}%. 합격자를 내면 회복돼요.`
     : st.phase === "after" ? `한파 때 합격률이 ${Math.round(cr.rate * 100)}%로 내려가 후기가 덜 모였어요(평소 ${Math.round(cr.base * 100)}%). 문의 −${d}%. 합격자를 내면 회복돼요.`
     : S.t < L.from ? "4년 차부터 최근 1년 합격을 평소와 견줘요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : !st.on ? "아직 벌점이 없어요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : d < 1 ? "꾸준히 내면 벌점이 없어요. 쉬면 깎여요. 지금은 벌점 0이에요." : `${st.dry > 0 ? `${st.z}달째 합격자가 없어요. ` : ""}최근 1년 합격이 평소만 못해 문의와 신뢰가 ${d}% 줄었어요. 다시 합격자를 내면 돌아와요.`;
   const cold = stage === "on" ? `<div class="tiny bad" style="margin-top:8px"><span class="tag">채용 한파</span> 진행 중 · 남은 ${Math.max(0, cd.end - S.t)}달 · 신입 쪽 문의 +${up}% · 합격률 −${pp}%p · 떨어진 고객 ${Math.round(Math.min(0.6, C.failRef * K * (wy?.ref ?? 1)) * 100)}%가 환불 요구${rf ? ` · 실력 부족 환불 +${rf}%` : ""}</div>`

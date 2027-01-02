@@ -8,7 +8,7 @@ import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import { hashStr } from "./rng.js";
 export const on = () => !!D.MID40_ON;
-export const M4 = { from: 35, over: 90, per: 30, gap: 12, max: 3, pty: 36  , out: 6, outAt: [1, 3, 5], red: { mo: 12, grace: 20, gap: 14, fix: 12, fixMo: 14, ap: 2 } };
+export const M4 = { from: 35, over: 80  , per: 30, gap: 12, max: 3, pty: 36  , out: 6, outAt: [1, 3, 5], red: { mo: 12, grace: 20, gap: 14, fix: 12, fixMo: 14, ap: 2 } };
 if (typeof process !== "undefined" && process.env?.M4X) Object.assign(M4, JSON.parse(process.env.M4X));
 const X = { lone: () => 0, log: () => {}, stop: () => ({ ok: false }), busy: () => false, jobs: () => [] };
 export function use(o) { Object.assign(X, o); }
@@ -55,12 +55,12 @@ export function books(s, M, h, scenes) {
   for (const k of A) {
     const L = P[k]; if (L.length < M4.red.mo || L.reduce((a, b) => a + b, 0) >= -M4.red.mo  ) continue;
     if (s.t - (s.m4.a?.[k] ?? s.t) < M4.red.grace) continue;
-    const R = s.m4.r?.[k]; if (R && s.t - R.t < M4.red.gap) continue; if (X.busy(s, k)) continue;
+    const R = s.m4.r?.[k]; if (R && s.t - R.t < M4.red.gap * (R.n > 1 ? 2.5 : 1)  ) continue; if (X.busy(s, k)) continue;
     const sc = redScene(s, k); if (sc) { (s.m4.r ||= {})[k] = { t: s.t, n: (R?.n || 0) + 1 }; scenes.push(sc); return; }
   }
 }
 export function redScene(s, k) {
-  const L = TXT().red || [], M = TXT().redMore || [], n = s.m4?.r?.[k]?.n || 0, x = n > 1 && M.length ? M[Math.min(n - 2, M.length - 1)] : L[n === 0 ? hn(`${s.seed}|red|${k}`) % Math.max(1, L.length - 1) : L.length - 1]; if (!x) return null;  
+  const L = TXT().red || [], M = [...(TXT().redMore || []), ...(GEN.L45?.res?._redMore || [])], n = s.m4?.r?.[k]?.n || 0, x = n > 1 && M.length ? M[Math.min(n - 2, M.length - 1)] : L[n === 0 ? hn(`${s.seed}|red|${k}`) % Math.max(1, L.length - 1) : L.length - 1]; if (!x) return null;  
   const nm = D.SIDEJOBS[k]?.n || "투잡", sum = Math.abs((s.m4?.p?.[k] || []).reduce((a, b) => a + b, 0)), W = X.won ? X.won(sum) : sum + "만", f = (t) => X.jo ? t.replace(/\{일:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => X.jo(nm, a, b)).split("{일}").join(nm).split("{돈}").join(W) : t;
   return { kind: "event", tag: nm, title: f(x.title), text: f(x.text), bg: "home", id: "m4_red", pace: "keep", onChoose: "m4", m4: { k: "red", j: k }, choices: x.c.map((c, i) => ({ t: f(c.t), text: f(c.r), eff: i === 1 ? { ap: -M4.red.ap, ...(c.e || {}) } : c.e || {} })) };
 }

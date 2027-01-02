@@ -381,7 +381,7 @@ const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|�
  
 export function coworkers(s) { return s.cast.filter((id) => CT.isNowMate(s, id)); }  
  
-const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : job === "ucafe" ? !!s.uc?.stores?.some((x) => x.pre)   : false);
+const pastShock = (s, job) => (job === "tarot" ? (s.tarot?.lv || 0) >= 3 : job === "insta" ? (s.ins?.f || 0) >= 1000 : job === "webnovel" ? (s.webnovel?.ep || 0) >= 20 || (s.webnovel?.done || 0) >= 1 : job === "cs" ? (s.cs?.passes || 0) >= 1 : job === "tutoring" ? (s.tutoring?.studs || []).length > 0   : job === "ucafe" ? !!s.uc?.stores?.some((x) => x.pre)   : false);
 export function refresh(s, r) {  
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); }  
   for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {
@@ -461,7 +461,7 @@ export function month(s, r, notes) {
   if (s.hb.joined.includes("mentor") && hbLv(s, "mentor") >= 2 && isActive(s, "cs") && s.cs.open) s.cs.refer += 0.3;
 }
  
-export function tipAct(job, tip) { const T = ENTRY[job]?.tips || [], x = T.find((y) => y.t === tip) || T.find((y) => D.ACTIONS[y.a]?.n && String(tip).includes(D.ACTIONS[y.a].n)); return x?.a === "by_cs" ? "by_close"   : x?.a || null; }
+export function tipAct(job, tip) { const T = ENTRY[job]?.tips || [], x = T.find((y) => y.t === tip) || T.find((y) => D.ACTIONS[y.a]?.n && String(tip).includes(D.ACTIONS[y.a].n)) || (job === "webnovel" && /취재|장소|노트는 칸/.test(tip) ? { a: "wn_scout" } : job === "webnovel" && /시험 연재/.test(tip) ? { a: "wn_try" } : null)  ; return x?.a === "by_cs" ? "by_close"   : x?.a || null; }
  
 export function senReady(s, k) { const p = s.sj.rp?.[k], n = p?.sen || 0; if (!ENTRY[k] || n >= 3) return false; if (n === 0) return true; if (!isActive(s, k)) return false; return n === 1 || (ENTRY[k].flat ? (s[k]?.months || 0) >= 2 : p.t0 !== undefined && s.t - p.t0 >= 2); }
 export function todos(s) {
@@ -546,7 +546,7 @@ export const ENTRY = {
   chicken: { st: "num", need: 40, f0: 0.88, rm: 10, pt: 40, disc: 30, who: "c120", whoN: "치킨집 6년 차 점주",
     prep: { cost: 10, list: ["정보공개서 읽는 법 상담받기", "치킨집 주말 알바 체험", "원가표 만들기(재료비 47%·수수료와 배달비 17%)"] },
     acts: { ch_market: "mkt", ch_shift: "qual", ch_crew: "qual" },
-    shock: "오픈발 주문이 끝나자 배달앱 순위가 쭉 밀렸다. 리뷰 수는 옆 가게의 10분의 1. 매출은 본사가 말한 '초보 평균'에 한참 못 미치는데, 월세와 인건비는 그대로 나간다.",
+    shock: "오픈 주간이 지나자 배달앱 순위가 몇 칸 밀렸다. 쿠폰으로 온 사람은 많은데 또 온 사람은 적다. 리뷰 수는 옆 가게의 10분의 1. 매출은 본사가 말한 예상표보다 적은데, 월세와 인건비는 그대로 나간다.",
     tips: [{ a: "ch_market", k: "mkt", t: "배달앱 리뷰 답글이 순위예요. '배달퉁·플레이스 관리'를 매주 해요." }, { a: "ch_shift", k: "qual", t: "피크 타임엔 사장이 튀겨요. '매장 근무'로 맛과 속도를 잡아요." }, { a: "ch_crew", k: "qual", t: "알바가 그만두면 내가 튀겨야 해요. '알바 관리'로 빈자리부터 채워요." }],
     sen: [
       { t: "\"공시 창업비가 5,000만이라고 써 있어도 권리금·보증금·덕트 공사 붙으면 1.5억이에요. 재료비 47%, 배달수수료 15%, 인건비 17%, 월세 10% 빼면 남는 게 11%예요. 정보공개서는 계약 14일 전에 받아서 꼭 읽어요.\"", m: "실제 창업비 약 1.5억 · 영업이익 약 11% · 정보공개서 계약 14일 전 수령" },
@@ -877,6 +877,7 @@ export function hearInfo(s, r, src, who) {
   const QN = questOn(s) && s.t < QUEST.months && !(s.sj.active || []).length;  
   const P = ({ co: 0.3, people: 0.35, event: 0.18 }[src] || 0.2) * (QN ? QUEST.hearX : 1);
   if (!s.sj?.open || !r.chance(P)) return null;
+  if ((s.ng?.n || 1) === 1 && s.t < 36 && (s.sj.active || []).length) return null;  
   let pool = null;
   if (who && CHAR[who]) { const m = WHO_JOB.find(([re]) => re.test(CHAR[who].job || "")); if (m) pool = m[1]; }
   let cands = (pool || Object.keys(D.SIDEJOBS)).filter((k) => mainPlay(k) && !isFound(s, k));

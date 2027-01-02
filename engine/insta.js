@@ -1067,7 +1067,7 @@ function evList(s, r) {
     ], { rec: I.fan >= 60 ? 1 : 0 }) },
     { id: "cv_tired", w: 5, force: () => I.tired >= 16, ok: () => I.tired >= 16, mk: () => EV("cv_tired", "나는 누구인가", `${(PLANS[I.plan] || PLANS[3]).n} 약속을 ${I.streak}달째 지키는 중. 새벽 2시, 캡션을 쓰다 멈췄다. 컨셉 속 나와 진짜 나 사이가 너무 멀다.`, [
       C("한 달 쉰다(연속 기록은 끊긴다)", { plan: 2, streak0: 1, tired: 0, fan: -2, mental: 15 }, "휴대폰을 서랍에 넣었다. 잠을 잤다."),
-      C("약속을 한 단계 낮춘다", { plan: I.plan === 5 ? 3 : 2, streakHalf: 1, tired: -10, mental: 6 }, "주 2~3회면 숨이 쉬어진다."),
+      C(I.plan === 2 ? "이번 달만 약속을 느슨하게 잡는다" : "약속을 한 단계 낮춘다", { plan: I.plan === 5 ? 3 : 2, streakHalf: 1, tired: -10, mental: 6 }, "이만하면 숨이 쉬어진다."),
       C("버틴다", { tired: -4, mental: -8 }, "또 캡션을 썼다. 거울 속 얼굴이 낯설다."),
     ], { rec: s.mental < 45 ? 0 : 1 }) },
      

@@ -65,6 +65,6 @@ export function choose(s, i, sc, h) {
   const l = h.addInt(sc.job, INT); return l ? [l] : [];
 }
  
-export const hello = (s, job) => (s.tst?.j === job && s.t - s.tst.t <= 24 ? `{${TX[job].who}}"${TX[job].hi}" {지문}토요일 하루를 기억하고 있었다. 이번에는 내가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.` : null);
+export const hello = (s, job) => (s.tst?.j === job && s.t - s.tst.t <= 24 ? `{${TX[job].who}}"${TX[job].hi}" 토요일 하루를 기억하고 있었다. 이번에는 내가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.` : null);
 export const shock = (s, job) => (s.tst?.j === job ? TX[job].sh + " " : "");
 export const TASTE_TX = TX;

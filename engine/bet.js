@@ -8,7 +8,7 @@
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import * as M4 from "./mid40.js";
-import { hashStr } from "./rng.js";
+import { hashStr } from "./rng.js"; import * as L45 from "./life45.js";
 export const on = () => !!D.BET_ON;
 export const BT = { reads: 2, from: [39, 40.6], to: 43.5, nw: 0.04, lo: 900, hi: 9000, small: 0.25, sSz: 0.4  , B: 80, Bs: 20, dur: [6, 9], durS: 4, ap: 3, back: 1.35, near: 0.13, nearS: 0.18, wMax: 6, nat: [0.6, 0.45], met: 1.3, k: 0.34  , auto: 0.5, flaw: 12, unit: { win: 1.15, near: 1.07, small: 1.07 }, rep: { win: 14, near: 8, small: 8 }, lead: { on: 0.9, win: 1.08, lose: 0.88, no: 0.9 }, loseUnit: 0.92, hrs: { on: 6, onS: 3, win: 0.65 }  , rest: 2  , oneGap: [2, 4], oneTo: 49.3 };
 if (typeof process !== "undefined" && process.env?.BTX) Object.assign(BT, JSON.parse(process.env.BTX));
@@ -86,7 +86,7 @@ export function openSc(s) {
   return sc(s, g0, { ...x, text, c: T.open.c }, "open", { o: { v, pb, st }, sc: { pace: "keep" }, ch: (i, c) => (i > 1 ? {} : { t: wk(ft(s, { st: st[i], B: [BT.B, BT.Bs][i] }, c.t), [BT.hrs.on, BT.hrs.onS][i]), text: ft(s, { st: st[i], B: [BT.B, BT.Bs][i] }, c.r), ...(canPay(s, st[i]) ? {} : { cost: st[i] }) }) });
 }
 function pay(s, v, L, why) {  
-  const keep = 200, need = v - Math.max(0, s.cash - keep); if (need > 0 && s.invest > 0) { const q = Math.min(s.invest, Math.ceil(need)); s.invest -= q; s.cash += q; L.push(`투자금에서 ${X.won(q)}을 뺐다`); }
+  const keep = 200, need = v - Math.max(0, s.cash - keep); if (need > 0 && s.invest > 0) { const q = Math.min(s.invest, Math.ceil(need)); s.invest -= q; s.cash += q; s.invHold = 0;   L.push(`투자금에서 ${X.won(q)}을 뺐다`); }
   L.push(...X.eff(s, { cash: -Math.round(v), cashAs: why || "타로 책 인세" }));
 }
 function begin(s, o, i, L) {
@@ -108,7 +108,7 @@ const base = (s, k) => (k === "live" ? clamp(3 + (s.tarot.follow || 0) / 2500, 3
 export const boxes = (s, k, ez) => { const g = G(s); return BT.k * base(s, k) * (met(s, k) ? BT.met : 1) * (1 + 0.08 * g.w) * (0.75 + s.tarot.rep / 280) * (g.us[k] ? 0.55 : 1) * (SEA[sea(s, k)] || 1) * (ez ? 2 : 1) * sz(g); };
 const effOf = (s, k) => { const p = PL[k]; return { ...(p.out && out(s) ? p.out : p.e) }; };
 const NM = { hp: "스태미너", mental: "멘탈", eye: "회사 눈치", tr_rep: "타로 평판", tr_reg: "단골" };
-export function tell(s, k) { const g = G(s), p = PL[k], L = Object.entries(effOf(s, k)).filter(([q]) => q !== "eye" || !out(s)).map(([q, v]) => `${NM[q]} ${lose$(v)}${Math.round(Math.abs(q === "eye" && v > 0 ? v * X.eyeM(s) : v))}`); if (p.c) L.push(`돈 −${X.won(Math.round(g.st * p.c))}`); return L.join(" · "); }
+export function tell(s, k) { const g = G(s), p = PL[k], L = Object.entries(effOf(s, k)).filter(([q]) => q !== "eye" || !out(s)).map(([q, v]) => q === "mental" ? `멘탈 ${((m) => (m ? (m > 0 ? "+" : "−") + Math.abs(m) : "그대로"))(L45.gainM(s, v))}`   : `${NM[q]} ${lose$(v)}${Math.round(Math.abs(q === "eye" && v > 0 ? v * X.eyeM(s) : v))}`); if (p.c) L.push(`돈 −${X.won(Math.round(g.st * p.c))}`); return L.join(" · "); }
 export function why(s, k, ez) { const g = G(s); if (!live(s)) return "지금은 할 수 없어요"; if (g.did === s.t) return "이번 달엔 이미 다녀왔어요"; if (s.pending) return "장면을 먼저 끝내세요"; if (s.ap < BT.ap) return `행동력이 모자라요(${BT.ap} 필요)`; if (s.hp <= 8) return "스태미너가 바닥났어요. 쉬거나 다음 달로"; if (ez && (g.ez || M4.cells(s) <= 0)) return "여유는 승부 하나에 한 칸만 써요"; if (k && !offers(s).includes(k)) return "이번 달엔 갈 수 없는 곳이에요"; return null; }
 function sell(s, g, n, half) { n = Math.min(g.L, n); g.L = Math.round((g.L - n) * 10) / 10; g.sm += half ? n / 2 : n; return n; }
 export function go(s, k, ez = false) {

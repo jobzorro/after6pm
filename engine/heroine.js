@@ -7,7 +7,9 @@
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
-import { hashStr } from "./rng.js";
+import { hashStr } from "./rng.js"; import { eased } from "./banmal.js";
+ 
+const ez = (s, id, x) => { const b = eased(s, id) || !!s.rel?.[id]?.lover || !!s.rel?.[id]?.spouse, f = (t) => (typeof t === "string" ? t.replace(/\{e:([^|{}]*)\|([^{}]*)\}/g, (_, j, k) => (b ? k : j)) : t); return { ...x, text: f(x.text), choices: (x.choices || []).map((c) => ({ ...c, t: f(c.t), text: f(c.text) })) }; };
 import { jobAged } from "./fit.js";  
 import { touch } from "./love.js";  
 import { CHAR, addAff, addMoney, isRomanceable, heartOpen, ensureRel, log, jo, creditRoom, partLove, weddingScene, START_BOND, BOND_N } from "./core.js";
@@ -62,7 +64,8 @@ export function bondIn(s, used) {
   }
   return out;
 }
-export const bondLabel = (s, id) => { const x = s.rel?.[id], P = DEF[id]?.past; if (!x?.bond) return ""; return P && P.for === s.me.gender && P.bond === x.bond && P.label ? P.label : BOND_N[x.bond] || ""; };
+export const bondLabel = (s, id) => { const x = s.rel?.[id], P = DEF[id]?.past; if (!x?.bond) return ""; return P && P.for === s.me.gender && P.bond === x.bond && P.label ? P.label : (/요[.?!~, ]|요$|니다/.test(CHAR[id]?.lines?.hello || "") && BOND_K[x.bond])   || BOND_N[x.bond] || ""; };
+const BOND_K = { army: "군대에서 알던 사람", club: "동아리에서 알던 사람", univ: "대학 때 알던 사람" };
 
  
 export function ensure(s) {
@@ -101,8 +104,8 @@ function tell(s, id, ev0, notes, scenes) {
 }
 function chatScene(s, id, ev) {
   const c = CHAR[id], ch = ev.chat, Q = { 2: 2, 1: 1, 0: -1 };
-  return { kind: "event", who: id, expr: "neutral", tag: "까톡", chat: true, chatF: true, title: `${c.name} · ${ch.time || "밤 9:40"}`, onChoose: "hl_chat", hlK: ev.k, text: (ch.msg || []).join("\n"), best: [],
-    choices: [...(ch.opts || []).map((o) => ({ t: o.t, eff: { aff: Q[o.q] ?? 0 }, text: o.re })), { t: "답하지 않는다", eff: { aff: -1 }, text: txt(s, id, ch.ignore) || "읽고 답하지 않았다." }] };  
+  return ez(s, id, { kind: "event", who: id, expr: "neutral", tag: "까톡", chat: true, chatF: true, title: `${c.name} · ${ch.time || "밤 9:40"}`, onChoose: "hl_chat", hlK: ev.k, text: (ch.msg || []).join("\n"), best: [],
+    choices: [...(ch.opts || []).map((o) => ({ t: o.t, eff: { aff: Q[o.q] ?? 0 }, text: o.re })), { t: "답하지 않는다", eff: { aff: -1 }, text: txt(s, id, ch.ignore) || "읽고 답하지 않았다." }] });  
 }
 
 
@@ -225,7 +228,7 @@ export function needOk(s, id, N) {
 }
 function whoOk(s, id, who, b) {
   const c = CHAR[id], x = s.rel?.[id]; if (!c || !x) return false;
-  if (who === "open") return RD.loveOpen(s) && isRomanceable(s, c) && heartOpen(s, id) && !x.spouse && (x.lover || !myLove(s, id));
+  if (who === "open") return RD.loveOpen(s) && isRomanceable(s, c) && heartOpen(s, id) && !x.spouse && (x.lover || (!myLove(s, id) && !(x.exT != null && x.exKind === "lost")  ));
   if (who === "lover") return RD.loveOpen(s) && (!!x.lover || (!!x.spouse && b?.sp !== false));
   if (who === "ex") return x.exT != null && !x.lover && !x.spouse;
   return true;  
@@ -260,8 +263,8 @@ function scene(s, id, b) {
   for (const a of arr(b.adds)) if (needOk(s, id, a.need)) text += " " + a.text;
   text += deja(s, id);
   const f = (t) => fillMe(s, t);
-  return { kind: "event", who: id, expr: b.expr || (b.fork ? "neutral" : "smile"), tag: b.tag || (b.fork ? "갈림길" : "인연"), title: `${c.name} · ${b.title}`, text: f(text), onChoose: "hl_beat", hlK: b.k, hlT: s.t, hlI: chs.map((q) => q.i), best: [], ...(b.bg ? { bg: b.bg } : {}),
-    choices: chs.map(({ ch }) => (ch.check ? { t: f(ch.t), check: ch.check, ok: { text: f(ch.ok?.text), eff: { ...(ch.ok?.eff || {}) } }, ng: { text: f(ch.ng?.text), eff: { ...(ch.ng?.eff || {}) } } } : { t: f(ch.t), eff: effOf(s, id, ch), text: f(fr && ch.ftext ? ch.ftext : ch.text) })) };
+  return ez(s, id, { kind: "event", who: id, expr: b.expr || (b.fork ? "neutral" : "smile"), tag: b.tag || (b.fork ? "갈림길" : "인연"), title: `${c.name} · ${b.title}`, text: f(text), onChoose: "hl_beat", hlK: b.k, hlT: s.t, hlI: chs.map((q) => q.i), best: [], ...(b.bg ? { bg: b.bg } : {}),
+    choices: chs.map(({ ch }) => (ch.check ? { t: f(ch.t), check: ch.check, ok: { text: f(ch.ok?.text), eff: { ...(ch.ok?.eff || {}) } }, ng: { text: f(ch.ng?.text), eff: { ...(ch.ng?.eff || {}) } } } : { t: f(ch.t), eff: effOf(s, id, ch), text: f(fr && ch.ftext ? ch.ftext : ch.text) })) });
 }
  
 function effOf(s, id, ch) { const o = { ...(ch.eff || {}) }; for (const q of arr(ch.effIf)) if (needOk(s, id, q.need)) for (const [k, v] of Object.entries(q.eff || {})) o[k] = typeof v === "number" && typeof o[k] === "number" ? o[k] + v : v; return o; }
@@ -275,6 +278,7 @@ const EX_RE = [
 
 const exReady = (s, id, H, x) => (H.exN != null && H.exN >= x.exT + HLV.exGap && s.t >= H.exN) || !(DEF[id].life || []).some((ev) => H.L?.[ev.k] == null && H.plan?.[ev.k] != null);
 function exScene(s, id) {
+  { const y = s.rel?.[id] || {}, seen = Math.max(-99, ...Object.keys(y.talks || {}).map(Number).filter((t) => t < s.t), y.tn?.sp ?? -99, y.dateT ?? -99, y.lastChat?.t ?? -99); if (s.t - seen < 6) return null; }  
   const d = DEF[id], H = s.hl?.[id], x = s.rel?.[id], c = CHAR[id]; if (!d?.ex || !H || !x || x.exT == null || x.lover || x.spouse || H.exRe != null || s.t - x.exT < HLV.exGap || isAway(s, id) || !exReady(s, id, H, x)) return null;
   const cold = x.exKind === "left", lost = x.exKind === "lost", say = lost ? d.ex.lost : cold ? d.ex.cold : d.ex.soft; if (!say && !lost) return null;  
   const said = say ? ` {${id}}${/^"/.test(say) ? say : `"${say}"`}` : ` ${jo(c.name, "이", "가")} 먼저 알아보고 손을 들었다. 그 사람 곁의 누군가 얘기는 하지 않았다.`;

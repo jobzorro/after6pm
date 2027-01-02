@@ -249,7 +249,9 @@ const defOf = (x) => RIVALS[x.job]?.list.find((q) => q.id === x.id) || {};
  
 export function callOf(x) { if (x.who && CHAR[x.who]) return CHAR[x.who].name; const ow = defOf(x).ow ?? WORDS[x.job]?.ow ?? ""; return ow ? `${x.n} ${ow}` : x.n; }
 const HUMAN = new Set(["drink", "tired", "respect", "bench", "tip", "move", "united"]);  
+const sagaPal = (s, x) => !!x.who && s.saga?.rv?.id === x.who && /동맹|동업|연인/.test(s.saga.R?.br || "");  
 function okEv(s, e, x) {
+  if (e.g === false && sagaPal(s, x)) return false;
   if (HUMAN.has(e.id) && defOf(x).bot) return false;
   if (e.need === "on" && x.st !== "on") return false;
   if (e.need === "ally" && x.st !== "ally" && !x.fr) return false;
@@ -276,8 +278,9 @@ function meetScene(s, x) {
   const wn = x.who && CHAR[x.who]?.name, sr = x.sen && d.sr, knew = !!(sr && x.knew), ban = BANMAL.has(x.who);
    
   const intro = sr ? (knew ? sr.a : s.tst?.j === x.job && sr.c ? sr.c : x.met ? sr.b.replace(/(소문으로만|말로만|이름만) 듣던|이름만 알던|영상으로만 보던/, "몇 번 인사한") : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : x.n === wn ? (x.met ? "아는 이름이 보였다.\n" : "처음 보는 이름이 보였다.\n")   : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro);  
+  const sg = !!wn && !!x.who && s.saga?.rv?.id === x.who;  
   const spy = on ? { cs: "취준생인 척 상담을 넣어 본다", insta: "부계정으로 조용히 지켜본다", tarot: "손님인 척 상담을 받아 본다", webnovel: "1화부터 정주행해 본다", tutoring: "학부모인 척 문의해 본다", petsit: "보호자인 척 예약 문의를 넣어 본다", carwash: "고객인 척 예약을 넣어 본다", buying: "고객인 척 견적을 받아 본다", vibe: "고객인 척 견적을 넣어 본다" }[x.job] : "손님인 척 정찰을 간다";
-  return { kind: "event", tag: "라이벌", title: `라이벌 등장 · ${x.n}`, ...(x.who ? { who: x.who, expr: "smile" } : {}), text: `${intro}\n(${KIND_N[x.kind]} · 실력 ${x.sk} · 가격 내 ${x.pc}% · ${D.SIDEJOBS[x.job].n} 이익 −${pct(x.p)} 압박)`, onChoose: "rv_meet", rv: x.id, cine: cine("rival_appear"),
+  return { kind: "event", tag: "라이벌", title: sg ? `${wn}의 새 간판` : `라이벌 등장 · ${x.n}`, ...(x.who ? { who: x.who, expr: "smile" } : {}), text: `${sg ? `${jo(wn, "이", "가")} 간판을 새로 걸었다. 이름은 '${x.n}'. 미리 들은 말은 없다. 손님 몇이 벌써 그쪽 얘기를 한다.` : intro}\n(${KIND_N[x.kind]} · 실력 ${x.sk} · 가격 내 ${x.pc}% · ${D.SIDEJOBS[x.job].n} 이익 −${pct(x.p)} 압박)`, onChoose: "rv_meet", rv: x.id, cine: cine("rival_appear"),
     choices: fixChecks([
       K(spy, Wd.q, -5, O(`약점이 보였다. ${x.kind === "price" ? "싼 대신 디테일이 없다." : "좋긴 한데 손이 많이 가서 오래 못 버틸 것 같다."} 내 ${L(Wd.i)} 다시 손봤다.`, { stat: { [Wd.q]: 1 } }, { p: -0.02 }), O("구경만 하고 왔다. 솔직히 좋았다. 그게 더 무섭다.", { mental: -2 })),
       d.bot ? C("고객센터에 인사 메일을 보낸다", { cash: -M(s, 3), mental: 1 }, `답장이 왔다. "소중한 의견 감사합니다." 자동 응답이다. 사흘 뒤 담당자가 따로 연락해 왔다. 사람이 있긴 있었다.`, { rel: 20 })
@@ -291,7 +294,7 @@ function evScene(s, e, x) {
   const Wd = wordsOf(x), h = callOf(x);
   let sc = e.mk(s, x, Wd, h);
   const ov = (ONLINE(x.job) ? ONL[e.id] : SPC[e.id]?.[x.job]); if (ov) sc = overlay(sc, ov(s, x, Wd, h));  
-  return { kind: "event", tag: "라이벌", title: sc.title, ...(x.who && CHAR[x.who] ? { who: x.who } : {}), text: sc.text + `\n(라이벌 ${x.n}${x.who && CHAR[x.who] ? ` · ${CHAR[x.who].name}` : ""} · ${KIND_N[x.kind]} · 실력 ${x.sk})`, onChoose: "rv_ev", rv: x.id, ev: e.id, cine: e.cine ? cine(e.cine) : undefined, choices: fixChecks(sc.choices, x) };
+  return { kind: "event", tag: "라이벌", title: sc.title, ...(x.who && CHAR[x.who] ? { who: x.who } : {}), text: sc.text + `\n(라이벌 ${x.n}${x.who && CHAR[x.who] ? ` · ${CHAR[x.who].name}` : ""} · ${KIND_N[x.kind]} · 실력 ${x.sk})`, rpT: `\n(라이벌 ${x.n}${x.who && CHAR[x.who] ? ` · ${CHAR[x.who].name}` : ""} · ${KIND_N[x.kind]} · 실력 ${x.sk})`,   onChoose: "rv_ev", rv: x.id, ev: e.id, cine: e.cine ? cine(e.cine) : undefined, choices: fixChecks(sc.choices, x) };
 }
 
  
@@ -337,7 +340,7 @@ export const EVS = [
     K("정중한 답글을 하나하나 단다", "talk", -5, O(`답글을 본 ${w.c}들이 오히려 편을 들어 줬다.`, { mental: 2 }), O("답글이 변명처럼 읽혔다.", { mental: -2 }, { mod: [-0.04, 3] })),
     K("똑같이 갚아 준다", "sense", 15, O("아무도 몰랐다. 그런데 기분이 별로다.", { mental: -1 }, { p: -0.02, rel: -20 }), O(`캡처가 동네 커뮤니티에 돌았다. '${jo(w.ow, "이", "가")} 직접 테러?'`, { mental: -8 }, { mod: [-0.1, 6], rel: -30 })),
   ] }) },
-  { id: "renew", g: false, need: "on", kind: "skill", mk: (s, x, w, h) => ({ title: "라이벌 리뉴얼", text: `${I(x.n)} 리뉴얼했다. 새 사진이 동네 커뮤니티를 도배했다. 내 ${U(w.sh)} 갑자기 어제 산 옷처럼 낡아 보인다.`, choices: [
+  { id: "renew", g: false, need: "on", kind: "skill", ok: (s, x) => s.t - x.t >= 12  , mk: (s, x, w, h) => ({ title: "라이벌 리뉴얼", text: `${I(x.n)} 리뉴얼했다. 새 사진이 동네 커뮤니티를 도배했다. 내 ${U(w.sh)} 갑자기 어제 산 옷처럼 낡아 보인다.`, choices: [
     C(`나도 손본다 (${won(M(s, 150))})`, { cash: -M(s, 150), mental: 2 }, "새 단장. 사진을 다시 찍으니 이쪽도 꽤 괜찮다.", { p: -0.03, sk: 4 }),
     K("홍보로 맞선다", "mkt", 5, O("'오래돼서 편한 곳' 컨셉이 의외로 먹혔다.", { stat: { mkt: 1 } }, { p: -0.02, sk: 4 }), O("홍보비만 나갔다.", { cash: -M(s, 20), mental: -2 }, { sk: 4, p: 0.01 })),
     C("버틴다. 새것도 1년이면 헌것", { mental: -1 }, "1년은 생각보다 길다.", { sk: 4, p: 0.02 }),
@@ -413,7 +416,7 @@ export const EVS = [
     C("속으로 으쓱한다", { mental: 7 }, "오늘 저녁은 내가 쏜다. 나한테.", {}),
   ] }) },
   { id: "drink", g: true, ok: (s, x) => x.rel >= 10 || x.st === "ally", mk: (s, x, w, h) => ({ title: "라이벌과 술 한잔", text: `밤 11시, ${h}의 문자. "마감했어요? 한잔할래요? 이 일 하는 사람끼리만 아는 얘기가 있잖아요."`, choices: [
-    C("간다", { cash: -M(s, 8), mental: 5, hp: -2 }, "진상 손님 얘기로 두 시간을 웃었다. 이 사람, 적이 아니었다.", { rel: 22 }),
+    C("간다", { cash: -M(s, 8), mental: 5, hp: -2 }, `진상 손님 얘기로 두 시간을 웃었다. ${x.st === "ally" ? "헤어질 때 다음 날짜까지 잡았다." : "이 사람, 적이 아니었다."}`, { rel: 22 }),
     C("오늘은 피곤하다고 한다", { hp: 2 }, `"다음에 꼭이요." 답장에 웃는 이모티콘.`, { rel: 3 }),
   ] }) },
   { id: "tip", g: true, need: "ally", mk: (s, x, w, h) => ({ title: "노하우 교환", text: `${I(h)} 엑셀 파일 하나를 보냈다. "제가 쓰는 관리표예요. 그쪽 것도 보여 줘요."`, choices: [
@@ -442,13 +445,13 @@ export const EVS = [
   ] }) },
   { id: "accident", g: true, need: "on", mk: (s, x, w, h) => ({ title: "라이벌의 사고", text: `${x.n}에 ${I(w.acc)} 터졌다. 동네가 시끄럽다. ${w.c}들이 갈 곳을 찾는다.`, choices: [
     C("몰려온 손님을 받는다", { hp: -4 }, `한 달 내내 바빴다. 넘어온 ${w.c} 절반이 남았다.`, { mod: [0.08, 4] }),
-    C(`${L(h)} 도와준다`, { hp: -3, mental: 4 }, `"이 은혜 안 잊을게요." 경쟁자가 그날 친구가 됐다.`, { rel: 30, p: -0.02 }),
+    C(`${L(h)} 도와준다`, { hp: -3, mental: 4 }, `"이 은혜 안 잊을게요." 그 뒤로 ${I(h)} 먼저 안부를 묻는다.`, { rel: 30, p: -0.02 }),
     C("조용히 내 일을 한다", { mental: 1 }, `말을 아끼니 오히려 ${I(w.c)} 믿어 줬다.`, { mod: [0.04, 3] }),
   ] }) },
-  { id: "bench", g: true, need: "on", kind: "skill", mk: (s, x, w, h) => ({ title: "몰래 벤치마킹", text: `손님인 척 ${x.n}에 가 봤다. 들어서자마자 알겠다. 잘되는 데는 이유가 있다.`, choices: [
+  { id: "bench", g: true, need: "on", kind: "skill", mk: (s, x, w, h) => ({ title: x.who ? "옆집 구경" : "몰래 벤치마킹", text: x.who ? `쉬는 날 ${x.n}에 가 봤다. 얼굴을 아는 사이라 손님인 척은 못 한다. 그래도 들어서자마자 알겠다. 잘되는 데는 이유가 있다.`   : `손님인 척 ${x.n}에 가 봤다. 들어서자마자 알겠다. 잘되는 데는 이유가 있다.`, choices: [
     K("배울 점을 메모해 온다", "sense", -5, O("세 가지를 바로 따라 했다. 다음 주 후기가 달라졌다.", { stat: { [w.q]: 2 } }, { p: -0.02 }), O("너무 많아서 뭘 배워야 할지 모르겠다.", { mental: -2 })),
     C("그냥 손님으로 즐긴다", { mental: 3, cash: -M(s, 3) }, "좋은 걸 좋다고 인정하니 마음이 편하다."),
-    C("정체를 밝히고 인사한다", { mental: 1 }, `"알아봤어요. 들어오실 때부터." 둘 다 웃었다.`, { rel: 15 }),
+    C(x.who ? "비결을 대놓고 묻는다" : "정체를 밝히고 인사한다", { mental: 1 }, x.who ? `"그걸 그냥 물어보시네요." 반은 알려 주고 반은 웃고 넘어갔다.` : `"알아봤어요. 들어오실 때부터." 둘 다 웃었다.`, { rel: 15 }),
   ] }) },
   { id: "tired", g: true, need: "on", ok: (s, x) => s.t - x.t >= 12, mk: (s, x, w, h) => ({ title: "라이벌의 새벽", text: `새벽 1시, ${x.n} 불이 아직 켜져 있다. ${I(h)} 셔터 앞에 쪼그려 앉아 있다. 나도 저랬던 날이 있다.`, choices: [
     C("편의점 커피를 건넨다", { cash: -1, mental: 3 }, `"…고마워요. 이 일 진짜 쉽지 않죠?" 한 시간을 같이 앉아 있었다.`, { rel: 25, p: -0.01 }),
@@ -573,7 +576,7 @@ const ONL = {
     cs: `취준 커뮤니티에 글이 올라왔다. '${offCo(s) ? "회사 그만두고 첨삭만 하는 사람, 믿어도 됨?" : "회사 다니면서 부업으로 첨삭하는 사람, 믿어도 됨?"}' 이름은 없는데 누가 봐도 나다. 글쓴이 흔적을 따라가 보니 ${x.n} 근처였다.`,
     insta: `익명 계정이 스토리를 올렸다. '협찬인데 광고 표기 늦게 다는 계정 있음.' 이름은 없는데 누가 봐도 나다. 그 계정이 팔로우하는 곳은 ${x.n} 하나뿐이다.`,
     tarot: `상담 후기 게시판에 글이 올라왔다. '${offCo(s) ? "독학으로 배운 타로, 돈 내고 볼 만함?" : "회사원이 취미로 보는 타로, 돈 내고 볼 만함?"}' 누가 봐도 나다. 글쓴이 흔적을 따라가 보니 ${x.n} 근처였다.`,
-    webnovel: `작가 게시판에 저격 글이 올라왔다. '${offCo(s) ? "갑자기 튀어나온 신인이 순위권인 게 말이 됨?" : "직장인이 취미로 쓰는 글이 순위권인 게 말이 됨?"}' 작품 이름은 없는데 누가 봐도 나다. 글쓴이 말투가 ${x.n} 후기와 똑같다.`,
+    webnovel: `작가 게시판에 저격 글이 올라왔다. '${offCo(s) ? (s.webnovel?.done || 0) >= 3 ? "맨날 나오던 작가가 또 순위권인 게 말이 됨?" : "갑자기 튀어나온 신인이 순위권인 게 말이 됨?" : "직장인이 취미로 쓰는 글이 순위권인 게 말이 됨?"}' 작품 이름은 없는데 누가 봐도 나다. 글쓴이 말투가 ${x.n} 후기와 똑같다.`,
     tutoring: `맘카페에 글이 올라왔다. '${offCo(s) ? "학원 경력 없는 과외 선생님, 시험 기간에 책임지나요?" : "회사 다니면서 과외하는 선생님, 시험 기간에 책임지나요?"}' 누가 봐도 나다. 댓글에는 ${I(x.n)} 추천돼 있다.`,
     petsit: `동네 반려인 단톡방에 글이 올라왔다. '${offCo(s) ? "혼자 하는 시터, 아프면 고양이 밥은 누가 줘요?" : "회사 다니는 시터, 야근하면 고양이 밥은 누가 줘요?"}' 누가 봐도 나다. 댓글에는 ${I(x.n)} 추천돼 있다.`,
     carwash: `입주민 단톡방에 글이 올라왔다. '${offCo(s) ? "혼자 다니는 출장 세차, 흠집이 나면 누가 책임져요?" : "회사 다니면서 주말에만 하는 세차, 흠집이 나면 누가 책임져요?"}' 이름은 없는데 누가 봐도 나다. 댓글에는 ${I(x.n)} 추천돼 있다.`,

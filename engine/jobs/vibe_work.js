@@ -7,7 +7,7 @@
  
 import { won, jo, addMoney } from "../core.js";
 import * as GEN from "../../gen/data.js";
-import * as F4 from "../fun4.js";
+import * as F4 from "../fun4.js"; import * as GUX from "./guest.js";
 const ENV = typeof process !== "undefined" ? process.env || {} : {}, hash = () => (typeof location !== "undefined" ? location.hash || "" : "");
 export const VW = {
   cal: [1, 4, 7, 10], cal2: [1, 7], split: 35, m0: 4, wait: 2, wait2: 3,  
@@ -47,7 +47,7 @@ function norm(s, g) {
     if (v > 0 && VW.up[k]) v = k === "users" ? Math.round(v * VW.up[k] * 10) / 10 : Math.max(1, Math.round(v * VW.up[k])); o[k] = k === "cash" ? Math.round(v * pi(s)) : v; }
   return o;
 }
-export const tell = (s, g) => Object.entries(norm(s, g)).map(([k, v]) => (k === "cash" ? `돈 ${v > 0 ? "+" : "−"}${won(Math.abs(v))}` : k === "users" ? `${NAME[k]} ${pm(v, 1)}%` : k === "debt" ? (v > 0 ? `코드 숙제 ${v}달 밀림` : `코드 숙제 ${-v}달 줄어듦`) : `${NAME[k]} ${pm(v)}`)).join(" · ");
+export const tell = (s, g) => Object.entries(norm(s, g)).map(([k, v]) => (k === "mental" ? GUX.menT(s, v)   : k === "cash" ? `돈 ${v > 0 ? "+" : "−"}${won(Math.abs(v))}` : k === "users" ? `${NAME[k]} ${pm(v, 1)}%` : k === "debt" ? (v > 0 ? `코드 숙제 ${v}달 밀림` : `코드 숙제 ${-v}달 줄어듦`) : `${NAME[k]} ${pm(v)}`)).join(" · ");
 export function give(s, g, out, own, rid) {  
   const V = s.vibe, o = norm(s, g); if (!V) return;
   if (o.cash) { s.cash += o.cash; addMoney(s, o.cash > 0 ? "inc" : "exp", o.cash > 0 ? "바이브코딩 외주" : "바이브코딩 도구·서버", Math.abs(o.cash)); out.push(`돈 ${o.cash > 0 ? "+" : "−"}${won(Math.abs(o.cash))}`); }

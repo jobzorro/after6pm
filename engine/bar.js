@@ -5,6 +5,7 @@
  
  
  
+import * as L45 from "./life45.js";
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import { hashStr } from "./rng.js";
@@ -81,7 +82,7 @@ export function build(s, x, place, who, jo, CHAR) {
  
 export function cands(s, place, Q, away) {
   const B = st(s);
-  return (T().scenes || []).filter((x) => x.at === place && !(Q && Q.has(x.id)) && !(B.sn[x.id] !== undefined && s.t - B.sn[x.id] < BAR.rest * (B.k[x.id] || 1)) && condOk(s, x, away));
+  return (T().scenes || []).filter((x) => x.at === place && !(Q && Q.has(x.id)) && !(B.k[x.id] && L45.noAgain(s))   && !(B.sn[x.id] !== undefined && s.t - B.sn[x.id] < BAR.rest * (B.k[x.id] || 1)) && condOk(s, x, away));
 }
  
 export function roll(s, place, Q, away) {

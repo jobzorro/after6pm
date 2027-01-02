@@ -27,7 +27,7 @@ const DEF = () => ({ v: 1, seen: [], evT: -99, months: 0, streak: 0, bestStreak:
  
 function evList(s) {
   const I = s.ins, X = s.sx.insta, u = unit(s), f = I.f || 0;
-  const chal = clamp(Math.round(f / 150), 8, 40);  
+  const chal = clamp(Math.round(f / 150), 8, 40); const fee = Math.max(1, Math.round(P(s, 100) / 100));    
   const noBread = !!I.cc?.topic && I.cc.topic !== "food";  
   const back = Math.max(6, Math.floor(P(s, 3) * 10000 / 3900));  
   const gongRev = Math.round(Math.sqrt(f) * 1.2 * clamp(I.eng / 0.06, 0.5, 2) * 0.8);  
@@ -59,9 +59,9 @@ function evList(s) {
     { id: "e08", ph: "mid", ok: () => f >= 1000 && company(s), t: "부장님이 팔로우했다", x: "팔로워 알림에 낯익은 아이디가 떴다. 부장님이다. 어제 올린 릴스 배경에 회사 로비가 살짝 나왔다.",
       c: [{ t: "회사가 보이는 콘텐츠를 다 내린다", eff: { eye: -3, ins_fp: -2 }, text: "게시물 14개를 보관함으로 옮겼다. 피드에 구멍이 숭숭 났다." },
           { t: "겸직 규정을 확인하고 당당히 둔다", check: { stat: "career", dc: 45 }, ok: { text: "취업규칙엔 '업무에 지장 없는 SNS 활동'은 문제없다고 돼 있었다. 다음 날 부장님이 하트를 눌렀다.", eff: { eye: -1, mental: 3 } }, ng: { text: "규정은 애매했고 부장님은 애매하지 않았다. \"요즘 바쁜가 봐? 인별 보니까.\"", eff: { eye: 8 } } }] },
-    { id: "e09", ph: "mid", ok: () => f >= 3000, t: "7일 루틴 챌린지", x: `'${company(s) ? "퇴근 후" : "저녁"} 7일 루틴' 챌린지를 열었더니 ${chal}명이 1만 원씩 냈다. 매일 밤 인증 사진 ${chal}장에 피드백을 달아야 한다.`,
-      c: [{ t: "매일 밤 30분 정성 피드백을 단다", eff: { ins_cash: P(s, chal), hp: -8, ins_eng: 1, ins_fp: 2, shard: 1 }, text: "일주일 내내 자정에 잤다. 마지막 날 \"다음 기수 언제 해요?\" DM이 쌓였다." },
-          { t: "단체 공지로 대신한다", eff: { ins_cash: P(s, chal), ins_eng: -0.4 }, text: "편했다. 후기엔 '생각보다 그냥 그랬어요'가 섞였다." }] },
+    { id: "e09", ph: "mid", ok: () => f >= 3000, t: "7일 루틴 챌린지", x: `'${company(s) ? "퇴근 후" : "저녁"} 7일 루틴' 챌린지를 열었더니 ${chal}명이 ${fee}만 원씩 냈다. 매일 밤 인증 사진 ${chal}장에 피드백을 달아야 한다.`,
+      c: [{ t: "매일 밤 30분 정성 피드백을 단다", eff: { ins_cash: chal * fee, hp: -8, ins_eng: 1, ins_fp: 2, shard: 1 }, text: "일주일 내내 자정에 잤다. 마지막 날 \"다음 기수 언제 해요?\" DM이 쌓였다." },
+          { t: "단체 공지로 대신한다", eff: { ins_cash: chal * fee, ins_eng: -0.4 }, text: "편했다. 후기엔 '생각보다 그냥 그랬어요'가 섞였다." }] },
      
     { id: "e10", ph: "late", ok: () => f >= 3000 && (s.era?.algo > 0 || (f >= 20000 && X.months >= 48)) && !(I.algoHit && I.algoHit.until > s.t)  , t: "반 토막 난 도달", x: "올린 지 세 시간인데 하트가 평소의 반이다. 도달도 반 토막이다. 계정 하는 사람들 대화방에서는 다들 '알고리즘 바뀜'을 외친다. 뭐가 바뀌었는지 아는 사람은 없다. 지난달 수치로 계약한 협찬 담당자가 물었다. \"이번에도 그만큼은 나오죠?\"",
       c: [{ t: I.cc?.fmt === "reels" ? "첫 2초 훅을 다시 짜고, 저녁 7~9시 업로드로 바꾼다" : "릴스 비중 70%, 첫 2초 훅, 저녁 7~9시 업로드로 바꾼다",   eff: { hp: -6, ins_fp: 2, stat: { mkt: 1 } }, text: `${company(s) ? "퇴근하자마자" : "저녁을 먹자마자"} 편집하고 7시 반에 올렸다. 첫 2초에 넣을 게 없어서 일단 뛰었다. 한 달 만에 도달이 70%까지 돌아왔다. 무릎은 아직이다.` },

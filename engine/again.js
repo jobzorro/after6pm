@@ -7,12 +7,12 @@ import * as GEN from "../gen/data.js";
 import { hashStr } from "./rng.js";
 const BY = new Map(), KN = () => GEN.AGAIN || {};
  
-const REQ = new Set(["!quit", "side", "sideOn", "quit", "side|quit", "house", "!house", "house:jeonse", "worn", "space", "consult", "platform", "movedNew", "!moved", "!movedNew", "!married", "!kids", "!lover"]);
+const REQ = new Set(["!quit", "side", "sideOn", "sideBook", "!preg"  , "quit", "side|quit", "house", "!house", "house:jeonse", "worn", "space", "consult", "platform", "movedNew", "!moved", "!movedNew", "!married", "!kids", "!lover"]);
  
 const KEEP = new Set(["co_training", "mo_lobby_29", "mo_pantry_30", "lt_pub_03", "lt_office_14", "co_transfer", "life_used_car"]);
 function plain(x) {
   if (!x || KEEP.has(x.id) || x.where === "parents" || (/^hl_(burnout_sign|panic|counsel)$/.test(x.id) || x.where === "any" && !/^hl_|^co_(dinner|weekend_kakao|trip|training)$|^life_(card_bill|insurance_friend|used_car)$/.test(x.id)) || /^hobby_/.test(x.where || "") || x.mate || x.pace === "keep") return false;
-  const w = x.when || {}; if ((w.req || []).some((r) => !REQ.has(r)) || ["kidMin", "kidMax", "wedMin", "wedMax", "wedAnniv", "kidLast", "after"].some((k) => w[k] !== undefined)) return false;
+  const w = x.when || {}; if ((w.req || []).some((r) => !REQ.has(r) && !/^!sj:/.test(r)  ) || ["kidMin", "kidMax", "wedMin", "wedMax", "wedAnniv", "kidLast", "after"].some((k) => w[k] !== undefined)) return false;
   return !(x.choices || []).some((c) => [c.eff, c.ok?.eff, c.ng?.eff].some((e) => e && (/^(met|lt|mt|mx|mxgu|mo|rg)_/.test(e.flag || "") || e.brk || e.boost || e.aff)));
 }
 GEN.onLate(() => { BY.clear(); for (const x of SCENES) if (x.id) BY.set(x.id, plain(x)); });

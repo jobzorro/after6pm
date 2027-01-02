@@ -5,6 +5,8 @@
  
  
  
+import * as L45 from "../life45.js";  
+import * as GEN from "../../gen/data.js";
 import * as SYN from "../syn.js";
 import { addMoney, won, CHAR, jo, clientOk } from "../core.js";
 import * as PR from "../pr.js";  
@@ -38,7 +40,7 @@ function evList(s) {
   const fresh = open.find((x) => x.months === 0);
   const old = open.filter((x) => x.months >= 18).sort((a, b) => b.months - a.months)[0];
   const base = open.find((x) => x.floor === -1);
-  const cust = Object.keys(s.rel || {}).find((id) => clientOk(s, id, { board: "partyroom" }));  
+  const cust = Object.keys(s.rel || {}).find((id) => clientOk(s, id, { board: "partyroom" }) && s.t - (s.rel[id].met ?? s.t) < 12 && (s.rel[id].aff || 0) < 45);    
   const lv = P.lv || 1, co = company(s);
   const hours = Math.round(open.reduce((a, x) => a + (x.ap || 0), 0) * 6 + open.length * 4 + 6);
   const prof = Math.round((P.profitHist || []).slice(-3).reduce((a, b) => a + b, 0) / 3);
@@ -192,7 +194,7 @@ function evList(s) {
       x: "풍선·폴라로이드 옵션을 붙였더니 손님 절반이 고른다. 객단가는 25% 올랐다. 문제는 금요일 밤마다 풍선 200개를 내가 분다는 것.",
       c: [{ t: `전동 펌프와 완성형 가랜드를 산다 (${won(m(u, 0.1))})`, eff: { prs_cash: -m(u, 0.1), hp: 3, prs_set: "pump" }, text: "10분이면 끝난다. 이걸 왜 이제 샀지." },
           { t: "그냥 분다. 옵션값이 다 남는다", eff: { hp: -8, prs_cash: m(u, 0.06), stat: { hands: 0.5 } }, text: "턱이 얼얼하다. 그래도 통장에 옵션값이 고스란히 쌓였다." }] },
-    { id: "m09", ph: "mid", ok: () => lv >= 2 && !!cust, who: cust, t: "단골의 부탁",
+    { id: "m09", ph: "mid", ok: () => lv >= 2 && !!cust && !CHAR[cust]?.roles?.includes("romance")  , who: cust, t: "단골의 부탁",
       x: `${CHAR[cust]?.name || "단골"}님이 조심스럽게 물었다. "다음 달에 여기서 프러포즈하려고요. 사장님, 풍선이랑 조명 좀 같이 봐 주실 수 있어요?"`,
       c: [{ t: co ? "퇴근하고 같이 꾸며 준다" : "저녁에 같이 꾸며 준다", eff: { hp: -6, aff: 8, prs_buzz: 8, item: "pr_beam" }, text: "\"예스\"가 들렸을 때 문밖에서 같이 숨죽이고 있었다. 영상이 인별에 퍼졌다." },
           { t: "대관만 하고 꾸밈은 맡긴다", eff: { prs_cash: m(u, 0.08), aff: 2 }, text: "다음 날 사진이 왔다. 풍선이 좀 비뚤었지만 둘은 웃고 있었다." }] },
@@ -216,8 +218,8 @@ function evList(s) {
       x: `새벽 3시, ${first?.name || "지점"} 문열림 알림. 예약은 없다. CCTV 속 낯선 네 명. 지난주 손님이 비밀번호를 동아리 단톡방에 올렸단다.`,
       c: [{ t: `예약마다 일회용 번호가 나오는 도어락으로 바꾼다 (${won(m(u, 0.15))})`, eff: { prs_cash: -m(u, 0.15), mental: 3, prs_fix: 1 }, text: "이제 번호는 입실 30분 전에만 열린다. 새벽 알림이 사라졌다." },
           { t: "매주 직접 번호를 바꾼다", eff: { hp: -5, ap: -1 }, text: "일요일 밤마다 번호를 바꾸고 안내 문자를 다시 쓴다. 한 번은 내가 까먹었다." }] },
-    { id: "l03", ph: "late", ok: () => lv >= 4, t: "간이과세 졸업",
-      x: "세무서 안내문. \"직전 연도 공급대가가 기준을 넘어 일반과세자로 전환됩니다.\" 이제 부가세를 제대로 떼고, 매입 영수증을 다 챙겨야 한다. 영수증은 차 안 컵홀더에 구겨져 있다.",
+    { id: "l03", ph: "late", ok: () => lv >= 4 && [1, 7].includes(s.cal % 12 + 1), t: "부가세 신고 철",  
+      x: "세무서 안내문. \"부가가치세 신고 기간입니다.\" 걸레 값, 풍선 값, 쓰레기봉투 값이 지점마다 따로다. 영수증은 차 안 컵홀더에 구겨져 있다.",
       c: [{ t: `세무 대리인에게 맡긴다 (연 ${won(m(u, 0.2))})`, eff: { prs_cash: -m(u, 0.2), mental: 4 }, text: "\"사장님, 청소 용품도 다 경비예요.\" 낸 돈보다 돌려받은 게 많았다." },
           { t: "홈택수 강의를 보며 직접 한다", check: { stat: "num", dc: 52 }, ok: { text: "엑셀 시트 하나로 지점별 매입·매출을 정리했다. 뿌듯하다.", eff: { stat: { num: 1 }, hp: -4 } }, ng: { text: "가산세 고지서가 날아왔다. 배운 값이라 치기엔 아깝다.", eff: { prs_cash: -m(u, 0.25), mental: -6 } } }] },
     { id: "l04", ph: "late", ok: () => lv >= 4 || s.era?.bigcomp, room: first, t: "길 건너 체인점",
@@ -337,6 +339,7 @@ function cutScene(s, rm, A) {
   opts.push("hold"); choices.push({ t: `버틴다: ${A.fixes[0] ? A.fixes[0].a : A.peakSoon ? "성수기까지 비용 줄이기" : "석 달 더 해 본다"}`, eff: {}, text: "석 달만 더. 고칠 목록을 휴대폰 메모 맨 위에 올렸다." });
   if (!A.tWhy) { opts.push("transfer"); choices.push({ t: `양도한다: 권리금 받고 넘긴다 (+${won(A.tv)})`, eff: {}, text: HANDOVER[(s.pr.sold || 0) % HANDOVER.length] }); }
   opts.push("close"); choices.push({ t: `폐업한다: 원상복구하고 보증금만 (+${won(A.cv)})`, eff: {}, text: "철거 업체가 이틀 만에 벽을 원래대로 돌려놨다. 콘크리트 바닥을 보니 첫 계약 날이 생각났다." });
+  const PX = (GEN.L45?.res?._prcut || [])[L45.resIdx(s, "prcut") - 1]; if (PX) { choices[0].text = PX.hold; choices[choices.length - 1].text = PX.close; }  
   const recI = opts.indexOf(A.rec);
   s._prsCut = { id: rm.id, opts };
   const fixT = A.fixes.length ? A.fixes.slice(0, 3).map((x, i) => `${i + 1}) ${x.w} → ${x.a}`).join(" ") : "고칠 게 딱히 안 보여요. 남은 건 시간과 성수기뿐";
@@ -344,7 +347,7 @@ function cutScene(s, rm, A) {
     ? (A.young ? "\n\n투잡연구소 코치: \"오픈 초반 적자는 흔해요. 1달차 0~50만, 3달차 150만이 보통이에요. 위에 고칠 것부터 하고 석 달 뒤에 다시 봐요. 그때도 적자면 그땐 정리해요.\" (코치 추천: 버티기)" : "\n\n투잡연구소 코치: \"고칠 게 남아 있어요. 석 달만 더 해 보고, 그래도 적자면 그때 정리해요. 버티는 동안 2호점은 보지 마요.\" (코치 추천: 버티기)")
     : `\n\n투잡연구소 코치: "손님이 없어도 월세는 나가요. 버티는 것도 비용이에요. 6개월 적자면 접을 때라는 말, 괜히 있는 게 아니에요. 정리한 돈은 다음 자리의 보증금이 돼요." (코치 추천: ${A.rec === "transfer" ? "양도" : "폐업"})`;
   return { kind: "event", tag: TAG, title: `${rm.name}, ${A.red}달 연속 적자`, onChoose: "prs_cut", rec: A.rec, recI: recI >= 0 ? recI : 0,
-    text: `${rm.name} ${A.red}달 연속 적자. 최근 석 달 평균 월 ${won(-A.loss)} 손해. 월세는 손님이 없어도 나간다(월 ${won(rm.rent)}).\n\n정리하면: 양도 ${won(A.tv)}(보증금 ${won(rm.dep)} + 권리금 − 인수자 찾는 두 달 월세)${A.tWhy ? " · 지금은 양도 불가(" + A.tWhy + ")" : ""} / 폐업은 보증금 ${won(rm.dep)} − 원상복구 ${won(A.rc)} = ${won(A.cv)}. 처음 넣은 돈은 ${won(rm.invested)}.\n\n버티려면: ${fixT}.${A.walls.length ? " 못 고치는 것: " + A.walls.join(" · ") + "." : ""}${A.peakSoon ? " 한두 달 뒤 성수기예요." : ""}${coach}`,
+    text: `${PX ? PX.x + "\n\n" : ""}${rm.name} ${A.red}달 연속 적자. 최근 석 달 평균 월 ${won(-A.loss)} 손해. 월세는 손님이 없어도 나간다(월 ${won(rm.rent)}).\n\n정리하면: 양도 ${won(A.tv)}(보증금 ${won(rm.dep)} + 권리금 − 인수자 찾는 두 달 월세)${A.tWhy ? " · 지금은 양도 불가(" + A.tWhy + ")" : ""} / 폐업은 보증금 ${won(rm.dep)} − 원상복구 ${won(A.rc)} = ${won(A.cv)}. 처음 넣은 돈은 ${won(rm.invested)}.\n\n버티려면: ${fixT}.${A.walls.length ? " 못 고치는 것: " + A.walls.join(" · ") + "." : ""}${A.peakSoon ? " 한두 달 뒤 성수기예요." : ""}${coach}`,
     choices };
 }
 function cutChoose(s, i) {

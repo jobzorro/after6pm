@@ -38,8 +38,8 @@ export function wire(c, w) {
   w.querySelectorAll("[data-lwhalf]").forEach((b) => (b.onclick = () => { const k = b.dataset.lwhalf; TMB.setHalf(S, k, !S.tb?.half?.[k]); re(); }));
   w.querySelectorAll("[data-rmgo]").forEach((b) => (b.onclick = () => { c.closeWin(); c.goTo(b.dataset.rmgo); }));
 }
-export const oldAdd = (S, won) => { const v = LN.oldOf(S); return v ? ` + 혼자 늙을 준비 ${won(v)}` : ""; };
-export const oldLine = (S, won) => { const v = LN.oldOf(S); return v ? `지금은 혼자 늙을 준비로 목표가 ${won(v)} 더 커졌어요. 결혼하면 사라져요. ` : ""; };
+export const oldAdd = (S, won) => { const v = LN.oldShow(S); return v ? ` + 혼자 늙을 준비 ${won(v)}` : ""; };
+export const oldLine = (S, won) => { const v = LN.oldShow(S); return v ? `지금은 혼자 늙을 준비로 목표가 ${won(v)} 더 커졌어요. 결혼하면 사라져요. ` : ""; };
 export const goOpts = (S, won) => TMB.pays(S) ? TMB.GO.map(([n], i) => ({ t: `${n} · 월 ${won(TMB.fareOf(S, i))} · ${TMB.TB.hp[i] ? `회복 −${TMB.TB.hp[i]}` : "안 지친다"}`, on: TMB.modeOf(S) === i, run: () => TMB.setGo(S, i) })) : [];
  
 export function demo(E, S, h) {

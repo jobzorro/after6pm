@@ -115,8 +115,9 @@ function offerBig(s, y) {
   return done("offer", mkScene(s, y, "offer", p.v, { to, stem: "co", V: { co: to.name } }));
 }
  
+const HEIR = (s, k) => (k === "pub" || k === "realty") && PL.gradeOf(s, k) >= 4;  
 function shopBig(s, y) {
-  const G = T().shop || {}, own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 2 && !PL.gone(s, k) && tenYr(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
+  const G = T().shop || {}, own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 2 && !PL.gone(s, k) && tenYr(s, k) && !HEIR(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   if (own) { const p = vPick(s, "shop.own", G.own); if (p) { p.use(); return done("shop", mkScene(s, y, "shop", p.v, { spk: OWNER[own], pk: own, bg: OWN_BG[own], V: { place: PL.nameOf(own) } })); } }
   const pl = PL.KEYS.filter((k) => (s.reg?.[k]?.n || 0) > 0 && tenYr(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   const L = (G.plain || []).filter((v) => v.need !== "place" || pl), p = vPick(s, "shop.plain", L); if (!p) return null; p.use();
@@ -127,7 +128,7 @@ function hintBig(s, y) {
   const G = T().hint || {};
   let L = []; try { L = [...HD.revCand(s).map((x) => ({ sys: 1, ...x })), ...H2.h2RevCand(s).map((x) => ({ sys: 2, ...x }))]; } catch (e) { L = []; }
   L = L.filter((x) => !(out(s) && ["tf", "vibe"].includes(x.k)));  
-  if (L.length) { const x = L[hn(`${s.seed}|c40rv|${y}`) % L.length], p = vPick(s, "hint.rev", G.rev); if (p) { p.use(); return done("hint", mkScene(s, y, "hint", p.v, { stem: "sj", rv: { sys: x.sys, k: x.k }, V: { path: x.n, cond: x.t } })); } }
+  if (L.length) { const x = L[hn(`${s.seed}|c40rv|${y}`) % L.length], n0 = ((x.sys === 1 ? s.hid?.j : s.h2?.p)?.[x.k]?.rev || 0) > 0  , p = n0 ? vPick(s, "hint.revN", G.revN) : vPick(s, "hint.rev", G.rev); if (p) { p.use(); return done("hint", mkScene(s, y, "hint", p.v, { stem: "sj", rv: { sys: x.sys, k: x.k }, V: { path: x.n, cond: x.t } })); } }
   const act = (s.sj?.active || []).slice().sort((a, b) => (s.sj.rp?.[a]?.t0 ?? 999) - (s.sj.rp?.[b]?.t0 ?? 999)); if (!act.length) return null;
   const p = vPick(s, "hint.job", G.job); if (!p) return null; p.use();
   return done("hint", mkScene(s, y, "hint", p.v, { stem: "sj", V: { sj: JN(act[0]) } }));
@@ -140,12 +141,20 @@ function retireBig(s, y) {
  
 function lastBig(s, y) {
   let k = s.g45?.k || (s.fireAt ? "more" : "fire"); if (k === "fam" && !s.fam?.spouse && !(s.fam?.kids || []).length) k = "fire";   const G = T().last || {}, L = (G[k] || G.fire).filter((v) => vReq(s, v)), p = vPick(s, "last", L); if (!p) return null; p.use();
-  const gi = (k === s.g45?.k && G45.info(s)) || G45.infoOf(s, k);  
-  return done("last", mkScene(s, y, "last", p.v, { k: "last", stem: "etc", V: { goal: won(Math.round(gi.goal || 0)), pct: gi.pct, prep: gi.prep ?? 0, need: gi.need ?? "", fm: gi.fm ?? 0, rank: D.RANKS[s.co?.rank]?.n || "" } }));
+  const V = lastV(s, k);
+  return done("last", { ...mkScene(s, y, "last", p.v, { k: "last", stem: "etc", V: { ...V, rank: D.RANKS[s.co?.rank]?.n || "" } }), c40v: { k, ...V } });
+}
+const lastV = (s, k) => { const gi = (k === s.g45?.k && G45.info(s)) || G45.infoOf(s, k);   return { goal: won(Math.round(gi.goal || 0)), pct: gi.pct, prep: gi.prep ?? 0, need: gi.need ?? "", fm: gi.fm ?? 0 }; };
+ 
+export function nowV(s, sc) {
+  const a = sc?.c40v; if (!a) return sc; const b = lastV(s, a.k); let t = String(sc.text || "");
+  if (b.pct != null) t = t.split(`${a.pct}%`).join(`${b.pct}%`); if (a.goal !== b.goal) t = t.split(a.goal).join(b.goal);
+  if (a.need !== "") t = out(s) && b.prep >= b.need ? t.replace(`전업 준비도 ${a.prep}/${a.need}. `, "") : t.replace(`${a.prep}/${a.need}`, `${b.prep}/${b.need}`);
+  return { ...sc, text: t };
 }
 function closeScene(s, y) {
   const p = vPick(s, "close", (T().close || {}).all); if (!p) return null; p.use();
-  return mkScene(s, y, "close", p.v, { k: "close", pace: "soft" });
+  return mkScene(s, y, "close", p.v, { k: "close", pace: "soft", V: { left: Math.max(1, Math.round((50 - s.age) * 12)) } });  
 }
  
 const REQ = { emp: (s) => atWork(s), out: (s) => out(s), eat: (s) => ["pub", "cafe"].includes(OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0]), long: (s) => stay(s) >= 36, gone24: (s) => out(s) && gone(s) >= 24 };  

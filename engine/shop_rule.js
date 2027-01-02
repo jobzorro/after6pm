@@ -11,7 +11,7 @@ const ev = (n, job, m, ok, x = {}) => ({ n, job, m, ok, ...x });
 export const DEF = {
   pr_war: ev("가격 전쟁", "pr", (c) => c.onChoose === "pr_war", [0, 1, 2]),
   pr_offer: ev("권리금 제안", "pr", (c) => c.onChoose === "pr_offer", [1], { val: (s) => s._prOffer?.price || 0 }),
-  pr_furn: ev("소파와 벽지", "pr", (c) => c.onChoose === "pr_furn", [0, 1, 2]),
+  pr_furn: ev("소파와 벽지", "pr", (c) => c.onChoose === "pr_furn", [0, 1, 2], { big: 0.6 }  ),
   pr_crisis: ev("성수기 사고", "pr", (c) => c.onChoose === "pr_crisis", [0, 1, 2]),
   pr_move: ev("오래된 자리", "pr", (c) => c.onChoose === "pr_move", [0]),
   ab_door: ev("체크인 대소동", "airbnb", (c) => c.tag === "에어씨앤씨" && c.title === "체크인 대소동", [0, 1]),
@@ -39,7 +39,7 @@ export function pick(s, sc, k, cost) {
   if (d.val) { const v = d.val(s); if (r.v && v > r.v * RL.up) return { i: -1, ask: "전보다 훨씬 큰 값을 불렀어요" }; }
   const o = d.open?.(s, sc); if (o) return { i: -1, ask: o };
   const v = cost(r.i); if (v == null) return { i: -1, ask: "이번엔 직접 정해요" };
-  if (v > 0 && v > Math.max(0, s.cash) * RL.big) return { i: -1, ask: "큰돈이 나가는 일이라 다시 물어요" };
+  if (v > 0 && v > Math.max(0, s.cash) * (d.big ?? RL.big)) return { i: -1, ask: "큰돈이 나가는 일이라 다시 물어요" };
   return { i: r.i };
 }
  

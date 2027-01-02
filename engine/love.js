@@ -8,9 +8,9 @@ import * as GEN from "../gen/data.js"; import * as QR from "./qrule.js";
 import * as SAY from "./say.js"; import * as SJ from "./sj.js";
 import * as RD from "./round.js";
 import * as HL from "./heroine.js";  
-import * as FIT from "./fit.js";  
+import * as L45 from "./life45.js";   import * as FIT from "./fit.js";  
 import { CHAR, addAff, addMoney, isRomanceable, heartOpen, viaDash, creditRoom, gainStat, log, jo, won, debt, salary } from "./core.js";
-import { hashStr } from "./rng.js";  
+import { eased } from "./banmal.js"; import { hashStr } from "./rng.js";  
 import { late as M4L } from "./mid40.js";  
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -133,22 +133,26 @@ export function loveMonth(s, r, notes, scenes) {
   helperMonth(s, r, scenes, B);
   if (D.LOVE_TENSION_ON) tensionMonth(s, r, notes, scenes);  
 }
+ 
+const LIVELY = /유쾌|발랄|열정|호탕|낙천|엉뚱|허당|순진/, STIFF = /무뚝뚝|과묵|원칙|깐깐/;
+const stiffOf = (c) => { const S = Object.values(c.lines || {}).join(" ").split(/[.!?"…]+/).map((x) => x.trim()).filter((x) => /(요|죠|니다|니까|시오)$/.test(x)), a = S.filter((x) => /(니다|니까|시오)$/.test(x)).length; return S.length ? a / S.length : 0; };
+export function voiceOk(c, ch) { const P = (c.personality || []).join(" "), k = stiffOf(c); return ch.v === "f" ? k >= 0.3 || (k > 0 && STIFF.test(P)) : ch.v === "l" ? k < 0.5 && LIVELY.test(P) : k < 0.8; }
 const isJon = (c) => /요[.?!~ ]|요$|니다|니까/.test(   `${c.lines?.hello || ""} ${c.lines?.gift || ""}`);
 function chatScene(s, id, ch, friend) {
-  const c = CHAR[id], Q = LV.chat.q, f = (x) => lvtFill(s, id, x);  
+  const c = CHAR[id], Q = LV.chat.q, f = (x) => lvtFill(s, id, x), up = friend && ch.tone === "ban" && (c.age ?? 27) - 27 >= 5 && !eased(s, id);    
   return { kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: !!friend, title: `${c.name} · ${HL.chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).map(f).join("\n"),
-    choices: [...ch.opts.map((o) => ({ t: f(o.t), eff: { aff: (o.q === 0 && !friend ? chatBadAff(s, id, ch.k) : null) ?? Q[o.q] ?? 0, mental: o.q === 2 ? 1 : 0 }, text: f(o.re), chatQ: o.q })), { t: "답하지 않는다", eff: { aff: friend ? -1 : LV.chat.ignore }, text: ch.ignore ? f(ch.ignore) : "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] };  
+    choices: [...ch.opts.map((o) => ({ t: f((up && o.p) || o.t), eff: { aff: (o.q === 0 && !friend ? chatBadAff(s, id, ch.k) : null) ?? Q[o.q] ?? 0, mental: o.q === 2 ? 1 : 0 }, text: f(o.re), chatQ: o.q })), { t: "답하지 않는다", eff: { aff: friend ? -1 : LV.chat.ignore }, text: ch.ignore ? f(ch.ignore) : "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] };  
 }
  
 const MEBAN = new Set(["c107", "c108"]);  
 const SPC = GEN.SP_CHAT || [], spc = (s, id, c) => { const v = c[jonOf(id, s) ? "jon" : "ban"], mb = MEBAN.has(id) && v === c.jon ? c.ban.opts : null; return v ? { k: c.k, when: "spouse", time: c.time, msg: v.msg, opts: mb ? v.opts.map((o, i) => ({ ...o, t: mb[i]?.q === o.q ? mb[i].t : o.t })) : v.opts, ignore: v.ignore, need: c.need } : null; };
 const spcOk = (s, id, c) => s.fam?.marriedT != null && s.t - s.fam.marriedT >= 14   && FIT.ok(s, c.need, id);
-const spFar = (s, id) => { const H = s.hl?.[id]; return (s.co?.remote > 0 && !s.co.quit && !s.co.fired)   || !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
+const spFar = (s, id) => { if (id === s.fam?.spouse && L45.apartNow(s)) return true;   const H = s.hl?.[id]; return (s.co?.remote > 0 && !s.co.quit && !s.co.fired)   || !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
 function chatMonth(s, r, scenes, B) {
   if (scenes.filter((q) => q.chat).length) return; let n = 0, nc = 0; const K = LV.chat;  
   const ids = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && x.aff >= LV.crush && !x.affair && x.gone == null  ).sort((a, b) => ((b[1].lover || b[1].spouse) ? 1 : 0) - ((a[1].lover || a[1].spouse) ? 1 : 0) || b[1].aff - a[1].aff);
   for (const [id, x] of ids) {
-    if (n >= K.max) break; const c = CHAR[id], st = stageOf(s, id), love = st === "lover" || st === "spouse";
+    if (n >= K.max) break; if (L45.away(s, id)) continue;   const c = CHAR[id], st = stageOf(s, id), love = st === "lover" || st === "spouse";
     if (st === "crush" && (s.fam?.spouse || Object.entries(s.rel).some(([q, y]) => q !== id && y.lover))) continue;   const dashed = false;  
     if (love || st === "crush" || dashed) {
       const sp = st === "spouse" && chatsOf(id).some((ch) => ch.when === "spouse");  
@@ -160,8 +164,8 @@ function chatMonth(s, r, scenes, B) {
       if (!love && nc >= 1) continue; if (!L.length || !(hs ? HL.chatDue(s, id, hs) : r.chance(TM.length && love ? 0.8 : sp ? K.spouseP : love ? K.loverP : K.crushP))) continue; if (!love) nc++;
       const PL = TM.length && love ? TM : L, NW = PL.filter((q) => x.chatSeen?.[q.k] == null), ch = r.pick(NW.length ? NW : PL)  ; (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; (x.chatN ||= {})[ch.k] = (x.chatN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
     } else if (n === 0 && FCHATS.length && x.exT == null && r.chance(K.friendP)) {
-      const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
-      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && ((B.fN || {})[ch.k] || 0) < (M4L(s) ? 1 : K.maxF)   && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
+      const tone = isJon(c) && !eased(s, id)   && !(x.bm && !chatsOf(id).length)   ? "jon" : "ban", P = c.personality || [];
+      let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36 && ((B.fN || {})[ch.k] || 0) < (M4L(s) ? 1 : K.maxF)   && voiceOk(c, ch) && !(ch.k === "loan" && (s.pa?.L || []).some((o) => o && o.id === id && o.a === "lend"))   && FIT.friendOk(s, id, ch)); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;
       if (!L.length) continue; const NW = L.filter((q) => B.fseen[q.k] == null), ch = r.pick(NW.length ? NW : L); B.fseen[ch.k] = s.t; (B.fN ||= {})[ch.k] = (B.fN[ch.k] || 0) + 1; scenes.push(chatScene(s, id, ch, true)); n++;
     }
   }
@@ -177,10 +181,10 @@ function helperMonth(s, r, scenes, B) {
   const C = [];
   for (const [id, x] of Object.entries(s.rel || {})) { const c = CHAR[id]; if (!c?.helper?.effect || !jobOk(s, c.helper.board) || HL.isHidden(s, id)) continue; for (const e of HEV) if (!(x.exT != null && !x.lover && !x.spouse)   && e.effect === c.helper.effect && x.aff >= e.aff - HL.hevCut(s, id) && x.hev?.[e.tier] == null) C.push([id, e]); }  
   if (!C.length) return; const [id, e] = r.pick(C); if (!r.chance(LV.hev.p[e.tier] || 0.15)) return;
-  const c = CHAR[id], x = s.rel[id], P = HEVP[id]?.[e.tier], pOk = P && Array.isArray(P.choices) && P.choices.length === e.choices.length && FIT.hevOk(s, id, e.tier, P)  , fill = (t) => FIT.fork(s, String(t || "")).replace(/\{n\}/g, c.name), fx = (ef) => { if (!ef) return ef; const o = { ...ef }; if (o.boost && x.spouse) o.boost = { ...o.boost, pct: o.boost.pct * 1.2 }; return o; };
+  const c = CHAR[id], x = s.rel[id], P = HEVP[id]?.[e.tier], pOk = P && Array.isArray(P.choices) && P.choices.length === e.choices.length && FIT.hevOk(s, id, e.tier, P)  , my = (t) => (x.lover || x.spouse) && typeof t === "string" ? t.replace(/(조은비 |심정연 |아이들이 )?선생님(은|이|을)?/g, (m, a, j) => a ? m : `${s.me?.name || "나"} 씨${{ 은: "는", 이: "가", 을: "를" }[j] || ""}`) : t,   fill = (t) => my(FIT.fork(s, String(t || "")).replace(/\{n\}/g, c.name)), fx = (ef) => { if (!ef) return ef; const o = { ...ef }; if (o.boost && x.spouse) o.boost = { ...o.boost, pct: o.boost.pct * 1.2 }; return o; };
   (x.hev = x.hev || {})[e.tier] = s.t; B.hevT = s.t;
-  scenes.push({ kind: "event", who: id, expr: "smile", tag: e.tier === "big" ? "인연 · 큰 건" : e.tier === "ap" ? "인연 · 일손" : "인연 · 호의", hev: e.id, onChoose: "lv_hev", once: "big", title: `${c.name} · ${pOk ? P.title : e.title}`, text: pOk ? P.text : fill(e.text),
-    choices: e.choices.map((ch, i) => { const q = pOk ? P.choices[i] : null; return ch.check ? { t: q?.t || fill(ch.t), check: ch.check, ok: { text: q?.ok || fill(ch.ok?.text), eff: fx(ch.ok?.eff) }, ng: { text: q?.ng || fill(ch.ng?.text), eff: fx(ch.ng?.eff) } } : { t: q?.t || fill(ch.t), eff: fx(ch.eff), text: q?.text || fill(ch.text) }; }) });
+  scenes.push({ kind: "event", who: id, expr: "smile", tag: e.tier === "big" ? "인연 · 큰 건" : e.tier === "ap" ? "인연 · 일손" : "인연 · 호의", hev: e.id, onChoose: "lv_hev", once: "big", title: `${c.name} · ${pOk ? P.title : e.title}`, text: pOk ? my(P.text) : fill(e.text),
+    choices: e.choices.map((ch, i) => { const q = pOk ? P.choices[i] : null; return ch.check ? { t: q?.t || fill(ch.t), check: ch.check, ok: { text: my(q?.ok) || fill(ch.ok?.text), eff: fx(ch.ok?.eff) }, ng: { text: my(q?.ng) || fill(ch.ng?.text), eff: fx(ch.ng?.eff) } } : { t: q?.t || fill(ch.t), eff: fx(ch.eff), text: my(q?.text) || fill(ch.text) }; }) });
 }
 export function helperDemo(s, tier) {  
   for (const [id, x] of Object.entries(s.rel || {})) { const c = CHAR[id]; const e = HEV.find((q) => q.effect === c?.helper?.effect && q.tier === (tier || "big")); if (e) { const sc = []; x.aff = Math.max(x.aff, 80); const B = box(s); B.hevT = -99; const keep = s.sj.active; s.sj.active = [...new Set([...keep, "pr", "cs"])]; x.hev = {}; const r = { pick: () => [id, e], chance: () => true }; helperMonth(s, r, sc, B); s.sj.active = keep; return sc[0] || null; } }
@@ -426,7 +430,7 @@ const D_GATE = {
   parents: { title: "부모님 첫인사", text: "{n}의 부모님과 처음 밥을 먹는 날. 식당 문 앞에서 {n:이} 내 넥타이를 한 번 더 고쳐 줬다.", choices: [{ key: "ok", t: "긴장한 그대로 솔직하게 내 얘기를 한다", text: "아버님이 술잔을 채워 주셨다. 통과한 것 같다." }, { key: "delay", t: "\"아직 준비가 덜 됐다\"며 날을 미룬다", text: "{n:은} 괜찮다고 했다. 날짜는 석 달 뒤로 밀렸다." }, { key: "shaky", t: "잘 보이려고 하지 않은 말까지 보탠다", text: "돌아오는 차 안이 조용했다. \"그 얘긴 왜 했어?\"", text_p: "돌아오는 차 안이 조용했다. \"그 얘긴 왜 했어요?\"" }] },
   money: { title: "돈 이야기", text: "{n:이} 노트를 펼쳤다. \"우리 둘이 모은 돈 다 까 볼까? 빚이랑 투잡 수입까지.\"", text_p: "{n:이} 노트를 펼쳤다. \"우리 둘이 모은 돈 다 까 볼까요? 빚이랑 투잡 수입까지요.\"", choices: [{ key: "ok", t: "통장과 빚을 한 줄도 빼지 않고 적는다", text: "숫자가 다 적힌 노트를 둘이 한참 봤다. 생각보다 무섭지 않았다." }, { key: "delay", t: "\"다음 달에 정리해서 보여 줄게\"", t_p: "\"다음 달에 정리해서 보여 줄게요\"", text: "{n:은} 노트를 덮었다. 다음 달이 석 달이 됐다." }, { key: "shaky", t: "빚 한 줄은 빼고 적는다", text: "{n:은} 숫자를 보다가 고개를 들었다. 뭔가 비는 걸 아는 얼굴이었다." }] },
   life: { title: "서로의 인생", text: "{n:이} 조심스럽게 말했다. \"나 다른 도시로 가게 될 것 같아. 너는 어떻게 하고 싶어?\"", text_p: "{n:이} 조심스럽게 말했다. \"다른 도시로 가게 될 것 같아요. 어떻게 하고 싶어요?\"", choices: [{ key: "follow", t: "\"같이 가자. 방법은 찾으면 돼\"", t_p: "\"같이 가요. 방법은 찾으면 돼요\"", text: "{n:이} 한참 웃었다. 울면서." }, { key: "long", t: "\"장거리로 해 보자\"", t_p: "\"장거리로 해 봐요\"", text: "\"그래, 해 보자.\" 대답은 했는데 둘 다 자신은 없었다.", text_p: "\"그래요, 해 봐요.\" 대답은 했는데 둘 다 자신은 없었다." }, { key: "hold", t: "\"가지 말라고 하면 안 돼?\"", t_p: "\"가지 말라고 하면 안 돼요?\"", text: "{n:은} 대답 대신 내 손을 오래 잡고 있었다." }] },
-  sideq: { title: "그 부업은 언제까지?", text: "상견례 자리. 국을 뜨시던 {n}의 아버님이 숟가락을 내려놓으셨다. \"그 부업은 언제까지 할 생각인가?\"", choices: [{ key: "proof", t: "숫자로 지금과 계획을 차분히 말씀드린다", text: "아버님이 고개를 끄덕이셨다. \"계획이 있으면 됐네.\"" }, { key: "cut", t: "\"결혼하면 줄일 생각입니다\"", text: "\"그래, 두고 보세.\" 대답은 반쯤 열려 있었다." }, { key: "stand", t: "\"평생 할 겁니다\"", text: "어머님이 {n}의 손을 꼭 잡으셨다. 식탁이 조용해졌다." }] },
+  sideq: { title: "그 부업은 언제까지?", text: "{n}의 부모님과 두 번째 밥자리. 국을 뜨시던 아버님이 숟가락을 내려놓으셨다. \"그 부업은 언제까지 할 생각인가?\"", choices: [{ key: "proof", t: "숫자로 지금과 계획을 차분히 말씀드린다", text: "아버님이 고개를 끄덕이셨다. \"계획이 있으면 됐네.\"" }, { key: "cut", t: "\"결혼하면 줄일 생각입니다\"", text: "\"그래, 두고 보세.\" 대답은 반쯤 열려 있었다." }, { key: "stand", t: "\"평생 할 겁니다\"", text: "어머님이 {n}의 손을 꼭 잡으셨다. 식탁이 조용해졌다." }] },
 };
 const D_RIVAL = { id: "rv_def", title: "처음 보는 얼굴", text: "{n}의 인별에 처음 보는 사람과 찍은 사진이 올라왔다. 둘이 같은 컵을 들고 있다.", choices: [{ key: "push", t: "이번 주 안에 따로 보자고 한다", text: "답장은 바로 왔다. \"좋아요.\"" }, { key: "wait", t: "모른 척한다", text: "좋아요를 누르려다 말았다." }] };
 const D_CLASH = { title: "급한 일과 약속", text: "{n:과} 오래전에 잡아 둔 저녁 약속. 출발하려는데 {job} 쪽에서 급한 연락이 왔다. 지금 안 가면 손님 하나를 놓친다.", choices: [{ key: "job", t: "\"미안, 오늘만\" 하고 일하러 간다", t_p: "\"미안해요, 오늘만요\" 하고 일하러 간다", text: "일은 잘 끝났다. 까톡 창은 조용했다." }, { key: "date", t: "일은 내일로 미루고 약속 장소로 간다", text: "{n:이} 먼저 와서 손을 흔들었다. 손님 하나는 다른 데로 갔다." }] };
@@ -474,7 +478,7 @@ function breakupScene(s, id, kind) {
 }
 export function crRaise(s, id, out, why) {  
   const x = s.rel[id], C = (tnOf(x).cr = x.tn.cr || { lv: 0 }); const was = C.lv || 0;
-  if (was >= 2) { C.force = s.t + 1; out?.push("다음 달, 피할 수 없는 대화가 온다"); return; }
+  if (was >= 2) { C.force = s.t + 1; out?.push("곧 피할 수 없는 대화가 온다"); return; }
   C.lv = was + 1; C.t = s.t; if (!C.kind) C.kind = why || "misun"; out?.push(`둘 사이 경고 ${C.lv}/2`);
 }
 export const LVT_CHOOSE = {
@@ -486,7 +490,7 @@ export const LVT_CHOOSE = {
     if (k !== "bad") return [];
     const up = fg === "grudge" && hr(s, "gr", id, s.t) < 0.5 ? 2 : 1;
     if (st >= 3 || (C.lv || 0) >= 2) { C.lv = 3; H.endLove?.(s, id, "위기를 넘기지 못했다.", "crisis"); s.sceneQ.unshift(breakupScene(s, id, C.kind)); delete x.tn.cr; gMet(x); delete x.tn.g; return ["이별"]; }
-    if ((C.lv || 0) + up >= 3) { C.lv = 2; C.force = s.t + 1; return ["둘 사이 경고 2/2", "다음 달, 피할 수 없는 대화가 온다"]; }
+    if ((C.lv || 0) + up >= 3) { C.lv = 2; C.force = s.t + 1; return ["둘 사이 경고 2/2", "곧 피할 수 없는 대화가 온다"]; }
     C.lv = (C.lv || 0) + up; return [`둘 사이 경고 ${C.lv}/2${up > 1 ? " (한 번에 두 칸)" : ""}`];
   },
   lv_rival(s, r, i, okv, sc) { const k = sc.choices[i]?.key; if (k === "push") touch(s, sc.who); if (k === "push") return ["마음을 굳힐 시간이 얼마 없다"]; return []; },
@@ -500,7 +504,7 @@ export const LVT_CHOOSE = {
       const K = { proof: good ? "ok" : bad ? "delay" : "ok", cut: bad ? "delay" : "ok", stand: good ? "ok" : bad ? "shaky" : "delay" }; k = K[k] || k;
       if (good && k === "ok") { addAff(s, id, 3); out.push("잘되는 부업이라 점수를 땄다"); } else if (bad) out.push("부업 얘기에 반대가 셌다"); }
     const key = gk === "parents" || sc.lvt?.sq ? "parents" : gk;
-    if (k === "ok" && gk === "parents" && !sc.lvt?.sq && (s.sj?.active || []).length) { G.parents = { st: "todo", sq: 1, t: s.t }; const q = gateScene(s, id, "sideq"); if (q) { s.sceneQ.unshift(q); return out; } }
+    if (k === "ok" && gk === "parents" && !sc.lvt?.sq && (s.sj?.active || []).length) { G.parents = { st: "todo", sq: 1, t: s.t + 1 }; return out;   }
     if (k === "ok") { G[key] = { st: "ok", t: s.t }; out.push("관문 통과"); }
     else if (k === "delay") { G[key] = { st: "wait", t: s.t, n: (G[key]?.n || 0) + 1  , ...(sc.lvt?.sq ? { sq: 1 } : {}) };   out.push(`${LVT.gate.wait}달 뒤 다시`); }
     else { G[key] = { st: "fail", t: s.t, n: (G[key]?.n || 0) + 1, ...(sc.lvt?.sq ? { sq: 1 } : {})   }; crRaise(s, id, out, "misun"); out.push("흔들렸다"); }
@@ -515,7 +519,7 @@ export const LVT_CHOOSE = {
   },
   lv_ask(s, r, i, okv, sc) {
     const id = sc.who, x = s.rel[id], k = sc.choices[i]?.key; touch(s, id, sc, i); (tnOf(x).aq = x.tn.aq || []).push(sc.lvt?.q);
-    if (k === "good" && sc.lvt?.learn) { const w = learn(s, id, "l", "?"); const K = (x.tn.kn = x.tn.kn || { l: [], d: [] }); K.n = [...(K.n || []), sc.lvt.learn].slice(-8); return [w ? `알게 됐다 · 좋아하는 것: ${w}` : `알게 됐다 · ${sc.lvt.learn}`]; }
+    if (k === "good" && sc.lvt?.learn) { const w = learn(s, id, "l", "?"); const K = (x.tn.kn = x.tn.kn || { l: [], d: [] }); K.n = [...(K.n || []), sc.lvt.learn].slice(-8); return [`알게 됐다 · ${sc.lvt.learn}`, ...(w ? [`얘기 끝에 들었다 · 좋아하는 것: ${w}`] : [])];   }
     return [];
   },
   lv_story(s, r, i, okv, sc) {  
@@ -536,6 +540,7 @@ export function lvStale(s, sc) {
   if (!D.LOVE_TENSION_ON || !sc || typeof sc.onChoose !== "string" || !sc.onChoose.startsWith("lv_") || !sc.who) return false;
   const x = s.rel?.[sc.who]; if (!x) return true;
   if (sc.onChoose === "lv_exback") return H.xbStale ? H.xbStale(s, sc) : false;  
+  if (sc.onChoose === "lv_chat" && sc.chatK && sc.chatF && FIT.timed("friend", sc.chatK) && !FIT.fits(s, "friend", sc.chatK, sc.who)) return true;  
   if (sc.onChoose === "lv_chat" && sc.chatK && !sc.chatF && FIT.timed("chat", `${sc.who}:${sc.chatK}`) && !FIT.fits(s, "chat", `${sc.who}:${sc.chatK}`, sc.who)) return true;  
   if (LOVER_FN.has(sc.onChoose)) return !x.lover;
   if (sc.onChoose === "lv_rival") return !!(x.lover || x.spouse || isTaken(s, sc.who));
@@ -555,7 +560,7 @@ function gateScene(s, id, k) {
 function gateScene0(s, id, k) {
   const P = LPd(id), T = LT().gate || {}, gn = gateSt(s, id, k === "sideq" ? "parents" : k).n || 0;
   let base = k === "parents" && P?.parents?.text ? P.parents : k === "life" && P?.life?.text ? P.life : hpick(s, (T[k] || []).filter((q) => q?.text && q.choices?.length), "gt", k, id, ...(gn ? [gn] : [])) || D_GATE[k];
-  const add = k === "money" ? `내 빚 ${won(debt(s))}${(s.sj?.active || []).length ? `, 지난달 투잡 ${(s.lastSide ?? 0) >= 0 ? "" : "−"}${won(Math.abs(s.lastSide ?? 0))}` : ""}.` : k === "parents" && P?.parents?.line ? lvtFill(s, id, P.parents.line) : "";
+  const add = k === "money" ? `${debt(s) >= 1 ? `내 빚 ${won(debt(s))}` : "내 빚은 없다"}${(s.sj?.active || []).length ? `${debt(s) >= 1 ? "," : "."} 지난달 투잡은 ${(s.lastSide ?? 0) >= 0 ? won(s.lastSide ?? 0) : `${won(-s.lastSide)} 적자`}` : ""}.`   : k === "parents" && P?.parents?.line ? lvtFill(s, id, P.parents.line) : "";
   const eff = k === "life" ? EFF_GATE : EFF_GATE;
   if (D.PT_QA_ON && k === "parents" && add) { const sc = mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, title: (D_GATE.parents || {}).title, data: { gate: "parents", sq: 0 } }); if (sc) { sc.text = `${add}\n${sc.text}`; return sc; } }  
   return mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, add, title: (D_GATE[k === "sideq" ? "parents" : k] || {}).title,   data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } }) || mkScene(s, id, D_GATE[k], { fn: "lv_gate", tag: "관문", eff, shuffle: true, add, data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } });

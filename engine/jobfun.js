@@ -11,13 +11,14 @@
  
  
  
+import * as L45 from "./life45.js";  
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import { h01 } from "./fun4.js";
 import * as L3 from "./jobs/low3.js";  
 
-export const TEN = { from: 84, cal: [1, 4, 6, 9], busy: [1, 6], old: [156, [4, 9]]  , see: 4, wide: 9, up: 1.6  , fall: [96, 40]  , cut: 0.35, gain: 0.15, year: 12 };
-export const JF = { rest: 14  , cap: 6  , backGap: 5   };
+export const TEN = { from: 84, cal: [1, 6]  , busy: [6], old: [156, [6]]  , see: 4, wide: 9, up: 1.6  , fall: [96, 40]  , cut: 0.35, gain: 0.15, year: 12 };
+export const JF = { rest: 14  , cap: 6  , backGap: 5  , late: 108, invLate: 30, backLate: 9   };
 if (typeof process !== "undefined" && process.env?.JFX) Object.assign(JF, JSON.parse(process.env.JFX));  
 export const on = () => !!D.JF_ON;
 var AD; const ad = () => (AD ||= {});  
@@ -80,7 +81,7 @@ export function playScene(s, job, arg) {
   const P = (J.pl ||= { n: 0, g: 0, t: -1, s: {} }), L = rows(job, "play").filter((x) => P.s[x.id] == null && A.ok(s, x)); if (!L.length) return null;
   const big = (r) => (r.ok === "y13" ? 0 : 1), x = L.sort((a, b) => big(a) - big(b) || hs(s, a.id) - hs(s, b.id))[0]; P.s[x.id] = s.t; P.t = s.t; return playMk(s, job, x, arg, P.g);
 }
-const playMk = (s, job, x, arg, g) => { const sc = mk(s, job, x, { k: "play", id: x.id, ...ad()[job].pin(s, arg, x) }); if (g >= TEN.see && x.h) sc.text += `\n\n눈에 걸리는 말: ${ad()[job].fill(s, x.h, sc.jf).replace(/([가-힣])$/, "$1.")}`; return sc; };
+const playMk = (s, job, x, arg, g) => { const sc = mk(s, job, x, { k: "play", id: x.id, ...ad()[job].pin(s, arg, x) }); const P = peek(s, job)?.pl, tip = txt(job).playT?.tip; if (g < TEN.see && tip && !(P && P.n - P.g >= 1)) sc.text += `\n\n${tip}`;   else if ((g >= TEN.see || tip) && x.h) sc.text += `\n\n눈에 걸리는 말: ${ad()[job].fill(s, x.h, sc.jf).replace(/([가-힣])$/, "$1.")}`; return sc; };
 export const playOf = (s, job) => { const P = peek(s, job)?.pl; return ten(job) && P?.n ? { ...P, name: txt(job).playT?.n || "" } : null; };
  
 const fallOf = (s, job) => { const L = rows(job, "fall"), id = peek(s, job)?.fl?.id; return L.length < 2 ? L[0] : L.find((x) => x.id === id) || L.find((x) => ad()[job].ok(s, x)) || (id ? L[0] : null);   };  
@@ -100,27 +101,29 @@ export function firstScene(s, job, arg) {
   const A = ad()[job], J = box(s, job); if ((s.stat?.scenes || 0) - (J.sc0 ?? 0) < (A.cap?.(s) ?? JF.cap)) { const q = L3.big(s, job, J); if (q) return q; }
   if (!A.firstIn(s, J) || (s.stat?.scenes || 0) - (J.sc0 ?? 0) >= (A.cap?.(s) ?? JF.cap)) return null;
   const L = rows(job, "first").filter((x) => J.f[x.id] == null && (!x.cal || x.cal.includes(s.cal)) && A.ok(s, x)); if (!L.length) return null;
-  const x = L.sort((a, b) => (b.cal ? 1 : 0) - (a.cal ? 1 : 0) || hs(s, a.id) - hs(s, b.id))[0]; J.f[x.id] = s.t;
-  return mk(s, job, x, { k: "first", id: x.id, ...A.pin(s, arg, x) });
+  const x = L.sort((a, b) => (b.cal ? 1 : 0) - (a.cal ? 1 : 0) || hs(s, a.id) - hs(s, b.id))[0]; J.f[x.id] = s.t; const p = A.pin(s, arg, x); if (A.keepW && p.w) (J.fw ||= {})[x.id] = p.w;  
+  return mk(s, job, x, { k: "first", id: x.id, ...p });
 }
 
  
+const wOf = (J, of) => (J.fw?.[of] ? { w: J.fw[of] } : {});
 export function month(s, job, notes, scenes, n0 = 0) {  
-  if (!on() || !ad()[job] || !s.sj?.active?.includes(job)) return; const A = ad()[job], J = box(s, job), fl = fallMonth(s, job, notes, scenes, n0)  ; if (L3.month(s, job, J, notes, scenes, n0) || fl) return;
-  if (J.iv && s.t - J.iv.t >= 1) { const x = rows(job, "inv").find((y) => y.of === J.iv.of), of = J.iv.of, a = J.iv.t; J.iv = null; const fx = first(job, of); if (x && fx && A.fits(s, fx)) { J.b["iv_" + of] = s.t; J.bt = s.t; const y = J.p[of] === x.g ? x.got : x.miss; scenes.push(mk(s, job, { ...y, c: y.cs }, { k: "visit", id: "iv_" + of, of, iv: 1, ...A.pin(s, null, fx) })); return; } }  
-  if (scenes.length > n0 || !A.backIn(s, J, nextCal(s)) || s.t - (J.bt ?? -99) < (A.backGap?.(s) ?? JF.backGap)) return;
+  if (!on() || !ad()[job] || !s.sj?.active?.includes(job)) return; const A = ad()[job], J = box(s, job), fl = fallMonth(s, job, notes, scenes, n0)  ; const l3 = L3.month(s, job, J, notes, scenes, n0);
+  if (J.iv && s.t - J.iv.t >= (invT(job).ans ? 0 : 1)  ) { const x = rows(job, "inv").find((y) => y.of === J.iv.of), of = J.iv.of, a = J.iv.t; J.iv = null; const fx = first(job, of); if (x && fx && A.fits(s, fx)) { J.b["iv_" + of] = s.t; J.bt = s.t; const y = J.p[of] === x.g ? x.got : x.miss, sc = mk(s, job, { ...y, c: y.cs }, { k: "visit", id: "iv_" + of, of, iv: 1, ...A.pin(s, null, fx), ...wOf(J, of) }), h = invT(job).ans; sc.now = 1;   if (h) sc.text = `${h} ${sc.text}`; scenes.push(sc); return; } }  
+  if (l3 || fl) return;
+  if (scenes.length > n0 || !A.backIn(s, J, nextCal(s)) || s.t - (J.bt ?? -99) < Math.max(A.backGap?.(s) ?? JF.backGap, s.t >= JF.late ? JF.backLate : 0)) return;
   const C = [...A.backs(s, J), ...guests(s, job, J)]; if (!C.length) return;
   const v = (c) => (J.bk[c.k] ?? -50) + hs(s, "bk" + c.id) * 5 - (c.til ? 6 : 0)  ;  
   const c = C.sort((a, b) => v(a) - v(b))[0]; J.b[c.id] = s.t; J.bk[c.k] = s.t; J.bt = s.t;
   scenes.push(mk(s, job, c.x, { k: "back", id: c.id, ...c.f }));
 }
 function guests(s, job, J) { const fx = (x) => rows(job, "first").find((y) => y.id === x.of);    
-  return rows(job, "back").filter((x) => J.p[x.of] != null && J.b["b_" + x.of] == null && s.t - (J.f[x.of] ?? s.t) >= (x.after || 18) && s.t - (J.f[x.of] ?? s.t) <= (x.til || 999)   && ad()[job].ok(s, x) && ad()[job].fits(s, fx(x))).map((x) => { const y = J.p[x.of] === x.g ? x.got : x.miss; return y ? { k: "guest", id: "b_" + x.of, x: { t: x.t, bg: x.bg, ...y }, til: x.til, f: { of: x.of, ...ad()[job].pin(s, null, fx(x)) } } : null; }).filter(Boolean);
+  return rows(job, "back").filter((x) => J.p[x.of] != null && J.b["b_" + x.of] == null && s.t - (J.f[x.of] ?? s.t) >= (x.after || 18) && s.t - (J.f[x.of] ?? s.t) <= (x.til || 999)   && ad()[job].ok(s, x) && ad()[job].fits(s, fx(x))).map((x) => { const y = J.p[x.of] === x.g ? x.got : x.miss; return y ? { k: "guest", id: "b_" + x.of, x: { t: x.t, bg: x.bg, ...y }, til: x.til, f: { of: x.of, ...ad()[job].pin(s, null, fx(x)), ...wOf(J, x.of) } } : null; }).filter(Boolean);
 }
  
 const first = (job, id) => rows(job, "first").find((y) => y.id === id);
 export function invL(s, job, any) {  
-  const A = ad()[job]; if (!on() || !A?.invIn || !s.sj?.active?.includes(job)) return []; const J = box(s, job); if (!any && (J.iv || s.t - (J.it ?? -99) < 5 || !A.invIn(s))) return [];
+  const A = ad()[job]; if (!on() || !A?.invIn || !s.sj?.active?.includes(job)) return []; const J = box(s, job); if (!any && (J.iv || s.t - (J.it ?? -99) < (s.t >= JF.late ? JF.invLate : 5) || !A.invIn(s))) return [];
   const L = rows(job, "inv").filter((x) => J.f[x.of] != null && s.t - J.f[x.of] >= 18 && s.t - J.f[x.of] <= (x.til || 999) && J.b["iv_" + x.of] == null && first(job, x.of) && A.ok(s, x) && A.fits(s, first(job, x.of)));
   return L.length < 3 ? []   : L.sort((a, b) => hs(s, `iv${s.year}${a.of}`) - hs(s, `iv${s.year}${b.of}`)).slice(0, 3);
 }
@@ -135,13 +138,13 @@ const INV = ["서랍에서 지난 방명록이 나왔다. 이름마다 그날 �
 const leadOf = (s, job, n) => { const L = invT(job).lead || INV; return L[(n + (L.length > 4 ? Math.floor(hs(s, "il" + job) * L.length) : 0)) % L.length]; };  
 export function invScene(s, job, any) {
   const A = ad()[job], J = box(s, job), L = invL(s, job, any); if (!L.length) return null; const n = Object.keys(J.b).filter((k) => k.startsWith("iv_")).length;
-  return { kind: "event", tag: A.tag, title: invT(job).title, text: A.fill(s, leadOf(s, job, n)), bg: A.bg, view: A.bg, id: "jf_inv", onChoose: "jf", stem: "sj", pace: "keep", _nofold: true, noKin: 1, noLead: true, jf: { j: job, k: "inv", id: "inv_" + L.map((x) => x.of).join("_"), L: L.map((x) => x.of) },
+  return { kind: "event", tag: A.tag, title: invT(job).title, text: A.fill(s, leadOf(s, job, n)), bg: A.bg, view: A.bg, id: "jf_inv", rpN: (invT(job).lead || INV).length  , onChoose: "jf", stem: "sj", pace: "keep", _nofold: true, noKin: 1, noLead: true, jf: { j: job, k: "inv", id: "inv_" + L.map((x) => x.of).join("_"), L: L.map((x) => x.of) },
     choices: L.map((x) => ({ t: A.fill(s, (J.p[x.of] === x.g ? x.got : x.miss).c), sub: x.nm, eff: {}, text: `${invT(job).to?.includes("{이름}") ? invT(job).to.replace("{이름}", x.nm) : `${x.nm}에게 ${invT(job).to || "부쳤다."}`} ${x.sent   || invT(job).sentV?.[n % invT(job).sentV.length] || invT(job).sent}` })) };
 }
  
 export function choose(s, i, sc) {
   const f = sc?.jf, A = ad()[f?.j]; if (!A || !on()) return []; const J = box(s, f.j), X = src(s, f), out = [];
-  if (f.k === "inv") { const of = f.L?.[i]; if (of) { J.iv = { of, t: s.t }; J.it = s.t; } const o = invT(f.j).out; return [Array.isArray(o) ? o[Math.floor(hs(s, "io" + s.t) * o.length)] : o]; }
+  if (f.k === "inv") { const of = f.L?.[i]; if (of) { J.iv = { of, t: s.t }; J.it = s.t; } const o = invT(f.j).out; return [Array.isArray(o) ? L45.oldest(s, "io_" + f.j, [...o, ...(f.j === "webnovel" ? GEN.L45?.res?._note || [] : f.j === "pr" ? GEN.L45?.res?._notepr || [] : [])]) : o]; }
   if (f.k === "first") J.p[f.id] = i;
   if (f.k === "fall" && J.fl) { J.fl.i = i; J.fl.m = X?.c?.[i]?.m || 6; J.fl.st = 1; if (s.t - J.fl.t > 1) J.fl.t = s.t - 1;   out.push(`${X.flaw} · ${J.fl.m}달`); }
   if (f.k === "fback") out.push(`${X?.up || "좋은 소문"} · 한 해 동안`);
@@ -160,7 +163,7 @@ function src(s, f) {
   return ad()[f.j].back?.(s, f) || null;
 }
  
-export const stale = (s, sc) => { const f = sc?.jf; return !!f && (!on() || !s.sj?.active?.includes(f.j) || !!ad()[f.j]?.stale?.(s, f) || L3.stale(s, f)); };
+export const stale = (s, sc) => { const f = sc?.jf; return !!f && (!on() || !s.sj?.active?.includes(f.j) || (!(f.iv && invT(f.j).ans)   && !!ad()[f.j]?.stale?.(s, f)) || L3.stale(s, f)); };
  
 export function demo(s, job, k, id, miss) {
   const A = ad()[job], J = box(s, job);

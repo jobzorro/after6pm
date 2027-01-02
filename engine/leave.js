@@ -70,7 +70,7 @@ function back(s, notes, scenes) {
   const co = s.co, L = co.leave, B = LEAVE.back[L.k] || LEAVE.back.mid, m = L.to - L.from;
   co.perf = B.perf; co.eye = 0; if (B.capB) co.capB = true; co.lvN = (co.lvN || 0) + 1; delete co.leave;
   const tail = `성과 ${B.perf}에서 다시 시작${B.capB ? " · 다음 연말 평가 B 이하" : ""}`;
-  scenes.push({ kind: "story", tag: "회사", title: "복직", text: `${(BACK_T[L.k] || BACK_T.mid)(m)} (${tail})`, choices: [{ t: "계속", eff: {}, text: "" }] });
+  scenes.push({ kind: "story", tag: "회사", title: "복직", rpT: ` (${tail})`, text: `${(BACK_T[L.k] || BACK_T.mid)(m)} (${tail})`, choices: [{ t: "계속", eff: {}, text: "" }] });
   notes.push(`휴직이 끝났다 · ${tail}`);
   log(s, "휴직을 마치고 회사로 돌아갔다.", "work");
 }

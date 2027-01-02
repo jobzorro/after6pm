@@ -4,10 +4,11 @@
  
  
 import * as D from "./defs.js";  
+import * as L45 from "./life45.js";  
 import * as GEN from "../gen/data.js";
 const XD = GEN.EXTRAS;
 import * as FIT from "./fit.js";  
-import { CHAR, jo, won, syncSta, calAt, addMoney } from "./core.js";
+import { CHAR, BOND_N, jo, won, syncSta, calAt, addMoney } from "./core.js"; import { ban as toBan, eased } from "./banmal.js"; import { bondLabel } from "./heroine.js"; import { jonOf } from "./love.js"; import { isJon } from "./ptalk.js";  
 import * as CT from "./coteam.js";  
 import { obxJob, obxOf } from "./obx.js";  
 import * as CS from "./cs.js";
@@ -77,6 +78,7 @@ function findScreen(text) { let best = null; for (const R of SCREENS) { const p 
 const SAY_END = /(요|다|죠|까|네|야|해|지|어|아|래|군|라|니)$/, SAY_AFTER = /^\s*(하고|한다|하신다|하셨다|라고|라며|라는|이라|란다|했다|하며|하는|하니)/;
 function isSpeech(q, single, after) { if (!single) return q.length >= 2; if (q.length < 4) return false; if (/[.?!…]/.test(q) && / /.test(q)) return true; return SAY_END.test(q) && SAY_AFTER.test(after); }
 const NAMED_Q = /^(?:다|이다|였다|이었다|를|을)(?![가-힣])/;  
+const IN_Q = /^(?:이?라(?:고|는|며)|고|하고)(?=[\s,])/;  
 const firstClause = (t) => (t.match(/^[^.!?…\n]{0,26}/) || [""])[0];
 
  
@@ -88,7 +90,7 @@ export function dialog(s, sc, text, prev = null) {
   const push = (t) => { if (!t) return; const l = out[out.length - 1]; if (l && l.k === "n") l.t += t; else out.push({ k: "n", t }); };
   while ((m = re.exec(text))) {
     const tag = m[1], q = m[2] ?? m[3] ?? m[4], single = m[4] !== undefined, before = text.slice(pos, m.index), after = text.slice(m.index + m[0].length);
-    if (!tag && (!isSpeech(q, single, after) || NAMED_Q.test(after) && !/[.?!…]/.test(q))) continue;
+    if (!tag && (!isSpeech(q, single, after) || NAMED_Q.test(after) && !/[.?!…]/.test(q) || IN_Q.test(after))) continue;
     if (tag === "지문") { push(before); push(m[0].slice(tag.length + 2)); pos = m.index + m[0].length; last = null; continue; }  
     let spk = null;
     if (tag) { const b = BITS.find((x) => x.name === tag); spk = tag === "나" ? { id: "me", kind: "me" } : EXTRA[tag] ? { id: tag, kind: "extra" } : CHAR[tag] ? { id: tag, kind: "char" } : b ? { id: b.id, kind: "bit" } : null; }
@@ -188,7 +190,7 @@ function burnMonth(s, scenes) {
   const r1 = RD.isR1(s), V = st(s), nt = s.t + 1, lo = r1 ? BURN.from : BURN.cFrom, hi = r1 ? BURN.to : BURN.cTo; V.burn = V.burn || {};
   if (!r1 && s.cal === 12) return false;
   if (nt < lo || nt > hi || nt - (V.burnT ?? -99) < BURN.gap) return false;
-  const job = (s.sj.active || []).find((j) => !V.burn[j] && jobLive(s, j) && (X.burn || []).some((q) => q.job === j)); if (!job) return false;
+  const job = (s.sj.active || []).find((j) => !V.burn[j] && jobLive(s, j) && (j !== "webnovel" || (s.webnovel?.work?.s20 && s.webnovel.work.paid   && s.webnovel.work.shape !== "쪽박"))   && (X.burn || []).some((q) => q.job === j)); if (!job) return false;
   const sc = burnScene(s, job); if (!sc) return false;
   V.burn[job] = nt; V.burnT = nt; scenes.push(r1 ? sc : { ...sc, yrk: 5 }); return true;
 }
@@ -204,16 +206,16 @@ const outOf = (s) => !!(s?.co?.quit || s?.co?.fired);
 const HINT5 = [
   { k: "sub", t: 1, tOb: 1, tag: "출근길", title: "처음 타는 칸", bg: "street", b: "그냥 익숙한 기분이겠지",
     x: (n) => n <= 1 ? `출근길 지하철. 처음 타는 칸인데, 어디에 서야 편한지 몸이 먼저 안다. 세 번째 문 옆, 손잡이가 낮은 자리.\n\n…처음인데?` : `출근길 지하철. 세 번째 문 옆, 손잡이가 낮은 자리에 이미 서 있다. 몸이 먼저 왔다.\n\n처음이 아니다. ${nthLife(n)}다.` },
-  { k: "yr", t: 10, tOb: 12, tag: "새해", title: "한 번 살아 본 해", bg: "home", b: "기분 탓이다",
-    x: (n) => n <= 1 ? `한 해가 갔다. 달력을 새것으로 바꿔 걸다가 손이 멈춘다.\n\n이상하게, 한 번 살아 본 해 같다.` : `한 해가 갔다. 달력을 새것으로 바꿔 건다.\n\n이 해는 지난번과 조금 달랐다. 달라지게 만든 건 나다.` },
+  { k: "yr", t: 12, tOb: 12, tag: "새해", title: "한 번 살아 본 해", bg: "home", b: "기분 탓이다",
+    x: (n) => n <= 1 ? `한 해가 갔다. 지난해 달력을 이제야 떼다가 손이 멈춘다.\n\n이상하게, 한 번 살아 본 해 같다.` : `한 해가 갔다. 지난해 달력을 이제야 뗀다.\n\n이 해는 지난번과 조금 달랐다. 달라지게 만든 건 나다.` },
   { k: "tarot", t: 28, tOb: 17, tag: "점집", title: "길을 아는 사람", bg: "alley", b: "웃고 넘긴다",
-    x: (n, s) => n <= 1 ? `${outOf(s) ? "저녁 약속 가는 길" : "회식 2차 가는 길"}, 누가 재미 삼아 들어가자고 한 타로 가게. 카드를 뒤집던 사람이 나를 한참 본다.\n\n"손님은 이 길을 처음 걷는 사람 같지가 않네요."` : n === 2 ? `그 타로 가게 앞을 또 지난다. 문을 열기도 전에 안에서 목소리가 난다.\n\n"또 오셨네요."` : `그 타로 가게. 주인은 카드를 뒤집지도 않는다.\n\n"이번엔 뭘 바꾸러 오셨어요?"` },
+    x: (n, s) => (s.sj?.active || []).includes("tarot") && n <= 2 ? `${outOf(s) ? "저녁 약속 가는 길" : "회식 2차 가는 길"}, 누가 재미 삼아 들어가자고 한 타로 가게. 나도 카드를 본다는 말은 안 했다. 카드를 뒤집던 사람이 내 손을 한참 본다.\n\n"섞는 손이 처음이 아닌데요. ${n === 2 ? "또 오셨죠?" : "이 길도 처음 걷는 사람 같지가 않고요."}"`   : n <= 1 ? `${outOf(s) ? "저녁 약속 가는 길" : "회식 2차 가는 길"}, 누가 재미 삼아 들어가자고 한 타로 가게. 카드를 뒤집던 사람이 나를 한참 본다.\n\n"손님은 이 길을 처음 걷는 사람 같지가 않네요."` : n === 2 ? `그 타로 가게 앞을 또 지난다. 문을 열기도 전에 안에서 목소리가 난다.\n\n"또 오셨네요."` : `그 타로 가게. 주인은 카드를 뒤집지도 않는다.\n\n"이번엔 뭘 바꾸러 오셨어요?"` },
   { k: "senior", t: 38, tOb: 23, tag: "선배", title: "한 번 더 살 수 있으면", bg: "rooftop", b: "저는… 잘 모르겠어요",
     x: (n, s) => n <= 1 ? `${outOf(s) ? "오랜만에 만난 옛 회사 선배가 커피를 마시다 묻는다." : "옥상에서 커피를 마시던 선배가 묻는다."}\n\n"한 번 더 살 수 있으면 뭘 바꿀래요? 난 스물일곱으로 가면… 퇴근하고 뭐라도 하나 시작할 거예요."\n\n대답을 못 했다. 이미 하고 있다는 말이 이상하게 안 나왔다.` : `${outOf(s) ? "오랜만에 만난 옛 회사 선배가 커피를 마시다 묻는다." : "옥상에서 커피를 마시던 선배가 묻는다."}\n\n"한 번 더 살 수 있으면 뭘 바꿀래요?"\n\n웃음이 먼저 나왔다. 그 질문, 전에도 들었다.` },
   { k: "note", t: 48, tOb: 29, tag: "집", title: "쓴 기억이 없는 수첩", bg: "home", b: "서랍에 다시 넣는다",
     x: (n) => n <= 1 ? `서랍을 정리하다 수첩 하나가 나왔다. 쓴 기억이 없다. 첫 장에 내 글씨로 한 줄.\n\n"이번엔 미루지 말 것."` : `서랍 속 그 수첩. 줄이 늘어 있다.\n\n${NOTE5.slice(0, Math.min(NOTE5.length, n)).map((x) => `"${x}"`).join("\n")}\n\n맨 아래 줄은 잉크가 아직 새것이다.` },
   { k: "dream", t: 58, tOb: 33, tag: "꿈", title: "스물일곱의 문 앞", bg: "home", b: "…잠이 안 온다", r1: true,
-    x: (n, s) => `꿈을 꿨다. 스물일곱의 내가 첫 출근 날 문 앞에 서 있다. 사원증 줄이 꼬여 있다. 문을 열기 전에 이쪽을 돌아본다.\n\n깨고 나서도 선명하다. 곧 ${RD.r1Name(s)}이다.` },
+    x: (n, s) => `꿈을 꿨다. 스물일곱의 내가 회사 문 앞에 서 있다. 사원증 줄이 꼬여 있다. 문을 열기 전에 이쪽을 돌아본다.\n\n깨고 나서도 선명하다. 곧 ${RD.r1Name(s)}이다.` },
 ];
 function hintMonth(s, scenes) {
   if (s.rdCont || s.t > 60) return false; const V = st(s), nt = s.t + 1; V.h5 = V.h5 || {};
@@ -292,7 +294,7 @@ function obMonth(s, notes, scenes) {
 OBX.g3 = 35;
 const JUG3 = { co: "work", sj: "work", home: "ppl", ppl: "ppl", body: "body", all: "body" };
 export function obG3Scene(s, k) {
-  const T = X.cal?.jug3 || {}, g = JUG3[k] || "body", P = T[g] || {}, four = !!(s.co?.quit || s.co?.fired);
+  const T = X.cal?.jug3 || {}, g = JUG3[k] || "body", four = !!(s.co?.quit || s.co?.fired), P = (k === "co" && four && T.workOut)   || T[g] || {};
   const lead = g === "body" ? (P.lead || {})[k === "body" || k === "all" ? k : "none"] || "" : "";
   const text = String((g === "ppl" && k === "home" ? String(P.text || "").replace(/^[^.]*\./, "집에 가는 길을 자꾸 미뤘던 때다.") : P.text) || "").replace("{lead}", lead).replace(/\{balls\}/g, four ? "네" : "다섯").replace(/\{jn(?::(을))?\}/g, (_, j) => (j ? jo(JUG[k] || "몸", "을", "를") : JUG[k] || "몸"));
   return { kind: "story", tag: "포기를 배우다", title: T.title || "내려놓은 것", obImg: obImg(s, "tr_2_juggle"), pace: "keep", stem: "etc", choices: [{ t: P.b || "수첩을 덮는다", eff: {}, text: "" }], text };
@@ -330,40 +332,48 @@ const CO_ACT = new Set(["office_chat", "co_lunch", "network_lunch", "overtime", 
  
 const PE_GRP_X = { kids_play: "", rest: "", cs_lecture: "", cs_seminar: "", cs_flyer: "" };
 const PE_POOL_NO = { drink: /칵테일|바 테이블/, drink_fancy: /포장마차|어묵|편의점 앞/, company_dinner: /포장마차|어묵|칵테일|바 테이블/ };  
+ 
+const peVoice = (s, id, t) => { const x = s.rel?.[id] || {}, b = (!jonOf(id, s) || eased(s, id)) && (x.lover || eased(s, id) || x.spouse || !isJon(CHAR[id]?.lines?.hello || "요.")); return b ? String(t).replace(/"[^"]*"/g, (q) => toBan(q)) : t; };
+const PE_SPORT = /뛰|러닝|km|스쿼트|줄넘기|세트|원판|헬스장|스트레칭|등산|산길|자전거|수영|클라이밍|홀드|요가|필라테스|농구|풋살|배드민턴|테니스/;  
 const PE_OWN_FIRST = new Set(["drink", "drink_fancy"]), PE_OWN_DRINK = /술|잔|맥주|포차|건배|안주|소주/;
 export function personEvent(s, r, actId, arg) {
   const L = PE_BY[actId]; if (!L || !L.length) return null; const V = st(s); if (V.peT === s.t) return null;
-  const C = L.filter((e) => { if (s.co?.remote > 0 && !s.co.quit && !s.co.fired && CO_ACT.has(actId)) return false;   const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; if (x.gone != null || (x.exT != null && !x.lover && !x.spouse)) return false;   { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; }   if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; if (e.nolove && (x.lover || x.spouse)) return false; if (FIT.isCoWorker(e.who) && !FIT.mateOf(s, e.who) && (CO_ACT.has(actId) || e.mate || FIT.staleCo(s, e.who, e.text))) return false;   return true; });
-  if (!C.length || !r.chance(PE.p)) return null;
+  const C = L.filter((e) => { if (s.co?.remote > 0 && !s.co.quit && !s.co.fired && CO_ACT.has(actId)) return false;   const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; if (x.gone != null || (x.exT != null && !x.lover && !x.spouse)) return false;   { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; }   if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; if (CHAR[e.who].rank === "boss" && CT.isNowMate(s, e.who) && CT.bossSwap(s)) return false;   if (e.nolove && (x.lover || x.spouse)) return false; if ((s.fam?.pregnant != null || (s.fam?.kids || []).some((k) => s.t - k.born >= 0 && s.t - k.born < 4)  ) && (s.me?.gender === "F" || x.spouse) && (/^(?:workout|pt)$/.test(actId) || PE_SPORT.test(e.text || ""))) return false; if (FIT.isCoWorker(e.who) && !FIT.mateOf(s, e.who) && (CO_ACT.has(actId) || e.mate || FIT.staleCo(s, e.who, e.text))) return false;   return true; });
+  if (!C.length || !r.chance(PE.p * L45.peK(s))) return null;
   const e = r.pick(C), c = CHAR[e.who], x = s.rel[e.who]; x.pe = s.t; V.peT = s.t;
    
   const PC = X.peCommon; let grp = actId in PE_GRP_X ? PE_GRP_X[actId] : PC?.acts?.[actId] || PC?.def;  
   if (grp === "office" && !FIT.mateOf(s, e.who)) grp = PC.def;  
   const pool = (grp && PC?.pool?.[grp]) || [], pNo = PE_POOL_NO[actId];
   const ownOk = (e.acts || [])[0] === actId || !PE_OWN_FIRST.has(actId) || PE_OWN_DRINK.test(e.text || "");  
-  const Kc = pool.map((_, i) => "c" + i).filter((k) => !(pNo && pNo.test(pool[+k.slice(1)] || "")) && !((x.spouse || x.lover) && /영상 통화|좋아한다는 동네 서점/.test(pool[+k.slice(1)] || "")));
+  const Kc = pool.map((_, i) => "c" + i).filter((k) => !(pNo && pNo.test(pool[+k.slice(1)] || "")) && !((x.spouse || x.lover) && /영상 통화|좋아한다는 동네 서점/.test(pool[+k.slice(1)] || "")) && !(x.spouse && /공유 오피스 탕비실|헬스장 거울|스터디 카페 옆자리|같은 방향 택시|러닝 앱에/.test(pool[+k.slice(1)] || ""))  );
   let text = e.text;
-  if (!ownOk && Kc.length) { const K2 = Kc.filter((k) => k !== x.peL), k = r.pick(K2.length ? K2 : Kc); x.peL = k; text = peFill(c.name, pool[+k.slice(1)]); }
-  else if (x.peL !== undefined && Kc.length) { const K = ["own", ...Kc].filter((k) => k !== x.peL), k = r.pick(K); x.peL = k; if (k !== "own") text = peFill(c.name, pool[+k.slice(1)]); }
+  if (!ownOk && Kc.length) { const K2 = Kc.filter((k) => k !== x.peL), k = r.pick(K2.length ? K2 : Kc); x.peL = k; text = peVoice(s, e.who, peFill(c.name, pool[+k.slice(1)])); }
+  else if (x.peL !== undefined && Kc.length) { const K = ["own", ...Kc].filter((k) => k !== x.peL), k = r.pick(K); x.peL = k; if (k !== "own") text = peVoice(s, e.who, peFill(c.name, pool[+k.slice(1)])); }
   else x.peL = "own";
-  return { kind: "event", who: e.who, expr: "smile", tag: "같이", title: `${jo(c.name, "과", "와")} 함께`, text, onChoose: "x_pe", choices: [{ t: "좋은 시간이었다", eff: e.eff || {}, text: "" }] };
+  if (x.bond && BOND_N[x.bond] && s.t < 6 && x.peL === "own") text = `${bondLabel(s, e.who).replace(/ 사람$/, "")} ${jo(c.name, "이다", "다")}. ${text}`;  
+  return { kind: "event", who: e.who, expr: "smile", tag: "같이", title: `${jo(c.name, "과", "와")} 함께`, text, onChoose: "x_pe", choices: [{ t: /메신저|까톡|문자|전화|메일|메시지|답장/.test(text || "") && !/만났|만나서|마주|나란히|같이 (?:걸|먹|앉|마)/.test(text || "") ? "고맙다고 답한다"   : "좋은 시간이었다", eff: e.eff || {}, text: "" }] };
 }
  
  
  
 export function visitScene(s, r) {
-  const L = X.visit || []; if (!L.length) return null; const V = st(s); if (["hosp", "fall", "knee"].includes(s.be?.fam?.id)) return null;  
+  const L = X.visit || []; if (!L.length) return null; const V = st(s); if (!["hosp", "fall", "knee"].includes(s.be?.fam?.id)) { const ps = L45.parScene(s); if (ps) return ps; if (ps === 0) return null; }   if (["hosp", "fall", "knee"].includes(s.be?.fam?.id)) return null;  
   const sp = s.fam?.spouse && CHAR[s.fam.spouse] ? CHAR[s.fam.spouse].name : null, kids = (s.fam?.kids || []).filter((k) => (s.t - (k.born ?? s.t)) / 12 < 10);  
   const P = L.map((t, i) => ["b" + i, t]);
   if (sp) (X.visitSp || []).forEach((t, i) => P.push(["s" + i, t]));
   if (kids.length) (X.visitKid || []).forEach((t, i) => P.push(["k" + i, t]));
-  const R = Array.isArray(V.visitR) ? V.visitR : [], C = P.filter(([k]) => !R.includes(k)), [k, t0] = r.pick(C.length ? C : P);
-  V.visitR = [...R, k].slice(-8); delete V.visitI;
+  const SEA = ([k]) => (k === "b3" ? [6, 7, 8, 9] : k === "b17" ? [4, 5, 6, 7, 8, 9, 10] : [s.cal]).includes(s.cal);  
+  const R = Array.isArray(V.visitR) ? V.visitR : [], C = P.filter((x) => !R.includes(x[0]) && SEA(x)); if (!C.length) return null;   const [k, t0] = r.pick(C);
+  V.visitR = [...R, k].slice(-80); delete V.visitI;
   const kid = kids.length ? r.pick(kids).name : "";
   const t = t0.replace(/\{sp\}/g, sp || "").replace(/\{kid\}/g, kid).replace(/\{부모\}/g, s.me?.gender === "F" ? "엄마" : "아빠");
   const ti = (k[0] === "s" ? X.visitSpT : k[0] === "k" ? X.visitKidT : X.visitT)?.[+k.slice(1)];  
-  return { kind: "story", tag: "본가", title: ti || "본가에 다녀왔다", text: fill(s, t), bg: "parents", choices: [{ t: "잘 먹고 간다", eff: {}, text: r.pick(["현관에서 반찬 통 세 개를 받았다. 지난번 통을 안 가져와서 한 소리 들었다.", "가는 길에 전화가 왔다. \"김치 꼭 냉장고에 넣어.\" 아직 버스 안이다.", "신발을 신는데 봉투가 하나 더 나왔다. 귤이다. 무거워서 두 번 쉬었다.", "차 문을 닫을 때까지 손을 흔드신다. 모퉁이를 돌고도 한참 보였다.", "\"도착하면 전화해.\" 집에 와서 잊었다. 열한 시에 전화가 왔다.", "배가 불러서 천천히 걸었다. 저녁은 안 먹어도 되겠다."]) }] };
+  return { kind: "story", tag: "본가", title: ti || "본가에 다녀왔다", text: fill(s, t), bg: "parents", choices: [{ t: "잘 먹고 간다", eff: {}, text: byeLine(s, r, t) }] };
 }
+ 
+const byeLine = (s, r, t) => { const q = BYE_L.filter(([, no, mo]) => !(no && no.test(t)) && (!mo || mo.includes(s.cal))).map((x) => x[0]), one = r.pick(q), M = L45.lines("bye"); return M.length ? L45.oldest(s, "_bye", [...q, ...M.filter((x) => !(/엘리베이터|차에서|차 열쇠/.test(t) && /골목 끝|네 번 했다|걸어|걷다/.test(x)))]) : one; };  
+const BYE_L = [["현관에서 반찬 통 세 개를 받았다. 지난번 통을 안 가져와서 한 소리 들었다.", /엘리베이터|반찬/], ["가는 길에 전화가 왔다. \"김치 꼭 냉장고에 넣어.\" 아직 반도 못 왔다."], ["신발을 신는데 봉투가 하나 더 나왔다. 귤이다. 무거워서 두 번 쉬었다.", /엘리베이터/, [11, 12, 1, 2]], ["모퉁이를 돌기 전에 돌아봤다. 베란다에서 손을 흔드신다.", /엘리베이터|차에서|차 열쇠/], ["\"도착하면 전화해.\" 집에 와서 잊었다. 열한 시에 전화가 왔다."], ["배가 불러서 천천히 걸었다. 저녁은 안 먹어도 되겠다.", /저녁|9시|차에서|차 열쇠|엘리베이터/]];
  
  
 export const NAG = { ages: [40, 45], months: 3, mental: -4, ap: -1 };

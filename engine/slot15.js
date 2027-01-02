@@ -86,17 +86,17 @@ const candLabel = (c, pre = "") => `${pre}${c.n} · 이해도 ${c.v}% · 궁합 
  
 export function openOk(s) {
   const sj = s.sj; if (!on(s) || !SJ.slotLocked(s) || s.over || s.ended) return false;
-  if (s.t < OPEN.t || !(sj.active || []).length) return false;
+  if (s.t < OPEN.t || !(sj.active || []).length) return false; if (D.LIFE45_ON && s.t >= 246) return false;  
   if (sj.u2a && s.t - sj.u2a.t < OPEN.again) return false;
   if (fireInfo(s).ratio < OPEN.fire || !stableSide(s)) return false;
   return cands(s, null, 1, 30).length > 0;
 }
 export function openScene(s) {
   const job = s.sj.active[0], y = yrsOf(s, job), t0 = SJ.backT0(s, job), fi = fireInfo(s), pct = Math.min(99, Math.round(fi.ratio * 100)), n = (s.sj.u2a?.n || 0);
-  const again = n > 0;
+  const again = n > 0, hf = s.g45?.k === "half" ? "낮추기 전 " : "";  
   const text = again
-    ? `${ageAt(s)}세. 서랍 속 메모장이 또 눈에 들어왔다. ${jo(N(job), "은", "는")} 여전히 알아서 굴러가고, 통장은 목표의 ${pct}%까지 왔다.\n\n지킬 만큼 지켰다. 이번엔 정말, 하나 더 해 볼까.`
-    : `${ageAt(s)}세. ${N(job)} ${y}년 차.\n\n${t0 < s.t - 12 ? `${ageAt(s, t0)}살의 밤이 떠오른다. 메모장 하나 들고 ${N(job)} 이야기를 물으러 다니던 때. 그때는 하나도 벅찼다.\n\n` : ""}지금은 다르다. 손님은 알아서 오고, 장부는 눈 감고도 맞는다. 모은 돈은 파이어 목표의 ${pct}%. 충분히 안착했다.\n\n그렇다면 이번엔, 더 크게 벌어 볼 차례다.`;
+    ? `${ageAt(s)}세. 서랍 속 메모장이 또 눈에 들어왔다. ${jo(N(job), "은", "는")} 여전히 알아서 굴러가고, 통장은 ${hf}목표의 ${pct}%까지 왔다.\n\n지킬 만큼 지켰다. 이번엔 정말, 하나 더 해 볼까.`
+    : `${ageAt(s)}세. ${N(job)} ${y}년 차.\n\n${t0 < s.t - 12 ? `${ageAt(s, t0)}살의 밤이 떠오른다. 메모장 하나 들고 ${N(job)} 이야기를 물으러 다니던 때. 그때는 하나도 벅찼다.\n\n` : ""}지금은 다르다. 손님은 알아서 오고, 장부는 눈 감고도 맞는다. 모은 돈은 ${hf}파이어 목표의 ${pct}%. 충분히 안착했다.\n\n그렇다면 이번엔, 더 크게 벌어 볼 차례다.`;
   return { kind: "event", tag: "새 도전", title: again ? "다시, 그 메모장" : "한 번 더, 크게", cine: "sj_open2", pace: "keep", text, onChoose: "sj_open2", sl: { k: "open" },
     choices: [{ t: "도전한다 · 새 투잡을 하나 더 꾸린다", eff: { mental: 3 }, text: "" }, { t: "지금은 지킨다", eff: {}, text: "가진 것을 더 단단히 다지기로 했다. 메모장은 서랍에 다시 넣었다." }] };
 }

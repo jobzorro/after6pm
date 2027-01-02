@@ -1081,7 +1081,7 @@ function launchScene(s, A) {
     hit: ["대박이 터졌다", `${jo(`'${A.nm}'`, "이", "가")} ${BM.on() && A.ch ? BM.where(A) : A.web ? "검색 첫 줄에 떴다" : "앱 장터 '새로 나온 앱' 1위에 올랐다"}. ${F(hitT)}`],
     buzz: ["입소문이 돈다", F(buzzT)],
     meh: [F(mehT.t), F(mehT.x)],
-    flop: ["쪽박", `'${A.nm}' 출시 한 달. 사용자 ${n}명. ${n >= 4 ? `그중 ${Math.floor(n / 2)}명은 내 가족이다.` : "다 아는 이름이다."} ${BM.on() && A.ch ? BM.flopW(A) : A.web ? "공유한 링크는 단톡방 두 곳에서 멈췄다." : "앱 장터 검색 첫 페이지에 이름이 없다."}`],
+    flop: ["쪽박", `'${A.nm}' 출시하고 며칠이 지났다. 사용자 ${n}명. ${n >= 4 ? `그중 ${Math.floor(n / 2)}명은 내 가족이다.` : "다 아는 이름이다."} ${BM.on() && A.ch ? BM.flopW(A) : A.web ? "공유한 링크는 단톡방 두 곳에서 멈췄다." : "앱 장터 검색 첫 페이지에 이름이 없다."}`],
   }[A.vd];
   if (A.vd === "flop" && A.st === "flop") return flopScene(s, A, X[1]);  
   return xScene(s, A, { title: X[0], text: X[1], onChoose: "vb_launch", vd: A.vd, ...(A.vd === "hit" ? { cine: "vb_hit" } : {}),

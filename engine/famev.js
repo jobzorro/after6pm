@@ -15,13 +15,14 @@ const P_MARRIED = 0.1, P_SINGLE = 0.03;
 const nc = (s) => s.cal % 12 + 1;  
 const kAge = (s, k) => (s.t - k.born) / 12;
 const kidIn = (s, lo, hi) => s.fam.kids.find((k) => { const a = kAge(s, k); return a >= lo && a < hi; }) || null;
-const spFar = (s) => { const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
+const spFar = (s) => { if (BE.spFar(s)) return true; const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
 const married = (s) => !!s.fam.spouse && !spFar(s);
 const spBday = (s) => 1 + [...String(s.fam.spouse || "")].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 12;
 const alive = (s) => s.fam.parents > 0 && s.flags?.parentGone == null;
 const well = (s) => s.fam.parents >= 45;
 const side = (s) => (s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0;
 const working = (s) => !s.co.quit && !s.co.fired;
+const oldSj = (s) => (s.sj?.active || []).some((j) => s.t - (s.sj.rp?.[j]?.t0 ?? s.mk?.t0?.[j] ?? s.t) > 24);  
 const M = (s, x) => { const v = x * SYN.pi(s); return Math.abs(v) < 50 ? Math.max(1, Math.round(Math.abs(v))) * Math.sign(v) : Math.round(v / 10) * 10; };  
 const meCall = (s) => (s.me.gender === "F" ? "엄마" : "아빠");
 const spCall = (s) => (s.me.gender === "F" ? "아빠" : "엄마");
@@ -53,17 +54,17 @@ const EVS = [
     C("기본 검진만 챙긴다", { cash: -M(s, 20) }, "큰 이상은 없었다. 혈압약 얘기만 들었다.", { par: 3 }),
     C("\"내년에 하시죠\"", { mental: -1 }, "찜찜함이 냉장고 김치처럼 오래 갔다.", { par: -3 }),
   ] }) },
-  { id: "p_worry", g: false, ok: (s) => alive(s) && side(s), mk: (s) => ({ title: "부모님의 걱정", text: working(s) ? `엄마가 반찬통을 건네며 물었다. "회사 다니면서 뭘 또 한다며? 그러다 회사 잘리면 어쩌려고."` : `엄마가 반찬통을 건네며 물었다. "회사 나와서 그 일만 한다며? 그걸로 먹고살 수는 있는 거니?"`, choices: [
+  { id: "p_worry", g: false, ok: (s) => alive(s) && side(s), mk: (s) => ({ title: "부모님의 걱정", text: working(s) ? oldSj(s) ? `엄마가 반찬통을 건네며 또 물었다. "그 일은 아직도 하니? 회사에서는 뭐라고 안 하고?" 해마다 한 번은 듣는 말이다.` : `엄마가 반찬통을 건네며 물었다. "회사 다니면서 뭘 또 한다며? 그러다 회사 잘리면 어쩌려고."` : s.co?.exitT != null && s.t - s.co.exitT > 18 ? `엄마가 반찬통을 건네며 또 물었다. "그 일은 요즘 어떠니? 밥은 먹고 다니고?" 회사 얘기는 이제 안 꺼내신다. 그게 더 신경 쓰인다.` : `엄마가 반찬통을 건네며 물었다. "회사 나와서 그 일만 한다며? 그걸로 먹고살 수는 있는 거니?"`, choices: [
     K("장부를 펼쳐 차근차근 설명한다", "talk", 40, O("다음 날 큰이모한테 자랑 전화가 갔다고 한다.", { mental: 4 }, { par: 2 }), O("설명할수록 걱정이 늘었다. 반찬통이 하나 더 늘었다.", { mental: -4 })),
     C("\"응, 조심할게\" 하고 넘긴다", { mental: -2 }, working(s) ? "엄마는 그 뒤로 매주 \"회사는 괜찮지?\" 문자를 보낸다." : "엄마는 그 뒤로 매주 \"일은 괜찮지?\" 문자를 보낸다."),
     C("투잡 얘기는 이제 집에서 안 한다", { mental: -3 }, "말하지 않으니 걱정도 안 하신다. 대신 나도 자랑할 데가 없다.", { par: -1 }),
   ] }) },
-  { id: "p_brag", g: true, ok: (s) => alive(s) && (s.lastSide ?? 0) >= 80, mk: (s) => ({ title: "엄마의 자랑", text: `동네 모임 단톡방에 엄마가 내 투잡 리뷰 캡처를 올렸다. 댓글 23개. 다들 "좋겠다"고 한다.`, choices: [
+  { id: "p_brag", g: true, ok: (s) => alive(s) && (s.lastSide ?? 0) >= 80, mk: (s) => ({ title: "엄마의 자랑", text: `동네 모임 단톡방에 엄마가 내 투잡 리뷰 캡처를 올렸다. 댓글 23개. 다들 부럽단다.`, choices: [
     C("부끄럽지만 고맙다고 전화한다", { mental: 6, shard: 1 }, "\"우리 애가 원래 손이 야무져.\" 처음 듣는 얘기다.", { par: 2 }),
     C("효도 선물로 갈비 세트를 보낸다", { cash: -M(s, 30), mental: 4 }, "갈비 사진이 다시 단톡방에 올라갔다. 자랑이 자랑을 낳는다.", { par: 3 }),
     K("동네 분들께 리뷰를 부탁드린다", "charm", 35, O("어르신 리뷰 열두 개가 달렸다. 맞춤법은 자유롭지만 별은 전부 다섯 개.", { mental: 4, stat: { mkt: 1 } }), O("\"리뷰가 뭐냐?\" 설명하다 하루가 갔다.", { mental: 1 })),
   ] }) },
-  { id: "p_70", g: true, ok: (s) => alive(s) && (s.flags.fe_p_retire === undefined ? s.age >= 38 : s.t - s.flags.fe_p_retire >= 100 && s.t - s.flags.fe_p_retire <= 126)  , w: (s) => (s.flags.fe_p_retire === undefined ? 1 : 4), mk: (s) => ({ title: "아버지의 칠순", text: `다음 달이 아버지 칠순이다. 조용하던 형제 단톡방이 갑자기 회의실이 됐다.`, choices: [
+  { id: "p_70", g: true, ok: (s) => alive(s) && s.age >= 40 && s.age < 43  , w: (s) => (s.flags.fe_p_retire === undefined ? 1 : 4), mk: (s) => ({ title: "아버지의 칠순", text: `다음 달이 아버지 칠순이다. 조용하던 형제 단톡방이 갑자기 회의실이 됐다.`, choices: [
     C("식당을 빌려 제대로 잔치를 연다", { cash: -M(s, 300), mental: 6, family: 4, item: "m_photo" }, "아버지가 노래방 기계 앞에서 마이크를 놓지 않으셨다.", { par: 6, visit: 1 }),
     C("가족끼리 조촐하게 식사한다", { cash: -M(s, 80), mental: 3 }, "케이크 초를 일곱 개 꽂았다. \"하나에 10년이다.\" 아버지가 웃으셨다.", { par: 3, visit: 1 }),
     C("마감이 겹쳐 봉투만 보낸다", { cash: -M(s, 100), mental: -4 }, "바빠서 못 간다는 말이 목에 걸렸다.", { par: -2 }),
@@ -99,7 +100,7 @@ const EVS = [
     K("일단 나가 본다", "charm", 40, O(side(s) ? "연애까진 아니어도 말이 잘 통했다. 투잡 얘기로 두 시간이 갔다." : "연애까진 아니어도 말이 잘 통했다. 여행 얘기로 두 시간이 갔다.", { mental: 5, stat: { talk: 1 } }), O("\"취미가 엑셀이세요?\" 대화가 거기서 끊겼다.", { mental: -2 })),
     C("정중히 거절한다", { mental: -1 }, "엄마는 \"알았다\" 하시고 바로 다음 후보를 찾으신다.", { par: -1 }),
   ] }) },
-  { id: "p_retire", g: true, ok: (s) => alive(s) && well(s) && s.age >= 31 && s.age < 38 && s.flags.fe_p_70 === undefined, mk: (s) => ({ title: "아버지의 정년퇴직", text: `33년 다닌 회사에서 아버지가 꽃다발을 들고 오셨다. "이제 뭐 하지?" 처음 보는 표정이었다.`, choices: [
+  { id: "p_retire", g: true, ok: (s) => alive(s) && well(s) && s.age >= 31 && s.age < 35   && s.flags.fe_p_70 === undefined, mk: (s) => ({ title: "아버지의 정년퇴직", text: `33년 다닌 회사에서 아버지가 꽃다발을 들고 오셨다. "이제 뭐 하지?" 처음 보는 표정이었다.`, choices: [
     K(side(s) ? "내 투잡 장부 정리를 부탁드린다" : "내 가계부 정리를 부탁드린다", "talk", 40, O("아버지가 장부를 맡으셨다. 1원도 안 틀린다. 영수증 잔소리는 덤.", { mental: 4, ap: 1 }, { par: 4 }), O("\"그건 너나 해라.\" 그래도 웃으셨다.", { mental: 1 }, { par: 1 })),
     C("등산화를 선물한다", { cash: -M(s, 30), mental: 3 }, "다음 주부터 매일 아침 산 정상 사진이 온다.", { par: 3 }),
   ] }) },
@@ -115,32 +116,32 @@ const EVS = [
     C("축하 선물을 고른다", { cash: -M(s, 80), family: 6, aff: 6 }, `"${JS(s, "이거 비싼 거 아니야?", "이거 비싼 거 아니에요?")}" 하면서 사흘째 차고 다닌다.`),
     C("축하하고 바로 노트북을 연다", { family: -3, aff: -3 }, "축하는 3분, 타자 소리는 세 시간."),
   ] }) },
-  { id: "s_offer", g: true, ok: (s) => married(s) && spEmp(s), mk: (s) => ({ who: s.fam.spouse, title: "배우자의 이직 제안", text: `${nm(s)}에게 이직 제안이 왔다. 연봉은 오르는데 출퇴근이 왕복 세 시간이다.`, choices: [
+  { id: "s_offer", g: true, ok: (s) => married(s) && spEmp(s) && !s.dr?.u?.includes("f_lunch")  , mk: (s) => ({ who: s.fam.spouse, title: "배우자의 이직 제안", text: `${nm(s)}에게 이직 제안이 왔다. 연봉은 오르는데 출퇴근이 왕복 세 시간이다.`, choices: [
     C("가라고 응원한다", { cash: M(s, 300), family: 3, aff: 4, ap: -1 }, "입사 축하금이 들어왔다. 대신 늦게 들어오는 날이 늘었다."),
     K("같이 표로 따져 본다", "num", 40, O("근무지 협상까지 해서 붙었다. 내 엑셀이 처음으로 집에서 쓸모 있었다.", { cash: M(s, 200), family: 5, aff: 4 }), O(`"${JS(s, "그래서 가라는 거야, 말라는 거야?", "그래서 가라는 거예요, 말라는 거예요?")}"`, { family: -2 })),
     C("지금 회사가 낫다고 말린다", { family: 1, mental: 1 }, `"${JS(s, "그치? 나도 그 생각이었어.", "그쵸? 저도 그 생각이었어요.")}" 저녁이 평화로웠다.`),
   ] }) },
   { id: "s_burnout", g: false, ok: (s) => married(s) && spWorks(s), mk: (s) => ({ who: s.fam.spouse, title: "새벽 1시의 식탁", text: `새벽 1시, ${I(nm(s))} 식탁에 멍하니 앉아 있다. "${JS(s, "나", "저")} ${spEmp(s) ? "회사 그만두고" : "이 일 그만하고"} ${JS(s, "싶어.", "싶어요.")}"`, choices: [
     C("다 들어 주고 휴가를 권한다", { family: 8, aff: 6, ap: -1, mental: -2 }, "새벽 세 시까지 이야기했다. 다음 날 둘 다 눈이 퉁퉁 부었다."),
-    K(side(s) ? "\"내 투잡 같이 해 볼래?\"" : "\"주말엔 다른 거 하나 같이 해 볼래?\"", "charm", 40, O("주말 반나절씩 같이 일하기로 했다. 눈빛이 돌아왔다.", { family: 6, aff: 4, mental: 2, ap: 1 }), O(`"${JS(s, "나 지금 일 얘기 하려는 거 아니야.", "저 지금 일 얘기 하려는 거 아니에요.")}"`, { family: -4, aff: -3 })),
-    C("\"조금만 더 버텨 보자\"", { family: -6, aff: -4 }, "고개는 끄덕였다. 표정은 그대로였다."),
+    K(side(s) ? s.h2?.p?.fam_biz?.open !== undefined ? `"${JS(s, "내 일을 더 덜어 줄게", "일을 더 덜어 줄게요")}"`   : `"${JS(s, "내 투잡 같이 해 볼래?", "제 투잡 같이 해 볼래요?")}"` : `"${JS(s, "주말엔 다른 거 하나 같이 해 볼래?", "주말엔 다른 거 하나 같이 해 볼래요?")}"`, "charm", 40, O(s.h2?.p?.fam_biz?.open !== undefined ? "장부와 전화는 내가 맡기로 했다. 눈빛이 돌아왔다." : "주말 반나절씩 같이 일하기로 했다. 눈빛이 돌아왔다.", { family: 6, aff: 4, mental: 2, ap: 1 }), O(`"${JS(s, "나 지금 일 얘기 하려는 거 아니야.", "저 지금 일 얘기 하려는 거 아니에요.")}"`, { family: -4, aff: -3 })),
+    C(`"${JS(s, "조금만 더 버텨 보자", "조금만 더 버텨 봐요")}"`, { family: -6, aff: -4 }, "고개는 끄덕였다. 표정은 그대로였다."),
   ] }) },
   { id: "s_leave", g: false, ok: (s) => married(s) && spWorks(s)   && !!kidIn(s, 0, 1.5) && working(s) && !(BABY_LEAVE_ON && (s.me?.gender === "F" || spOnLeave(s)))  , mk: (s) => ({ who: s.fam.spouse, title: "육아휴직은 누가?", text: `어린이집 대기 87번. 둘 중 하나는 육아휴직을 써야 한다. 식탁 위에 휴직 신청서가 한 장 놓였다.`, choices: [
     C("내가 쓴다", { cash: -M(s, 300), eye: 8, family: 12, ap: 3, mental: 3, flag: "parental_leave"   },"휴직 6개월. 아이 낮잠 시간에 투잡 장부를 정리했다. 팀장 표정은 나중에 생각하기로."),
     C(`${nm(s)}에게 부탁한다`, { cash: -M(s, 150), family: 3, aff: 2 }, `"${JS(s, "대신 퇴근하면 무조건 바통 터치야.", "대신 퇴근하면 무조건 바통 터치예요.")}" 계약 성립.`),
     C("양가에 부탁드린다", { cash: -M(s, 60), family: -2, mental: -2 }, "용돈을 드리고 맡겼다. 아이가 할머니 말만 듣기 시작했다.", { par: -1 }),
   ] }) },
-  { id: "s_help", g: true, w: (s) => (s.fam.spouseType === "동업형" ? 2.5 : 1), ok: (s) => married(s) && side(s), mk: (s) => ({ who: s.fam.spouse, title: "주말 지원군", text: `토요일 아침, ${I(nm(s))} 앞치마를 둘렀다. "${JS(s, "오늘은 내가 같이 가 줄게. 손 하나라도 더 있으면 낫잖아.", "오늘은 내가 같이 가 줄게요. 손 하나라도 더 있으면 낫잖아요.")}"`, choices: [
+  { id: "s_help", g: true, w: (s) => (s.fam.spouseType === "동업형" ? 2.5 : 1), ok: (s) => married(s) && side(s), mk: (s) => ({ who: s.fam.spouse, title: "주말 지원군", text: (s.sj?.active || []).every((j) => ["webnovel", "insta", "vibe", "tutoring", "cs"].includes(j))   ? `토요일 아침, 책상에 의자가 하나 더 와 있다. ${I(nm(s))} 연필 세 자루를 깎아 놓고 앉아 있다. "${JS(s, "오늘은 내가 옆에서 도울게. 오타라도 찾아 줄게.", "오늘은 내가 옆에서 도울게요. 오타라도 찾아 줄게요.")}"` : `토요일 아침, ${I(nm(s))} 앞치마를 둘렀다. "${JS(s, "오늘은 내가 같이 가 줄게. 손 하나라도 더 있으면 낫잖아.", "오늘은 내가 같이 가 줄게요. 손 하나라도 더 있으면 낫잖아요.")}"`, choices: [
     C("고맙게 받는다", { ap: 2, family: 4, aff: 4 }, "손이 하나 늘었을 뿐인데 일이 반으로 줄었다. 다음 달 행동력이 넉넉하다."),
     C("오늘은 일 말고 둘이 데이트", { family: 8, aff: 6, mental: 3 }, "투잡은 하루 쉬었다. 손잡고 걸은 게 얼마 만인지.", { famTime: 1 }),
-    C("\"내가 할게, 당신은 쉬어\"", { family: 2, hp: -3 }, "혼자 일했다. 저녁에 따뜻한 국이 기다리고 있었다."),
+    C(`"${JS(s, "내가 할게, 당신은 쉬어", "제가 할게요, 당신은 쉬어요")}"`, { family: 2, hp: -3 }, "혼자 일했다. 저녁에 따뜻한 국이 기다리고 있었다."),
   ] }) },
   { id: "s_bday", g: false, w: () => 4, ok: (s) => married(s) && nc(s) === spBday(s)  , mk: (s) => ({ who: s.fam.spouse, title: "등골이 서늘한 달력", text: `달력을 보다 등골이 서늘해졌다. 어제가 ${nm(s)} 생일이었다.`, choices: [
     C("솔직히 사과하고 오늘 두 배로 챙긴다", { cash: -M(s, 60), family: -2, aff: 2 }, `"${JS(s, "작년에도 이랬어.", "작년에도 이랬어요.")}" 그래도 케이크는 맛있게 먹었다.`),
     K("미리 준비한 척 연기한다", "talk", 45, O("완벽한 연기였다. 들키기 전까지는.", { family: 3, aff: 2 }), O("식당 예약 문자 날짜가 '오늘'이었다.", { family: -10, aff: -8 })),
     C("아무 일 없던 척한다", { family: -8, aff: -6 }, "일주일 동안 반찬이 김 하나였다."),
   ] }) },
-  { id: "s_anniv", g: true, w: () => 4, ok: (s) => married(s) && s.t + 1 - (s.fam.marriedT ?? s.t) >= 12 && (s.t + 1 - s.fam.marriedT) % 12 === 0  , mk: (s) => ({ who: s.fam.spouse, title: "결혼기념일", text: `결혼기념일. 오랜만에 둘이 결혼식 영상을 틀었다. 화면 속 우리는 지금보다 머리숱이 많다.`, choices: [
+  { id: "s_anniv", g: true, w: () => 4, ok: (s) => married(s) && s.t + 1 - (s.fam.marriedT ?? s.t) >= 12 && (s.t + 1 - s.fam.marriedT) % 12 === 0  , mk: (s) => ({ who: s.fam.spouse, title: "결혼기념일", text: s.fam.nocer ? "결혼기념일. 식 대신 찍은 사진 한 장을 꺼냈다. 사진 속 우리는 지금보다 머리숱이 많다."   : `결혼기념일. 오랜만에 둘이 결혼식 영상을 틀었다. 화면 속 우리는 지금보다 머리숱이 많다.`, choices: [
     C("그날 그 식당에 간다", { cash: -M(s, 40), family: 8, aff: 5 }, "메뉴는 바뀌었는데 창가 자리는 그대로였다.", { famTime: 1 }),
     C("손편지를 쓴다", { family: 6, aff: 4, stat: { write: 1 } }, "세 번 고쳐 썼다. 읽다가 둘 다 웃었다. 맞춤법 하나 틀려서.", { famTime: 1 }),
     C("마감 때문에 다음 주로 미룬다", { family: -5, aff: -3 }, `"${JS(s, "응, 괜찮아.", "네, 괜찮아요.")}" 전혀 괜찮지 않은 목소리였다.`),
@@ -159,7 +160,7 @@ const EVS = [
     C("말없이 내가 한다", { hp: -3, family: 3 }, `고무장갑 낀 등 뒤로 "${JS(s, "고마워", "고마워요")}"가 들렸다.`),
     K("끝까지 따진다", "talk", 45, O("이겼다. 그런데 이긴 기분이 아니다.", { family: -1, mental: 2 }), O("작년 3월 일까지 나왔다. 졌다.", { family: -6, aff: -3 })),
   ] }) },
-  { id: "s_clash", g: false, ok: (s) => married(s) && alive(s) && [1, 2, 9, 10].includes(nc(s)), mk: (s) => ({ who: s.fam.spouse, title: "명절 첫날의 동선", text: `명절 첫날 어느 집부터 갈지로 집안이 둘로 갈렸다. 양쪽 어머니 모두 전을 이미 부쳐 놓으셨다.`, choices: [
+  { id: "s_clash", g: false, ok: (s) => married(s) && alive(s) && [1, 2, 9, 10].includes(nc(s)) && !(s.seen?.life_holiday_inlaws != null && s.t - s.seen.life_holiday_inlaws < 3)  , mk: (s) => ({ who: s.fam.spouse, title: "명절 첫날의 동선", text: `명절 첫날 어느 집부터 갈지로 집안이 둘로 갈렸다. 양쪽 어머니 모두 전을 이미 부쳐 놓으셨다.`, choices: [
     C(`올해는 ${inlaw(s)} 먼저`, { family: 6, aff: 3 }, "엄마가 전화로 \"그래, 잘했다\" 하셨다. 목소리가 반 톤 낮았다.", { par: -2 }),
     C("우리 집 먼저", { family: -6, aff: -4 }, "엄마는 신났고, 차 안은 조용했다.", { par: 2, visit: 1 }),
     C("둘 다 반나절씩 강행군", { hp: -10, family: 2 }, "고속도로에서 하루를 보냈다. 전은 두 집 치를 먹었다.", { par: 1, visit: 1 }),
@@ -254,7 +255,7 @@ const EVS = [
 ];
  
 const PG_GAP = 30;
-if (PARGOOD_ON) GEN.onLate(() => { for (const d of GEN.PARENT_GOOD || []) EVS.push({ id: d.id, g: true, pg: 1, w: d.open ? 1.6 : 1.2, ok: (s) => alive(s) && s.age >= d.age[0] && s.age <= d.age[1] && well(s)   && !(/^(wood|photo)$/.test(d.open || "") && s.be?.h?.house != null) && !(/^p_(lice|pong|secret)$/.test(d.id) && s.flags.lt_pyeon2 != null)     && (!d.open || (s.fam.parents >= 50   && BE.on())), mk: (s) => ({ title: d.title, text: d.text, ...(d.open ? { beOpen: d.open } : {}), choices: d.c.map((c) => { const { par, visit, cash, ...e } = c.e || {}; return C(c.t, { ...e, ...(cash ? { cash: cash > 0 ? cash : M(s, cash) } : {})   }, c.r, par || visit ? { ...(par ? { par } : {}), ...(visit ? { visit } : {}) } : null); }) }) }); });
+if (PARGOOD_ON) GEN.onLate(() => { for (const d of GEN.PARENT_GOOD || []) EVS.push({ id: d.id, g: true, pg: 1, w: d.open ? 1.6 : 1.2, ok: (s) => alive(s) && s.age >= d.age[0] && s.age <= d.age[1] && well(s)   && !(/^(wood|photo)$/.test(d.open || "") && s.be?.h?.house != null) && !BE.opNear(s)   && !(/^p_(lice|pong|secret)$/.test(d.id) && s.flags.lt_pyeon2 != null)     && (!d.open || (s.fam.parents >= 50   && BE.on())), mk: (s) => ({ title: d.title, text: d.text, ...(d.open ? { beOpen: d.open } : {}), choices: d.c.map((c) => { const { par, visit, cash, ...e } = c.e || {}; return C(c.t, { ...e, ...(cash ? { cash: cash > 0 ? cash : M(s, cash) } : {})   }, c.r, par || visit ? { ...(par ? { par } : {}), ...(visit ? { visit } : {}) } : null); }) }) }); });
 const pgDue = (s) => PARGOOD_ON && alive(s) && s.t - Math.max(0, ...EVS.filter((e) => e.g && e.id[0] === "p").map((e) => s.flags["fe_" + e.id] ?? 0)) >= PG_GAP;
 export const FAM_EVENTS = EVS.map((e) => ({ id: e.id, good: e.g }));  
 

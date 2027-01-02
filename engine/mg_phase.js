@@ -94,8 +94,8 @@ export function event(s, key, d, once) {
 }
 function evScene(s, key, d) {
   const def = PHASE[key], X = def.scene(s, d), job = d.job || def.job;
-  return { kind: "event", tag: jobN(job), title: X.title, text: X.text, onChoose: "sj_mgp", mgp: { k: key, d }, best: [], bg: X.bg, who: X.who, _sj: job, stem: "sj",
-    choices: [{ t: X.yes, eff: {}, text: X.skip || `직접 해 보려다 그만두었다. ${X.noText || ""}`.trim()   }, { t: X.no, eff: {}, text: X.noText || "" }] };
+  return { kind: "event", tag: jobN(job), title: X.title, text: X.text, ...(X.rp || {}), onChoose: "sj_mgp", mgp: { k: key, d }, best: [], bg: X.bg, who: X.who, _sj: job, stem: "sj",
+    choices: [{ t: X.yes, eff: {}, text: X.skip || (() => { try { return def.said?.(s, d, "mid"); } catch (e) { return ""; } })() || "반쯤 하다가 다음으로 미뤘다."     }, { t: X.no, eff: {}, text: X.noText || "" }] };
 }
  
 export function hookOf(s, sc, i, loose) {
@@ -263,6 +263,12 @@ const DEAL_UC = [
   { x: (n, y, p, w) => `건물주가 ${n}에 와서 의자에 하나씩 앉아 본다. 네 번째 의자에서 계약이 ${y}년을 채웠다는 말을 꺼낸다. 편한 모양이다. 무릎 위 서류에는 월세 ${p}% 인상, ${w}이라고 적혀 있다. 도장은 아직 안 찍었다.`, no: "도장을 찍었다. 건물주가 제일 편한 의자를 알려 주고 갔다. 다음 달부터 월세가 오른다." },
   { x: (n, y, p, w) => `${n} 키오스크 옆에 봉투가 끼워져 있다. 손님 쪽지인 줄 알고 웃으며 폈다. 계약이 ${y}년을 채웠다는 건물주 서류다. 월세는 ${p}% 올려 ${w}. 도장 자리 옆에 '천천히 보세요'라고 적혀 있다. 건물주는 문밖에 서 있다.`, no: "도장을 찍어 봉투에 도로 넣었다. 봉투는 건물주가 가져가고 오른 월세는 남았다." },
 ];
+const DEAL_SAID = {
+  great: ["패를 한 장씩 내려놓을 때마다 숫자가 내려갔다. 딱 멈출 데서 멈추고 도장을 찍었다.", "옆 건물 월세를 적은 종이를 꺼냈다. 저쪽이 안경을 쓰고 두 번 읽었다. 숫자에 줄을 긋고 새로 적었다. 볼펜은 내 것이었다.", "할 말을 다 하고 가만히 있었다. 1분쯤 지나자 저쪽이 먼저 숫자를 내렸다. 그 1분 동안 나는 벽지 무늬를 셌다.", "그동안 낸 월세를 다 적은 종이를 폈다. 저쪽이 한참 넘겨 보더니 이런 사람은 오래 있어야 한단다. 더 내릴 데가 없는 숫자에 도장을 찍었다."],
+  good: ["두 장이 통했다. 숫자를 깎고 도장을 찍었다.", "새는 수도 이야기가 먹혔다. 월세를 깎는 대신 수도는 내가 고치기로 했다. 고무 패킹 하나면 된다.", "저쪽이 계산기를 꺼내더니 숫자를 하나 지웠다. 나는 얼른 도장을 찍었다. 하나 더 지울 수 있었나 싶기는 하다."],
+  mid: ["한 장만 통했다. 숫자를 조금 깎고 도장을 찍었다.", "조금 깎였다. 저쪽은 많이 깎아 줬다고 하고 나는 고맙다고 했다. 둘 다 그렇게 믿지는 않았다.", "말을 네 개 꺼내서 하나가 먹혔다. 제일 기대 안 한 말이었다. 숫자가 조금 내려간 서류에 도장을 찍었다."],
+  fail: ["패가 통하지 않았다. 처음 숫자대로 도장을 찍었다.", "말할수록 저쪽 팔짱이 단단해졌다. 숫자는 그대로였다. 도장을 찍고 나오는데 할 말이 그제야 생각났다.", "깎아 달라고 했더니 저쪽도 은행 이자 이야기를 꺼냈다. 듣다 보니 내가 위로하고 있었다. 숫자는 처음 그대로다."],
+};
 const ucDeal = (s, d) => DEAL_UC[d.job === "ucafe" ? (s.mgp?.deal?.n || 0) % DEAL_UC.length : 0];
 reg("deal1", {
   jobs: ["pr", "ucafe", "airbnb", "chicken"], job: "pr", kind: "ev", stat: "talk", tag: "재계약", fold: dealFold,  
@@ -271,9 +277,9 @@ reg("deal1", {
   sub: (s, d) => (d.job === "chicken" ? "본사 담당자가 조건표를 들고 왔다. 숫자는 아직 안 정해졌다." : `${d.job === "airbnb" ? "집주인이" : "건물주가"} 서류를 들고 왔다. 도장은 아직 안 찍었다.`),
   gain: "점수에 따라 이번 재계약 결과가 달라져요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => (d.bin && d.job === "ucafe" ? { bin: true, goal: "인상이 절반으로" } : d.bin ? { bin: true, goal: "재료비가 내려가요" } : { from: dealSteps(d)[0], to: dealSteps(d)[3], steps: dealSteps(d) }),
-  scene: (s, d) => ({ title: "월세 재계약 날이 왔다", bg: d.job === "pr" ? "partyroom" : d.job === "airbnb" ? "airbnb" : d.job === "ucafe" ? "ucafe" : undefined,
+  scene: (s, d) => ({ title: "월세 재계약 날이 왔다", rp: d.job === "chicken" ? null : { rpF: { hint: `서류에는 월세를 ${pc1(d.pct)}% 올려 ${won(d.now)}으로 한다고 적혀 있다.` }, rpN: 1   }, bg: d.job === "pr" ? "partyroom" : d.job === "airbnb" ? "airbnb" : d.job === "ucafe" ? "ucafe" : undefined,
     text: ucDeal(s, d).x?.(d.name || "우리 매장", Math.round((d.months || 24) / 12), pc1(d.pct), won(d.now)) || `${d.name || "가게"} 계약이 ${Math.round((d.months || 24) / 12)}년을 채웠다. ${d.job === "airbnb" ? "집주인이" : "건물주가"} 서류를 들고 왔다. 서류에는 월세를 ${pc1(d.pct)}% 올려 ${won(d.now)}으로 한다고 적혀 있다. 도장은 아직 안 찍었다.`,
-    yes: "마주 앉아 직접 흥정한다", no: "서류대로 도장을 찍는다", noText: ucDeal(s, d).no }),
+    yes: "마주 앉아 직접 흥정한다", skip: `흥정할 말을 세 개 적어 갔는데 차만 두 잔 마시고 나왔다. ${ucDeal(s, d).no}`, no: "서류대로 도장을 찍는다", noText: ucDeal(s, d).no }),
   hook(s, sc, i) {
     if (sc.onChoose === "uc_lease" && i === 1 && sc.f30) { const u = s.uc?.stores?.find((x) => x.id === sc.f30.id); return u ? { job: "ucafe", bin: 1, id: u.id, name: u.name, pct: sc.f30.up * 100 } : null; }
     if (sc.onChoose === "chb_ev" && sc.chb === "renew" && sc.choices?.[i]?.chbA === "nego") return { job: "chicken", bin: 1, nego: 2 };  
@@ -282,7 +288,7 @@ reg("deal1", {
   great: (s, d, L) => dealCut(s, d, dealSteps(d)[3], L),
   good: (s, d, L) => dealCut(s, d, dealSteps(d)[2], L),
   mid: (s, d, L) => dealCut(s, d, dealSteps(d)[1], L),
-  said: (s, d, t) => say({ great: "패를 한 장씩 내려놓을 때마다 숫자가 내려갔다. 딱 멈출 데서 멈추고 도장을 찍었다.", good: "두 장이 통했다. 숫자를 깎고 도장을 찍었다.", mid: "한 장만 통했다. 숫자를 조금 깎고 도장을 찍었다.", fail: "패가 통하지 않았다. 처음 숫자대로 도장을 찍었다." }, t),
+  said: (s, d, t) => { const L = DEAL_SAID[t] || DEAL_SAID.mid; return L[(s.mgp?.deal?.n || 0) % L.length]; },  
   card(s, d) { const c = r5(20 * pi(s)), ch = d.job === "chicken";
     return { title: ch ? "담당자가 먼저 꺼낸 말" : `${d.job === "airbnb" ? "집주인이" : "건물주가"} 먼저 꺼낸 말`, bg: d.job === "pr" ? "partyroom" : undefined,
       text: ch ? "계약서를 챙기던 본사 담당자가 말했다. \"사장님 매장을 신메뉴 시범 매장으로 올려도 될까요? 하루 교육을 받으셔야 해요.\"" : d.job === "airbnb" ? "도장을 찍고 일어서는데 집주인이 불렀다. \"옥상 창고가 비어 있는데, 손님 짐 두는 데로 쓸래요? 선반 값만 내요.\"" : d.job === "ucafe" ? "도장을 찍고 일어서는데 건물주가 불렀다. \"1층 화장실 열쇠를 손님도 쓰게 해 줄까요? 청소비만 조금 보태요.\"" : "도장을 찍고 일어서는데 건물주가 불렀다. \"옆 칸 창고가 비는데, 풍선이랑 짐 두는 데로 쓸래요? 선반 값만 내요.\"",
@@ -307,7 +313,7 @@ reg("carwash2", {
   ctx: (s, d) => ({ cars: d.cars || 150, corp: d.n || "" }),
   scene: (s, d) => ({ title: "재입찰 공고가 떴다",
     text: `${jo(d.n || "법인", "과", "와")} 맺은 차량 관리 계약${d.k > 1 ? ` 등 ${d.k}건이 올해 안에` : "이 다음 달에"} 끝난다. ${d.k > 1 ? "발주처들이" : "발주처가"} 재입찰 공고를 냈다. ${d.k > 1 ? "모두 합쳐 " : ""}달마다 ${d.cars || 150}대, 경쟁 두 곳도 서류를 넣는다고 한다.`  ,
-    yes: "입찰가를 직접 써 낸다", no: "지난번 서류를 그대로 낸다", noText: "지난번 서류에 날짜만 바꿔 냈다. 결과는 다음 달에 나온다." }),
+    yes: "입찰가를 직접 써 낸다", skip: "숫자를 세 번 지웠다가 가운데쯤 되는 값을 써냈다. 결과는 다음 달에 나온다.", no: "지난번 서류를 그대로 낸다", noText: "지난번 서류에 날짜만 바꿔 냈다. 결과는 다음 달에 나온다." }),
   great(s, d, L) { const c = s.carwash?.corps?.find((x) => x.id === d.cid); if (c) { c.mgp = 1; L.push("발주처가 서류를 맨 위에 올려 뒀어요(다음 달 재입찰에 유리)"); } },
   said: (s, d, t) => say({ great: "발주처가 보는 것만 골라 담고, 남는 것도 지켰다. 담당자가 서류를 맨 위에 올려 뒀다.", good: "무난한 값에 맞는 강점을 냈다. 결과는 다음 달에 나온다.", mid: "값이 조금 어긋났다. 결과는 다음 달에 나온다.", fail: "발주처가 보는 것과 다른 것을 내밀었다. 결과는 다음 달에 나온다." }, t),
   card: (s, d) => ({ title: "담당자가 덧붙인 말", text: `서류를 받던 ${d.n || "법인"} 담당자가 말했다. "옆 건물 주차장도 저희가 관리하는데, 다음 달 한 달만 같이 봐 주실 수 있어요? 해 보고 계속할지 정하시죠."`,
@@ -364,7 +370,7 @@ reg("tarot4", {
   head: () => "의심하는 글이 크게 퍼졌다", sub: () => "내 계정 댓글 창에도 의심 댓글이 달리기 시작했다.",
   gain: "잘 답하면 바람이 일찍 가라앉아요. 못 해도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   scene: (s, d) => ({ title: crTx(d?.v).t, bg: "online", text: `${crTx(d?.v).x} 서랍에는 환불 기록과 손님 후기, 상담 원칙을 적은 글이 있다.`,  
-    yes: "댓글 창에 직접 답한다", no: "가라앉을 때까지 둔다", noText: "알림을 껐다. 바람이 지나가기를 기다린다." }),
+    yes: "댓글 창에 직접 답한다", skip: "환불 기록 한 장과 상담 원칙 한 줄을 올렸다. 물음표로 끝난 댓글 둘에만 답하고 창을 닫았다. 바람은 제 속도로 지나간다.", no: "가라앉을 때까지 둔다", noText: "알림을 껐다. 바람이 지나가기를 기다린다." }),
   great(s, d, L) { const T = s.tarot; if (T && (T.crT || 0) > 1) { T.crT = Math.max(1, T.crT - WIND.cut); L.push(`논란이 ${WIND.cut}달 일찍 가라앉아요`); } },
   said: (s, d, t) => say({ great: "증거를 맞는 댓글에만 붙이고, 싸움 거는 댓글은 그냥 뒀다. 지켜보던 사람들이 '좋아요'를 눌렀다.", good: "대부분 맞게 답했다. 댓글 창이 조금 조용해졌다.", mid: "절반쯤 맞게 답했다. 바람은 제 속도로 지나간다.", fail: "답이 자꾸 엇나갔다. 캡처가 돌았다. 바람은 제 속도로 지나간다." }, t),
   card: () => ({ title: "\"그래서 예약했어요\"", bg: "online", text: "댓글 창을 지켜보던 사람 둘이 쪽지를 보냈다. \"답하시는 걸 보고 믿음이 갔어요. 이번 달에 봐 주실 수 있나요?\"",

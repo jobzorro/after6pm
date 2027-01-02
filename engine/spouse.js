@@ -8,7 +8,7 @@
  
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
-import { CHAR, charAge, log, jo, won, addMoney, addAff } from "./core.js"; import { jonOf } from "./love.js";
+import { CHAR, charAge, log, jo, won, addMoney, addAff, heroJob } from "./core.js"; import { jonOf } from "./love.js";
 
 const P = GEN.SPOUSE_PAY?.who || {}, AGES = GEN.SPOUSE_PAY?.ages || [24, 55];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,7 +18,7 @@ export const SP = {
     emp: { months: 12, steps: [[3, 250, 1], [6, 200, 1], [12, 160, 0.8]], pause: 12 },
     self: { months: 12, steps: [[3, 150, 0], [12, 1e9, 0.6]], pause: 6 },
   },
-  ask: { kids: 2, after: 3  , p: { never: 0, torn: 0.5, likely: 1 } },  
+  ask: { kids: 2, before: 24  , after: 3  , p: { never: 0, torn: 0.5, likely: 1 } },  
   extra: 6,  
   quit: { family: 10, kidCut: 0.85, ap: 1 },  
   stay: { never: 0, torn: -5, likely: -9 },  
@@ -47,7 +47,7 @@ export function fullPay(s) {
   return Math.round((o.pay[careerAge(s, B)] || 0) * (B.base || 1) * (B.cut || 1) * envX());
 }
 export const spWorks = (s) => { const B = box(s); return !!B && !B.quit; };  
-export const spEmp = (s) => { const B = box(s); return !!B && !B.quit && !onLeave(s) && !!P[B.id] && P[B.id].leave !== "self"; };  
+export const spEmp = (s) => { const B = box(s); return !!B && !B.quit && !onLeave(s) && !!P[B.id] && P[B.id].leave !== "self" && !/대표|사장|대행|객원/.test(heroJob(s, B.id))  ; };  
 export const onLeave = (s) => { const B = box(s); return !!B && !B.quit && B.leaveTo != null && s.t < B.leaveTo; };
  
 export function payNow(s) {
@@ -73,11 +73,15 @@ export function onBirth(s) {
 }
 const sc = (s, k, title, text, choices) => ({ kind: "event", who: s.fam.spouse, tag: "가족", once: "big", expr: k === "never" ? "smile" : "neutral", bg: "home", title: `${CHAR[s.fam.spouse].name} · ${title}`, text, onChoose: "sp_ev", sp: k, best: [], choices });
 const N = (s) => CHAR[s.fam.spouse].name;
+ 
+export const studyOff = (s) => (s.dr?.O || []).some((o) => o.id === "study" && !o.end && o.A?.[0] === 0 && (o.A.length === 1 || s.t - o.t < 8));
+ 
+const ownCo = (s, id) => (id === "c031" && s.hl?.c031?.L?.L2 != null) || (id === "c017" && s.hl?.c017?.L?.L4 != null), selfOf = (s, id) => (P[id]?.leave || "emp") === "self" || ownCo(s, id);
 export function askScene(s) {
-  const n = N(s), st = stanceOf(s.fam.spouse), self = (P[s.fam.spouse]?.leave || "emp") === "self", B = box(s), on = onLeave(s), left = on ? B.leaveTo - s.t : 0, paid = on && B.leaveTo - B.leaveFrom < SP.leave[self ? "self" : "emp"].months;  
+  const n = N(s), st = stanceOf(s.fam.spouse), self = selfOf(s, s.fam.spouse), B = box(s), on = onLeave(s), left = on ? B.leaveTo - s.t : 0, paid = on && B.leaveTo - B.leaveFrom < SP.leave[self ? "self" : "emp"].months;  
   const text = st === "likely"
     ? `둘째가 백일을 넘긴 밤. ${jo(n, "이", "가")} 젖병 여섯 개를 삶다가 불을 끈다. ${self ? "밀린 일감 목록을" : on ? "복직 날짜가 적힌 달력을" : "내일 아침 회의 알림이 뜬 휴대폰을"} 한참 보더니, 일을 그만두면 어떻겠느냐고 묻는다. 어린이집 대기는 47번이고 지난주에는 두 아이가 번갈아 열이 났다. 농담처럼 꺼냈지만 눈은 웃지 않는다.`
-    : `${!on ? `아이 둘을 겨우 재운 저녁` : left <= 2 ? (self ? "일을 다시 늘리기로 한 달을 코앞에 둔 저녁" : "복직을 코앞에 둔 저녁") : self ? `일을 다시 늘리기까지 ${left}달 남은 저녁` : `복직까지 ${left}달 남은 저녁`}. ${jo(n, "이", "가")} ${self ? "거래처 연락처와" : "사직서 양식과"} 어린이집 입소 확인서를 식탁에 나란히 놓는다. 둘 다 아직 빈칸이다. 일을 놓고 싶지는 않은데 ${on ? "둘을 맡기고 나갈 자신도 없다고" : "이대로 둘 다 다니는 것도 버겁다고"} 한다. 내 생각을 묻는다.`;
+    : `${!on ? `아이 둘을 겨우 재운 저녁` : left <= 2 ? (self ? "일을 다시 늘리기로 한 달을 코앞에 둔 저녁" : "복직을 코앞에 둔 저녁") : self ? `일을 다시 늘리기까지 ${left}달 남은 저녁` : `복직까지 ${left}달 남은 저녁`}. ${jo(n, "이", "가")} ${self ? "거래처 연락처와" : "사직서 양식과"} 어린이집 입소 확인서를 식탁에 나란히 놓는다. 둘 다 아직 빈칸이다. 일을 놓고 싶지는 않은데 ${on ? "둘을 맡기고 나갈 자신도 없다고" : s.co?.quit || s.co?.fired || (s.lv && s.t >= s.lv.from && s.t < s.lv.to) ? "이대로 계속 다니는 것도 버겁다고" : "이대로 둘 다 다니는 것도 버겁다고"} 한다. 내 생각을 묻는다.`;
   return sc(s, "ask", "그만둘까", text, [
     { t: "계속 다니자고, 등원은 내가 맡겠다고 한다", eff: {}, text: `${jo(n, "은", "는")} 한참 말이 없다가 고개를 끄덕였다. 다음 날 아침, 어린이집 가방 두 개가 현관에 나와 있었다. 하나는 내 몫이다.` },
     { t: "그만두라고, 벌이는 내가 맡겠다고 한다", eff: {}, text: `${jo(n, "이", "가")} 길게 숨을 내쉬었다. 그날 밤은 오랜만에 둘 다 알람 없이 잤다. 다음 달부터 통장에 들어오는 줄이 하나 줄어든다.` },
@@ -85,7 +89,7 @@ export function askScene(s) {
   ]);
 }
 export function neverScene(s) {
-  const n = N(s), self = (P[s.fam.spouse]?.leave || "emp") === "self";
+  const n = N(s), self = selfOf(s, s.fam.spouse);
   return sc(s, "never", "그만둘 생각은 없다", `둘째가 백일을 넘긴 밤. ${jo(n, "이", "가")} 달력에 ${self ? "일을 다시 받는 날을" : onLeave(s) ? "복직 날짜를" : "다음 달 출장 날짜를"} 빨간 펜으로 적는다. 그만둘 생각은 한 번도 안 했다고 한다. 아이 둘을 키우는 사람이 일까지 잘하면 그게 제일 멋있지 않으냐고. 휴대폰 알람은 벌써 평소보다 한 시간 일찍 맞춰져 있다.`, [
     { t: "아침 등원은 내가 맡겠다고 한다", eff: { family: 5 }, text: `${jo(n, "이", "가")} 웃으며 어린이집 가방을 내 쪽으로 밀었다. 일하는 사람이 둘인 집은 아침이 전쟁이고, 그 전쟁을 같이 치르기로 했다.` },
     { t: "멋있다고 한다", eff: { family: 3, mental: 2 }, text: `${jo(n, "은", "는")} 그 말은 승진하고 나서 다시 해 달라고 했다.` },
@@ -136,7 +140,7 @@ export function spMonth(s, r, notes, scenes) {
   if (!B.quit && !onLeave(s)) { const rk = rankOf(s); if (rk >= 0) {
     if (B.rank != null && rk > B.rank) { const what = rk >= 5 ? "임원이 됐다" : `${jo(SP.RANK[rk], "으로", "로")} 승진했다`; notes.push(`${jo(n, "이", "가")} ${what}. 월급 ${fullPay(s)}만`); s.fam.happy = clamp((s.fam.happy || 0) + 3, 0, 100); log(s, `${jo(n, "이", "가")} ${what}.`, "life"); }
     B.rank = rk; } }
-  if (K.length >= SP.ask.kids && B.asked == null && !B.quit && youngest(s) >= SP.ask.after) {
+  if (K.length >= SP.ask.kids && B.asked == null && !B.quit && !studyOff(s)   && youngest(s) >= SP.ask.after && youngest(s) < SP.ask.before) {
     B.asked = s.t; const st = stanceOf(B.id);
     if (st === "never") scenes.push(neverScene(s)); else if (r.chance(SP.ask.p[st] ?? 0.5)) scenes.push(askScene(s));
   }
@@ -151,7 +155,7 @@ export function choose(s, r, i, okv, scn) {
     return [`배우자 성과급 +${won(v)}`, fam(3)].filter(Boolean);
   }
   if (k === "ask") {
-    if (i === 0) return [fam(SP.stay[stanceOf(B.id)] ?? -5), "계속 맞벌이로 간다"].filter(Boolean);
+    if (i === 0) return [fam(SP.stay[stanceOf(B.id)] ?? -5), `${jo(n, "은", "는")} 계속 다닌다`].filter(Boolean);
     if (i === 1) { B.quit = true; B.quitT = s.t; B.leaveTo = null; log(s, `${jo(n, "이", "가")} 일을 그만뒀다.`, "life"); return [fam(SP.quit.family), "배우자 수입이 끊긴다", `아이 비용 −${Math.round((1 - SP.quit.kidCut) * 100)}% · 배우자가 손을 보탠다(행동력 +${SP.quit.ap})`]; }
     const L = SP.leave[P[B.id]?.leave || "emp"], on = onLeave(s); if (!on) B.leaveFrom = s.t;   const M0 = on ? B.leaveTo - B.leaveFrom : 0; B.leaveTo = (on ? B.leaveTo : s.t) + SP.extra; B.pause = (B.pause || 0) + SP.extra; return [fam(4), !on ? `${SP.extra}달 쉰다(그동안 ${L === SP.leave.self ? "수입이 준다" : "육아휴직 급여만 들어온다"})` : `${SP.extra}달 더 쉰다(${M0 >= L.months ? "늘린 달은 수입 없음" : "늘린 달은 수입이 준다"})`];
   }

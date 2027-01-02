@@ -1,4 +1,5 @@
  
+import * as L45 from "./life45.js";  
 import * as FIT from "./fit.js";  
 import * as D from "./defs.js";
 import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, ensureRel, giveBrk, addAff, monthlySpend, R, pushUnl, runway, jo } from "./core.js";
@@ -303,7 +304,7 @@ export function act(s, r, id, arg, boost = 1) {
     const g = 5 * (1 - pr.know / 100) + 1; pr.know = Math.min(100, pr.know + g); const lines = [`운영 노하우 +${g.toFixed(1)} → ${Math.round(pr.know)}`];
     if (r.chance(0.3)) { const dk = r.pick(Object.keys(D.DISTRICTS).filter((k) => k !== "local")); const L = makeListing(s, r, dk); L.hid.landlord = "환영"; L.seen.landlord = L.seen.meet = true; L.key = Math.round(L.key * 0.5); pr.listings.push(L); lines.push(`${D.DISTRICTS[dk].n} 좋은 매물 정보(권리금 반값)`); }
     const cands = s.cast.filter((id2) => !s.rel[id2] && FIT.seminarOk(s, id2) && /사장|대표|자영업|창업|운영/.test(CHAR[id2]?.job || ""));
-    if (cands.length && r.chance(0.3)) return { scene: meetScene(s, r.pick(cands), "옆자리 사장님이 명함을 건넸다. "), lines };
+    if (cands.length && r.chance(0.3)) return { scene: meetScene(s, r.pick(cands), "옆자리에 앉은 사람이 먼저 말을 걸었다. "), lines };
     return { lines, msg: r.pick(["\"청소 업체는 여기가 제일 싸요.\" 단톡방에 초대받았다.", "\"파티룸 권리금은 많아야 2천이에요. 넘길 땐 가구랑 후기를 들고 새 자리로 가는 게 남는 장사죠.\"", "\"민원은 첫 통화가 전부예요. 먼저 찾아가세요.\""]) };
   }
   if (id === "pr_course") { pr.courseT = s.t; const g = 14 * (1 - pr.know / 120); pr.know = Math.min(100, pr.know + g); gainStat(s, "num", 1); return { lines: [`운영 노하우 +${g.toFixed(1)} → ${Math.round(pr.know)}`, "숫자 +"], msg: "공간 창업 아카데미 4주 과정. 손익표 템플릿을 받았다." }; }
@@ -743,10 +744,11 @@ export function month(s, r, notes, scenes) {
     if (open.length >= 4 && !open.some((x) => x.lite) && pr.sys.manager && r.chance(0.012 + pr.know / 6000)) {
       const sumP = open.reduce((a, x) => a + Math.max(0, avgProfit(x)), 0); const price = Math.round((sumP * r.range(20, 30) + pr.rooms.reduce((a, x) => a + x.dep, 0)) / 100) * 100;
       s._prExit = { price }; pr.offerT = s.t;
+      for (let i = scenes.length - 1; i >= 0; i--) if (scenes[i].onChoose === "pr_furn") { const q = pr.rooms.find((x) => x.id === scenes[i].prEv.id); if (q) q.furnAsk = s.t + 1; scenes.splice(i, 1); }  
       scenes.push({ kind: "event", title: "공간 운영사의 인수 제안", tag: "파티룸", text: `공간 플랫폼 운영사에서 연락이 왔다. "${pr.rooms.length}개 지점을 한꺼번에 인수하고 싶습니다." 제시가는 보증금 포함 ${won(price)}. 지난 6개월 월평균 순이익은 ${won(sumP)}.`, onChoose: "pr_exit", choices: [{ t: `전부 넘긴다 (${won(price)})`, eff: {}, text: "도장을 찍었다. 통장 숫자를 세 번 다시 봤다." }, { t: "더 키워서 나중에 판다", eff: {}, text: "아직은 내 공간들이다." }, { t: "조건을 더 올려 본다", check: { stat: "num", dc: 55 }, ok: { text: "\"좋습니다, 15% 더 드리죠.\"", eff: {} }, ng: { text: "\"그럼 이번엔 없던 걸로 하죠.\" 상대가 일어섰다.", eff: {} } }] });
     } else if (good.length && r.chance(0.05 + pr.know / 2000)) {
       const rm = r.pick(good); const price = Math.round((rm.dep + Math.min(PR_MV.key.hi * SYN.pi(s), keyQuote(s, rm) * r.range(PR_MV.key.offer[0], PR_MV.key.offer[1]))) / 10) * 10;  
-      s._prOffer = { id: rm.id, price }; pr.offerT = s.t; const V = turn(OFFER_AGAIN, askN(s, "pr_offer"));
+      s._prOffer = { id: rm.id, price }; pr.offerT = s.t; { const i = scenes.findIndex((x) => x.onChoose === "pr_furn" && x.prEv.id === rm.id); if (i >= 0) { scenes.splice(i, 1); rm.furnAsk = s.t + 1; } }   const V = turn(OFFER_AGAIN, askN(s, "pr_offer"));
       scenes.push({ kind: "event", title: "권리금 제안", tag: "파티룸", text: `${V ? V.x(rm.name) : `${rm.name} 단골이었다는 사람이 찾아왔다. "여기 그대로 인수하고 싶어요."`} 보증금 포함 ${won(price)}. 처음 넣은 돈은 ${jo(won(rm.invested), "이었다", "였다")}.`, onChoose: "pr_offer", choices: [{ t: `판다 (${won(price)})`, eff: {}, text: V ? V.r[0] : "열쇠를 건넸다. 권리금 장사, 이런 거구나." }, { t: "안 판다", eff: {}, text: V ? V.r[1] : "아직 이 공간으로 더 벌 수 있다." }, { t: "더 불러 본다", check: { stat: "talk", dc: 50 }, ok: { text: "\"...알겠어요, 20% 더 드릴게요.\"", eff: {} }, ng: { text: "\"생각해 볼게요.\" 그 뒤로 연락이 없다.", eff: {} } }] });
     }
   }
@@ -894,7 +896,7 @@ function settle(s, r, rm, ctx) {
   if (s.pr.depo && bookings >= 5 && !scenes.length && r.chance(F.depo.disputeP)) scenes.push(depoScene(s, rm));
   if (!rm.lite && F.minor.conc.includes(rm.concept) && bookings >= 4 && !scenes.length && r.chance(([2, 3].includes(s.cal) ? F.minor.pSpring : F.minor.p) * (rm.dk === "univ" ? 1.5 : 1))) {
     if (s.pr.idCheck) { const l = Math.round(pAvg * 0.5); cost += l; notes.push(`입실 때 신분증 확인: 고등학생이 섞인 단체를 돌려보냈다(환불 ${won(l)})`); }
-    else scenes.push(minorScene(s, rm, pAvg));
+    else if (s.t - (s.pr.minorT ?? -99) >= 24) scenes.push(minorScene(s, rm, pAvg));  
   }
    
    
@@ -1017,15 +1019,16 @@ export function crisisChoose(s, i, ok, sc) {
 }
  
 const FURN_AGAIN = [  
-  { x: (n, y, w) => `${n} 소파 가운데에 앉은 손님이 혼자 못 일어났다. 둘이 양팔을 당겼다. 벽지가 뜬 데에는 누가 웃는 얼굴 스티커를 붙여 놨다. 문을 연 지 ${y}년이다. 전부 바꾸면 ${w}.`, r: ["새 소파에서는 다들 혼자 일어난다. 스티커는 떼어서 냉장고에 붙였다.", "이제 앉아도 안 빠진다. 벽지의 스티커는 그대로 뒀다. 그걸 찾는 손님이 있다.", "소파 옆에 짚고 일어날 의자를 하나 뒀다. 돈은 굳었고 별점은 조금씩 내려간다."] },
-  { x: (n, y, w) => `문을 연 지 ${y}년 된 ${n}에서는 손님들이 소파 양쪽 끝에만 앉는다. 가운데로 갔다가 셋이 한데 굴러왔단다. 들뜬 벽지는 테이프로 붙여 놨는데 이제 테이프가 더 누렇다. 전부 바꾸면 ${w}.`, r: ["새 소파가 왔다. 단골들은 버릇대로 양쪽 끝에 앉는다. 가운데가 제일 새것이다.", "소파와 조명이 새것이다. 벽지 테이프도 새것으로 갈았다. 그건 내 책상에 있던 거다.", "가운데에 방석을 넣어 높였다. 이제 손님들이 양쪽으로 미끄러진다. 별점은 조금씩 내려간다."] },
-  { x: (n, y, w) => `${n} 후기에 사진이 올라왔다. 꺼진 소파 자리에 케이크를 놓았더니 딱 맞는다고 한다. 뒤로 들뜬 벽지도 같이 찍혔다. 별은 셋이다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["싹 바꾸고 나니 꺼진 자리가 없다. 케이크를 놓던 그 손님이 제일 서운해했다.", "소파는 반듯하고 조명은 환하다. 환하니까 들뜬 벽지가 더 잘 보인다. 1년 반은 버틸 것 같다.", "담요를 덮고 사진을 새로 찍어 올렸다. 다음 후기에 '담요 밑이 궁금함'이라고 적혔다."] },
-  { x: (n, y, w) => `${n} 소파에서 동전이 나왔다. 꺼진 틈에 손을 넣어 보는 게 손님들 놀이가 됐단다. 오늘은 4,300원이다. 벽지도 들떠서 그 뒤에까지 손이 들어간다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["헌 소파를 들어내니 밑에서 9천 원이 더 나왔다. 새 소파값에 보탰다.", "소파와 조명을 바꿨다. 놀이가 없어졌다. 이제 다들 벽지 뒤에 손을 넣는다.", "틈에 500원을 하나 넣어 뒀다. 손님들은 좋아한다. 별점은 조금씩 내려간다."] },
-  { x: (n, y, w) => `${n} 단골이 소파 한쪽에 '내 자리'라고 이름표를 붙여 놨다. 그 사람 모양대로 꺼져서 남이 앉으면 안 맞는다. 조명은 깜빡이고 벽지는 귀퉁이부터 일어난다. 문을 연 지 ${y}년. 전부 바꾸면 ${w}.`, r: ["새 소파는 아직 누구 모양도 아니다. 단골이 앉아 보더니 3년만 달라고 한다.", "소파와 조명을 바꾸고 이름표는 떼어 드렸다. 벽지는 아직 혼자 일어나 있다.", "방석을 얹었더니 단골이 방석만 들고 옆자리로 갔다. 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n} 소파 가운데에 앉은 손님이 혼자 못 일어났다. 둘이 양팔을 당겼다. 벽지가 뜬 데에는 누가 웃는 얼굴 스티커를 붙여 놨다. ${y} 전부 바꾸면 ${w}.`, r: ["새 소파에서는 다들 혼자 일어난다. 스티커는 떼어서 냉장고에 붙였다.", "이제 앉아도 안 빠진다. 벽지의 스티커는 그대로 뒀다. 그걸 찾는 손님이 있다.", "소파 옆에 짚고 일어날 의자를 하나 뒀다. 돈은 굳었고 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n}에서는 손님들이 소파 양쪽 끝에만 앉는다. 가운데로 갔다가 셋이 한데 굴러왔단다. 들뜬 벽지는 테이프로 붙여 놨는데 이제 테이프가 더 누렇다. ${y} 전부 바꾸면 ${w}.`, r: ["새 소파가 왔다. 단골들은 버릇대로 양쪽 끝에 앉는다. 가운데가 제일 새것이다.", "소파와 조명이 새것이다. 벽지 테이프도 새것으로 갈았다. 그건 내 책상에 있던 거다.", "가운데에 방석을 넣어 높였다. 이제 손님들이 양쪽으로 미끄러진다. 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n} 후기에 사진이 올라왔다. 꺼진 소파 자리에 케이크를 놓았더니 딱 맞는다고 한다. 뒤로 들뜬 벽지도 같이 찍혔다. 별은 셋이다. ${y} 전부 바꾸면 ${w}.`, r: ["싹 바꾸고 나니 꺼진 자리가 없다. 케이크를 놓던 그 손님이 제일 서운해했다.", "소파는 반듯하고 조명은 환하다. 환하니까 들뜬 벽지가 더 잘 보인다. 1년 반은 버틸 것 같다.", "담요를 덮고 사진을 새로 찍어 올렸다. 다음 후기에 '담요 밑이 궁금함'이라고 적혔다."] },
+  { x: (n, y, w) => `${n} 소파에서 동전이 나왔다. 꺼진 틈에 손을 넣어 보는 게 손님들 놀이가 됐단다. 오늘은 4,300원이다. 벽지도 들떠서 그 뒤에까지 손이 들어간다. ${y} 전부 바꾸면 ${w}.`, r: ["헌 소파를 들어내니 밑에서 9천 원이 더 나왔다. 새 소파값에 보탰다.", "소파와 조명을 바꿨다. 놀이가 없어졌다. 이제 다들 벽지 뒤에 손을 넣는다.", "틈에 500원을 하나 넣어 뒀다. 손님들은 좋아한다. 별점은 조금씩 내려간다."] },
+  { x: (n, y, w) => `${n} 단골이 소파 한쪽에 '내 자리'라고 이름표를 붙여 놨다. 그 사람 모양대로 꺼져서 남이 앉으면 안 맞는다. 조명은 깜빡이고 벽지는 귀퉁이부터 일어난다. ${y} 전부 바꾸면 ${w}.`, r: ["새 소파는 아직 누구 모양도 아니다. 단골이 앉아 보더니 3년만 달라고 한다.", "소파와 조명을 바꾸고 이름표는 떼어 드렸다. 벽지는 아직 혼자 일어나 있다.", "방석을 얹었더니 단골이 방석만 들고 옆자리로 갔다. 별점은 조금씩 내려간다."] },
 ];
 export function furnScene(s, rm) {
+  const yr = Math.max(1, Math.floor(Math.max(rm.months || 0, rm.openT != null ? s.t - rm.openT : 0) / 12)), ySay = rm.fT != null ? "저번에 바꾼 게 엊그제 같은데 벌써 이렇다." : `문을 연 지 ${yr}년이다.`;  
   const c = Math.round(D.INTERIORS[rm.interior].cost * D.PR_HARD.furnCost * (rm.size / 22) * SYN.pi(s) / 10) * 10, V = turn(FURN_AGAIN, askN(s, "pr_furn"));
-  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", prEv: { id: rm.id, c, nm: rm.name }  , text: V ? V.x(rm.name, Math.floor(rm.months / 12), won(c)) : `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
+  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", prEv: { id: rm.id, c, nm: rm.name }  , text: V ? V.x(rm.name, ySay, won(c)) : `${rm.name}. ${ySay} 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
     { t: `전부 새로 바꾼다 (${won(c)})`, eff: {}, text: V ? V.r[0] : "새집 냄새가 난다. 별점이 다시 오를 것 같다." },
     { t: `소파와 조명만 바꾼다 (${won(Math.round(c * 0.45))})`, eff: {}, text: V ? V.r[1] : "급한 불은 껐다. 1년 반쯤은 버틸 것 같다." },
     { t: "아직은 버틴다", eff: {}, text: V ? V.r[2] : "돈은 아꼈다. 별점은 조금씩 내려간다." },
@@ -1229,16 +1232,17 @@ const DEC_HALF = [
 export const decTest = { fold: (s) => decFold(s), note: (s) => decNote(s), scene: (s) => decScene(s) };  
 function decScene(s) {
   const P = PR_F30.dec.pol, cur = s.pr.decPol || "half", dn = s.pr.decN || 0; if (PR_DEC2.on) s.pr.decN = dn + 1;
-  const ll = PR_DEC2.on ? decLastLine(s) : "", head = PR_DEC2.on && dn > 0 ? DEC_OPEN[(dn - 1) % DEC_OPEN.length] : "9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.", mk = (k) => (PR_DEC2.on && dn > 0 && k === cur ? " · 지금 규정" : "");
+  const ll = PR_DEC2.on ? decLastLine(s) : "", head = PR_DEC2.on && dn > 0 ? L45.oldest(s, "decopen", DEC_OPEN)   : "9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.", mk = (k) => (PR_DEC2.on && dn > 0 && k === cur ? " · 지금 규정" : "");
   const bigRm = s.pr.rooms.filter((x) => x.status === "open" && capOf(x.size) >= 40).sort((a, b) => b.size - a.size)[0];  
   const bigLine = bigRm ? ` ${bigRm.months < 6 ? "새로 연 " : ""}${bigRm.name}(${bigRm.size}평·최대 ${pplOf(bigRm.size)}명)에는 ${head.includes("송년회가 줄었") ? "동창회와 산악회 문의" : "송년회 단체 문의"}가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
   const CR = ANS.crowd(s, Math.max(0, dn - 1)), cw = (k) => (CR ? { sub: CR.e[k].t } : {});
-  return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec", ...(CR ? { crE: CR.e } : {}),
+  const rest = `${bigLine.trim()}${ll ? " " + ll : ""}${CR ? "\n\n" + CR.line : ""} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`.trim();  
+  return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec", rpF: { hint: rest }, rpN: 2  , ...(CR ? { crE: CR.e } : {}),
     text: `${head}${bigLine}${ll ? " " + ll : ""}${CR ? "\n\n" + CR.line : ""} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
     choices: [
       { t: `7일 전까지 취소하면 50% 환불 (무난${mk("half")})`, ...cw("half"), eff: {}, text: DEC_HALF[dn % DEC_HALF.length] },
-      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음${mk("full")})`, ...cw("full"), eff: {}, text: "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까." },
-      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음${mk("none")})`, ...cw("none"), eff: {}, text: "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다." },
+      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음${mk("full")})`, ...cw("full"), eff: {}, text: L45.resLine(s, "decfull", "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까.") },
+      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음${mk("none")})`, ...cw("none"), eff: {}, text: L45.resLine(s, "decnone", "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다.") },
     ] };
 }
 function depoAskScene(s, rm, dmg) {

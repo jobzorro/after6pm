@@ -43,7 +43,7 @@ for (const job of Object.keys(CFG)) {
     backGap: (s) => (late(s) ? 3 : busy(s) ? 9 : 5), cap: (s) => (busy(s) ? 4 : JF.JF.cap),
     invIn: (s) => late(s) && [1, 2, 7, 8].includes(s.cal),
     fits: () => true, backs: () => [], stale: (s) => !J().ok(s),
-    pin: (s) => ({ w: where(s, "jf" + s.t) }),
+    keepW: 1, pin: (s) => ({ w: where(s, "jf" + s.t) }),
     fill(s, t, f) { const w = f?.w || where(s, "jf" + s.t); return String(t || "").replace(/\{물건(?::([^/{}]+)\/([^{}]+))?\}/g, (m, a, b) => { const q = job === "buying" ? f?.it || own(s).fl?.it || C.it(s) || "도마" : null; return q == null ? m : a ? jo(q, a, b) : q; }).replace(/\{(방|동네|취미|매장)(?::([^/{}]+)\/([^{}]+))?\}/g, (_, k, a, b) => (a ? jo(w, a, b) : w)); },
     eff: (e) => { const o = {}; for (const k of ["hp", "mental", "stat", "eye", "family"]) if (e[k]) o[k] = e[k]; return o; },
     give(s, e, a, f, scene) { const out = scene ? [] : applyEff(s, this.eff(e)), o = { ...e }; for (const k of ["hp", "mental", "stat", "eye", "family"]) delete o[k]; GU.give(s, job, o, out); return out; },

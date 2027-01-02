@@ -40,7 +40,9 @@ const st = (s) => { const o = (s.seat = s.seat && typeof s.seat === "object" ? s
 const rkN = (s) => D.RANKS[s.co?.rank]?.n || "과장";
 const exec = (s) => !!D.RANKS[s.co?.rank]?.exec;
  
-export const bossN = (s) => (ON() && s?.seat?.lead != null && !out(s) ? "본부장" : "팀장");
+export const bossN = (s) => (s?.co && !out(s) && exec(s) ? "대표"   : ON() && s?.seat?.lead != null && !out(s) ? "본부장" : "팀장");
+ 
+export const bossT = (s, t) => { const n = bossN(s), b = (n.charCodeAt(n.length - 1) - 0xac00) % 28 > 0; return String(t || "").replace(/\{팀장\}(은|이|을|과)?(?![가-힣])|\{팀장\}/g, (m, j) => n + (j ? (b ? j : { 은: "는", 이: "가", 을: "를", 과: "와" }[j]) : "")); };
  
 export function dropLead(s) { let d = false; if (s?.co?.seatPay?.lead) { delete s.co.seatPay.lead; d = true; } if (s?.seat?.lead != null) { delete s.seat.lead; d = true; } if (Array.isArray(s?.seat?.fu)) s.seat.fu = s.seat.fu.filter((f) => f.k !== "lead"); return d; }
  
@@ -55,7 +57,7 @@ const coBusy = (x) => !!(x && (/^(co_ev|co_seat|h40|ct_first|ct_greet|mv_|rejob_
  
 export function month(s, notes, scenes) {
   if (!ON() || !s?.co || s.over || s.ended || RD.isR1(s) || s.cal === 12) return;
-  const S0 = s.seat; if (S0?.fu?.length) S0.fu = S0.fu.filter((f) => f.cid === cidOf(s) && !out(s));  
+  const S0 = s.seat; if (S0?.fu?.length) S0.fu = S0.fu.filter((f) => f.cid === cidOf(s) && !out(s) && !(f.k === "lead" && f.a === "no" && (s.h40?.juniorT ?? -1) > (S0.k?.lead ?? 999))  );  
   if (out(s) || s.co.move || MVJ.busy(s)) return;
   if ((s.co.waitPost ?? -1) > s.t) return;  
   if (lvOn(s) || s.co.remote > 0) return;  
@@ -115,11 +117,11 @@ function offerScene(s, S, k) {
     S.pn = (S.pn || 0) + 1; S.pt = s.t; S.k.post = s.t;
     return mk(s, P[vi], { k, ph: "v", vi });
   }
-  const V = T().seat?.[k]?.v || []; if (!V.length) return null;
-  const n0 = S.k[k] != null ? S.kn?.[k] || 1 : 0, vi = (hn(`${s.seed}|seat|${k}`) + n0) % V.length;  
+  const V0 = T().seat?.[k]?.v || [], V = (s.co?.cid || "first") === "first" ? V0 : V0.filter((v) => !v.first);   if (!V.length) return null;
+  const n0 = S.k[k] != null ? S.kn?.[k] || 1 : 0, vi = V0.indexOf(V[(hn(`${s.seed}|seat|${k}`) + n0) % V.length]);  
   S.k[k] = s.t; if (SEAT.k2.includes(k)) (S.kn = S.kn || {})[k] = n0 + 1;
   if (k === "junior") (s.h40 = s.h40 || {}).juniorT = s.t;  
-  return mk(s, V[vi], { k, ph: "v", vi });
+  return mk(s, V0[vi], { k, ph: "v", vi });
 }
 const fuPool = (k, a) => (k === "post" ? T().postAfter : T().seat?.[k]?.[a]) || [];
  

@@ -188,11 +188,11 @@ export function month(s, notes, scenes, C = {}) {
      
     const a = (RULE.ask || []).filter((x) => age >= x && (s.car.ask || 0) < x).pop();
     if (a && X.old) { const o = X.old, firstCar = s.car.first?.id === id && s.car.first?.t === s.car.t, y = modelYear(s, s.car.my);
-      if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "old", age }, title: o.title, text: fill(o.text).replace("{km}", String(Math.round(age * 1.4))).replace("{y}", y == null ? "" : String(y)).replace("{age}", String(age)),
-        choices: [{ t: o.swap, swap: 1, eff: {}, text: o.swapT }, { t: o.keep, eff: { mental: 2 }, text: firstCar ? `${o.keepT} ${o.keepFirst}` : o.keepT }] })) s.car.ask = a; }
+      if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "old", age }, title: o.title, rpF: { carul: fill("{carul}"), car: fill("{car}"), km: Math.round(age * 1.4), y: y ?? "", age, ...(firstCar || s.t - (s.car.t ?? 0) >= (age - 1) * 12 ? {} : { age: Math.max(1, Math.floor((s.t - s.car.t) / 12)), km: Math.max(1, Math.round((s.t - s.car.t) / 12 * 1.4)) })   }, text: fill(o.text).replace("{km}", String(Math.round(age * 1.4))).replace("{y}", y == null ? "" : String(y)).replace("{age}", String(age)),
+        choices: [{ t: o.swap, swap: 1, eff: {}, text: o.swapT }, { t: o.keep, eff: { mental: 2 }, text: firstCar ? `${o.keepT} ${o.keepFirst}` : o.keepT, ...(firstCar ? { rpT: " " + o.keepFirst } : {}) }] })) s.car.ask = a; }
      
     if ((s.t ?? 0) - (E.crash ?? -99) >= 18 && hu(s, "crash") < 0.03 && X.crash) { const k = X.crash, v = r10(25 * P * repX * (c.safe || 1));
-      if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "crash", v }, title: k.title, text: fill(k.text) + (c.safe ? ` ${k.safe}` : ""),
+      if (scene({ kind: "event", tag: "차", onChoose: "car_ch", car: { k: "crash", v }, title: k.title, rpF: { carul: fill("{carul}"), car: fill("{car}") }, rpT: c.safe ? ` ${k.safe}` : "", text: fill(k.text) + (c.safe ? ` ${k.safe}` : ""),
         choices: [{ t: k.ins, eff: { mental: -1 }, text: k.insT }, { t: `${k.own}(${v.toLocaleString()}만)`, eff: { cash: -v, cashAs: "차 수리", mental: -1 }, text: k.ownT }] })) E.crash = s.t; }
      
     if (!c.noTicket && (s.t ?? 0) - (E.tk ?? -99) >= 4 && hu(s, "tk") < 0.08 * (c.ticketX || 1)) { E.tk = s.t; const v = Math.round(4 * P); pay("주차 딱지", v); notes.push((pick(s, X.ticket, "tk") || "주차 딱지 {v}만 원.").replace("{v}", v.toLocaleString())); }

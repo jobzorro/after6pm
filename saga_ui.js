@@ -6,14 +6,14 @@ import { thumbStyle } from "./people_dex.js";
 import * as CG from "./engine/jobs/club_guest.js";
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const face = (id) => (id ? `<i class="sg-f" style="${thumbStyle(id, 22) || ""}"></i>` : `<i class="sg-f sg-f0"></i>`);
+const face = (id, n) => { const st = id ? thumbStyle(id, 22) : ""; return st ? `<i class="sg-f" style="${st}"></i>` : `<i class="sg-f" style="display:inline-flex;align-items:center;justify-content:center;font:700 11px/1 inherit;font-family:inherit;color:#cfd6ff">${esc(String(n || "?").slice(0, 1))}</i>`; };  
 
 export function sagaBox(S, k) {
    
   let I = null; try { I = SG.info((k === "club" && CG.view(S)) || S);   } catch (e) { console.warn("[인연 기록]", e); }
   if (!I || I.job !== k || !I.past.length) return "";
   const who = (s0) => (s0 === "R" ? I.R : s0 === "M" ? I.M : null);
-  const rows = ["R", "M"].map((s0) => { const x = who(s0), L = I.past.filter((p) => p.s === s0); if (!L.length) return ""; const nm = x?.n || (s0 === "M" ? "스승 없이" : ""); if (!nm) return ""; return `<div class="sg-row">${face(x?.id)}<b>${esc(nm)}</b><span class="tiny muted">${s0 === "R" ? "라이벌" : "스승"}</span></div><div class="tiny muted sg-past">${L.slice(-4).map((p) => `${p.age}세 ${esc(p.t)}`).join(" · ")}</div>`; }).join("");
+  const rows = ["R", "M"].map((s0) => { const x = who(s0), L = I.past.filter((p) => p.s === s0); if (!L.length) return ""; const nm = x?.n || (s0 === "M" ? "스승 없이" : ""); if (!nm) return ""; return `<div class="sg-row">${face(x?.id, nm)}<b>${esc(nm)}</b><span class="tiny muted">${s0 === "R" ? "라이벌" : "스승"}</span></div><div class="tiny muted sg-past">${L.slice(-4).map((p) => `${p.age}세 ${esc(p.t)}`).join(" · ")}</div>`; }).join("");
   const xs = I.past.filter((p) => p.s !== "R" && p.s !== "M");
   const xr = xs.length ? `<div class="tiny muted sg-past">✦ ${xs.slice(-2).map((p) => `${p.age}세 ${esc(p.t)}`).join(" · ")}</div>` : "";
   if (!rows && !xr) return "";

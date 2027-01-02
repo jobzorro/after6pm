@@ -269,7 +269,7 @@ function pregScene(s, n) {
         { t: "집안일을 내가 다 맡는다", eff: { ap: -1, family: 5 }, text: "설거지, 빨래, 분리수거. 다음 달은 손이 조금 모자라겠다. 그래도 괜찮다." }] });
   const sib = kn && K1 ? ` ${jo(callOf(K1), "이", "가")} 가방 맨 위에 제 인형을 하나 넣어 두었다.` : "";
   return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "출산 가방", now: true,   kdSp: s.fam.spouse, onChoose: "kd_x",
-    text: F ? `거울 속 배가 이제 발끝을 가린다. 양말은 앉아서 신는다. 현관 옆에는 다 싼 가방이 놓여 있다.${sib}${work ? " 회사 인수인계 문서는 어제 넘겼다." : ""} 남은 건 기다리는 일뿐이다.`
+    text: F ? `거울 속 배가 이제 발끝을 가린다. 양말은 앉아서 신는다. 현관 옆에는 다 싼 가방이 놓여 있다.${sib}${work ? " 회사 인수인계 문서는 이제 쓰기 시작했다. 제목까지 썼다." : " 남은 건 기다리는 일뿐이다."}`
       : `아기 방 바닥에 가방이 열려 있다. ${I} 배냇저고리를 개다가 허리를 짚고 돌아봤다. 배가 이제 발끝을 가린다.${sib} "${JS(s, "가방은 다 쌌는데, 마음은 아직 덜 쌌어.", "가방은 다 쌌는데, 마음은 아직 덜 쌌어요.")}"`,
     choices: F ? [{ t: `남은 준비물을 채운다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "출산 준비", family: 4, mental: 2 }, text: "기저귀, 손수건, 카시트. 목록에 줄이 다 그어졌다." },
       { t: "오늘은 아무것도 안 한다", eff: { hp: 5, mental: 3 }, text: "소파에 누워 태동을 셌다. 왼쪽 갈비뼈 아래가 단골 자리다." }]
@@ -405,19 +405,22 @@ export function sceneBlock(s, sid) { const e = SCN_PAIR[sid]; return !!e && evRe
 const scnRecent = (s, eid) => { const sid = PAIR_SCN[eid]; if (!sid) return false; const v = s.seen?.[sid]; return typeof v === "number" && s.t - v < 12; };
 const youngerOf = (s, k) => (s.fam.kids || []).filter((x) => x !== k && x.born > k.born && x.named !== false).sort((a, b) => a.born - b.born)[0] || null;
 const BD_AT = { ke_dol: [12], ke_bday: [96, 108] };  
+const BABY_NOW = new Set(["ke_100", "ke_roll", "ke_food"]);  
+const SCH = { ke_k_school: 7, ke_mid: 13, ke_d_high: 16, ke_k_exam: 18, ke_d_quiet: 18 };  
+const schY = (s, k) => Math.floor((s.t + 1) / 12) - Math.floor((k.born + 1) / 12);  
 const evOk = (s, e, k) => {
   const a = ageOf(s, k), st = STAGES.findIndex((x) => x.k === e.stage), lo = e.age?.[0] ?? (st >= 0 ? STAGES[st].from : 0), hi = e.age?.[1] ?? (st >= 0 && STAGES[st + 1] ? STAGES[st + 1].from : 99);
-  if (a < lo || a >= hi) return false; if (k.seen?.[e.id] !== undefined) return false; if (k.named === false) return false; if (scnRecent(s, e.id)) return false;
+  if (SCH[e.id] ? schY(s, k) !== SCH[e.id] : a < lo || a >= hi) return false; if (k.seen?.[e.id] !== undefined) return false; if (k.named === false) return false; if (scnRecent(s, e.id)) return false;
   if (e.older || e.sibYoung != null) { const y = youngerOf(s, k); if (!y) return false; if (e.sibYoung != null && ageOf(s, y) >= +e.sibYoung) return false; }
   if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal % 12 + 1)  ) return false;
   if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal % 12 + 1)) return false;  
   { const B = BD_AT[e.id]; if (B && !B.includes(s.t - k.born)) return false; }  
-  for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if ((nd === "work" || nd === "emp") && (s.co?.quit || s.co?.fired)) return false; if (nd === "parents" && !FIT.need1(s, "parents")) return false; }
+  for (const nd of e.need || []) { if (nd === "!preg" && FIT.need1(s, "preg")) return false;   if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if ((nd === "work" || nd === "emp") && (s.co?.quit || s.co?.fired)) return false; if (nd === "parents" && !FIT.need1(s, "parents")) return false; }
   return true;
 };
  
 const isD = (e) => /^ke_d_/.test(e?.id || "");
-const mustIn = (s, e, k) => { if (!D.LGD_ON || !Array.isArray(e.must)) return false; const a = ageOf(s, k); return a >= e.must[0] && a < e.must[1]; };
+const mustIn = (s, e, k) => { if (!D.LGD_ON || !Array.isArray(e.must)) return false; if (SCH[e.id]) return schY(s, k) === SCH[e.id]; const a = ageOf(s, k); return a >= e.must[0] && a < e.must[1]; };
 const SPX = new WeakMap(); const needSp = (e) => { if (!e || typeof e !== "object") return false; let v = SPX.get(e); if (v === undefined) { v = /\{spn?[^{}]{0,2}\}/.test(JSON.stringify(e)); SPX.set(e, v); } return v; };  
  
 function calLast(s, e, leftY) {
@@ -434,7 +437,7 @@ function evMonth(s, r, scenes, far = false) {
    
   if (!soft0 && s.c40?.b?.[20] === "kidslot" && !D0.c40) { D0.c40 = 1; const L = []; for (const k of kids) for (const e of E0) if (e.good !== false && evOk(s, e, k)) L.push([e, k]); const p = L.sort((a, b) => (b[0].mile ? 1 : 0) - (a[0].mile ? 1 : 0))[0]; const sc = p ? evScene(s, p[0], p[1]) : slot46Scene(s); if (sc) { sc.pace = "keep"; scenes.push(sc); return; } }
    
-  const miles = []; for (const k of kids) for (const e of E0) if ((e.mile || mustIn(s, e, k)) && evOk(s, e, k)) { const hi = e.mile ? e.age?.[1] ?? 99 : e.must[1]; miles.push([e, k, hi - ageOf(s, k), calLast(s, e, hi - ageOf(s, k)) || (BD_AT[e.id] || []).slice(-1)[0] === s.t - k.born]); }
+  const miles = []; for (const k of kids) for (const e of E0) if ((e.mile || mustIn(s, e, k)) && evOk(s, e, k)) { const hi = e.mile ? e.age?.[1] ?? 99 : e.must[1]; miles.push([e, k, hi - ageOf(s, k), (SCH[e.id] && !!e.cal)   || calLast(s, e, hi - ageOf(s, k)) || (BD_AT[e.id] || []).slice(-1)[0] === s.t - k.born]); }
   if (miles.length) { miles.sort((a, b) => (b[3] ? 1 : 0) - (a[3] ? 1 : 0) || a[2] - b[2]); const [e, k, left, last] = miles[0]; if (soft0 && !last) return; if (since >= KID.ev.mileGap || left < 0.25 || last) { const sc = evScene(s, e, k); if (sc) { scenes.push(sc);   const m2 = last && miles.slice(1).find((m) => m[3] && m[1] !== k && evOk(s, m[0], m[1])); if (m2) { const sc2 = evScene(s, m2[0], m2[1]); if (sc2) scenes.push(sc2); } return; } } }
   if (soft0 || since < KID.ev.gap || scenes.length >= 3) return; if (chatMonth(s, r, scenes, far)) return; if (!r.chance(KID.ev.p)) return;
   const pairs = []; for (const k of kids) for (const e of E0) if (!e.mile && !mustIn(s, e, k) && evOk(s, e, k)) { let w = +e.w || 1; if (D0.lastG !== undefined && !!e.good !== !!D0.lastG) w *= 1.6; pairs.push([[e, k], w]); }
@@ -461,15 +464,18 @@ const effM = (s, e, add) => { if (!e && !add) return {}; const o = { ...(e || {}
 export function evScene(s, e, k) {
   const D0 = kd(s), pre = !!k.pre, y = e.older ? youngerOf(s, k) : null, yc = y ? callOf(y) : "";
   const X = y ? { "{sib이}": jo(yc, "이", "가"), "{sib은}": jo(yc, "은", "는"), "{sib}": yc } : {}, F = (q) => fill(s, q, k, X);
-  let text = nar(F(e.text)); const tl = e.typeLine?.[k.type]; if (tl) text += " " + nar(F(tl));
+  if (e.id === "ke_roll" && s.bb?.k === "b_mitt" && s.bb.b === k.born) e = { ...e, title: "뒤집기 선수", text: "{k이} 이제 눕혀 놓으면 3초 만에 뒤집는다. 식탁에 다녀오면 반대쪽을 보고 있다." };  
+  if (e.id === "ke_drawing" && (s.co?.quit || s.co?.fired)) e = { ...e, choices: e.choices.map((c, i) => (i === 1 ? { ...c, t: "일하는 책상 앞에 붙인다", text: "일이 막힐 때마다 눈이 간다. 냉장고한테도 팔다리가 있다. 볼 때마다 냉장고가 제일 신났다." } : c)) };  
+  let text = nar(F(e.text)); const tl = e.typeLine?.[k.type], tr = Array.isArray(e.tlAt)  ; if (tl && !tr) text += " " + nar(F(tl));
   const ch = (e.choices || []).map((c) => c.check ? { t: F(c.t), check: c.check, ok: { ...(c.ok || {}), text: nar(F(c.ok?.text)), eff: effM(s, c.ok?.eff) }, ng: { ...(c.ng || {}), text: nar(F(c.ng?.text)), eff: effM(s, c.ng?.eff) } }
     : { t: F(c.t), eff: effM(s, c.eff, c.typeEff?.[k.type]), text: nar(F(c.text)), ...(c.x ? { x: c.x } : {}), ...(c.eff?.cash < 0 ? { cost: -M(s, c.eff.cash) } : {}) });
+  if (tr) for (const i of e.tlAt) if (ch[i] && !ch[i].check) ch[i].text = [nar(F(e.tlPre)), tl ? nar(F(tl)) : "", ch[i].text].filter(Boolean).join(" ");
   if (e.id === "ke_k_fever" && ch[0] && !ch[0].check) { const ef = CAR.erEff(s, ch[0].eff, M); ch[0] = { ...ch[0], eff: ef, text: CAR.erText(s, ch[0].text), ...(ef.cash < 0 ? { cost: -ef.cash } : {}) }; }  
   if (!ch.length) return null;
   D0.last = s.t; D0.lastG = e.good ? 1 : 0;
   if (pre) { (D0.preg.seen = D0.preg.seen || {})[e.id] = s.t; } else { k.seen = k.seen || {}; k.seen[e.id] = s.t; (k.log = k.log || []).push({ t: s.t, k: "ev", n: F(e.title) }); }
   let ob = null; const mm = MOMENT.find(([, re]) => re.test(e.id)); if (mm) { if (["dol", "daycare", "school", "bday"].includes(mm[0])) { const a = `m_${mm[0]}_${k.g === "M" ? 2 : 1}`; ob = hasCg(a) ? a : null; }   else { const ix = (hn(`${s.seed}|${k.id}|${mm[0]}`) % 2) + 1, a = `m_${mm[0]}_${ix}`, b = `m_${mm[0]}_${3 - ix}`; ob = hasCg(a) ? a : hasCg(b) ? b : null; } }
-  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, ...(e.cal?.length || e.mustCal?.length || BD_AT[e.id] ? { now: true } : {}),   pace: e.mile || (D.LGD_ON && e.must) ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
+  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", rpF: Object.fromEntries(["k이", "k은", "k을", "k과", "k의", "k", "name", "me", "sp", "spn이", "spn은", "spn과", "spn", "child"].map((q) => [q, fill(s, `{${q}}`, k)])),   noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, ...(e.cal?.length || e.mustCal?.length || BD_AT[e.id] || BABY_NOW.has(e.id) ? { now: true } : {}),   pace: e.mile || (D.LGD_ON && e.must) ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
 }
 
  

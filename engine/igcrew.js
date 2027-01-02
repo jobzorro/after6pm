@@ -9,7 +9,7 @@ import * as GEN from "../gen/data.js"; import * as SAY from "./say.js";
 
 export const CW = { on: !(typeof process !== "undefined" && process.env?.IGCREW === "0"), host: "s015", comeF: 200, gap: 3, p: 0.5,
   wait: { live: 3, beef: 4, fight: 5, make: [2, 5] }, beefF: 2000, pd: [1, 2], moim: { f: 1000, gap: 8, first: 8, cost: 3 }, near: { f: 5000 },
-  beef: { script: { win: 0.45, real: 0.15, fake: 0.4 }, raw: { win: 0.5, real: 0.42, fake: 0.08 } },
+  beef: { script: { win: 0.45, real: 0.15, fake: 0.4 }, raw: { win: 0.5, real: 0.5, fake: 0 }   },
   hi: { hp: 1, aff: 3, max: 3 }, ask: { ap: 2, hp: 4, aff: 25, gap: 4, all: 2, fp: 4, cap: 2500, add: 60 }, ally: 35 };
 const J = () => GEN.IG_CREW || {};
 export const ON = () => CW.on && !!J().people?.length;

@@ -22,7 +22,7 @@ const withSub = (sub, tx) => [sub, tx].filter(Boolean).join(" · ");
  
 const hi = (J) => { const h = (J.hi = O(J.hi)); h.n ||= 0; h.g ||= 0; h.s = O(h.s); h.b = O(h.b); h.due = Array.isArray(h.due) ? h.due : []; return h; };
 const TW = (w) => T("cs_thaw")[w ? "win" : "lose"] || [];
-function thawX(s, f) { const w = f.w, x = TW(w)[f.n % 3]; if (!x) return null; return { ...x, c: x.c.map((c, i) => { const v = L3[w ? "win" : "lose"][i]; return { ...c, sub: withSub(c.sub, w ? `한 해 동안 달마다 ${won(Math.round(v.m * pi(s)))}` : ""), e: v.e }; }) }; }
+function thawX(s, f) { const w = f.w, x = TW(w)[f.n % 3]; if (!x) return null; return { ...x, c: x.c.map((c, i) => { const v = L3[w ? "win" : "lose"][i]; return { ...c, sub: withSub(c.sub, w ? `한 해 동안 달마다 ${won(Math.round(v.m * pi(s)))}쯤` : ""), e: v.e }; }) }; }
 export function thaw(s, hurt, note) {  
   if (!on("cs")) return null; const J = JF.box(s, "cs"), f = { k: "x_thaw", id: "thaw" + (J.thN || 0), w: hurt ? 0 : 1, n: J.thN || 0 }, x = thawX(s, f); if (!x) return null; J.thN = f.n + 1; return { ...JF.mk(s, "cs", x, { ...f, note: note.filter(Boolean) }), pace: "keep" };
 }
@@ -44,7 +44,7 @@ const cs = {
     const x = T("cs_hire").one.find((y) => y.id === f.id); return f.k === "x_hl" ? x?.c[f.i]?.l : x;
   },
   pick(s, i, f, J, out) {
-    if (f.k === "x_thaw") { const v = L3[f.w ? "win" : "lose"][i]; J.th = { t: s.t, i, w: f.w, n: f.n }; if (f.w) out.push(`학교 특강 한 해 · 달마다 ${won(Math.round(v.m * pi(s)))}`); else { const cd = s.cs?.cold; if (cd) cd.pp = (cd.pp || 0) + Math.max(3, (cd.base || 0) * 0.5) * v.back; out.push(v.back >= 0.7 ? "끊긴 문의가 금방 돌아온다" : v.back >= 0.4 ? "끊긴 문의가 조금씩 돌아온다" : "끊긴 문의가 천천히 돌아온다"); } out.push(...(f.note || [])); }
+    if (f.k === "x_thaw") { const v = L3[f.w ? "win" : "lose"][i]; J.th = { t: s.t, i, w: f.w, n: f.n }; if (f.w) out.push("학교 특강 한 해 계약 · 돈은 다음 달부터 들어온다")  ; else { const cd = s.cs?.cold; if (cd) cd.pp = (cd.pp || 0) + Math.max(3, (cd.base || 0) * 0.5) * v.back; out.push(v.back >= 0.7 ? "끊긴 문의가 금방 돌아온다" : v.back >= 0.4 ? "끊긴 문의가 조금씩 돌아온다" : "끊긴 문의가 천천히 돌아온다"); } out.push(...(f.note || [])); }
     if (f.k === "x_hire") { const h = hi(J), c = this.src(s, f).c[i]; h.n++; if (c.k === 2) h.g++; h.due.push({ id: f.id, i, t: s.t }); out.push(`내가 보낸 사람 ${h.n}명`); }
   },
   rows: (s, J) => { const h = J.hi, t = J.th, o = []; if (t?.w && s.t <= t.t + 12) o.push(["학교 특강", `${Math.min(12, t.t + 13 - s.t)}달 남음`]); if (h?.n) o.push(["거꾸로 상담", `내가 보낸 사람 ${h.n}명${h.due?.length ? " · 마지막 사람의 소식을 기다린다" : ""}`]); return o; },

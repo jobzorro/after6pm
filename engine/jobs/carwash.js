@@ -347,7 +347,7 @@ function newLead(s, r, first, tier = 0) {
   const L = { id: "L" + (++C.seq), n: `${n} 지하 주차장`, zone, cap: first ? cap : clamp(cap + r.int(-1, 2), 3, 14), drain: first ? true : r.chance(0.4), dc: first ? 25 : r.int(35, 75), tries: 0, x: zone ? r.pick([r.int(6, 20), r.int(80, 92)]) : r.int(30, 68), y: r.int(14, 78) };
   C.leads.push(L); return L;
 }
-function newCorp(s, r) { const C = s.carwash, z = CW_BAL.co.size; const c = { id: "K" + (++C.seq), n: r.pick(CORP_N), cars: r.int(z[0], z[1]), since: s.t, end: s.t + CW_BAL.co.term }; C.corps.push(c);
+function newCorp(s, r) { const C = s.carwash, z = CW_BAL.co.size, NF = CORP_N.filter((n) => !C.corps.some((c) => c.n === n));   const c = { id: "K" + (++C.seq), n: r.pick(NF.length ? NF : CORP_N), cars: r.int(z[0], z[1]), since: s.t, end: s.t + CW_BAL.co.term }; C.corps.push(c);
   const pool = MODELS.filter((m) => (m.cls === "exec" || (m.cls === "evsedan" && eraOf(s).ev >= 1.5)) && (m.from || 0) <= s.t); c.m = r.pick(pool).id; c.g = genOf(C, c.m); if (!corpOk(C, c)) corpVip(s, c);  
   exSet(s, c); return c; }
 function dropBase(C, b, forced) { C.bases = C.bases.filter((x) => x !== b); if (forced) C.lost = (C.lost || 0) + 1; else C.closed = (C.closed || 0) + 1; }

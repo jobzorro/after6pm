@@ -165,11 +165,25 @@ const TAIL = ["인사 기록에는 구두 경고 한 줄이 남았다.", "한 �
 const tail = (x, st, ok) => `${x || ""} ${ok ? "그래도 " : ""}${TAIL[st - 1]}`.trim();  
 
  
+const REP_T = ["신고서를 다시 본다", "신고서와 다르다", "겸업 승인 취소"];
+const REP = [
+  { id: "rp_time", t: "오후 세 시의 답장", x: "인사팀이 내 겸업 신고서를 들고 왔다. '업무 시간 외'라고 적은 칸에 노란 줄이 그어져 있다. 그 밑에 오후 세 시에 보낸 답장 화면이 붙어 있다.",
+    c: [{ t: "낮에는 알림을 끄겠다고 한다", eff: { ap: -1, eye: -4 }, text: "그 자리에서 알림을 껐다. 퇴근길에 답장 스물두 개를 몰아 썼다." },
+      { t: "점심시간이 밀렸던 날이라고 설명한다", ...talk(50, "그날 회의가 두 시 반에 끝난 기록이 있었다. 담당자가 노란 줄 옆에 '점심'이라고 적었다.", { eye: -3 }, "\"세 시 사십 분에도 점심이셨어요?\"", { mental: -4 }) }] },
+  { id: "rp_page", t: "칸이 모자란 신고서", x: "신고서 '하는 일' 칸에는 한 줄만 적혀 있다. 그사이 일이 늘었다. 인사팀 담당자가 신고서와 내 가게 화면을 나란히 놓고 번갈아 본다.",
+    c: [{ t: "늘어난 일을 다시 적어 낸다", eff: { eye: -4, mental: -2 }, text: "칸이 모자라 뒷장까지 썼다. 담당자가 뒷장을 처음 써 본다고 했다." },
+      { t: "같은 일이 커진 거라고 설명한다", ...talk(52, "\"커진 건 맞네요.\" 담당자가 한 줄 밑에 화살표를 그렸다.", { eye: -3 }, "\"커지면 다시 내셔야 해요.\" 새 양식이 석 장 나왔다.", { mental: -3, eye: 2 }) }] },
+  { id: "rp_year", t: "작년 날짜", x: "겸업 신고는 해마다 다시 내는 거란다. 내 신고서 날짜는 한참 지났다. 인사팀 담당자가 달력을 내 쪽으로 돌려놓았다.",
+    c: [{ t: "그 자리에서 새로 쓴다", eff: { eye: -3, hp: -2 }, text: "손으로 다 옮겨 적었다. 작년의 나는 글씨가 더 반듯했다." },
+      { t: "안내를 못 받았다고 한다", ...talk(48, "안내 메일은 정말 없었다. 담당자가 제 메일함을 뒤지다 먼저 사과했다.", { eye: -4 }, "안내 메일은 스팸함에 있었다. 세 통이다.", { mental: -4 }) }] },
+];
+ 
 export function caughtScene(s, r, stage, job, id) {
   const jobs = job ? [job] : caughtJobs(s); if (!jobs.length) return null;
   const co = s.co; if (!co.cgSeen) co.cgSeen = {};  
   const k = jobs.length > 1 ? r.pick(jobs) : jobs[0]; if (!HOW[k]) return null;
-  const H = k === "pioneer" && P5.solo(s) ? { ...HOW[k], L: HOW[k].L.filter((e) => e.id === "pn_clip") } : HOW[k];  
+  const rep = !job && (s.flags?.sideRep ?? -9) > (co.newT ?? -1);
+  const H = rep ? { ...HOW[k], L: REP } : k === "pioneer" && P5.solo(s) ? { ...HOW[k], L: HOW[k].L.filter((e) => e.id === "pn_clip") } : HOW[k];  
   let L = H.L.filter((e) => co.cgSeen[e.id] === undefined); if (!L.length) L = H.L;  
   const e = (id && H.L.find((x) => x.id === id)) || r.pick(L);
   co.cgSeen[e.id] = s.t;
@@ -177,5 +191,5 @@ export function caughtScene(s, r, stage, job, id) {
   const choices = st === 3 ? [{ t: "짐을 싼다", eff: {}, text: "오늘부로 투잡이 본업이 됐다. 원하든 원하지 않든." }]
     : e.c.map((c0) => { const c = c0.single && !s.fam?.spouse ? { ...c0, ...c0.single } : c0;  
       return c.check ? { t: c.t, check: c.check, ok: { ...c.ok, text: tail(c.ok.text, st, true) }, ng: { ...c.ng, text: tail(c.ng.text, st) } } : { t: c.t, eff: c.eff, text: tail(c.text, st) }; });
-  return { kind: "event", id: "cg_" + e.id, once: "big", tag: "겸업 · " + H.tag, title: `${TITLE[st - 1]} · ${e.t}`, text: st === 3 ? `${e.x} ${TAIL[2]}` : e.x, choices };
+  return { kind: "event", id: "cg_" + e.id, once: "big", tag: "겸업 · " + H.tag, title: `${(rep ? REP_T : TITLE)[st - 1]} · ${e.t}`, text: st === 3 ? `${e.x} ${TAIL[2]}` : e.x, choices };
 }

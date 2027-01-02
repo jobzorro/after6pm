@@ -429,7 +429,7 @@ function recallScene(s, h, why) {
 function haggleScene(s, r, h) {
   const up = r.range(D.AB_NAME.haggleUp[0], D.AB_NAME.haggleUp[1]); s._abName = { id: h.id, kind: h.kind, up };
   return { kind: "event", tag: "에어씨앤씨", title: "\"용돈 좀 더 줘\"", onChoose: "ab_haggle", who: CHAR[h.id] ? h.id : undefined, text: `${nameLabel(h)}: ${CHAR[h.id] ? "" : "{지문}"}${CHAR[h.id] ? `"숙소 잘된다면서요? 제 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘요."` : `"너 숙소 잘된다며? 내 명의로 버는 건데, 용돈 ${Math.round(up * 100)}%만 올려 줘."`} 지금 월 ${won(feeOf(s, h))}.`, choices: [
-    { t: `올려 준다 (월 ${won(Math.round(feeOf(s, h) * (1 + up)))})`, eff: {}, text: CHAR[h.id] ? "\"역시 의리 있으시다!\"" : "\"역시 의리!\"" },
+    { t: `올려 준다 (월 ${won(feeOf(s, { ...h, mult: (h.mult || 1) * (1 + up) }))})`, eff: {}, text: CHAR[h.id] ? "\"역시 의리 있으시다!\"" : "\"역시 의리!\"" },
     { t: "반만 올리자고 설득한다 (말빨 판정)", check: { stat: "talk", dc: 52 }, ok: { text: CHAR[h.id] ? "\"그래요, 그 정도면 됐어요.\"" : "\"그래, 그 정도면 됐다.\"", eff: {} }, ng: { text: (CHAR[h.id] ? "\"그렇게 안 봤는데요.\"" : "\"너 그렇게 안 봤는데.\"") + " 분위기가 싸해졌다.", eff: {} } },
     { t: "거절한다", eff: {}, text: (CHAR[h.id] ? "\"알았어요.\"" : "\"알았어.\"") + " 답장이 차갑다." },
   ] };
@@ -681,7 +681,7 @@ export function todos(s) {
   const t = [], A = s.ab;
   for (const u of A.units) { const n = needAp(s, u); if (!A.cohost && u.ap < n && !u.banned && u.regT == null  ) t.push({ lv: u.ap < n * 0.6 ? 2 : 1, text: `${u.name} 청소·관리 ${Math.round(u.ap * 10) / 10}/${n}`, go: "airbnb", at: [`[data-fk="ab-${u.id}"] > :not(summary) [data-act="ab_clean"]`, `ab_clean:${u.id}`], pre: { abSel: u.id } }); }
   const L = A.law;
-  if (L?.phase === 1) t.push({ lv: 2, text: `법 시행까지 ${L.deadline - s.t}달 · 명의 ${legalSlots(s)}/${A.units.length}${L.path === "hold" ? " (버티기)" : ""}`, go: "airbnb", at: `[data-aim="ablaw"]` });
+  if (L?.phase === 1 && A.units.length  ) t.push({ lv: 2, text: `법 시행까지 ${L.deadline - s.t}달 · 명의 ${legalSlots(s)}/${A.units.length}${L.path === "hold" ? " (버티기)" : ""}`, go: "airbnb", at: `[data-aim="ablaw"]` });
   const owed = (A.names || []).filter((h) => h.debt > 0); if (owed.length) t.push({ lv: 2, text: `명의 용돈 밀림 ${owed.length}명 · ${won(owed.reduce((a, h) => a + h.debt, 0))}`, go: "airbnb", at: ["[data-abpay]", `[data-aim="ablaw"]`] });
   return t;
 }

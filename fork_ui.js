@@ -1,10 +1,11 @@
+import * as L45 from "./engine/life45.js";  
  
  
  
  
  
 let st = null;  
-const CSS = `
+const CSS = `.fk-rc{margin:12px 0 4px;text-align:left;border-top:1px solid #ffffff1f}.fk-rc div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff1f}.fk-rc span{font-size:12px;color:#f6cf6b;line-height:1.6}.fk-rc p{margin:0;font-size:13.5px;line-height:1.55;word-break:keep-all}
 .fk{min-height:100vh;min-height:100dvh;background:radial-gradient(120% 80% at 50% 0%,#1b2440 0%,#0a0d18 70%);color:#eef1f8;padding:28px 16px 40px;display:flex;flex-direction:column;gap:14px;animation:fkIn .9s ease both}
 @keyframes fkIn{from{opacity:0}to{opacity:1}}
 .fk h1{font-size:24px;line-height:1.35;margin:18px 0 2px;text-align:center;font-weight:900;text-wrap:balance}
@@ -239,6 +240,8 @@ function backPick(c) {
 }
 
  
+ 
+function recapHtml(c, S) { let L = []; try { L = L45.recap(S); } catch (e) { console.warn(e); } return L.length ? `<div class="fk-rc">${L.map((x) => `<div><span>${c.esc(x.k)}</span><p>${c.esc(x.t)}</p></div>`).join("")}</div>` : ""; }
 export function render(c) {
   css(); const S = c.S(); st = st || { step: "ask" };
   if (st.step === "back" && backLocked(c)) st = { step: "ask" };
@@ -258,7 +261,7 @@ export function render(c) {
     <div class="fk-sub" style="font-size:11.5px">등급 기준: ${c.RD.RD.grades.map(([k, v]) => `${k} ${v / 10000}억`).join(" · ")}</div>`;
   c.$app.innerHTML = `<div class="fk"><div class="fk-sub" style="margin-top:8px;letter-spacing:.12em">${c.E.ageNow(S)}세 · ${Y === 3 ? "3년 결산" : "만 5년"}</div><h1>이제, 게임을 익히셨나요?</h1>
     <div class="fk-sub">현재까지의 ${Y}년을 들고 고릅니다.</div>
-    ${board}
+    ${board}${recapHtml(c, S)}
     <button class="fk-big gold" data-go="cont"><b>이 인생을 이어 간다</b><span>지금 가진 것 그대로 50세까지. ${Y}년을 버틴 보상으로 특성 하나를 골라 얻습니다.</span></button>
     <button class="fk-big" data-go="back" ${lock ? "disabled" : ""}><b>특전을 받고 다시 시작한다</b><span>${lock ? "다시 살기는 계정당 한 번이에요. 이미 한 번 돌아갔어요. 이어 가기는 언제든 됩니다." : "보상 하나와 기억 하나를 들고 27세로. 2회차는 처음부터 전부 열려 있습니다. 다시 살기는 계정당 한 번이에요."}</span></button>
     <div class="fk-note" data-slot>고르기 전의 이 시점을 다른 저장 칸에 남기는 중…</div></div>`;

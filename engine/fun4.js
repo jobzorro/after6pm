@@ -362,7 +362,7 @@ export function choose(s, i, sc, okv) {
   if (f.k === "bye") { const st = (J.gr || []).find((x) => x.nm === f.nm); if (st) st.c = i; return give(s, job, [{ mental: 6 }, { lead: 1 }, { rev: 1, mental: 3 }][i]); }
   if (f.k === "back") return backPick(s, job, i, f);
   if (f.k === "late") { J.mem["L_" + f.id] = i; return []; }
-  if (f.k === "night") return nightChoose(s, i, f);
+  if (f.k === "night") return nightChoose(s, i, f, sc?.title);
   return [];
 }
 const qk = (s, J, q) => { if (D.TUHALF_ON) J.qk = { t: s.t, ...q }; };  
@@ -505,22 +505,23 @@ const nOk = (s, x) => !(x.once && s.f4?.ng?.h?.[x.id] != null)   && (!x.rank || 
 function nightSet(s) {
   if (s.f4) delete s.f4.now; if (!F4.big.includes(s.cal) || s.age < F4.night.from) return; const jobs = D.NIGHT2_ON ? [...Object.keys(JB), ...Object.keys({ ...NJ, ...(NX || {}) })].filter((j) => njob(s, j)) : Object.keys(JB).filter((j) => mine(s, j) && JB[j].ok(s)); if (!jobs.length && (!D.NIGHT2_ON || !s.sj?.active?.length)) return;
   const F = (s.f4 ||= {}), N = (F.ng ||= {}); N.h ||= {}; N.sk ||= {}; const job = jobs[Math.floor(hs(s, "nj") * jobs.length)], o = [];
-  for (const src of [...NSRC, "ppl"]) { if ((src === "co" && !X.emp(s)) || (src === "job" && !job) || (o.length >= 2 && src === "ppl" && o.some((y) => y.src === "ppl"))) continue;   const P = nPool({ src, job }), L = P.filter((x) => !o.some((y) => y.id === x.id) && !BE.block(s, x.id) && nOk(s, { ...x, job })); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; { const v = nVer(s, x[0], N.h[x[0].id]); o.push({ src, id: x[0].id, job, ...(v ? { v } : {}) }); } }
+  const seenN = (id) => N.c?.[id] ?? (N.h[id] != null ? 1 : 0);  
+  for (const src of [...NSRC, "ppl", "co"]) { if ((o.length >= 2 && src === "co" && o.some((y) => y.src === "co")) || (src === "co" && !X.emp(s)) || (src === "job" && !job) || (o.length >= 2 && src === "ppl" && o.some((y) => y.src === "ppl"))) continue;   const P = nPool({ src, job }), L = P.filter((x) => !o.some((y) => y.id === x.id) && !BE.block(s, x.id) && nOk(s, { ...x, job }) && seenN(x.id) <= (x.alt?.length || 0)  ); if (!L.length) continue; const x = L.map((y) => [y, (N.h[y.id] ?? -60) + hs(s, "n" + y.id) * 10]).sort((a, b) => a[1] - b[1])[0]; if (s.t - (N.h[x[0].id] ?? -99) < 24) continue; { const v = nVer(s, x[0], N.h[x[0].id]); o.push({ src, id: x[0].id, job, ...(v ? { v } : {}) }); } }
   if (o.length < 2) { delete N.t; return; } N.t = s.t; N.o = o; N.d = 0; delete N.p;
 }
 const nGet = (o) => { const x = nPool(o).find((y) => y.id === o.id), a = x && o.v ? x.alt?.[o.v - 1] : null; return a ? { ...x, t: a.t, h: a.h, x: a.x, c: x.c.map((c, i) => ({ ...c, ...a.c[i] })), ...(x.m ? { m: { ...x.m, ...a.m } } : {}) } : x; };  
-const nVer = (s, x, last) => (last != null && x.alt?.length ? 1 + Math.floor(hs(s, "nv" + x.id) * x.alt.length) : 0);
+const nVer = (s, x, last) => (last != null && x.alt?.length ? 1 + (Math.max(1, s.f4?.ng?.c?.[x.id] || 1) - 1) % x.alt.length : 0);  
 const nLive = (s, o, x) => (!x.need || !!X.has?.(s, x.need)) && (o.src !== "co" || X.emp(s)) && (o.src !== "job" || njob(s, o.job));  
 export function nightView(s) { const N = s.f4?.ng; if (!on() || !N || N.t !== s.t) return null; if (!N.d && !N.o.some((o) => { const x = nGet(o); return x && nLive(s, o, x); })) return null; return { done: !!N.d, pick: N.p, ap: F4.night.ap, ok: s.ap >= F4.night.ap && s.hp > 8, o: N.o.map((o) => { const x = nGet(o); return x && (N.d || nLive(s, o, x)) ? { i: N.o.indexOf(o), src: o.src, tag: nTag(o), t: x.t, h: (N.sk[o.src] || 0) >= 2 ? NT.CALL[o.src] + " " + x.h : x.h } : null; }).filter(Boolean) }; }
 export function nightGo(s, i) {
   const v = nightView(s), N = s.f4?.ng; if (!v || v.done) return { ok: false, msg: "이번 달 큰 저녁은 지나갔어요" }; if (s.pending) return { ok: false, msg: "장면을 먼저 끝내세요" }; if (s.ap < F4.night.ap) return { ok: false, msg: `행동력이 모자라요(${F4.night.ap} 필요)` }; if (s.hp <= 8) return { ok: false, msg: "스태미너가 바닥났어요. 쉬거나 다음 달로" };
-  const o = N.o[v.o[i]?.i], x = o && nGet(o); if (!x) return { ok: false, msg: "지금은 갈 수 없어요" }; s.ap -= F4.night.ap; s.hp = clamp(s.hp - 8, 0, s.hpMax); N.d = 1; N.p = N.o.indexOf(o); N.h[x.id] = s.t; for (const y of N.o) { if (y.src === o.src) N.sk[y.src] = 0; else N.sk[y.src] = (N.sk[y.src] || 0) + 1; }
+  const o = N.o[v.o[i]?.i], x = o && nGet(o); if (!x) return { ok: false, msg: "지금은 갈 수 없어요" }; s.ap -= F4.night.ap; s.hp = clamp(s.hp - 8, 0, s.hpMax); N.d = 1; N.p = N.o.indexOf(o); (N.c ||= {})[x.id] = (N.c[x.id] ?? (N.h[x.id] != null ? 1 : 0)) + 1; N.h[x.id] = s.t; for (const y of N.o) { if (y.src === o.src) N.sk[y.src] = 0; else N.sk[y.src] = (N.sk[y.src] || 0) + 1; }
   const sc = { kind: "event", tag: "이달의 큰 저녁", title: x.t, text: x.x, onChoose: "f4", f4c: 1, ...(x.nk ? { noKin: 1 } : {}), f4: { k: "night", o, a: 0 }, choices: x.c.map((c) => ({ t: c.t, text: c.r, eff: c.e || {} })) }; return { ok: true, scene: X.open(s, sc), msg: "", lines: ["스태미너 −8"] };
 }
-function nightChoose(s, i, f) {
+function nightChoose(s, i, f, ti) {
   const x = nGet(f.o), out = []; if (!x) return out; const G = f.a ? (i === 0 ? x.m.g : null) : x.c[i]?.g; if (f.a && i === 0) { s.ap = Math.max(0, s.ap - F4.night.more); out.push(`행동력 −${F4.night.more}`); }
   if (G) { const job = f.o.job; if (G.perf) { s.co.perf = clamp(s.co.perf + G.perf, 0, 100); out.push(`회사 성과 ${pm(G.perf)}`); } if (G.boss) { s.co.boss = clamp((s.co.boss || 0) + G.boss, 0, 100); out.push(`팀장 호감 ${pm(G.boss)}`); } const R = { ...G }; delete R.perf; delete R.boss; if (Object.keys(R).length && mine(s, job)) give(s, job, R, {}, out); else if (nJ(job) && nJ(job).ok(s)) { nJ(job).give(s, R, out); if (R.cash) { const v = Math.round(R.cash * (X.pi?.(s) || 1)); X.money(s, job, v); out.push(`돈 ${v < 0 ? "−" : "+"}${X.won(Math.abs(v))}`); } } }
-  if (!f.a && x.m && s.ap >= F4.night.more && !s.over) s.sceneQ.unshift({ kind: "event", tag: "이달의 큰 저녁", title: x.t, text: x.m.x, onChoose: "f4", f4c: 1, ...(x.nk ? { noKin: 1 } : {}), f4: { k: "night", o: f.o, a: 1 }, choices: [{ t: `${x.m.t} (행동력 −${F4.night.more})`, text: x.m.r, eff: x.m.e || {} }, { t: x.m.no || "여기서 일어난다", text: x.m.nr || "막차 시간이 남아 있었다. 천천히 걸었다.", eff: {} }] });
+  if (!f.a && x.m && s.ap >= F4.night.more && !s.over) s.sceneQ.unshift({ kind: "event", tag: "이달의 큰 저녁", title: ti || x.t  , text: x.m.x, onChoose: "f4", f4c: 1, ...(x.nk ? { noKin: 1 } : {}), f4: { k: "night", o: f.o, a: 1 }, choices: [{ t: `${x.m.t} (행동력 −${F4.night.more})`, text: x.m.r, eff: x.m.e || {} }, { t: x.m.no || "여기서 일어난다", text: x.m.nr || "막차 시간이 남아 있었다. 천천히 걸었다.", eff: {} }] });
   return out;
 }
 

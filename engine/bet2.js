@@ -11,7 +11,7 @@ import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import * as M4 from "./mid40.js";
 import * as BET from "./bet.js";
-import { give } from "./jobs/guest.js";
+import { give, menT } from "./jobs/guest.js";
 import { wxOf } from "./jobs/carwash.js";
 import { hashStr } from "./rng.js";
 const ENV = typeof process !== "undefined" ? process.env || {} : {};
@@ -56,7 +56,7 @@ export const JB = {
 };
 if (ENV.JBX) { const o = JSON.parse(ENV.JBX); for (const j in o) { const { P, ...r } = o[j]; Object.assign(JB[j], r); if (P) Object.assign(JB[j].P, P); } }
 
-var X; X ??= { eff: () => [], won: (v) => v + "만", nw: () => 0, log: () => {}, money: () => {}, eyeM: () => 1, leave: () => false, met: () => {}, alive: () => true };
+var X; X ??= { eff: () => [], won: (v) => v + "만", nw: () => 0, log: () => {}, money: () => {}, eyeM: () => 1, leave: () => false, met: () => {}, alive: () => true, run: () => true };
 export function use(o) { X = { ...X, ...o }; }  
 export const TXT = (j) => GEN.BET2?.[j] || null;
 const hn = (x) => hashStr(String(x)) >>> 0, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pi = (s) => s.pi || 1, r1 = (v) => Math.round(v * 10) / 10;
@@ -90,7 +90,7 @@ const yrs = (s, j) => (s.t - (t0Of(s, j) ?? s.t)) / 12;
 const tarotHas = (s) => BET.on() && (!!s.bet?.tarot || (doing(s, "tarot") && s.tarot?.lv >= 5 && s.s2g?.tarot?.in != null && ageAt(s) <= BET.BT.to));  
 export function canOpen(s) {
   if (Y(s) || s.t < openAt(s) || ageAt(s) > YB.to || s.cal === 11 || s.cal === 12 || s.era?.pandemic || (s.lone?.st != null && s.t - s.lone.st < YB.rest) || tarotHas(s)) return null;
-  const L = JOBS().filter((j) => JB[j] && TXT(j) && doing(s, j) && yrs(s, j) >= YB.yrs && X.alive(s, j)).sort((a, b) => yrs(s, b) - yrs(s, a)); const j = L.find((x) => TXT(x).open); if (!j) return null;
+  const L = JOBS().filter((j) => JB[j] && TXT(j) && doing(s, j) && yrs(s, j) >= YB.yrs && X.alive(s, j) && X.run(s, j)).sort((a, b) => yrs(s, b) - yrs(s, a)); const j = L.find((x) => TXT(x).open); if (!j) return null;
   if (JB[j].open && !JB[j].open.includes(s.cal)) return null; return canPay(s, stakeOf(s, j, "small")) ? j : null;
 }
 const f = (s, g, t) => String(t || "").split("{돈}").join(X.won(g.st || 0)).split("{값}").join(X.won(g.cv || 0));
@@ -99,7 +99,7 @@ const wk = (t, n) => (D.TIMEB_ON ? t.replace(/\)$/, ` · 주 ${n}시간)`) : t);
 const YN = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟"];  
 const ago = (x, s, g) => { const w = YN[clamp(Math.round((s.t - (g.te ?? g.t0)) / 12), 2, 8)] + " 해", r = (t) => String(t || "").split("여섯 해").join(w); x.text = r(x.text); for (const c of x.choices) { c.t = r(c.t); c.text = r(c.text); } return x; };
 export function openSc(s, j) { const T = TXT(j); if (!T) return null; const st = [stakeOf(s, j, "big"), stakeOf(s, j, "small")]; return sc(s, { j, st: st[0] }, T.open, "open", { o: { st }, sc: { pace: "keep" }, ch: (i, c) => (i > 1 ? {} : { t: wk(f(s, { st: st[i] }, c.t), i ? YB.hrs.onS : JB[j].hrs || YB.hrs.on), text: f(s, { st: st[i] }, c.r), ...(canPay(s, st[i]) ? {} : { cost: st[i] }) }) }); }
-function pay(s, g, v, L) { const need = v - Math.max(0, s.cash - 200); if (need > 0 && s.invest > 0) { const q = Math.min(s.invest, Math.ceil(need)); s.invest -= q; s.cash += q; L.push(`투자금에서 ${X.won(q)}을 뺐다`); } L.push(...X.eff(s, { cash: -Math.round(v), cashAs: JB[g.j].lab })); }
+function pay(s, g, v, L) { const need = v - Math.max(0, s.cash - 200); if (need > 0 && s.invest > 0) { const q = Math.min(s.invest, Math.ceil(need)); s.invest -= q; s.cash += q; s.invHold = 0;   L.push(`투자금에서 ${X.won(q)}을 뺐다`); } L.push(...X.eff(s, { cash: -Math.round(v), cashAs: JB[g.j].lab })); }
 const earn = (s, g, v) => { v = Math.round(v); if (v > 0) { g.got += v; s.cash += v; X.money(s, v, JB[g.j].lab); } return v; };
 function rep(s, j, o, m, L) { const q = {}; for (const [k, v] of Object.entries(o || {})) q[k] = k === "star" ? Math.round(v * m * 100) / 100 : Math.round(v * m) || Math.sign(v * m); if (q.mental) { L.push(...X.eff(s, { mental: q.mental })); delete q.mental; } if (Object.keys(q).length && X.alive(s, j)) try { give(s, j, q, L); } catch (e) { console.warn("[승부 평]", j, e); } }
 function begin(s, o, i, L) {
@@ -167,7 +167,7 @@ export function cue(s, k) { const g = Y(s), J = JB[g.j]; if (J.wx) { const w = r
 const mul0 = (s, k) => { const g = Y(s), J = JB[g.j]; return J.k * (met(s, g.j, k) ? YB.met : 1) * (1 + YB.wK * g.w) * (g.us[k] && !["bases", "prep"].includes(J.kind) ? YB.again : 1); };
 export const mulOf = (s, k, ez) => { const g = Y(s), J = JB[g.j], c = cue(s, k), wx = J.wx; return mul0(s, k) * (c === "hi" ? (wx ? 1.25 : YB.hi2) : c === "lo" ? (wx ? 0.5 : YB.lo2) : 1) * (ez ? 2 : 1); };
 const effOf = (s, g, k) => { const q = JB[g.j].go[k]; return { ...(q.out && out(s) ? q.out : q.e) }; }, NM = { hp: "스태미너", mental: "멘탈", eye: "회사 눈치", family: "가족" };
-export function tell(s, k) { const g = Y(s), q = JB[g.j].go[k], L = Object.entries(effOf(s, g, k)).map(([a, v]) => `${NM[a]} ${v < 0 ? "−" : "+"}${Math.round(Math.abs(a === "eye" && v > 0 ? v * X.eyeM(s) : v))}`); if (q.c) L.push(`돈 −${X.won(Math.round(g.st * q.c))}`); if (q.j) L.push(Object.values(q.j)[0] < 0 ? "평이 깎인다" : "평이 좋아진다"); return L.join(" · "); }
+export function tell(s, k) { const g = Y(s), q = JB[g.j].go[k], L = Object.entries(effOf(s, g, k)).map(([a, v]) => a === "mental" ? menT(s, v)   : `${NM[a]} ${v < 0 ? "−" : "+"}${Math.round(Math.abs(a === "eye" && v > 0 ? v * X.eyeM(s) : v))}`); if (q.c) L.push(`돈 −${X.won(Math.round(g.st * q.c))}`); if (q.j) L.push(Object.values(q.j)[0] < 0 ? "평이 깎인다" : "평이 좋아진다"); return L.join(" · "); }
 const needOf = (g) => JB[g.j].ap ?? YB.ap;  
 export function why(s, k, ez) { const g = Y(s); if (!live(s)) return "지금은 할 수 없어요"; if (g.did === s.t) return "이번 달엔 이미 했어요"; if (s.pending) return "장면을 먼저 끝내세요"; if (k === "start") return s.ap < 1 ? "행동력이 모자라요(1 필요)" : null; if (s.ap < needOf(g)) return `행동력이 모자라요(${needOf(g)} 필요)`; if (s.hp <= 8) return "스태미너가 바닥났어요. 쉬거나 다음 달로"; if (ez && (g.ez || M4.cells(s) <= 0)) return "여유는 큰일 하나에 한 칸만 써요"; if (k && !offers(s).includes(k)) return "이번 달엔 고를 수 없어요"; const c = JB[g.j].go[k]?.c; if (c && s.cash + (s.invest || 0) < g.st * c) return "돈이 모자라요"; return null; }
 export function go(s, k, ez = false) {
@@ -224,13 +224,14 @@ function after(s, g, T, notes, scenes) {
  
 export const lastAt = (s) => Math.round((YB.last.at[0] - (s.startAge ?? 27)) * 12) + rng(s, "lat", 0, Math.round((YB.last.at[1] - YB.last.at[0]) * 12));
 const pairOf = (s, l) => { const P = TXT(l.j).last.p.map((p) => p.id).sort((a, b) => hn(`${a}|lp|${s.seed}`) - hn(`${b}|lp|${s.seed}`)); return P.slice(l.i * 2, l.i * 2 + 2); };
+const lpCost = (s, L) => { const n = (k) => L.reduce((v, g) => v + (g?.[k] || 0), 0), c = Math.round(n("cash") * pi(s)); return ["다음 달 행동력 −1", c < 0 ? `돈 −${X.won(-c)}` : "", n("hp") < 0 ? `스태미너 −${-n("hp")}` : "", n("mental") < 0 ? `멘탈 −${-n("mental")}` : ""].filter(Boolean).join(" · "); };  
 function lastM(s, notes, scenes) {
   let l = LS(s); if (l?.nn && s.t >= l.nn.t) { const p = TXT(l.j)?.last?.p.find((x) => x.id === l.nn.id); if (p?.n) notes.push(p.n); delete l.nn; }
   if (!l) { const g = Y(s); if (s.t < lastAt(s) || ageAt(s) > YB.last.to || s.cal === 12 || s.era?.pandemic || (g?.ph === "on") || (g?.te != null && s.t - g.te < YB.last.gap) || (g?.z != null && s.t - g.z < 3)) return;
-    const j = JOBS().filter((k) => TXT(k)?.last && doing(s, k) && yrs(s, k) >= YB.yrs && X.alive(s, k)).sort((a, b) => yrs(s, b) - yrs(s, a))[0]; if (!j) return; (s.yb ||= {}).l = l = { j, t0: s.t, i: 0, ph: "ask", got: [] }; scenes.push(sc(s, { j }, TXT(j).last.open, "lopen", { sc: { pace: "keep" } })); return; }
+    const j = JOBS().filter((k) => TXT(k)?.last && doing(s, k) && yrs(s, k) >= YB.yrs && X.alive(s, k) && X.run(s, k)).sort((a, b) => yrs(s, b) - yrs(s, a))[0]; if (!j) return; (s.yb ||= {}).l = l = { j, t0: s.t, i: 0, ph: "ask", got: [] }; scenes.push(sc(s, { j }, TXT(j).last.open, "lopen", { sc: { pace: "keep" } })); return; }
   if (l.ph !== "on" || s.t === l.t0) return; const T = TXT(l.j)?.last; if (!T) return; if (!doing(s, l.j)) { l.ph = "no"; return; }
   if (l.i >= 3) { l.ph = "end"; l.te = s.t; scenes.push(sc(s, { j: l.j }, T.end, "lend", { sc: { pace: "keep" } })); return; }
-  const [a, b] = pairOf(s, l).map((id) => T.p.find((p) => p.id === id)); scenes.push(sc(s, { j: l.j }, { title: `${a.nm}, ${b.nm}`, text: `${a.x}\n\n${b.x}`, c: [a, b].map((p) => ({ t: p.t, r: p.r })).concat(M4.cells(s) ? [{ t: "둘 다 맡는다 (여유 한 칸)", r: `${a.r}\n\n${b.r}` }] : []) }, "lp", { o: { ids: [a.id, b.id] } })); l.i++;
+  const [a, b] = pairOf(s, l).map((id) => T.p.find((p) => p.id === id)); scenes.push(sc(s, { j: l.j }, { title: `${a.nm}, ${b.nm}`, text: `${a.x}\n\n${b.x}`, c: [a, b].map((p) => ({ t: p.t, r: p.r })).concat(M4.cells(s) ? [{ t: "둘 다 맡는다 (여유 한 칸)", r: `${a.r}\n\n${b.r}` }] : []) }, "lp", { o: { ids: [a.id, b.id] }, ch: (i) => ({ sub: lpCost(s, i === 2 ? [a.g, b.g] : [[a, b][i].g]) }) })); l.i++;
 }
 
  
@@ -250,7 +251,7 @@ export function choose(s, i, sc0, okv) {
   if (o.k === "back") { delete A.cur; A.nx = s.t + rng(s, "an" + s.t, YB.aft.gap[0], YB.aft.gap[1]); L.push(...X.eff(s, { mental: 2 })); }
   return L;
 }
-function take(s, j, g, L) { if (!g) return; const { cash, mental, hp, family, ...r } = g; L.push(...X.eff(s, { ...(cash ? { cash: Math.round(cash * pi(s)), cashAs: JB[j].lab } : {}), ...(mental ? { mental } : {}), ...(hp ? { hp } : {}), ...(family ? { family } : {}) })); if (Object.keys(r).length) rep(s, j, r, 1, L); }
+function take(s, j, g, L) { if (!g) return; const { cash, mental, hp, family, ...r } = g; L.push(...X.eff(s, { ...(cash ? { cash: Math.round(cash * pi(s)), cashAs: Y(s)?.j === j && Y(s).ph !== "no" ? JB[j].lab : "그 밖의 일"   } : {}), ...(mental ? { mental } : {}), ...(hp ? { hp } : {}), ...(family ? { family } : {}) })); if (Object.keys(r).length) rep(s, j, r, 1, L); }
 export const stale = (s, x) => { const o = x?.yb; if (!o) return false; const g = Y(s), l = LS(s); if (o.k === "open") return !!g || !doing(s, o.j); if (/^l/.test(o.k)) return !l || l.j !== o.j || (o.k !== "lend" && !doing(s, o.j)); return !g || g.j !== o.j || (["fx", "aft", "back"].includes(o.k) && !doing(s, o.j)) || (o.k === "fx" && g.ph !== "on"); };
 
  

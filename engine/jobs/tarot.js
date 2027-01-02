@@ -174,7 +174,7 @@ export function stageTest(s, g, unlock) {
 function evList(s) {
   const T = s.tarot, pi = SYN.pi(s), u = Math.max(1, unitPrice(s)), boothRev = Math.round(10 * 4 * pi * 0.8);
   return [
-    { id: "e01", ph: "early", ok: () => T.months <= 2 && T.lv < 2  , t: "첫 덱 개봉", x: "3만 2천 원짜리 덱을 샀다. 78장. 메이저 아르카나 22장 이름만 외우는 데 일주일이 걸렸다. 탑 카드가 자꾸 나온다.",
+    { id: "e01", ph: "early", ok: () => T.months <= 2 && T.lv < 2  , t: s.wy?.oj === "tarot" ? "두 번째 덱" : "첫 덱 개봉", x: (s.wy?.oj === "tarot" ? "카페 창가에서 쓴 덱은 모서리가 벌써 하얗다. 3만 2천 원짜리를 하나 더 샀다. 그날은 설명서를 보고 읽었으니 이번엔 안 보고 읽을 참이다. 78장."   : "3만 2천 원짜리 덱을 샀다. 78장.") + " 메이저 아르카나 22장 이름만 외우는 데 일주일이 걸렸다. 탑 카드가 자꾸 나온다.",
       c: [{ t: "매일 한 장 뽑아 연습 노트에 기록", eff: { hp: -4, tr_notes: 6, stat: { sense: 1 } }, text: "노트 첫 장에 '탑: 무너져야 다시 짓는다'라고 적었다." },
           { t: "무료 영상 강의를 몰아 본다", eff: { ap: -1, tr_notes: 3, stat: { sense: 0.5 } }, text: "주말이 통째로 사라졌다. 뜻은 외웠는데 손이 안 따라간다." }] },
     { id: "e02", ph: "early", ok: () => T.lv === 2, t: "3명 무료 리딩", x: "인별에 '선착순 3명 무료 리딩'을 올렸다. 10분 만에 DM이 14개 왔다. 전부 \"그 사람 마음이 궁금해요\"다.",
@@ -183,7 +183,7 @@ function evList(s) {
     { id: "e03", ph: "early", ok: () => T.lv >= 2 && T.lv <= 3 && !T.series, t: "카드 이미지 한 장", x: "\"이 카드를 뽑은 당신, 오늘은 한 걸음 물러서야 합니다.\" 카드 사진에 문장 하나를 얹어 올렸다. 저장 수 230.",
       c: [{ t: "매일 '오늘의 카드' 시리즈로 만든다", eff: { stat: { sense: 1 }, tr_follow: 180 }, text: "매일 아침 7시 업로드. 오늘의 카드 효과 +25%" },
           { t: "가끔만 올린다", eff: {}, text: "저장 수는 금방 잊혔다." }] },
-    { id: "e04", ph: "early", ok: () => T.paid >= 1, t: "첫 유료 5,000원", x: "텍스트 리딩 첫 결제가 들어왔다. 5,000원. 질문은 \"이직할까요?\" 퇴사 고민은… 내 전문이다. " + (s.co?.quit || s.co?.fired ? "매일 하던 고민이니까." : "매일 하는 고민이니까."),
+    { id: "e04", ph: "early", ok: () => T.paid >= 1, t: "5,000원을 낸 사람의 질문", x: "얼굴도 모르는 사람이 5,000원을 내고 들어왔다. 텍스트 리딩이다. 질문은 \"이직할까요?\" 퇴사 고민은… 내 전문이다. " + (s.co?.quit || s.co?.fired ? "매일 하던 고민이니까." : "매일 하는 고민이니까."),
       c: [{ t: "정성 리딩에 카드 이미지 리포트까지", eff: { hp: -3, tr_reg: 1, tr_rep: 3 }, text: "\"이걸 5천 원에 받아도 돼요?\" 단골 1호가 생겼다." },
           { t: "템플릿 문구로 빠르게", eff: { hp: 2, tr_rep: 1 }, text: "10분 만에 끝. 손님은 '감사합니다' 한 줄." }] },
     { id: "e05", ph: "mid", ok: () => T.lv >= 3 && s.cal === 11  , t: "12월 31일 밤", x: `연말이다. 신년운세 문의가 하루 40건 쌓였다.${company(s) ? " 본업 종무식 뒤풀이 중에 화장실에서 카드를 뽑고 있다." : ""}`,
@@ -192,7 +192,7 @@ function evList(s) {
     { id: "e06", ph: "mid", ok: () => T.lv >= 4, t: "꼬리 질문 3,000원", x: "리딩을 보낸 손님이 묻는다. \"그럼 그 사람은 언제 연락 올까요?\" 이번 주에만 꼬리 질문이 50개다.", on: true,
       c: [{ t: "꼬리 질문 3,000원 옵션을 만든다", eff: { tr_rep: -2 }, text: "\"돈 받고 하네…\" 투덜대도 결제는 한다. 리딩당 수입 +" },
           { t: "서비스로 답해 준다", eff: { tr_rep: 3, hp: -6 }, text: "\"선생님 너무 친절해요.\" 손목이 아프다." }] },
-    { id: "e07", ph: "mid", ok: () => T.regulars >= 3 && T.lv >= 3, t: "단골 첫 정기권", x: "석 달째 매주 찾아오는 손님이 말했다. \"아예 한 달 단위로 봐 주실 수 있어요?\" 월 구독 리딩의 첫 손님이다.", on: true,
+    { id: "e07", ph: "mid", ok: () => T.regulars >= 3 && T.lv >= 3 && T.paid >= 20 && T.months >= 5  , t: "단골 첫 정기권", x: "석 달째 매주 찾아오는 손님이 말했다. \"아예 한 달 단위로 봐 주실 수 있어요?\" 월 구독 리딩의 첫 손님이다.", on: true,
       c: [{ t: "월간 리딩 + 조언 리포트 구독 상품을 낸다", eff: { stat: { write: 1 } }, text: "구독 1명. 매달 리포트를 써야 한다." },
           { t: "건별 결제를 유지한다", eff: {}, text: "편하긴 하다. 대신 매달 처음부터." }] },
     { id: "e08", ph: "mid", ok: () => T.lv >= 3 && T.lv <= 4, t: "1,200명 중 한 명", x: "재능마켓에 '타로'를 검색하니 상담사가 1,200명이다. 모두 '연애운·금전운'을 판다. 내 상품은 3페이지 아래 묻혀 있다.", on: true,
@@ -574,7 +574,7 @@ function doRead(s, r, boost) {
 function heavyScene(s) {
   const T = s.tarot, hv1 = (T.hvT ?? -99) < 0, H = TR_F30.heavy, rv = Math.round(H.pay * Math.max(0.5, unitPrice(s))); T.hvT = s.t; s._trF30 = { k: "ask" };
   return { kind: "event", tag: "타로", title: "매일 찾아오는 손님", onChoose: "tr_heavy", ...(hv1 ? { cine: "tr_heavy" } : {}),  
-    text: `석 달째 하루에도 세 번씩 묻는 손님이 있다. 아침엔 "오늘 연락 올까요?", 점심엔 "지금은요?", 밤엔 "내일은요?" 한 번에 한 장만 뽑는 제일 싼 리딩인데 이 손님만으로 한 달 ${won(rv)}. 그런데 답할수록 손님은 더 불안해진다.`,
+    text: `이달 들어 하루에도 세 번씩 묻는 손님이 있다. 아침엔 "오늘 연락 올까요?", 점심엔 "지금은요?", 밤엔 "내일은요?" 한 번에 한 장만 뽑는 제일 싼 리딩인데 이 손님만으로 한 달 ${won(rv)}. 그런데 답할수록 손님은 더 불안해진다.`,
     choices: [{ t: "하루 한 번, 주 3번까지로 선을 긋는다", eff: {}, text: "\"자주 보면 카드도 흐려져요.\" 손님은 잠시 서운해했다." },
       { t: "원하는 만큼 계속 받는다 (매달 돈 +, 멘탈이 점점 닳는다)", eff: {}, text: "알림이 울릴 때마다 카드를 섞었다." },
       { t: "상담센터를 권하고 리딩을 끊는다", eff: {}, text: "\"카드보다 이야기 들어 줄 사람이 필요해 보여요.\" 긴 침묵 뒤에 고맙다는 답이 왔다." }] };
@@ -594,10 +594,13 @@ function styleScene(s) {
       { t: "\"붙습니다.\" 단정적으로 (맞히면 입소문, 빗나가면 악평)", eff: {}, text: "손님 눈이 반짝였다. 이제 결과만 남았다." },
       { t: "\"카드는 흐름만 보여 줘요.\" 애매하게 (안전, 재방문 ↓)", eff: {}, text: "손님은 고개를 끄덕였지만 뭔가 아쉬운 얼굴이었다." }] };
 }
+const pkAgain = (k) => ["작년 겨울 문의함을 열었다. 준비 없이 버틴 석 달, 못 연 문의가 쉰여섯 통이다. 맨 위 것은 '언제 봐 주세요?'가 세 번 적혀 있다. 그 사람은 올해 다른 데서 봤을 것이다. 또 그 철이 온다.",
+  "작년에 만든 '1년 치 흐름 12장 리포트'를 꺼냈다. 열두 장 가운데 여덟 장에 같은 말이 있다. 단골 하나가 작년 것을 들고 와서 올해 것도 이렇게 나오느냐고 물었다. 그대로 팔면 석 달이 편하고, 새로 짜면 이달이 없다.",
+  "작년 수험생 부모에게서 메시지가 왔다. '시험 운 3장'을 아이 필통에 넣어 줬는데 시험장에서 압수당했다고 한다. 아이는 붙었다. 올해는 둘째라고 한다. 작년에는 이 준비에 저녁을 다 쓰고 12월에 앓아누웠다."][k];  
 function peakScene(s) {
-  const T = s.tarot, P = TR_F30.peak, c = Math.round(P.cost * SYN.pi(s)); T.pkAsk = s.t; s._trF30 = { cost: c };
+  const T = s.tarot, P = TR_F30.peak, c = Math.round(P.cost * SYN.pi(s)), ago = (T.pkAsk ?? -99) > 0 ? Math.round((s.t - T.pkAsk) / 12) : 0, k0 = ago === 1 ? T.pk?.k || 0 : -1  ; T.pkAsk = s.t; s._trF30 = { cost: c };
   return { kind: "event", tag: "타로", title: "대목 준비", onChoose: "tr_peak",
-    text: `달력을 넘겼다. 11월 수능, 12월·1월 신년운세. ${T.months >= 12 ? "작년엔 문의가 두 배로 몰려 절반을 놓쳤다." : "선배 리더들 말로는 이때 문의가 두 배로 몰려 절반은 놓친다고 한다."} 지금 '신년 운세 패키지'(정해진 스프레드·리포트 양식)를 만들어 두면 한 번에 더 많이, 더 비싸게 읽을 수 있다.`,
+    text: k0 >= 0 ? pkAgain(k0) : `달력을 넘겼다. 11월 수능, 12월·1월 신년운세. ${T.months >= 12 ? "작년엔 문의가 두 배로 몰려 절반을 놓쳤다." : "선배 리더들 말로는 이때 문의가 두 배로 몰려 절반은 놓친다고 한다."} 지금 '신년 운세 패키지'(정해진 스프레드·리포트 양식)를 만들어 두면 한 번에 더 많이, 더 비싸게 읽을 수 있다.`,
     choices: [{ t: "평소대로 그때그때 받는다", eff: {}, text: "준비는 없다. 몸으로 버티기로." },
       { t: `신년 운세 패키지를 만든다 (−${won(c)}, 다음 달 행동력 −${P.ap[0]})`, eff: {}, text: "'1년 치 흐름 12장 리포트' 양식이 완성됐다." },
       { t: `수능 응원 리딩까지 같이 (−${won(c * 2)}, 다음 달 행동력 −${P.ap[1]})`, eff: {}, text: "수험생 부모용 '시험 운 3장 리딩'도 만들었다. 11월이 기다려진다." }] };
@@ -607,7 +610,7 @@ function f30Event(s, r) {
   if (T.hv && r.chance(H.famP + H.famUp * T.hv.m)) return heavyFamScene(s);
   if (T.lv >= 3 && s.cal === 10 && s.t - (T.pkAsk ?? -99) > 6) return peakScene(s);
   if (T.lv >= 3 && !T.styleSeen && T.paid >= 20) return styleScene(s);
-  if (T.lv >= 3 && !T.hv && T.regulars >= H.reg && s.t - (T.hvT ?? -99) >= H.gap && r.chance(H.p)) return heavyScene(s);
+  if (T.lv >= 3 && !T.hv && T.regulars >= H.reg && (T.hvT ?? -99) < 0   && r.chance(H.p)) return heavyScene(s);
   return null;
 }
 const F30_CHOOSE = {
@@ -884,10 +887,10 @@ export default {
   },
   migrate(s, T) { const d = DEF(); for (const k of Object.keys(d)) if (T[k] === undefined) T[k] = d[k]; if (!T.v) T.v = 1; if (TRR.TR_RPG_ON) { if (T.rpg || TRR.TR_OPEN.now) rpgOf(s, T); else if (T.endT === undefined && (T.months || 0) >= 60 && (T.lv || 1) >= 3 && !stageNext(s).next) T.endT = s.t - TRR.TR_OPEN.gap;   } else if (T.rpg) dropRpgScenes(s); },  
   milestones: [
-    { key: "tr_lv2", title: "노트 스무 장", test: (s) => s.tarot?.lv >= 2, lines: ["연습 노트 스무 장. 탑 카드 옆에 '다시 짓는다'고 적었다.", "이제 남의 카드를 펼칠 차례다. \"선착순 3명 무료 리딩.\""] },
-    { key: "tr_lv3", title: "첫 손님의 후기", test: (s) => s.tarot?.lv >= 3 && (s.tarot.paid || 0) >= 1 && (s.moments?.tr_paid ?? s.t) < s.t  , lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기 열 개. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
-    { key: "tr_paid", title: "5,000원의 무게", test: (s) => s.tarot?.paid >= 1, lines: ["알림: 결제 5,000원.", "커피 한 잔 값인데 손이 떨렸다. 누군가 내 말을 돈 내고 듣는다."] },
-    { key: "tr_lv4", title: "단골이 생겼다", test: (s) => s.tarot?.lv >= 4, lines: ["매주 같은 시간에 같은 이름이 들어온다.", "\"선생님, 이번 주도요.\" 카드보다 그 사람 근황이 먼저 궁금하다."] },
+    { key: "tr_lv2", title: "노트 스무 장", test: (s) => s.tarot?.lv >= 2, lines: ["연습 노트 스무 장. 탑 카드 옆에 '다시 짓는다'고 적었다.", "이제 모르는 사람의 카드를 펼칠 차례다. \"선착순 3명 무료 리딩.\""] },
+    { key: "tr_lv3", title: "쌓인 후기", test: (s) => s.tarot?.lv >= 3 && (s.tarot.paid || 0) >= 1 && (s.moments?.tr_paid ?? s.t) < s.t  , lines: ["\"처음 본 사람한테 이렇게 털어놓은 건 처음이에요.\"", "후기가 열 개를 넘었다. 재능마켓에 '3장 리딩 1만 원'을 올렸다. 덱이 조금 무거워졌다."] },
+    { key: "tr_paid", title: "5,000원의 무게", test: (s) => s.tarot?.paid >= 1, lines: ["알림: 결제 5,000원. 얼굴도 모르는 사람이 보냈다.", "커피 한 잔 값인데 손이 떨렸다. 얼굴도 안 보고 5,000원을 낸 사람이 있다."] },
+    { key: "tr_lv4", title: "매주 그 시간", test: (s) => s.tarot?.lv >= 4, lines: ["매주 같은 시간에 같은 이름이 들어온다.", "\"선생님, 이번 주도요.\" 카드보다 그 사람 근황이 먼저 궁금하다."] },
     { key: "tr_lv5", title: "내 분야", test: (s) => s.tarot?.lv >= 5, lines: ["한 달 매출 150만. 프로필 첫 줄을 바꿨다.", "1,200명 중 한 명이 아니라, 이 고민엔 이 사람."] },
     { key: "tr_brand", title: "예약 대기", test: (s) => !!s.tarot?.brand, lines: ["예약 페이지에 '다음 가능일: 3주 뒤'가 떴다.", "팔로워 1만. 이제 카드가 아니라 내 이름을 보고 온다."] },
     { key: "tr_end_wait", end: true, kind: "good", epi: "타로 예약은 지금도 3주 뒤까지 차 있다. 카드보다 사람 얘기를 더 오래 듣는다.", title: "예약 대기 3주의 리더", test: (s) => { const T = s.tarot; if (!T) return false; if ((T.goodM || 0) >= 12) return true; const h = T.rh || []; return h.length >= 12 && h.reduce((a, b) => a + b, 0) / h.length >= 200 * (s.pi || 1) && (T.rebuy || 0) >= 30; },   lines: ["재구매율 30%, 월 매출 200만을 1년 동안 지켰다.", "카드를 뽑기 전에 다들 먼저 안부부터 묻는다."] },

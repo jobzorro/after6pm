@@ -8,9 +8,10 @@
  
  
  
+import * as L45 from "./life45.js";  
 import * as P5 from "./jobs/pioneer5.js";  
 import * as D from "./defs.js";
-import { CHAR, log, addMoney, netWorth, monthlySpend, jo } from "./core.js"; import { jonOf } from "./love.js";
+import { CHAR, log, addMoney, netWorth, monthlySpend, jo, reqHas } from "./core.js"; import { jonOf } from "./love.js";
 import * as SJ from "./sj.js";
 import { on as lvOn } from "./leave.js";  
 import { HID, hidSee, hidReveal } from "./hidden.js";
@@ -57,6 +58,7 @@ export const H2_P = {
   hideStar: 4.9, hideKeep: 24, hideHint: 4.8,  
 };
 const SPACE = ["pr", "ucafe", "chicken", "airbnb"];
+const RV_ONE = { cs: "문의 창구도, 첨삭 양식도, 홍보도", tutoring: "교재도, 상담 전화도, 홍보도", tarot: "예약 창구도, 상담 시간표도, 홍보도", insta: "촬영 장비도, 협찬 창구도, 편집도", webnovel: "표지 값도, 교정도, 홍보도", vibe: "서버도, 문의 창구도, 홍보도", buying: "물류센터도, 거래처도, 홍보도", petsit: "예약 창구도, 쉬는 날 대신 맡는 일도, 홍보도", club: "장소도, 준비물도, 홍보도", pioneer: "장소도, 준비물도, 홍보도" };  
 const CRISIS = ["pandemic", "winter", "freeze", "slump", "rentup"];
 const ERA_JOB = { pandemic: ["pr", "airbnb", "ucafe", "chicken", "tarot", "petsit"], winter: ["pr", "airbnb", "ucafe", "chicken", "insta", "tarot"], slump: ["pr", "ucafe", "chicken", "insta"], rentup: ["pr", "ucafe", "chicken", "tarot"], freeze: ["cs", "tutoring"] };  
 const ERA_N = { pandemic: "전염병", winter: "경기 한파", freeze: "채용 한파", slump: "소비 침체", rentup: "임대료 급등" };
@@ -133,8 +135,8 @@ export const P2 = {
     where: (s, f) => (f.job && act(s, f.job) ? [f.job] : null), live: (s, f) => act(s, f.job),
     hintOk: (s, f) => f.rvOn && (f.rvM || 0) >= 3,
     hint: { title: "\"우리 합치면 어때요?\"", text: (s, f) => `${f.rn || "라이벌"} 사장님이 술잔을 내려놓았다. "우리 둘이 합치면 어때요? 농담이에요 ㅎㅎ 근데 반은 진담."` },
-    open: (s, f) => `${f.rn || "라이벌"} 사장님과 동업 계약서에 도장을 찍었다. 청소 업체도, 거래처도, 홍보도 하나로 합쳤다. 경쟁하던 돈이 그대로 남는다.`,
-    rew: (s, f) => `지점 합치기(규모의 경제): ${JN(f.job)} 부대비용 −${Math.round(H2_REW.rival.cut * 100)}${D.CUT_U}·월 고정 수입`,
+    open: (s, f) => `${f.rn || "라이벌"} 사장님과 동업 계약서에 도장을 찍었다. ${RV_ONE[f.job] || "청소 업체도, 거래처도, 홍보도"} 하나로 합쳤다. 경쟁하던 돈이 그대로 남는다.`,
+    rew: (s, f) => `${SPACE.includes(f.job) || f.job === "carwash" ? "지점 합치기" : "둘이 합치기"}(규모의 경제): ${JN(f.job)} 부대비용 −${Math.round(H2_REW.rival.cut * 100)}${D.CUT_U}·월 고정 수입`,
     R: (s, f) => ({ fix: H2_REW.rival.fix, cut: { [f.job]: H2_REW.rival.cut } }), risk: "rival" },
   bd_mentee: { cat: "인연", n: "사내 강의 독점", bg: "meeting",
     c: [["특별한 제자", (s, f) => (f.who ? 1 : 0), 1], ["제자와 6년 인연", (s, f) => r1(f.who ? (s.t - (s.rel[f.who]?.menteeT ?? s.t)) / 12 : 0), H2_P.mtY], ["제자 호감 70", (s, f) => Math.round(s.rel[f.who]?.aff || 0), H2_P.mtAff]],
@@ -162,8 +164,8 @@ export const P2 = {
     c: [[`회사 평가 A 이상 ${H2_P.tfA}번`, (s) => countA(s), H2_P.tfA], ["팀장 호감 75", (s) => Math.round(s.co?.boss || 0), H2_P.tfBoss], ["회사 신사업과 맞는 투잡 3년", (s) => r1(Math.max(0, ...(CO_MATCH[s.co?.type] || []).map((j) => yrs(s, j)))), H2_P.tfY]],
     where: () => null, ask: true, live: (s, f) => inCo(s) && (f?.cid ?? "first") === (s.co?.cid || "first"),  
     hintOk: (s) => inCo(s) && !lvOn(s) && countA(s) >= 1 && (CO_MATCH[s.co?.type] || []).some((j) => yrs(s, j) >= 1),
-    hint: { title: "신사업 소문", text: (s) => `팀장이 지나가며 말했다. "요즘 회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 본대. 그쪽 해 본 사람 있나 찾더라." 내 퇴근 후 두 시간이 떠올랐다.` },
-    open: () => "인사팀 공문이 왔다. '신사업 TF 파견 및 겸업 허가'. 몰래 하던 투잡이 회사 공식 경력이 됐다.",
+    hint: { title: "신사업 소문", text: (s) => (s.co?.rank || 0) >= 4 ? `본부 회의가 끝나고 대표가 나를 붙잡았다. "회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 보고 있어요. 그쪽을 해 본 사람이 안에 있으면 좋겠는데." 내 퇴근 후 두 시간이 떠올랐다.`   : `팀장이 지나가며 말했다. "요즘 회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 본대. 그쪽 해 본 사람 있나 찾더라." 내 퇴근 후 두 시간이 떠올랐다.` },
+    open: () => "인사팀 공문이 왔다. '신사업 TF 파견 및 겸업 허가'. 퇴근 뒤에 하던 투잡이 회사 공식 경력이 됐다.",
     rew: () => `겸업 공식 허가(눈치 0)·성과·팀장 호감 + (승진 길) · 대신 행동력 ${H2_REW.tf.ap}`,
     R: () => ({ ap: H2_REW.tf.ap }),
     each: (s) => { s.co.eye = 0; if ((s.co.waitPost ?? -1) > s.t) return; s.co.perf = clamp(s.co.perf + H2_REW.tf.perf, 0, 100); s.co.boss = clamp(s.co.boss + H2_REW.tf.boss, 0, 100); } },  
@@ -180,7 +182,7 @@ export const P2 = {
     where: () => null, live: (s) => !!s.fam?.spouse && (s.sj?.active || []).length > 0,
     hintOk: (s, f) => s.fam?.spouse && s.fam.spouseType === "동업형" && (f.togM || 0) >= 12, who: (s) => s.fam?.spouse,
     hint: { title: "식탁 위 사업 계획", text: (s) => `${CHAR[s.fam.spouse]?.name || "배우자"}: "${jonOf(s.fam.spouse, s) ? "우리 이거 아예 같이 해 볼까요? 주말에 돕는 거 말고, 제대로요." : "우리 이거 아예 같이 해 볼까? 주말에 돕는 거 말고, 제대로."}"` },
-    open: (s) => `${jo(CHAR[s.fam.spouse]?.name || "배우자", "과", "와")} 공동 대표로 사업자를 다시 냈다. 한 사람이 회사에 있을 때 한 사람이 가게에 있다.`,
+    open: (s) => `${jo(CHAR[s.fam.spouse]?.name || "배우자", "과", "와")} 공동 대표로 사업자를 다시 냈다. 한 사람이 회사에 있을 때 한 사람이 ${reqHas(s, "space") ? "가게에 있다" : "장부를 본다"}.`,
     rew: () => `부부 사업: 행동력 +${H2_REW.famBiz.ap}(공유)·월 고정 수입`,
     R: () => ({ ap: H2_REW.famBiz.ap, fix: H2_REW.famBiz.fix }), risk: "famBiz" },
   fam_heir: { cat: "가족", n: "물려받기", bg: "home",
@@ -370,11 +372,11 @@ function hintScene(s, k, f) {
   if (k === "hide") return { kind: "event", tag: "히든 길 낌새", title: "\"여기 소문 안 났으면 좋겠어요\"", text: `단골이 계산하며 웃었다. "여기 사람 많아지면 싫을 것 같아요. 저만 알고 싶어요." 지금 ${JN(f.job)} 별점은 ${star(s, f.job)}. 일부러 작게 해 볼까?`, onChoose: "h2_resv", h2: k,
     choices: [{ t: "예약제·소개제로 돌린다", eff: { mental: 1 }, text: "손님이 줄었다. 대신 오는 사람마다 오래 머문다." }, { t: "지금처럼 많이 받는다", eff: {}, text: "장사는 많이 파는 게 최고지." }] };
   return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(who ? { who, expr: "smile" } : {}), text: d.hint.text(s, f), onChoose: "h2_hint", h2: k,
-    choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(who ? { aff: 3 } : {}) }, text: "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다." }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
+    choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(who ? { aff: 3 } : {}) }, text: L45.resLine(s, "h2hint", "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다.") }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
 }
 function tfAsk(s) {
-  return { kind: "event", tag: "히든 길", title: "\"TF에 와 줄 수 있어요?\"", text: `본부장이 따로 불렀다. "${CO_BIZ[s.co?.type] || "신사업"} TF를 꾸리는데, 퇴근 후에 그쪽 일 해 봤다면서요? 겸업은 공식으로 허가해 줄게요. 대신 시간은 좀 뺏길 거예요."`, onChoose: "h2_tf", h2: "tf",
-    choices: [{ t: "TF에 간다", eff: { mental: 2 }, text: "몰래 하던 일이 회사 공식 경력이 됐다." }, { t: "지금은 투잡에 집중한다", eff: {}, text: `"그럼 다음에 다시 얘기해요."` }] };
+  return { kind: "event", tag: "히든 길", title: "\"TF에 와 줄 수 있어요?\"", text: `${(s.co?.rank || 0) >= 4 ? "대표가" : "본부장이"} 따로 불렀다. "${CO_BIZ[s.co?.type] || "신사업"} TF를 꾸리는데, 퇴근 후에 그쪽 일 해 봤다면서요? 겸업은 공식으로 허가해 줄게요. 대신 시간은 좀 뺏길 거예요."`, onChoose: "h2_tf", h2: "tf",
+    choices: [{ t: "TF에 간다", eff: { mental: 2 }, text: "퇴근 뒤에 하던 일이 회사 공식 경력이 됐다." }, { t: "지금은 투잡에 집중한다", eff: {}, text: `"그럼 다음에 다시 얘기해요."` }] };
 }
 function reward(s, r, k, x, notes) {
   const d = P2[k], f = x.f, h = H(s);

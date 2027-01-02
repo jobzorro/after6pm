@@ -5,10 +5,10 @@
  
  
 import * as D from "./defs.js"; import * as M4 from "./mid40.js";  
-import * as GEN from "../gen/data.js";
+import * as GEN from "../gen/data.js"; import * as L45 from "./life45.js";
 const TXT = () => GEN.BIGEV || {};
 export const on = () => !!D.BIGEV_ON;
-const X = { emp: () => true, leave: () => false, open: () => null, eff: () => [], pay: () => {}, sp: () => null, jon: () => false, boss: () => "팀장", side: () => "", co: () => "회사", log: () => {}, spAff: () => 0, coOk: () => true, endAge: () => 50 };
+const X = { stay: () => [], exec: () => [], emp: () => true, leave: () => false, open: () => null, eff: () => [], pay: () => {}, sp: () => null, jon: () => false, boss: () => "팀장", bossN: () => "팀장", side: () => "", co: () => "회사", log: () => {}, spAff: () => 0, coOk: () => true, endAge: () => 50 };
 export function use(o) { Object.assign(X, o); }
 export const BE = { months: 3, rest: 9999  , go: 3, light: 1, goHp: 4, good: 2.5, mid: 1, later: 12, l6: { from: 44, gap: 7, jit: 4 }  , l4: { from: 38, to: 44, gap: 11, jit: 5 }   };
  
@@ -30,6 +30,7 @@ export const EV = {
   lice: { k: "fam", ic: "🚗", par: 1, gd: 1, up: "저녁을 쓰면 부모님 건강과 멘탈이 오른다", dn: "", go: { par: 2, visit: 1, mental: 3, cash: -4 }, light: { par: 1, mental: 1 }, skip: {}, end: { good: { par: 4, mental: 6 }, mid: { par: 2, mental: 3 }, bad: { par: 1, mental: 1 } } },
   photo: { k: "fam", ic: "📷", par: 1, gd: 1, up: "저녁을 쓰면 부모님 건강과 멘탈이 오른다", dn: "", go: { par: 2, visit: 1, mental: 3, cash: -4 }, light: { par: 1, mental: 1 }, skip: {}, end: { good: { par: 4, mental: 6 }, mid: { par: 2, mental: 3 }, bad: { par: 1, mental: 1 } } },
    
+  exec: { k: "co", ic: "🗝️", ex: 1, need: 1, up: "저녁을 쓰면 멘탈과 대표 호감이 오른다", dn: "회사 일이 하나 더", go: { mental: 4, boss: 3, cash: -8 }, light: { perf: 3 }, skip: { mental: -4 }, end: { good: { mental: 7, boss: 4 }, mid: { perf: 3, mental: 2 }, bad: { perf: 4, mental: -7 } } },  
   move: { k: "co", ic: "📦", l6: 1, need: 1, up: "저녁을 쓰면 회사 성과와 팀장 호감이 오른다", dn: "회사 일이 하나 더", go: { perf: 4, boss: 3, mental: 1 }, light: { perf: 2 }, skip: { perf: -2, mental: -1 }, end: { good: { perf: 3, mental: 6 }, mid: { mental: 3 }, bad: { mental: -3 } } },
   sasa: { k: "co", ic: "📖", l6: 1, m: { perfMult: 0.8 }, up: "저녁을 쓰면 팀장 호감과 대화가 오른다", dn: "회사 성과가 0.8배만 오른다", go: { boss: 4, talk: 0.8, mental: 2, cash: -5 }, light: { boss: 2 }, skip: { boss: -2 }, end: { good: { boss: 6, mental: 5 }, mid: { boss: 3 }, bad: { boss: -3, mental: -2 } } },
   check: { k: "fam", ic: "🩺", l6: 1, any: 1, drift: { hp: -4 }, up: "저녁을 쓰면 스태미너와 멘탈이 오른다", dn: "스태미너가 조금씩 빠진다", go: { hp: 9, mental: 3 }, light: { hp: 4 }, skip: { hp: -3, mental: -2 }, end: { good: { hp: 10, mental: 6 }, mid: { hp: 5 }, bad: { hp: -4, mental: -4 } } },
@@ -61,17 +62,19 @@ const flat = (s, b, t) => fill(s, b, t).replace(/\{(지문|나|x0\d)\}/g, "");
 const cur = (s, k) => (on() && s?.be?.[k] && EV[s.be[k].id] && TXT()[s.be[k].id] ? s.be[k] : null);
 const mi = (s, b) => s.t - b.t0;  
 const live = (s, k) => { const b = cur(s, k); if (!b) return null; const i = mi(s, b); return i >= 0 && i < BE.months && !(k === "co" && X.leave(s)) ? b : null; };
-const okBase = (s, b) => { const e = EV[b.id]; if (e.k === "co") return X.emp(s) && (!b.cid || b.cid === (s.co.cid || "first")); if (e.any) return true; if (e.kid) return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && !!s.fam.kids?.some((q) => q.born === b.kb && q.name === b.kn); if (e.par) return s.fam.parents > 0 && s.flags.parentGone == null; return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && (e.nw || X.spWork(s)); };
+export const opNear = (s) => (s.dr?.O || []).some((o) => o.id === "opday" && s.t - (o.t ?? -99) < 18);  
+const okBase = (s, b) => { const e = EV[b.id]; if (e.par && e.gd && opNear(s)) return false; if (e.k === "co") return X.emp(s) && (!b.cid || b.cid === (s.co.cid || "first")); if (e.any) return true; if (e.kid) return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && !!s.fam.kids?.some((q) => q.born === b.kb && q.name === b.kn); if (e.par) return s.fam.parents > 0 && s.flags.parentGone == null; return s.fam.spouse != null && String(s.fam.spouse) === String(b.sp) && (e.nw || X.spWork(s)); };
 
  
-export const spFar = (s) => { const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
+export const spFar = (s) => { if (L45.apartNow(s)) return true;   const H = s.hl?.[s.fam.spouse]; return !!H && H.away != null && (H.away === -1 || typeof H.away === "string" || H.away > s.t); };  
 const kidOf = (s) => (s.fam.spouse == null || spFar(s) ? null : (s.fam.kids || []).filter((q) => q.name && s.t - q.born >= 120 && s.t - q.born < 186).sort((a, b) => a.born - b.born)[0] || null);  
 const l6seen = (s, id) => s.be?.l6o?.[id] != null || s.be?.h?.[id] != null;  
 const kidB = (q) => (q ? { kn: q.name, kb: q.born } : {});
  
 const L6 = Object.keys(EV).filter((id) => EV[id].l6);
-const l6ok = (s, id) => { const e = EV[id]; if (!TXT()[id]?.open || l6seen(s, id)) return false; if (e.k === "co") return !(id === "rival" && (s.co.cid || "first") !== "first")   && X.emp(s) && !X.leave(s) && s.co.type !== "startup" && X.coOk(s) && !(id === "move" && s.t - (s.f4?.ng?.h?.co_move ?? -99) < 36);   if (id === "band" && (s.pm?.y?.id === "pm_band" || s.pm?.h?.pm_band)) return false;   if (e.sp) return s.fam.spouse != null && !spFar(s); if (e.kid) return !!kidOf(s); if (e.par) return s.fam.parents >= 50 && s.flags.parentGone == null && s.seen?.life_parent_care_long == null && s.flags.lt_pyeon2 == null;   return true; };
+const l6ok = (s, id) => { const e = EV[id]; if (!TXT()[id]?.open || l6seen(s, id)) return false; if (id === "house" && s.dr?.u?.includes("l_house")) return false;   if (id === "check" && s.dr?.O?.some((o) => o.id === "l_apart" && !o.end)) return false;   if (e.k === "co") return !(id === "rival" && (s.co.cid || "first") !== "first")   && X.emp(s) && !X.leave(s) && s.co.type !== "startup" && X.coOk(s) && !(id === "move" && s.t - (s.f4?.ng?.h?.co_move ?? -99) < 36);   if (id === "band" && (s.pm?.y?.id === "pm_band" || s.pm?.h?.pm_band)) return false;   if (e.sp) return s.fam.spouse != null && !spFar(s); if (e.kid) return !!kidOf(s); if (e.par) return s.fam.parents >= 50 && s.flags.parentGone == null && s.seen?.life_parent_care_long == null && s.flags.lt_pyeon2 == null;   return true; };
 export function openSc(s, id) { const e = EV[id], x = TXT()[id]?.open; if (!x) return null; const b = { id, ...(e.k === "co" ? { cid: s.co.cid || "first" } : {}), ...(e.sp ? { sp: s.fam.spouse } : {}), ...(e.kid ? { sp: s.fam.spouse, ...kidB(kidOf(s)) } : {}) }; return { ...scOf(s, b, x, e.k === "co" ? "회사" : e.par || e.kid || e.sp ? "가족" : "생활", { k: e.k, id, op: 1 }), id: "be6_" + id, beOpen: id, pace: "keep" }; }
+export function execSc(s) { if (!on() || s.co?.type === "startup" || X.leave(s) || s.be?.co || s.be?.h?.exec != null || !X.coOk(s)) return null; return openSc(s, "exec"); }  
 function late(s, scenes) {
   if (s.over || s.ended) return; const mid = s.age < BE.l6.from, Z = mid ? BE.l4 : BE.l6; if ((mid ? !D.MID4_ON : !D.LATE6_ON) || s.age < Z.from) return; const B = s.be || {}; if (SLOT.some((k) => B[k])) return;
   const P = L6.filter((id) => !!EV[id].l4 === mid), n = P.filter((id) => B.h?.[id] != null).length, j = Math.floor(h01(`${s.seed}:${s.ng?.n || 1}:${mid ? "l4g" : "l6g"}:${n}`) * Z.jit); if (s.t - Math.max((Z.from - (s.startAge ?? 27)) * 12 - Z.gap, B.l6 ?? -99, ...Object.values(B.h || {})) < Z.gap + j) return;
@@ -91,7 +94,7 @@ export function hook(s, sc, i, okv) {
   else if (id === "co_training" && i === 0) x = "mba"; else if (id === "life_promo_pressure" && i === 0) x = "allin";
   else if (f === "co_seat" && sc.seat?.k === "dispatch" && sc.seat.ph !== "fu" && i === 0 && okv !== false) x = "disp";
   else if (id === "fam_p_fall") x = "fall"; else if (id === "fam_p_surgery" && i < 2) x = "knee"; else if (id === "life_parent_hospital") x = "hosp"; else if (sc.kind === "story" && sc.title === "부모님 간병") x = "hosp";
-  else if (sc.beOpen && EV[sc.beOpen]) { x = sc.beOpen; if (sc.be?.kn) o = { kn: sc.be.kn, kb: sc.be.kb };   } else if (id === "fam_s_burnout") x = "burn"; else if (id === "fam_s_offer" && (i === 0 || (i === 1 && okv))) x = "spjob";
+  else if (sc.beOpen === "exec" && i === 1) return X.stay(s);   else if (sc.beOpen && EV[sc.beOpen]) { if (sc.beOpen === "exec") G.push(...X.exec(s)); x = sc.beOpen; if (sc.be?.kn) o = { kn: sc.be.kn, kb: sc.be.kb };   } else if (id === "fam_s_burnout") x = "burn"; else if (id === "fam_s_offer" && (i === 0 || (i === 1 && okv))) x = "spjob";
   if (s.co?.type === "startup" && (x === "allin" || x === "reorg")) x = null;   if (x && open(s, x, o)) G.push(`${TXT()[x].n} · 앞으로 석 달`); return G;
 }
 function newJob(s) { if (!X.emp(s) || !s.ob && s.t < 1) return; const n = s.co?.newT; if (n == null || s.t - n > 1 || s.be?.nj === n) return; (s.be ||= {}).nj = n; if (s.be.co) { (s.be.h ||= {})[s.be.co.id] = s.t; delete s.be.co; }   open(s, "newco"); }  
@@ -118,7 +121,7 @@ function give(s, e, why) {
   for (const [k, v] of Object.entries(e)) {
     if (!v) continue;
     if (k === "perf") { if (X.emp(s) && !X.leave(s)) { s.co.perf = clamp((s.co.perf || 0) + v, 0, 100); out.push(`회사 성과 ${pm(v)}`); } }
-    else if (k === "boss") { if (X.emp(s) && !X.leave(s)) { s.co.boss = clamp((s.co.boss || 0) + v, 0, 100); out.push(`팀장 호감 ${pm(v)}`); } }
+    else if (k === "boss") { if (X.emp(s) && !X.leave(s)) { s.co.boss = clamp((s.co.boss || 0) + v, 0, 100); out.push(`${X.bossN(s)} 호감 ${pm(v)}`); } }
     else if (k === "par") { if (s.fam.parents > 0) { s.fam.parents = clamp(s.fam.parents + v, 1, 100); if (Math.abs(v) >= 1) out.push(`부모님 건강 ${pm(v)}`); } }
     else if (k === "visit") { if (s.fam.parents > 0) s.fam.lastVisit = s.t; }
     else if (k === "career" || k === "talk") { if (v > 0) (r.stat ||= {})[k] = v; else (r.statRaw ||= {})[k] = v; }
@@ -138,7 +141,7 @@ export function view(s) {
   return L;
 }
 const NM = { perf: "회사 성과", boss: "팀장 호감", eye: "회사 눈치", par: "부모님 건강", family: "가족", aff: "배우자 호감", mental: "멘탈", hp: "스태미너", career: "커리어", talk: "대화" };
-export const tell = (e, s) => Object.entries(e || {}).filter(([k, v]) => v && k !== "visit" && !(s && k === "aff" && s.fam.spouse == null) && !(s && k === "family" && s.fam.spouse == null && !s.fam.kids?.length)).map(([k, v]) => (k === "cash" ? `돈 −${Math.abs(v)}만` : `${NM[k]} ${v > 0 ? "+" : "−"}`)).join(" · ");
+export const tell = (e, s) => Object.entries(e || {}).filter(([k, v]) => v && k !== "visit" && !(s && k === "aff" && s.fam.spouse == null) && !(s && k === "family" && s.fam.spouse == null && !s.fam.kids?.length)).map(([k, v]) => (k === "cash" ? `돈 −${Math.abs(v)}만` : `${k === "boss" && s ? `${X.bossN(s)} 호감` : NM[k]} ${v > 0 ? "+" : "−"}`)).join(" · ");
 export function can(s, k, how) { const b = live(s, k); if (!b) return "지금은 할 수 없어요"; if (b.did === s.t) return "이번 달엔 이미 다녀왔어요"; if (s.pending) return "장면을 먼저 끝내세요"; const n = how === "go" ? BE.go : BE.light; if (s.ap < n) return `행동력이 모자라요(${n} 필요)`; if (how === "go" && s.hp <= 8) return "스태미너가 바닥났어요. 쉬거나 다음 달로"; return null; }
 const dbl = (e) => Object.fromEntries(Object.entries(e || {}).map(([k, v]) => [k, k === "cash" || k === "visit" ? v : v * 2]));  
 export const ezOk = (s, k) => { const b = live(s, k); return !!b && !b.ez && M4.cells(s) > 0; };
@@ -162,7 +165,7 @@ export function month(s, notes, scenes) {
 function step(s, notes, scenes) {
   const B = s.be;
   if (B.later?.length) { const D0 = B.later.filter((x) => s.t + 1 >= x.t); if (D0.length) { B.later = B.later.filter((x) => s.t + 1 < x.t); for (const x of D0) { const t = TXT()[x.id]?.later?.[x.g]; if (t && laterOk(s, x)) { notes.push(flat(s, x, t)); s.mental = clamp(s.mental + (x.g === "good" ? 3 : EV[x.id].gd ? 1 : -2), 0, 100); } } } }
-  if (B.ai) { const A = B.ai; if (!X.emp(s) || (s.co.cid || "first") !== A.cid) delete B.ai; else if (s.co.rank > A.rk) { notes.push("승진에 건 석 달: 심사 결과가 나왔다. 명단에 내 이름이 있다. 본부장은 한 장짜리 보고서를 돌려줬다. 모서리가 닳았다."); s.mental = clamp(s.mental + 4, 0, 100); delete B.ai; } else if (s.cal === 1 && s.t - A.t >= 1) { notes.push("승진에 건 석 달: 명단이 붙었다. 위에서부터 읽고 아래에서부터 다시 읽었다. 내 이름은 없다."); s.mental = clamp(s.mental - 3, 0, 100); delete B.ai; } }  
+  if (B.ai) { const A = B.ai; if (!X.emp(s) || (s.co.cid || "first") !== A.cid) delete B.ai; else if (s.co.rank > A.rk) { { const q = X.bet?.(s, 1); if (q) scenes.push(q); else notes.push("승진에 건 석 달: 심사 결과가 나왔다. 명단에 내 이름이 있다. 본부장은 한 장짜리 보고서를 돌려줬다. 모서리가 닳았다."); } s.mental = clamp(s.mental + 4, 0, 100); delete B.ai; } else if (s.cal === 1 && s.t - A.t >= 1) { { const q = X.bet?.(s, 0); if (q) scenes.push(q); else notes.push("승진에 건 석 달: 명단이 붙었다. 위에서부터 읽고 아래에서부터 다시 읽었다. 내 이름은 없다."); } s.mental = clamp(s.mental - 3, 0, 100); delete B.ai; } }  
   for (const k of SLOT) {
     const b = cur(s, k); if (!b) { if (B[k]) delete B[k]; continue; }
     if (!okBase(s, b)) { delete B[k]; continue; } if (k === "co" && X.leave(s)) { b.t0++; continue; }  

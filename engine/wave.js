@@ -294,7 +294,7 @@ export function waveMonth(s, r, notes, scenes) {
         if (n === 2 && !W.ch) {  
           const hit = HIT[job], cur = pathNow(s, job);
           if (cur && cur !== hit) { V[key] = { t: s.t, askT: s.t, mode: "stay", mt: s.t, hit, dodge: true }; log(s, `[판 변화] ${W.head} (${jobN(job)} · 비켜 감)`, "work");
-            scenes.push({ kind: "story", tag: `${jobN(job)} 업계`, title: W.head, text: `${W.text}\n\n내가 고른 길: ${pathT(job, cur, s)}. 이번 파도는 옆길을 쳤다. 내 쪽은 발목만 젖었다.\n(${jobN(job)} 이익이 조금 줄어요: 올해 −${pct(bal(job).first * B.dodge)}%, 최대 −${pct(bal(job).cap * B.dodge)}%. 파도가 덮친 길이었다면 세 배였어요)`, choices: [{ t: "가슴을 쓸어내린다", eff: { mental: 3 }, text: "기사를 끝까지 한 번 더 읽고 창을 닫았다. 저녁은 매운 걸로 시켰다." }] });
+            scenes.push({ kind: "story", tag: `${jobN(job)} 업계`, title: W.head, text: `${W.text}\n\n내가 고른 길: ${pathT(job, cur, s)}. 이번 파도는 옆길을 쳤다. 내 쪽은 발목만 젖었다.\n(${jobN(job)} 이익이 조금 줄어요: 올해 −${pct(bal(job).first * B.dodge)}%, 최대 −${pct(bal(job).cap * B.dodge)}%. 파도가 덮친 길이었다면 세 배였어요)`, choices: [{ t: "가슴을 쓸어내린다", eff: { mental: 3 }, text: "장부를 끝까지 한 번 더 넘겨 보고 덮었다. 저녁은 매운 걸로 시켰다." }] });
             continue; }
           V[key] = { t: s.t, askT: s.t, hit };
         } else V[key] = { t: s.t, askT: s.t };

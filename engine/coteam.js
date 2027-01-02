@@ -162,6 +162,9 @@ export function bossOf(s) {
   const [ty, st] = cid.split(":"); return teamIds(ty, st).find((id) => CHAR[id].rank === "boss" && TX(id).us !== false) || null;
 }
  
+export const bossSwap = (s) => s.be?.co?.id === "boss" || (s.be?.h?.boss ?? -99) > (s.co?.newT ?? -1) + 1;
+export const noBossName = (T) => (T && JSON.stringify(T).includes("{boss} ") ? JSON.parse(JSON.stringify(T).replace(/\{boss\} /g, "")) : T);
+ 
 export const bossTitle = (c) => /지점장|처장|부장|대표|팀장/.exec(c?.job || "")?.[0] || "팀장";
  
 export function noDivision(T) {
@@ -180,7 +183,9 @@ export function sasuNow(s) {
 export const inFirst = (s) => working(s) && (s.co?.cid || "first") === "first";  
  
 export function arcOk(s, id) {
-  const c = CHAR[id]; if (!c) return false;
+  const c = CHAR[id]; if (!c) return false; if (c.rank === "boss" && bossSwap(s)) return false;  
+  { const x = s.rel?.[id]; if (x && (x.lover || x.spouse) && c.arc?.find((a) => a.stage === (x.stage || 0) + 1)?.choices?.some((h) => [h.eff, h.ok?.eff, h.ng?.eff].some((e) => e?.flag === "lover"))) return false; }  
+  { const x = s.rel?.[id], d = s.d3; if (d && ((d.o?.id === id && !(x?.stage > 0)) || (d.ms || []).some((q) => q.id === id && (!(x?.stage > 0) || s.t - q.t < 18)))) return false; }  
   if (c.team) return c.roles?.includes("romance") ? true : isNowMate(s, id);
   if (c.co || (c.hangouts || []).includes("office")) return isNowMate(s, id);  
   return true;
@@ -229,9 +234,11 @@ export function relKind(s, id) {
 }
 const knownW = { spouse: 9, lover: 8, some: 6, ex: 3, refer: 7, guest: 2, friend: 5, know: 4, met: 0 };
  
-export function setFor(s, type) {
+ 
+export const cooled = (s, cid) => { const t = s.co?.mv?.bad?.[cid]; return t != null && s.t - t < 12; };
+export function setFor(s, type, any) {
   initCos(s);
-  const used = usedCids(s), cand = (s.cos.sets[type]?.ord || ["A", "B"]).filter((st) => !used.has(cidOf(type, st)));
+  const used = usedCids(s), cand = (s.cos.sets[type]?.ord || ["A", "B"]).filter((st) => !used.has(cidOf(type, st)) && (any || !cooled(s, cidOf(type, st))));
   if (!cand.length) return null;
   let best = null;
   for (const st of cand) for (const id of teamIds(type, st)) {
@@ -243,7 +250,7 @@ export function setFor(s, type) {
  
 export function offerFor(s, tag, types) {
   initCos(s);
-  const L = (types || TYPES.filter((t) => t !== "public" || Q.pubHH)).map((ty) => ({ ty, f: setFor(s, ty) })).filter((x) => x.f);
+  const TY = types || TYPES.filter((t) => t !== "public" || Q.pubHH); let L = TY.map((ty) => ({ ty, f: setFor(s, ty) })).filter((x) => x.f); if (!L.length) L = TY.map((ty) => ({ ty, f: setFor(s, ty, 1) })).filter((x) => x.f);  
   if (!L.length) return null;
   const known = L.filter((x) => x.f.who);
   const pick = known.length && u01(s, `known|${tag}`) < 0.6 ? pickH(s, `ok|${tag}`, known) : pickH(s, `any|${tag}`, L);
@@ -258,7 +265,7 @@ export function applyList(s) {
     for (const id of teamIds(ty, st)) { const w = knownW[relKind(s, id)] || 0; if (w && (w > w0 || (w === w0 && (s.rel[id].aff || 0) > (s.rel[who].aff || 0)))) { who = id; w0 = w; } }
     L.push({ cid, type: ty, set: st, name: s.cos.sets[ty][st], mood: TEAM()[ty]?.mood?.[st] || "", who, w: w0 });
   }
-  return L;
+  const F = L.filter((x) => !cooled(s, x.cid)); return F.length ? F : L;
 }
 export const nameFor = (s, type, set) => (initCos(s), s.cos.sets[type]?.[set] || D.COMPANY_TYPES[type]?.n || "");
  
@@ -278,7 +285,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
    
   const oldType = co.type;
   co.type = to.type; co.name = to.name; co.cid = cid; co.newT = s.t; co.friendIn = false;
-  co.quit = false; co.fired = false; co.retired = false; co.pip = 0; delete co.exitT;
+  const pip0 = why === "move" && !co.quit && !co.fired && co.pip > 0;   co.quit = false; co.fired = false; co.retired = false; co.pip = 0; delete co.exitT;
   co.pay = 0; co.eye = CO_MOVE.eye0; co.warns = 0; co.perf = 50; co.remote = 0; co.discipline = 0;
   delete co.seatPay; if (s.seat) delete s.seat.lead;  
   delete co.waitPost; delete co.waitFrom; delete co.leave;   co.waveNo = 0; delete co.waveLayT; delete co.waveT; co.capB = false; co.capC = false; if (co.mv) delete co.mv.counter;  
@@ -295,10 +302,11 @@ export function switchCo(s, to, why = "move", opt = {}) {
    
   const ids = cid === "first" ? teamNow(s) : teamIds(to.type, to.set);  
   for (const id of ids) if (!(s.cast || []).includes(id)) s.cast.push(id);
-  const sc = [];
+  const sc = []; if (pip0) sc.push({ kind: "story", title: "못 간 면담", text: "옛 회사 인사팀에서 메일이 왔다. 성과 개선 기간은 퇴사한 날로 끝났단다. 마지막 면담 날짜가 아직 달력에 적혀 있다. 그 줄을 지우고 첫 출근 날을 적었다. 숫자는 같은 날이다.", choices: [{ t: "계속", eff: {}, text: "" }] });
   const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first", { now: true, bg: /회의실/.test(F.text || "") ? "meeting" : "desk" }); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); }  
    
-  const known = ids.map((id) => ({ id, k: relKind(s, id) })).filter((x) => x.k).sort((a, b) => (knownW[b.k] || 0) - (knownW[a.k] || 0) || (s.rel[b.id].aff || 0) - (s.rel[a.id].aff || 0));
+  const byRef = why !== "boom" && co.mv?.path === "refer" ? to.who : null, kOf = (id) => { const k = relKind(s, id); if (k !== "refer" || id === byRef) return k; const a = s.rel[id]?.aff || 0; return a >= 40 ? "friend" : a >= 20 ? "know" : "met"; };  
+  const known = ids.map((id) => ({ id, k: kOf(id) })).filter((x) => x.k).sort((a, b) => (knownW[b.k] || 0) - (knownW[a.k] || 0) || (s.rel[b.id].aff || 0) - (s.rel[a.id].aff || 0));
   if (known[0]) { const g = greetScene(s, known[0].id, known[0].k); if (g) sc.push(g); }
   for (const x of known.slice(1, 3)) addAff(s, x.id, 2);
    
@@ -323,7 +331,7 @@ function lineOf(s, id, k) {
 const GREET_LINE = { met: "세상 좁네요. 여기서 또 보네요.", know: "잘됐다. 모르는 거 있으면 저한테 먼저 물어봐요.", friend: "온다는 얘기 듣고 기다렸어요. 첫 점심은 제가 살게요.",
   refer: "이력서 넣은 보람 있네요. 이제 실력으로 보여 줘요.", guest: "회사에서는 처음 보는 사이로 해요. 괜찮죠?", some: "여기서는 모르는 척해요. 나중에 연락할게요.", lover: "출근 첫날 축하해요. 회사에서는 존댓말이에요.", spouse: "점심은 같이 먹어도 되죠? 다른 팀이니까.", ex: "잘 지냈어요? 일은 일이니까, 잘해 봐요." };
 export function greetScene(s, id, k) {
-  const T = MOVE().greet?.[k]; if (!T || !CHAR[id]) return null;
+  const x0 = s.rel?.[id], near = k === "met" && x0 && s.t - (x0.last ?? x0.met ?? -99) < 12; const T = (near && MOVE().greet?.met2) || MOVE().greet?.[k]; if (!T || !CHAR[id]) return null;  
   const line = lineOf(s, id, k);
   const sc = moveScene(s, T, { n: CHAR[id].name, co: s.co.name, line, place: placeName(s) }, "ct_greet", { now: true   });
   return { ...sc, who: id, ctk: k };

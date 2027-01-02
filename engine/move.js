@@ -3,6 +3,7 @@
  
  
  
+import * as L45 from "./life45.js";  
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as FIT from "./fit.js";  
@@ -11,7 +12,7 @@ import * as CT from "./coteam.js";
 import * as H40 from "./hard40.js";  
 import * as SJ from "./sj.js";
 import * as SEAT from "./coseat.js";  
-import { hashStr } from "./rng.js";
+import { hashStr } from "./rng.js"; import * as BM from "./banmal.js"; import * as PTK from "./ptalk.js";  
 import { on as lvOn } from "./leave.js";  
 import { outWait } from "./mid40.js"; export { outWait };  
 
@@ -101,12 +102,17 @@ export function preview(s, to, path = "hh") { return { doc: docP(s, to, path), i
 function docWhy(s, to) {
   const T = docLine(s, to), need = T / MV.docW.career;
   const g = { resume: (50 - (s.co?.resume || 0)) / 50, write: (55 - (s.st.write || 0)) / 55, career: (need - (s.st.career || 0)) / Math.max(1, need), grade: gradeBonus(s) < 0 ? 0.5 - gradeBonus(s) / 16 : -1 };
-  return Object.entries(g).sort((a, b) => b[1] - a[1])[0][0];
+  return pickWhy(s, "doc", g);
+}
+ 
+function pickWhy(s, kind, g) {
+  const L = Object.entries(g).sort((a, b) => b[1] - a[1]), last = String(mvOf(s).wl?.[kind] || "").split(",")  , x = L.find(([k, v]) => v > 0 && !last.includes(k));
+  return x ? x[0] : M()[kind + "_fail"]?.seat ? "seat" : L[0][0];
 }
 function intWhy(s, to) {
   const Ti = intLine(s, to), k = jobMainStat(s);
   const g = { talk: (Ti - (s.st.talk || 0)) / Ti, job: (Ti - (k ? s.st[k] || 0 : 40)) / Ti, charm: (Ti - (s.st.charm || 0)) / Ti * 0.8, mental: (50 - (s.mental ?? 50)) / 50 };
-  return Object.entries(g).sort((a, b) => b[1] - a[1])[0][0];
+  return pickWhy(s, "int", g);
 }
 function finalWhy(s, to) { if (stepOf(s, to) >= 2) return "step"; if (ageNow(s) >= 40) return "age"; if ((s.co?.mvN || 0) >= 1) return "count"; return null; }
 const HINT_X = { low: "숫자가 낮았다. 다음엔 지금 연봉에 성과급까지 더한 합계부터 말하자" };  
@@ -116,8 +122,8 @@ export const hint = (k) => M().hint?.[k] || HINT_X[k] || "";
 const coN = (to) => to?.name || "";
 function sc(s, T, extra = {}, V = {}) {
   if (!T) return null; if (!working(s)) T = FIT.reword(T, "mv", T.k);  
-  const to = mvOf(s).to || {}; T = CT.bossWord(T, CHAR[CT.bossOf(s)]);  
-  return CT.moveScene(s, T, { co: coN(to), kind: D.COMPANY_TYPES[to.type]?.n || "", boss: CHAR[CT.bossOf(s)]?.name || "팀장", ...V }, extra.onChoose || "mv_x", { tag: "이직", pace: "keep", ...extra });
+  const to = mvOf(s).to || {}; T = CT.bossWord(T, CHAR[CT.bossOf(s)]); if (CT.bossSwap(s)) T = CT.noBossName(T);  
+  return CT.moveScene(s, T, { co: coN(to), kind: D.COMPANY_TYPES[to.type]?.n || "", boss: CHAR[CT.bossOf(s)]?.name || "팀장", ...V }, extra.onChoose || "mv_x", { tag: "이직", pace: "keep", rpF: { co: coN(to), ...V }  , ...extra });
 }
 const queue = (s, x) => { if (x) (s.sceneQ = s.sceneQ || []).unshift(x); };
 
@@ -216,7 +222,7 @@ function resolveInt(s, pass, payOk) {
    
   v.st = null; v.fails = v.fails || 0; v.last = null;
   const P = M().pass?.[v.path === "refer" && to.who && CHAR[to.who] ? "refer" : v.path === "apply" || v.path === "rejob" || v.path === "refer" ? "apply" : "hh"];  
-  { let P2 = null; if (v.path === "rejob") { try { P2 = SEAT.passAlt(s); } catch (e) { P2 = null; } } queue(s, sc(s, lvOn(s) && (P2 || P)?.text ? { ...(P2 || P), text: (P2 || P).text.replace("내일 아침 팀장님 얼굴을 어떻게 보지.", "휴직 중이라 팀장님께는 전화로 말해야 한다.") } : P2 || P, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" })); }  
+  { let P2 = null; if (v.path === "rejob") { try { P2 = SEAT.passAlt(s); } catch (e) { P2 = null; } } queue(s, sc(s, lvOn(s) && (P2 || P)?.text ? { ...(P2 || P), text: (P2 || P).text.replace("내일 아침 팀장님 얼굴을 어떻게 보지.", "휴직 중이라 팀장님께는 전화로 말해야 한다.") } : { ...(P2 || P), choices: ((P2 || P)?.choices || []).map((c) => (working(s) && /하던 엑셀을 마저/.test(c.text || "") ? { ...c, text: L45.resLine(s, "movelast", c.text) } : c)) }, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" })); }  
   if (working(s)) { s.co.move = { to, at: s.t + 1, why: v.path === "rejob" ? "rejob" : "move", leak: v.leak || 0 }; L.push(`${to.name} 최종 합격 · 다음 달 말까지 인수인계`); }
   else { s.co.move = { to, at: s.t, why: "rejob" }; L.push(`${to.name} 최종 합격 · 다음 달부터 출근`); }
   delete s.flags?.offer_in_hand;
@@ -235,7 +241,7 @@ function leakRoll(s, scenes) {
   const v = mvOf(s), to = v.to, near = !!to.who || to.type === s.co.type;
   if (u01(s, `leak|${v.tryN}`) >= (near ? MV.leak.pNear : MV.leak.p)) return;
   const deep = CT.teamNow(s).filter((id) => id !== CT.bossOf(s)   && (s.rel[id]?.aff || 0) >= MV.leak.warnAff && !s.rel[id]?.spouse).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0];
-  if (deep) { const x = sc(s, M().leak?.warn, { onChoose: "mv_leak", who: deep }, { n: CHAR[deep].name }); if (x) { scenes.push(x); return; } }
+  if (deep) { const x = sc(s, M().leak?.warn, { onChoose: "mv_leak", who: deep }, { n: CHAR[deep].name }); if (x) { const ban = BM.eased(s, deep) || !PTK.isJon(CHAR[deep].lines?.hello || "요."); scenes.push(ban ? BM.voice(x, { b: true, peer: CHAR[deep].rank === "peer", w: "너", me: s.me?.name || "나" }) : x); return; } }  
   leakBoss(s, scenes);
 }
 function leakBoss(s, scenes) { const v = mvOf(s); v.leak = 1; s.co.boss = clamp((s.co.boss || 0) + MV.leak.boss, 0, 100); const x = sc(s, M().leak?.boss, { onChoose: "mv_x" }); if (x) scenes.push(x); }
@@ -254,8 +260,10 @@ function rot(s, T, key) { if (!Array.isArray(T)) return T; if (!T.length) return
 function fail(s, kind, why, scenes, notes) {
   const v = mvOf(s), to = v.to;
   const SEC = { doc: "doc_fail", int: "int_fail", fin: "final_fail", pay: "pay_fail" }[kind];
-  const T = rot(s, M()[SEC]?.[why] || Object.values(M()[SEC] || {})[0], `${SEC}|${why}`);
-  const x = sc(s, T, { onChoose: "mv_x", tag: "이직" }, { hint: hint(why) });
+  if (kind === "doc" || kind === "int") (v.wl ||= {})[kind] = [why, ...String(v.wl[kind] || "").split(",")].filter(Boolean).slice(0, 3).join(","); if (to?.type && to.set) (v.bad ||= {})[`${to.type}:${to.set}`] = s.t;  
+  const own = why === "resume" && SJ.isActive(s, "cs") && M()[SEC]?.resume_cs && (v.csN || 0) < 2 ? (v.csN = (v.csN || 0) + 1, "resume_cs") : why;  
+  const T = rot(s, M()[SEC]?.[own] || Object.values(M()[SEC] || {})[0], `${SEC}|${own}`);
+  const x = sc(s, T, { onChoose: "mv_x", tag: "이직", now: 1   }, { hint: hint(why) });
   if (x && !/\{hint\}/.test(T?.text || "") && hint(why)) x.text += " " + hint(why);  
   if (x && SEC === "int_fail" && why === "job" && x.choices[0]?.eff?.stat) { const k = jobMainStat(s) || "career"; x.choices[0].eff = { ...x.choices[0].eff, stat: { [k]: 0.3 } }; }  
   if (x) scenes.push(x);

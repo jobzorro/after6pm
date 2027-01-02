@@ -41,7 +41,8 @@ export const homeOn = (s) => open(s) && !!s.fam?.spouse && (s.fam.happy ?? 0) >=
 export const dryCut = (s) => { if (homeOn(s)) return LN.home.side; const g = dryG(s); return g ? -LN.dry.cut[g - 1] / 100 : 0; };  
 export const leakOf = (s, side) => Math.round(Math.max(0, side || 0) * leakP(s) / 100);
 export const oldOf = (s) => { const g = stage(s); return g === 9 ? LN.date.old : g && !kidHome(s) ? LN.old[g - 1] : 0; };  
-const oldT = (s) => (oldOf(s) ? ` · 파이어 목표 +${X.won(oldOf(s))}` : "");
+export const oldShow = (s) => Math.round(oldOf(s) * (s.ng?.hard ? 1.25 : 1));  
+const oldT = (s) => (oldOf(s) ? ` · 파이어 목표 +${X.won(oldShow(s))}` : "");
 export const mentalOf = (s) => { const g = stage(s); return (g === 9 ? LN.date.mental : g ? LN.mental[g - 1] : 0) + (far(s) ? LN.rm.far.mental : 0) + (dryG(s) ? LN.dry.mental[dryG(s) - 1] : 0) - (homeOn(s) ? LN.home.mental : 0); };
 export const capIn = (s) => { const c = capOf(s); if (s.mental > c) s.mental = c; };
 export const capOf = (s) => { const g = stage(s); return g === 9 ? LN.date.cap : g ? LN.cap[g - 1] : 100; };
@@ -54,12 +55,16 @@ export function info(s) {
 const line = (s, k) => { const L = T()[k] || []; if (!L.length) return ""; const I = ((s.lone ||= { m: 0 }).i ||= {}); const n = I[k] ?? hn(`${s.seed}|${k}`) % L.length; I[k] = (n + 1) % L.length; return L[n % L.length]; };
 const fill = (s, t) => { const id = loverOf(s), nm = id ? X.name(id) : ""; return String(t || "").replace(/\{lover\}(이|을|은|과|으로)?(?=[^가-힣]|$)/g, (_, a) => (a ? X.jo(nm, a) : nm)).split("{lover}").join(nm); };
 const scOf = (s, x, o) => ({ kind: "event", bg: "home", view: "home", pace: "keep", onChoose: "lone", title: fill(s, x.t), text: fill(s, x.x), choices: x.c.map((c) => ({ t: fill(s, c.t), text: fill(s, c.r), eff: {} })), ...o });
+ 
+const NEAR = new Set(["solo_fever", "solo_ricecake", "solo_clam", "solo_leak", "solo_boiler"]); const nextTo = (s) => (s.dr?.O || []).some((o) => o.id === "nextdoor" && (o.A?.[0] === 0 || o.A?.[0] === 1));
+ 
+const bodyNear = (s) => s.t - Math.max(s.pa?.sq ?? -99, s.pa?.st ?? -99, ...(s.dr?.O || []).filter((o) => o.id === "l_heart").map((o) => o.q ?? o.t ?? -99)) < 6;
 function soloScene(s) {
-  const out = X.coOut(s), L = (T().solo || []).filter((x) => !x.w || (x.w === "in") === !out); if (!L.length) return null; const seen = ((s.lone ||= {}).seen ||= []);
-  const C = L.filter((x) => !seen.includes(x.id)), P = C.length ? C : L, x = P[hn(`${s.seed}|solo|${s.t}`) % P.length]; seen.push(x.id); if (seen.length > L.length) seen.shift();
+  const out = X.coOut(s), L = (T().solo || []).filter((x) => (!x.w || (x.w === "in") === !out) && !(NEAR.has(x.id) && nextTo(s)) && !(x.id === "solo_surgery" && bodyNear(s))); if (!L.length) return null; const seen = ((s.lone ||= {}).seen ||= []);
+  const C = L.filter((x) => !seen.includes(x.id)), P = C.length ? C : L.filter((x) => !x.one   && !seen.slice(-8).includes(x.id)), x = P[hn(`${s.seed}|solo|${s.t}`) % P.length]; if (!x) return null; if (seen.includes(x.id)) seen.splice(seen.indexOf(x.id), 1); seen.push(x.id);
   const h = LN.hurt[x.k] || LN.hurt.table, sc = scOf(s, x, { tag: "혼자 사는 일", id: "lone_solo", lone: { k: "solo", w: x.w } });
-  const bad = { ...(h.cash ? { cash: -Math.round(h.cash * X.pi(s)), cashAs: x.k === "sick" ? "병원비" : "대신해 줄 사람 비용" } : {}), ...(h.hp ? { hp: h.hp } : {}), ...(h.ap ? { ap: h.ap } : {}), ...(h.mental ? { mental: h.mental } : {}) };
-  sc.choices[0].eff = { ...bad, ap: (bad.ap || 0) - 1, mental: (bad.mental || 0) + 5, stat: { charm: 0.6 } }; sc.choices[1].eff = { ...bad, mental: (bad.mental || 0) - 5 }; return sc;
+  const bad = { ...(h.cash ? { cash: -Math.round(h.cash * X.pi(s)), cashAs: x.as || (x.k === "sick" ? "병원비" : "대신해 줄 사람 비용") } : {}), ...(h.hp ? { hp: h.hp } : {}), ...(h.ap ? { ap: h.ap } : {}), ...(h.mental ? { mental: h.mental } : {}) };
+  sc.choices[0].eff = { ...bad, ap: (bad.ap || 0) - 1, mental: (bad.mental || 0) + 5, stat: { charm: 0.6 } }; sc.choices[1].eff = { ...bad, mental: (bad.mental || 0) - 5 }; if (h.cash && x.pay) for (const c of sc.choices) c.text += " " + x.pay.replace("{w}", X.won(-bad.cash));   return sc;
 }
 export function loverScene(s) {
   const L = T().lover || [], n = s.lone?.ln || 0; if (!L.length) return null; s.lone.ln = n + 1;
@@ -79,9 +84,8 @@ export function month(s, notes, scenes) {
     if (!X.due(s) && !X.nope(id) && (V.sT == null || s.t - V.sT >= LN.date.gap)) { const sc = loverScene(s); if (sc) { V.sT = s.t; scenes.push(sc); } }
     return;
   }
-  V.lm = 0; const g0 = stage(s); V.m = (V.m || 0) + 1; const g = stage(s);
-  if (kidHome(s)) return;
-  if (!V.st && L.start) { V.st = s.t; V.sT = s.t; const late = ageAt(s) >= LN.from + 1, sc = scOf(s, late && L.start40 ? L.start40 : L.start, { tag: late ? "혼자" : "서른아홉", id: "lone_start", once: "big", lone: { k: "start" }, warn: { head: "집에 혼자다", sub: `멘탈이 ${LN.cap[0]}까지만 찬다 · 회복 −${LN.rec[0]} · 달마다 멘탈 −${LN.mental[0]} · 번 돈 ${LN.leak[0]}%가 샌다 · 파이어 목표 +${X.won(LN.old[0])} · 오래 갈수록 깊어진다` } }); sc.choices[0].eff = { ap: -1 }; sc.choices[1].eff = { ap: -1, cash: -Math.round(20 * X.pi(s)), cashAs: "모임 참가비", stat: { charm: 1 } }; sc.choices[2].eff = { mental: -3 }; scenes.push(sc); return; }
+  V.lm = 0; if (kidHome(s)) return;   const g0 = stage(s); V.m = (V.m || 0) + 1; const g = stage(s);
+  if (!V.st && L.start) { V.st = s.t; V.sT = s.t; const late = ageAt(s) >= LN.from + 1, sc = scOf(s, late && L.start40 ? L.start40 : L.start, { tag: late ? "혼자" : "서른아홉", id: "lone_start", once: "big", lone: { k: "start" }, warn: { head: "집에 혼자다", sub: `멘탈이 ${LN.cap[g - 1]}까지만 찬다 · 회복 −${LN.rec[g - 1]} · 달마다 멘탈 −${LN.mental[g - 1]}${LN.ap[g - 1] ? ` · 행동력 −${LN.ap[g - 1]}` : ""} · 번 돈 ${LN.leak[g - 1]}%가 샌다 · 파이어 목표 +${X.won(oldShow(s))}${g < 3 ? " · 오래 갈수록 깊어진다" : ""}`   } }); sc.choices[0].eff = { ap: -1 }; sc.choices[1].eff = { ap: -1, cash: -Math.round(20 * X.pi(s)), cashAs: "모임 참가비", stat: { charm: 1 } }; sc.choices[2].eff = { mental: -3 }; scenes.push(sc); return; }
   if (g > g0 && g > 1) notes.push(`${line(s, "note" + g)} 공허함이 깊어졌다 · 멘탈 ${LN.cap[g - 1]}까지 · 행동력 −${LN.ap[g - 1]}`);
   else if (V.m % 2 === 0) { const t = line(s, "note" + g); if (t) notes.push(t); }
   if (!X.due(s)   && (V.sT == null || s.t - V.sT >= LN.gap)) { const sc = soloScene(s); if (sc) { V.sT = s.t; scenes.push(sc); } }
@@ -104,7 +108,7 @@ export function tasks(s) {
 }
 export const doneN = (s) => tasks(s).filter((x) => x.done).length;
 export const rmOn = (s) => open(s) && !!s.rm?.t0 && !s.rm.end;
-const GIFT = { pal: (s) => { const V = (s.mk = s.mk || { evT: -99, seen: {}, list: [] }); if (!s.sj?.active?.length) { s.st.charm = (s.st.charm || 0) + 2; return "매력 +2"; } for (const j of s.sj.active) V.list.push({ id: `rm_${j}_${s.t}`, job: j, v: 0.06, until: s.t + 12, n: "친구들이 보낸 손님" }); return "투잡 수입 +6% · 열두 달"; }, love: (s) => { s.mental = Math.min(100, s.mental + 10); return "멘탈 +10 · 회복 +2가 계속 붙는다"; }, par: (s) => { const v = Math.round(200 * X.pi(s)); X.money(s, v); return `부모님이 적금 봉투를 주셨다 · ${X.won(v)}`; }, meet: (s) => { for (const k of ["charm", "talk"]) s.st[k] = (s.st[k] || 0) + 2; return "매력 +2 · 말빨 +2"; } };
+const GIFT = { pal: (s) => { const V = (s.mk = s.mk || { evT: -99, seen: {}, list: [] }); if (!s.sj?.active?.length) { s.st.charm = (s.st.charm || 0) + 2; return "매력 +2"; } for (const j of s.sj.active) V.list.push({ id: `rm_${j}_${s.t}`, job: j, v: 0.06, until: s.t + 13  , n: "친구들이 보낸 손님" }); return "투잡 수입 +6% · 열두 달"; }, love: (s) => { s.mental = Math.min(100, s.mental + 10); return "멘탈 +10 · 회복 +2가 계속 붙는다"; }, par: (s) => { const v = Math.round(200 * X.pi(s)); X.money(s, v); return `부모님이 적금 봉투를 주셨다 · ${X.won(v)}`; }, meet: (s) => { for (const k of ["charm", "talk"]) s.st[k] = (s.st[k] || 0) + 2; return "매력 +2 · 말빨 +2"; } };
 function rmMonth(s, notes, scenes) {
   const B = LN.rm, a = ageAt(s, s.t + 1), L = T(), V = (s.rm ||= { d: {}, mt: 0 }); V.d ||= {}; if (a < B.from) return;
   const push = (k, tag, eff, warn) => { const x = L[k]; if (!x) return; const sc = scOf(s, x, { tag, id: "rm_" + k, ...(k === "m34" ? { noKin: 1 } : {})  , once: "big", lone: { k: "rm" }, ...(warn ? { warn } : {}) }); (eff || []).forEach((e, i) => { if (sc.choices[i]) sc.choices[i].eff = e; }); scenes.push(sc); };

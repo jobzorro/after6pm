@@ -93,7 +93,7 @@ import * as SP from "./space_ui.js";
 import * as ABZU from "./jobs/abnb_biz_ui.js";   import * as ABSU from "./jobs/abnb_stage_ui.js";  
 import * as UCSU from "./jobs/ucafe_stage_ui.js";  
 import * as BZ2U from "./jobs/biz2_ui.js";  
-import * as UCSH from "./jobs/ucafe_shelf_ui.js"; import * as R34 from "./engine/r34.js"; import * as AG from "./engine/again.js";    
+import * as L45T from "./engine/life45.js"; import * as UCSH from "./jobs/ucafe_shelf_ui.js"; import * as R34 from "./engine/r34.js"; import * as AG from "./engine/again.js";    
 const spc = () => ({ S, E, esc, won, meter, actRow, fold: (...a) => fold(...a) });  
 const D = E.D;
  
@@ -913,9 +913,11 @@ function guideCard() {
 }
  
  
+const g3Line = (g) => `<button class="ob-q ob-sg" data-obsg="${esc(g.j)}" aria-label="석 달 내기 ${esc(g.n)}. 지금 ${g.now}. ${g.left}달 남음"><span class="ob-q-n ob-sg-ic">${ic("flag") || "▸"}</span><b>석 달 내기</b><span class="ob-q-g">${esc(g.n)} (지금 ${g.now}${g.i === 1 ? "" : "만"}) · ${g.left}달 남음</span><i>›</i></button>`;
 function homeGoal() {
   const gx = { esc, ic, E }; let ql = "";
   try { ql = S.ob ? OBU.questLine(S, E, esc) : ""; } catch (e) { ql = ""; }
+  try { const g = L45T.g3Now(S); if (g) return ql + g3Line(g); } catch (e) { console.warn("석 달 내기 줄 오류", e); }  
   try { if (!ql) return GOAL.homeLine(S, gx, false); if (OBU.questStay(S, E) >= 6) return ql + GOAL.homeLine(S, gx, true); } catch (e) { console.warn("다음 목표 줄 오류", e); }
   return ql;
 }
@@ -1198,7 +1200,7 @@ function pgMap() {
 }
 function actChips(id) {
   const a = D.ACTIONS[id], c = [];
-  const sub = a.subs ? a.subs(S) : null, hp = sub ? sub.reduce((x, k) => x + E.hpCost(S, k), 0) : E.hpCost(S, id), mt = sub ? sub.reduce((x, k) => x + (D.ACTIONS[k].mental || 0), 0) : a.mental;   if (hp > 0) c.push(`<span class="m">스태미너 −${hp}</span>`); else if (hp < 0) c.push(`<span class="p">스태미너 +${-hp + (id === "rest" ? 10 : 0)}</span>`);
+  const sub = a.subs ? a.subs(S) : null, hp = sub ? sub.reduce((x, k) => x + E.hpCost(S, k), 0) : E.hpCost(S, id), mt = sub ? sub.reduce((x, k) => x + E.mGain(S, D.ACTIONS[k].mental || 0), 0) : E.mGain(S, a.mental || 0);     if (hp > 0) c.push(`<span class="m">스태미너 −${hp}</span>`); else if (hp < 0) c.push(`<span class="p">스태미너 +${-hp + (id === "rest" ? 10 : 0)}</span>`);
   if (mt) c.push(`<span class="${mt > 0 ? "p" : "m"}">멘탈 ${mt > 0 ? "+" : ""}${mt}</span>`);
   if (a.cash) c.push(`<span class="m">돈 ${won(a.cash)}</span>`);
   const gm = S.gainMemo?.[id];  
@@ -2748,9 +2750,9 @@ function bind() {
   $app.querySelectorAll("[data-ads]").forEach((el) => el.addEventListener("change", () => { CS.setAds(S, +el.value); save(); render(); }));
   q("[data-quit]", () => openWin(`<h2>정말 퇴사할까? <button class="x" data-close>✕</button></h2><div class="small">${E.quitReady(S).ok ? `환승 조건을 채웠다. ${esc(FPM.apQuitLine())}, 월급은 끊긴다.` : `조건을 못 채웠다. 대표님 철학: 선퇴사 금지. 그래도? (${esc(FPM.apQuitLine())})`}</div>${fpPreview()}<div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>사직서 제출</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = E.quitCompany(S); closeWin(); toast([], r.msg); save(); render(); }));
   q("[data-filter]", (el) => { ui.filter = el.dataset.filter; render(); });
-  q("[data-inv]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const v = el.dataset.inv; if (v === "all") { S.cash += S.invest; S.invest = 0; } else { const n = +v; if (n > 0 && S.cash >= n) { S.cash -= n; S.invest += n; } else if (n < 0) { const m = Math.min(S.invest, -n); S.invest -= m; S.cash += m; } else return toast([], "현금이 부족해요"); } save(); render(); });
+  q("[data-inv]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const v = el.dataset.inv; if (v === "all") { S.cash += S.invest; S.invest = 0; S.invHold = 0; } else { const n = +v; if (n > 0 && S.cash >= n) { S.cash -= n; S.invest += n; } else if (n < 0) { const m = Math.min(S.invest, -n); S.invest -= m; S.cash += m; S.invHold = 0; } else return toast([], "현금이 부족해요"); } save(); render(); });
    
-  q("[data-invn]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const n = Math.floor(+(document.getElementById("a6invN")?.value || 0)); if (!(n > 0)) return toast([], "금액을 만 원 단위로 써 주세요"); if (+el.dataset.invn > 0) { if (S.cash < n) return toast([], `현금이 부족해요 · 지금 현금 ${won(Math.max(0, Math.floor(S.cash)))}`); S.cash -= n; S.invest += n; } else { if (!(S.invest > 0)) return toast([], "뺄 투자금이 없어요"); const m = Math.min(S.invest, n); S.invest -= m; S.cash += m; } save(); render(); });  
+  q("[data-invn]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const n = Math.floor(+(document.getElementById("a6invN")?.value || 0)); if (!(n > 0)) return toast([], "금액을 만 원 단위로 써 주세요"); if (+el.dataset.invn > 0) { if (S.cash < n) return toast([], `현금이 부족해요 · 지금 현금 ${won(Math.max(0, Math.floor(S.cash)))}`); S.cash -= n; S.invest += n; } else { if (!(S.invest > 0)) return toast([], "뺄 투자금이 없어요"); const m = Math.min(S.invest, n); S.invest -= m; S.cash += m; S.invHold = 0; } save(); render(); });  
   q("[data-igopen]", (el) => IGA.openInsta(igctx(), el.dataset.igopen));
   q("[data-inniche]", (el) => { const r = INS.setNiche(S, el.dataset.inniche); toast([], r.msg || ""); save(); render(); });
   q("[data-inface]", (el) => { const r = INS.setFace(S, el.dataset.inface === "1"); toast([], r.msg); save(); render(); });
@@ -3313,12 +3315,13 @@ function renderEnding() {
   $app.querySelector("[data-slots]").onclick = () => { ST.flush(); S = null; renderTitle(); };
 }
  
+const endCutName = () => { const a = Math.floor((S.startAge ?? 27) + S.t / 12), n = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"][a % 10]; return a >= 50 ? "쉰 살의 우리" : a >= 30 ? `${a >= 40 ? "마흔" : "서른"}${a % 10 ? n.replace("하나", "한").replace("둘", "두").replace("셋", "세").replace("넷", "네") : ""} 살의 우리` : "우리"; };  
 function endCutCard() {
   const id = S.fam?.spouse; if (S.over || !id || !E.CHAR[id] || !cutList(id).includes("end50")) return "";
   let c = null; try { c = cutNorm(typeof LVX.endCut === "function" ? LVX.endCut(S) : null, id); } catch (e) {}  
   cutMark(id, "end50");
   const yrs = S.fam.marriedT != null ? Math.max(1, Math.round((S.t - S.fam.marriedT) / 12)) : 0;
-  return `<div class="card a6lv-end"><div class="a6lv-endi"><img src="${(c && c.k === "end50" && c.src) || cutSrc(id, "end50")}" alt="" onerror="this.closest('.a6lv-end')?.remove()"></div><div class="a6lv-endc"><b>${esc((c && c.k === "end50" && c.title) || "쉰 살의 우리")}</b><span>${esc(E.CHAR[id].name)}${yrs ? ` · 함께한 지 ${yrs}년` : ""}</span>${c && c.k === "end50" && c.line ? `<p>${esc(c.line)}</p>` : ""}</div></div>`;
+  return `<div class="card a6lv-end"><div class="a6lv-endi"><img src="${(c && c.k === "end50" && c.src) || cutSrc(id, "end50")}" alt="" onerror="this.closest('.a6lv-end')?.remove()"></div><div class="a6lv-endc"><b>${esc((c && c.k === "end50" && c.title) || endCutName())}</b><span>${esc(E.CHAR[id].name)}${yrs ? ` · 함께한 지 ${yrs}년` : ""}</span>${c && c.k === "end50" && c.line ? `<p>${esc(c.line)}</p>` : ""}</div></div>`;
 }
  
 function jobEndCard() {
@@ -3479,9 +3482,10 @@ function autoTest(n) {
   if (/-lf_/.test(location.hash)) setTimeout(() => { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; LFU.demo(E, S, location.hash); ui.page = /-me(-|$)/.test(location.hash) ? "me" : "home"; save(); render(); if (S.sceneQ.length && E.nextQueuedScene(S)) { render(); showScene(); } }, 900);  
   if (/-bet_/.test(location.hash)) setTimeout(() => { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; BETU.demo(S, location.hash); ui.page = (/pg_([a-z]+)/.exec(location.hash) || [])[1] || "home"; save(); render(); if (S.sceneQ.length && E.nextQueuedScene(S)) render(); }, 900);  
   if (/-yb_/.test(location.hash)) setTimeout(function yb(n) { if (!BET2U.ready() && !(n > 40)) return setTimeout(yb, 400, (n || 0) + 1);   try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.sj.tipNew = []; BET2U.demo(S, location.hash); ui.page = (/pg_([a-z]+)/.exec(location.hash) || [])[1] || "home"; save(); render(); if (S.sceneQ.length && E.nextQueuedScene(S)) render(); }, 900);  
+  if (/-l45_/.test(location.hash)) setTimeout(function l4(n) { if (!L45T.ready() && !(n > 40)) return setTimeout(l4, 400, (n || 0) + 1); try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.sj.tipNew = []; const sc = L45T.demo(S, location.hash); ui.page = "home"; save(); render(); if (sc) { E.openScene(S, sc); render(); showScene(); } }, 900);  
   if (/-pgood_/.test(location.hash)) setTimeout(() => { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; BIGU.demoFam(S, location.hash); ui.page = "home"; save(); render(); if (E.nextQueuedScene(S)) render(); }, 900);  
   { const m = /-b4_(dawn|ucp|ask|echo|lj_[a-z]+_[a-z]+)/.exec(location.hash); if (m) setTimeout(() => { S.sj.tipNew = []; try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; const sc = /^lj_/.test(m[1]) ? LJB.demo(S, m[1]) : UCP.demo(S, m[1]); save(); render(); if (sc) { E.openScene(S, sc); showScene(); } }, 900); }  
-  if (/-f4(demo|sit|night|way|prom)/.test(location.hash)) setTimeout(() => { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.sj.tipNew = []; F4U.demo(S, location.hash); save(); render(); { const m = /-f4form_(tu_[a-z]+)/.exec(location.hash); if (m) { E.act(S, m[1]); render(); } } }, 900);  
+  if (/-f4(demo|sit|night|way|prom)/.test(location.hash)) setTimeout(() => { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.sj.tipNew = []; if (/-f4form_tu_/.test(location.hash) && !S.sj.active.includes("tutoring")) { S.sj.active = []; SJ.found(S, "tutoring"); SJ.start(S, "tutoring"); }   F4U.demo(S, location.hash); save(); render(); { const m = /-f4form_(tu_[a-z]+)/.exec(location.hash); if (m) { E.act(S, m[1]); render(); } } }, 900);  
   { const pm = location.hash.match(/pg_([a-z]+)/); if (pm) setTimeout(() => { if (D.SIDEJOBS[pm[1]] && !S.sj.active.includes(pm[1])) S.sj.active.push(pm[1]); if (location.hash.includes("oddemo")) { const n = {}; for (const [k, j] of Object.entries(MGJ)) n[j[0]] = k; const A = Object.keys(D.ACTIONS).filter((k) => !E.canAct(S, k, defaultArg(k)) && REG.byAct(k)?.key === pm[1]); ODU.demo(S, pm[1], A.length ? A.slice(0, 3) : [n[pm[1]], n[pm[1]]].filter(Boolean)); } ui.page = pm[1]; render(); }, 400); }
    
   { const ym = location.hash.match(/-yr(\d+)/), st = ym ? { 0: 0, 1: 1, 15: 1.5, 2: 2, 3: 3 }[ym[1]] ?? 1 : location.hash.includes("full") ? 1 : null;

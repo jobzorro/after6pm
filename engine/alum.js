@@ -12,11 +12,12 @@ import * as MVJ from "./move.js";
 import * as SJ from "./sj.js";
 import { on as lvOn } from "./leave.js";  
 import { hashStr } from "./rng.js";
+import * as BM from "./banmal.js"; import { isJon } from "./ptalk.js";  
 
  
 export const AL = {
   on: true,
-  byeMin: 45, byeMax: 3,  
+  byeMin: 45, byeMax: 2,  
   byeEff: { thanks: 4, smile: 1, promise: 0 },
   counterM: 24, counterBoss: 10,  
   boss: { hold: 60, go: 40 },  
@@ -50,18 +51,28 @@ const roleOf = (c) => (c.team ? (CT.TX(c.id).us === false ? "other" : c.rank || 
 
  
  
+const BOOTH = new Set(["pr", "airbnb", "ucafe", "chicken", "cs", "tarot", "tutoring", "buying", "petsit", "carwash", "club"]);  
 const PAR_BOSS = new Set(["al_guest_tutoring_2", "al_guest_cs_2"]), PAR_WHO = new Set(["al_rumor_s3_6"]);
 const momOf = (T) => JSON.parse(JSON.stringify(T).replace(/아빠/g, "엄마").replace(/아버지/g, "어머니"));
 const ageOf = (s, id) => (CHAR[id]?.age || 0) + Math.floor((s.t || 0) / 12);
 const parentOk = (s, id) => CHAR[id]?.single === false && ageOf(s, id) >= 33;  
-function sc(s, T, V = {}, extra = {}) {
+ 
+ 
+const knowsSj = (s, id) => !!(Object.keys(book(s)[id]?.jobs || {}).length || s.hkL?.["n:me_sj:" + id] != null || s.hkL?.["n:me_boss:" + id] != null);
+function vo(s, id, x, chat) {
+  const c = CHAR[id], h = String(c?.lines?.hello || ""); if (!x || !c || !h) return x; const b = !isJon(h), me = s.me?.name || "나";
+  return BM.voice(x, { b, peer: c.rank === "peer", w: b ? "너" : c.rank === "junior" ? "선배" : `${me} 씨`, me, chat });
+}
+function sc(s, T, V = {}, extra = {}) { const x = sc0(s, T, V, extra); return x && extra.who && !extra.own && !/^al_after_lecture/.test(T?.k || "") ? vo(s, BOSS_CALL.has(T?.k) ? x.who : extra.who, x) : x; }
+function sc0(s, T, V = {}, extra = {}) {
   if (!T) return null; T = P5.sxAll(s, T);  
   const bid = extra.alCid ? CT.bossOf({ ...s, co: { ...s.co, cid: extra.alCid } }) : CT.bossOf(s);  
   if ((PAR_BOSS.has(T.k) && CHAR[bid]?.gender === "F") || (PAR_WHO.has(T.k) && CHAR[extra.who]?.gender === "F")) T = momOf(T);  
   if (CHAR[extra.who]?.gender === "F" && JSON.stringify(T).includes("넥타이")) T = JSON.parse(JSON.stringify(T).replace(/넥타이가 비뚤다/g, "옷깃이 비뚤다").replace(/넥타이를 반쯤 푼/g, "재킷을 벗어 든").replace(/넥타이/g, "사원증 줄"));  
+  if (/내 가게/.test(JSON.stringify(T)) && !FIT.need1(s, "space")) T = JSON.parse(JSON.stringify(T).replace(/내 가게로 찾아온다/g, "나를 찾아온다").replace(/내 가게를 지키겠다/g, "내 일을 지키겠다").replace(/내 가게, 내 사업자/g, "내 이름, 내 사업자"));  
   if (T.k === "al_guest_cs_2" && extra.alCid !== "first") T = JSON.parse(JSON.stringify(T).replace(" 크레용으로 회사를 그리던 그 딸이다.", ""));  
   if (BOSS_CALL.has(T?.k) && CHAR[bid]) extra = { ...extra, who: bid, expr: "neutral" };  
-  T = CT.bossWord(T, CHAR[bid]);  
+  T = CT.bossWord(T, CHAR[bid]); if (!extra.alCid && CT.bossSwap(s)) T = CT.noBossName(T);  
   return CT.moveScene(s, T, { co: V.co ?? s.co?.name, boss: CHAR[bid]?.name || "팀장", place: (s.sj?.active || []).map((j) => D.SIDEJOBS[j]?.n).filter(Boolean)[0] || D.SIDEJOBS[s.fullJob]?.n || "투잡", ...V }, extra.onChoose || "al_x", { tag: extra.tag || "옛 동료", pace: "keep", ...extra });
 }
  
@@ -69,8 +80,8 @@ function chatScene(s, C, id, V = {}) {
   if (!C) return null; const n = CHAR[id]?.name || "";
   const cid = book(s)[id]?.cid, bid = cid ? CT.bossOf({ ...s, co: { ...s.co, cid } }) : null;
   const f = (t) => CT.fill(s, P5.sx(s, t), { n, boss: CHAR[bid]?.name || "팀장", ...V });
-  return { kind: "event", id: C.k, tag: "옛 동료 까톡", who: id, expr: "smile", title: `${n}의 까톡 · ${C.time || ""}`, text: (C.msg || []).map(f).join("\n"), onChoose: "al_chat", pace: "soft",
-    choices: (C.opts || []).map((o) => ({ t: f(o.t), eff: { aff: o.q === 2 ? 3 : o.q === 1 ? 1 : -1 }, text: f(o.re) })) };
+  return vo(s, id, { kind: "event", id: C.k, tag: "옛 동료 까톡", who: id, expr: "smile", title: `${n}의 까톡 · ${C.time || ""}`, text: (C.msg || []).map(f).join("\n"), onChoose: "al_chat", pace: "soft",
+    choices: (C.opts || []).map((o) => ({ t: f(o.t), eff: { aff: o.q === 2 ? 3 : o.q === 1 ? 1 : -1 }, text: f(o.re) })) }, true);
 }
 
  
@@ -89,20 +100,24 @@ function bossBranch(s) {
  
 function byeList(s) {
   const mates = CT.teamNow(s).filter((id) => !s.rel[id]?.lover && !s.rel[id]?.spouse && s.rel[id]);
-  const sasu = CT.sasuNow(s), boss = CT.bossOf(s);
-  const L = mates.filter((id) => id !== sasu && id !== boss && (s.rel[id].aff || 0) >= AL.byeMin).sort((a, b) => s.rel[a].aff - s.rel[b].aff).slice(-AL.byeMax);
+  const sasu = CT.sasuNow(s), boss = CT.bossOf(s), hasS = sasu && s.rel[sasu] && mates.includes(sasu) ? 1 : 0;
+  const L = mates.filter((id) => id !== sasu && id !== boss && (s.rel[id].aff || 0) >= AL.byeMin).sort((a, b) => s.rel[a].aff - s.rel[b].aff).slice(-(AL.byeMax - hasS));
   const withSasu = sasu && s.rel[sasu] && mates.includes(sasu) ? [sasu] : [];
   if (!L.length && !withSasu.length) { const top = mates.filter((id) => id !== boss).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0]; return top ? { solo: top, L: [] } : { L: [] }; }
   return { L: [...L, ...withSasu] };
 }
-function byeScene(s, id, full) {
+ 
+const MOVE_LN = /거기|평판|처우|새 회사|가시는 곳/, esc = (t) => JSON.stringify(t).slice(1, -1);
+const fullT = (T) => (T.full ? JSON.parse(T.full.reduce((o, [a, b]) => o.split(esc(a)).join(esc(b)), JSON.stringify({ ...T, full: undefined }))) : T);
+function byeScene(s, id, full, k = 0) {
   const c = CHAR[id], B = A().bye || {}, by = B.by?.[id];
-  const T = by || B.common?.[roleOf(c)] || B.common?.other; if (!T) return null;
-  const line = CT.TX(id).bye || "", x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, tag: "송별", bg: "desk", now: true   });
+  const T0 = by || B.common?.[roleOf(c)] || B.common?.other; if (!T0) return null; const T = full ? fullT(T0) : T0;
+  const own = String(CT.TX(id).bye || ""), fl = full && B.full?.length ? B.full[(Math.floor(u01(s, "fullbye") * B.full.length) + k) % B.full.length] : "", sw = !by && fl && MOVE_LN.test(own), line = sw ? fl : own,  
+     x = sc(s, T, { n: c.name, line: line ? `"${line.replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_bye", who: id, own: !!by, tag: "송별", bg: "desk", now: true   });
   const tail = [];
-  if ((s.rel[id].aff || 0) >= AL.tier.deep && B.deep?.length) tail.push(CT.fill(s, pickH(s, `deep|${id}`, B.deep), { n: c.name }));
-  if (full && B.full?.length) tail.push(CT.fill(s, pickH(s, `full|${id}`, B.full), { n: c.name }));
-  if (tail.length) x.text += "\n\n" + tail.join("\n");
+  if ((s.rel[id].aff || 0) >= AL.tier.deep && B.deep?.length) { const U = ((s.say ||= {}).bd ||= []), N = B.deep.filter((_, i) => !U.includes(i)), t = pickH(s, `deep|${id}`, N.length ? N : B.deep); s.say.bd = [...U, B.deep.indexOf(t)].slice(-(B.deep.length - 1)); tail.push(CT.fill(s, t, { n: c.name })); }  
+  if (fl && !sw) tail.push(CT.fill(s, fl, { n: c.name }));
+  if (tail.length) x.text += "\n\n" + vo(s, id, { text: tail.join("\n") }).text;
   return x;
 }
  
@@ -119,10 +134,10 @@ export function month(s, notes, scenes) {
       if (ALS) { ALS.leave++; ALS.bossV.push(Math.round(s.co.boss || 0)); const b = bossBranch(s); ALS.br[b] = (ALS.br[b] || 0) + 1; ALS.why[m.why] = (ALS.why[m.why] || 0) + 1; }
       const { L, solo } = byeList(s);
       if (solo) { const x = sc(s, A().bye?.solo, { n: CHAR[solo].name }, { onChoose: "al_bye", who: solo, tag: "송별", bg: "desk", now: true }); if (x) scenes.push(x); }
-      for (const id of L) { const x = byeScene(s, id, full); if (x) scenes.push(x); }
+      L.forEach((id, n) => { const x = byeScene(s, id, full, n); if (x) scenes.push(x); });
       const k = bossBranch(s), T = A().boss?.[full ? "full" : "move"]?.[k], bid = CT.bossOf(s);
-      const line = bid === "c101" ? A().boss?.c101?.[k] : CT.TX(bid).boss3?.[k];
-      const x = sc(s, T, { n: CHAR[bid]?.name || "팀장", line: line ? `"${String(line).replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_boss", who: bid, tag: "송별", bg: "meeting", alk: k, best: [], now: true   });
+      const swp = CT.bossSwap(s), line0 = swp ? A().boss?.swap?.[k] : bid === "c101" ? A().boss?.c101?.[k] : CT.TX(bid).boss3?.[k], line = full && MOVE_LN.test(line0 || "") ? A().boss?.fl?.[k] || line0 : line0;  
+      const x = sc(s, T, { n: CHAR[bid]?.name || "팀장", line: line ? `"${String(line).replace(/^"|"$/g, "")}"` : "" }, { onChoose: "al_boss", ...(swp ? {} : { who: bid }), tag: "송별", bg: "meeting", alk: k, best: [], now: true   });
       if (x) { if (k === "hold" && full && !permitOk(s)) x.choices = x.choices.filter((c) => c.key !== "permit"); const i = scenes.findIndex((y) => y.onChoose === "al_bye"); i < 0 ? scenes.push(x) : scenes.splice(i, 0, x);   }
       notes.push(m.at > s.t ? "인수인계 중 · 다음 달 말 퇴사" : "인수인계 마지막 달");
     }
@@ -132,7 +147,7 @@ export function month(s, notes, scenes) {
   decay(s);
   thirdMonth(s, notes, scenes);
 }
-const permitOk = (s) => !!s.h2?.p?.tf?.open;  
+const permitOk = (s) => !!s.h2?.p?.tf?.open && !FIT.need1(s, "rep");  
  
 function finish(s, notes, scenes) {
   const m = s.co.move, full = m.why === "full";
@@ -146,9 +161,9 @@ function finish(s, notes, scenes) {
   const P = A().party?.[s.co.type]; if (P && working(s)) { const x = sc(s, P, {}, { onChoose: "al_party", tag: "송별회", now: true }); if (x) scenes.push(x); }
   if (m.boomOk) { book(s); s.flags.boom = s.flags.boom || {}; s.flags.boom[s.co.cid || "first"] = s.t; const B = sc(s, A().exit?.boom_open, {}, { onChoose: "al_x", now: true }); if (B) scenes.push(B); }
   if (full) {
-    const res = quitCompany(s, { quiet: 1 }); if (!res.ok) { delete s.co.move; notes.push(res.msg); return; }
+    const gone = !working(s), res = gone ? { ok: true } : quitCompany(s, { quiet: 1 });   if (!res.ok) { delete s.co.move; notes.push(res.msg); return; }
     s.fullJob = m.job; s.moments = s.moments || {}; s.moments.quit = s.t; onLeave(s, s.co.cid || "first", CT.teamNow({ ...s, co: { ...s.co, quit: false } }));
-    const F = sc(s, A().exit?.full_team, {}, { onChoose: "al_x", now: true }); if (F) scenes.push(F);
+    const F = gone ? null : sc(s, A().exit?.full_team, {}, { onChoose: "al_x", now: true }); if (F) scenes.push(F);
     log(s, `${jo(D.SIDEJOBS[m.job]?.n || "투잡", "을", "를")} 본잡으로. 회사를 나왔다.`, "work"); delete s.co.move; return;
   }
   const to = m.to; delete s.co.move;
@@ -224,7 +239,7 @@ function thirdMonth(s, notes, scenes) {
   const M = meta(s);
   rumorMonth(s, notes, scenes);
   if (s.t - M.evT < AL.gap.ev || scenes.some((x) => x?.tag === "옛 동료" || x?.tag === "소문")) return;
-  const C = [], nw = (L) => (L || []).filter((T) => fresh(s, T));  
+  const C = [], nw = (L) => (L || []).filter((T) => fresh(s, T)),   nv = (L) => (L || []).filter((T) => !T?.k || M.kT?.[T.k] == null);  
   for (const id of ppl(s)) {
     const e = book(s)[id], x = s.rel[id], m = s.t - e.from; if (e.lost || s.t - (e.evT ?? -99) < AL.gap.per) continue;
     const V = { n: CHAR[id].name, co: cidName(s, e.cid) }, fr = clientOk(s, id);  
@@ -236,9 +251,9 @@ function thirdMonth(s, notes, scenes) {
     }
     if (m >= 24 && m < 60 && e.tier === "deep" && fr) {
       const sk = e.seenK || {};  
-      if (working(s) && !sk.biz) C.push([2, id, "biz", pickH(s, `bz|${id}`, nw(A().reunion?.biz)), V]);
-      if ((s.sj?.active || []).length && !sk.rival) C.push([1, id, "rival", pickH(s, `rv|${id}`, nw(A().reunion?.rival)), V]);
-      if (s.fullJob && !sk.partner) C.push([2, id, "partner", pickH(s, `pt|${id}`, nw(A().reunion?.partner)), V]);
+      if (working(s) && !sk.biz) C.push([2, id, "biz", pickH(s, `bz|${id}`, nv(A().reunion?.biz)), V]);
+      if ((s.sj?.active || []).length && !sk.rival) C.push([1, id, "rival", pickH(s, `rv|${id}`, nv(A().reunion?.rival).filter((T) => T.k !== "al_reunion_rival_2" || (s.sj?.active || []).some((j) => BOOTH.has(j)))), V]);
+      if (s.fullJob && !sk.partner) C.push([2, id, "partner", pickH(s, `pt|${id}`, nv(A().reunion?.partner)), V]);
     }
     const boomT = s.flags?.boom?.[e.cid];
     if (boomT != null && !M.used["boom" + e.cid] && s.t - boomT >= AL.boomM[0] && s.t - boomT <= AL.boomM[1] && CT.bossOf({ ...s, co: { ...s.co, cid: e.cid } }) === id && MVJ.movesLeft(s) > 0 && !MVJ.busy(s) && !(MVJ.outWait(s) > 0)  ) C.push([6, id, working(s) ? "boomerang" : "back", pickH(s, `bm|${id}`, working(s) ? A().reunion?.boomerang : A().after?.back), V]);
@@ -260,12 +275,12 @@ function thirdMonth(s, notes, scenes) {
   }
   x0Month(s, scenes);
 }
-function famPick(s, id) { const F = A().fam || {}, c = CHAR[id], a = ageOf(s, id); const rom = c?.roles?.includes("romance") && c?.single !== false, k = !clientOk(s, id) ? null : pickH(s, `fk|${id}|${s.t}`, rom ? ["promo", "sad"]   : [...(c?.single !== false && a < 40 ? ["wed"] : []), ...(a < 46 ? ["baby"] : []), "promo", "promo", "sad"]);   const L = (F[k] || []).filter((x) => fresh(s, x) && !(k === "wed" && book(s)[id]?.wed)   && !(x.needs && /내 결혼식/.test(x.needs) && !s.fam?.wedT) && !(x.k === "al_fam_baby_3" && c?.gender !== "F")  ); return pickH(s, `fm|${id}|${s.t}`, L); }
+function famPick(s, id) { const F = A().fam || {}, c = CHAR[id], a = ageOf(s, id); const rom = c?.roles?.includes("romance") && c?.single !== false, k = !clientOk(s, id) ? null : pickH(s, `fk|${id}|${s.t}`, rom ? ["promo", "sad"]   : [...(c?.single !== false && a < 40 ? ["wed"] : []), ...(a < 46 ? ["baby"] : []), "promo", "promo", "sad"]);   const L = (F[k] || []).filter((x) => fresh(s, x) && !(k === "wed" && book(s)[id]?.wed)   && !(x.needs && /내 결혼식/.test(x.needs) && (!s.fam?.wedT || s.fam.nocer)) && !(x.k === "al_fam_baby_3" && c?.gender !== "F")  ); return pickH(s, `fm|${id}|${s.t}`, L); }
  
  
 const elderOf = (s, id) => { const c = CHAR[id]; if (["boss", "sasu", "senior"].includes(c?.rank)) return true; if (["junior", "peer"].includes(c?.rank)) return false; return (c?.age || 0) > Math.floor((s.startAge ?? 27) + 1e-9); };
 const fresh = (s, T) => !T?.k || s.t - (meta(s).kT?.[T.k] ?? -999) >= AL.gap.same;
-const guestFit = (s, id, T) => !fresh(s, T) || (T?.k === "al_guest_tutoring_2" && meta(s).kT?.[T.k] != null)   ? false : T?.cal && !T.cal.includes(s.cal % 12 + 1)   ? false : T?.k === "al_guest_buying_2" && !parentOk(s, id) ? false   : !T?.need ? true : T.need === "old40" ? (s.startAge ?? 27) + s.t / 12 >= 40 : (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
+const guestFit = (s, id, T) => !fresh(s, T) || (T?.k === "al_guest_chicken_2" && !s.chicken?.stores?.some((q) => q.type === "hall"))   || (T?.k === "al_guest_tutoring_2" && meta(s).kT?.[T.k] != null)   ? false : T?.cal && !T.cal.includes(s.cal % 12 + 1)   ? false : T?.k === "al_guest_buying_2" && !parentOk(s, id) ? false   : !T?.need ? true : T.need === "old40" ? (s.startAge ?? 27) + s.t / 12 >= 40 : (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
 function guestFor(s, id) {
   const e = book(s)[id]; if (e.tier === "acq" || !clientOk(s, id)) return null;
   const fit = (j) => (A().guest?.[j] || []).filter((T) => guestFit(s, id, T));
@@ -314,7 +329,7 @@ function rumorMonth(s, notes, scenes) {
     const side = level(s) >= 1 && (s.sj?.active || []).length;
     for (const cid of cids) {
       const n = R["j" + cid] || 0; if (n >= 2) continue;
-      const pool = (A().rumor?.job || []).filter((x, i) => (career ? i < 3 && i !== 2 : side ? i >= 3 : false)).filter((x) => !R.u?.[x.k]);  
+      const pool = (A().rumor?.job || []).filter((x, i) => (career ? i < 3 && i !== 2 : side ? i >= 3 : false)).filter((x) => !R.u?.[x.k] && !(x.k === "al_rumor_job_5" && FIT.need1(s, "rep"))  );  
       const T = pickH(s, `rj|${cid}|${s.t}`, pool); if (!T) continue;
       const who = (T.k === "al_rumor_job_5"   && CT.teamNow(s).filter((q) => q !== CT.bossOf(s) && s.rel[q] && !s.rel[q].spouse && !s.rel[q].lover).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0]) || teller(s, cid); if (!who) continue;
       const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid }); if (!x) continue;
@@ -332,9 +347,10 @@ function rumorMonth(s, notes, scenes) {
     pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && ((!x.need && x.k !== "al_rumor_s3_6") || rumFit(s, who, x.need, x)) && !(D.PT_QA_ON && RUM_NEED[x.k] && !(RUM_NEED[x.k] === "pal" ? CHAR[who]?.rank === "peer" || /동기/.test(CHAR[who]?.job || "") : rumFit(s, who, RUM_NEED[x.k], x)))); if (!pool.length) continue;  
     const T = st === 3 && holdBoss && pool.find((x) => x.k === "al_rumor_s3_4") ? pool.find((x) => x.k === "al_rumor_s3_4") : pickH(s, `rs|${cid}|${st}`, pool.filter((x) => x.k !== "al_rumor_s3_4"));
     const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid, alSt: st }); if (!x) continue;
-    const rk = reactKind(s, who, cid), line = pickH(s, `rr|${cid}|${st}`, A().react?.[rk]);
-    if (line && D.PT_QA_ON) { const t0 = String(x.text || "").trim(); if (rk !== "bad" && !RUM_NOREACT.has(T.k) && !/[?？]["”]?$/.test(t0) && !t0.includes(String(line).replace(/^"|"$/g, ""))) x.text += "\n\n" + (/^"/.test(line) ? `${jo(CHAR[who].name, "이", "가")} 덧붙였다. ` : "") + CT.fill(s, line, { n: CHAR[who].name }); }  
-    else if (line) x.text += "\n\n" + CT.fill(s, line, { n: CHAR[who].name });
+    const rk = reactKind(s, who, cid), RX = A().react || {}, line = pickH(s, `rr|${cid}|${st}`, (isJon(String(CHAR[who].lines?.hello || "")) && RX[rk + "_p"]) || RX[rk]);  
+    if (knowsSj(s, who) && typeof x.text === "string") x.text = x.text.replace("단톡방에서 보고 설마 했는데요.", "말만 듣다가 이제야 와 보네요.").replace("이거 보고 놀라서요. 별점 왜 이렇게 높아요?", "말만 듣다가 오늘 찾아봤어요. 별점 왜 이렇게 높아요?");
+    if (line && D.PT_QA_ON) { const t0 = String(x.text || "").trim(); if (rk !== "bad" && !RUM_NOREACT.has(T.k) && !/[?？]["”]?$/.test(t0) && !t0.includes(String(line).replace(/^"|"$/g, ""))) x.text += "\n\n" + (/^"/.test(line) ? `${jo(CHAR[who].name, "이", "가")} 덧붙였다. ` : "") + vo(s, who, { text: CT.fill(s, line, { n: CHAR[who].name }) }).text; }  
+    else if (line) x.text += "\n\n" + vo(s, who, { text: CT.fill(s, line, { n: CHAR[who].name }) }).text;
     x.alReact = rk; scenes.push(x); if (ALS) ALS.rum++; R[cid] = st; R._t = s.t; R._n = (R._n || 0) + 1; return;
   }
 }

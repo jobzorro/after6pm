@@ -275,7 +275,7 @@ export function guestMonth(s, r, scenes) {
   const T = J.list ? r.pick(J.list(s)) : null;
    
   let w = null;
-  if (e.who) { const pool = (s.cast || []).filter((id) => clientOk(s, id, { board: "partyroom" }));   if (pool.length && r.chance(0.5)) { w = r.pick(pool); ensureRel(s, w); } }
+  if (e.who) { const pool = (s.cast || []).filter((id) => clientOk(s, id, { board: "partyroom" }) && !(e.id === "pr_propose" && CHAR[id]?.roles?.includes("romance"))  );   if (pool.length && r.chance(0.5)) { w = r.pick(pool); const q = s.rel?.[w]; if (q && s.t - (q.met ?? s.t) >= 12) w = null;   else ensureRel(s, w); } }
   const sc = { kind: "event", tag: "손님", onChoose: "gs_ev", gs: e.id, gj: e.j, ...(T ? { gsT: T.id } : {}), ...e.mk(s, T || {}, w) };
   if (w) { sc.who = w; sc.expr = e.g ? "smile" : "neutral"; }
   if (e.j === "airbnb" && !e.g) abUndWarn(s, sc, e.id);

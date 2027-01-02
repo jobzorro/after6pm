@@ -55,7 +55,7 @@ export function atLaunch(s, r, A, ctx) {
   else if (p === "meet") { const du = ctx.domU(A.dom); if (A.dom && du > 0) { u = u * (1 + du / 100) + 5; b += 15; line = `업계 단톡방에 링크를 돌렸다. "이거 우리 업계 사람이 만든 거래요."`; } else { u *= 0.9; line = `모임에 가서 말을 꺼냈지만 다들 다른 업종이었다.`; } }
   else if (p === "syn") { const f = s.ins?.f || 0, n = ctx.otherJobs; const add = Math.min(50, Math.round(f / 50000)) + 6 * Math.min(2, n); if (add > 0) { u += add; b += 8; line = f >= 50000 ? `인별에 올린 소개 영상에서 링크를 눌러 들어온 사람이 ${add}명.` : `다른 투잡 손님들에게 먼저 써 보라고 권했다.`; } else { u *= 0.9; line = `알릴 데가 마땅치 않았다.`; } }
   else if (p === "ad") { const cost = Math.round(K.ad * pi); ctx.expense(cost); u += r.int(K.adU[0], K.adU[1]); b += 10; line = `광고비 ${jo(won(cost), "을", "를")} 썼다. 들어온 만큼은 들어왔다.`; }
-  else if (p === "free") { u *= K.free; b += 10; A.frM = K.frM; line = `첫 석 달 무료. 가입은 쏟아지는데 통장은 조용하다.`; }
+  else if (p === "free") { u *= K.free; b += 10; A.frM = K.frM; line = A.vd === "flop" ? `첫 석 달 무료. 공짜라고 크게 적었는데도 조용하다.` : `첫 석 달 무료. 가입은 쏟아지는데 통장은 조용하다.`; }
   if (A.ic?.d) b += 5;  
   A.users = Math.max(1, Math.round(u)); A.buzz = Math.min(80, Math.round(b)); A.best = Math.max(A.best || 0, A.users);
   return [line, fee].filter(Boolean).join("\n");

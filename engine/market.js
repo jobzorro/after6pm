@@ -228,7 +228,7 @@ export const MK_EV = [
     ["save", "불안을 팔지 않는다", "학부모들이 그 차분함을 믿었다."],
   ] },
    
-  { id: "ta_ai", job: "tarot", g: false, v: -0.18, m: [6, 10], w: (s) => (s.era?.ai ? 2 : 1), n: "AI 운세 앱이 떴다", text: "'AI 타로, 하루 한 번 무료' 앱이 순위 1위다. 손님이 물었다. \"앱이랑 뭐가 달라요?\"", ch: [
+  { id: "ta_ai", job: "tarot", g: false, v: -0.18, m: [6, 10], w: (s) => (s.era?.ai ? 2 : 1), n: "AI 운세 앱이 떴다", re: "지난번 그 앱은 조용해졌는데 이번에는 말을 하는 앱이 나왔다. 카드를 뒤집으며 한숨까지 쉰다. 손님이 물었다. \"이 앱은 저보고 먼저 밥 먹었냐고 물어요. 선생님은요?\"", text: "'AI 타로, 하루 한 번 무료' 앱이 순위 1위다. 손님이 물었다. \"앱이랑 뭐가 달라요?\"", ch: [
     ["price", "짧은 저가 상담을 만든다", "가볍게 오는 손님은 잡았다. 단가는 낮다."],
     ["switch", "AI가 못 하는 대면 '깊은 상담'으로 간다", ["눈을 보고 듣는 상담에 손님이 다시 왔다.", "깊은 상담은 비싸다는 말만 들었다."], "talk"],
     ["hold", "내 방식대로 본다", "앱을 써 본 손님들이 결국 돌아왔다. 시간이 걸렸다."],
@@ -264,13 +264,15 @@ const BY_ID = Object.fromEntries(MK_EV.map((e) => [e.id, e]));
 
 function st(s) { if (!s.mk) s.mk = { evT: -99, seen: {}, list: [] }; return s.mk; }
  
-export function netOf(s, job) { const V = s.mk, hf = (n) => (1 + clamp(n + LONE.dryCut(s) + BET2.netCut(s, job)  , MK_BAL.lo, MK_BAL.hi)) * (1 + TMB.halfCut(s, job)) - 1;   if (!V) return hf(0); let n = 0; for (const x of V.list) if (x.job === job && x.until > s.t) n += x.v; return hf(n); }
+export const hyCut = (s, job) => { const c = s.hy?.cut; return c && c.to > s.t ? -(["chicken", "pr", "airbnb", "ucafe"].includes(job) ? Math.min(0.5, c.p) : c.p) : 0; };  
+export function netOf(s, job) { const V = s.mk, hf = (n) => (1 + clamp(n + LONE.dryCut(s) + BET2.netCut(s, job)  , MK_BAL.lo, MK_BAL.hi)) * (1 + TMB.halfCut(s, job)) * (1 + hyCut(s, job)) - 1;   if (!V) return hf(0); let n = 0; for (const x of V.list) if (x.job === job && x.until > s.t) n += x.v; return hf(n); }
 export function activeOf(s, job) { return (s.mk?.list || []).filter((x) => x.job === job && x.until > s.t); }
 const jobsOf = (e) => (Array.isArray(e.job) ? e.job : [e.job]);
 function okEv(s, e, job) {
   if (!isOn(s, job)) return false;
   if (!e.g && hitByEra(s, job)) return false;  
   if (activeOf(s, job).length) return false;  
+  if (e.id === "ch_fee" && s.t - (s.chicken?.seen?.e05 ?? -99) < 24) return false;  
   if (st(s).seen[e.id] !== undefined && s.t - st(s).seen[e.id] < MK_BAL.again) return false;
   const P = s.sj?.rp?.[job]; if (!P || P.t0 === undefined || s.t - P.t0 < 3) return false;  
   return !e.need || e.need(s);
@@ -293,7 +295,7 @@ export function marketMonth(s, r, notes, scenes) {
     const c2 = Math.round(prof * (1 + rv) * (1 + mk) * cut);
     if (c2 > 0) { s.cash -= c2; addMoney(s, "exp", CUT_LABEL, c2); } else if (c2 < 0) { s.cash -= c2; addMoney(s, "inc", CRUISE_LABEL, -c2); }
     const rem = prof * (1 + rv) * (1 + mk) * (1 - cut) - scAmt, fl = FP.settle(s, job, rem);  
-    LS.settle(s, job, rem - fl); put();
+    LS.settle(s, job, rem - fl); { const lb = rem > 0 && s.t >= 36 ? Math.round(rem * D.lifeK(job)) : 0; if (lb > 0) { s.cash += lb; addMoney(s, "inc", CRUISE_LABEL, lb); } }   put();
   }
   SC.equipMonth(s, r, scenes);  
    
@@ -318,6 +320,7 @@ export function marketMonth(s, r, notes, scenes) {
   if (!pool.length || !r.chance(MK_BAL.chance)) return;
   const tot = pool.reduce((a, x) => a + x.w, 0); let v = r.next() * tot, pk = pool[0];
   for (const x of pool) { v -= x.w; if (v <= 0) { pk = x; break; } }
+  if (V.seen[pk.e.id] != null) (V.re ||= {})[pk.e.id] = 1;  
   V.evT = s.t; V.seen[pk.e.id] = s.t;
   if (!pk.e.g && yhOk(s)) {  
     const nm = D.SIDEJOBS[pk.job]?.n || pk.job;
@@ -337,7 +340,7 @@ function evScene(s, r, e, job) {
     const eff = k === "spend" ? { cash: -M(s, cost || 40) } : k === "price" ? { mental: -1 } : k === "hold" ? { mental: -2 } : k === "ride" ? { hp: -5, mental: -1 } : k === "save" ? { mental: 2 } : {};
     return { t: k === "spend" ? `${t} (${M(s, cost || 40)}만 원)` : t, eff, text: res };
   });
-  return { kind: "event", tag: "시장", warn: !e.g && e.v <= -0.2 ? { head: e.n, sub: `${nm} · 시장 충격` } : undefined, title: `시장 ${e.g ? "호재" : "충격"} · ${e.n}`, text: `${(e.id === "ps_holi" && GU.alt(s, "petsit", "golden", 1)) || ((s.co?.quit || s.co?.fired) && e.textQ) || e.text}\n(${nm} 이익 ${sgn(e.v)}${pct(e.v)} · 약 ${mo}개월. 고르는 대응에 따라 달라져요)`, onChoose: "mk_ev", mk: e.id, mkJob: job, mkMo: mo, choices };
+  return { kind: "event", tag: "시장", warn: !e.g && e.v <= -0.2 ? { head: e.n, sub: `${nm} · 시장 충격` } : undefined, title: `시장 ${e.g ? "호재" : "충격"} · ${e.n}`, text: `${(e.re && s.mk?.re?.[e.id] && e.re) || (e.id === "ps_holi" && GU.alt(s, "petsit", "golden", 1)) || ((s.co?.quit || s.co?.fired) && e.textQ) || e.text}\n(${nm} 이익 ${sgn(e.v)}${pct(e.v)} · 약 ${mo}개월. 고르는 대응에 따라 달라져요)`, rpT: `\n(${nm} 이익 ${sgn(e.v)}${pct(e.v)} · 약 ${mo}개월. 고르는 대응에 따라 달라져요)`, onChoose: "mk_ev", mk: e.id, mkJob: job, mkMo: mo, choices };
 }
 
 export const MK_CHOOSE = {
@@ -361,8 +364,8 @@ export const MK_CHOOSE = {
 
  
 export function boardInfo(s, job) {
-  const L = activeOf(s, job); if (!L.length) return null;
-  return { net: netOf(s, job), list: L.map((x) => ({ n: x.n, v: x.v, left: x.until - s.t })).concat(TMB.halfCut(s, job) ? [{ n: "반만 하는 중", v: TMB.halfCut(s, job), left: 1 }] : []).concat(LONE.dryCut(s) ? [{ n: LONE.homeOn(s) ? "집에 내 편이 있다" : "사람 없이 일만 한다", v: LONE.dryCut(s), left: 1 }] : []) };
+  const L = activeOf(s, job); if (!L.length) return null; const yb = BET2.netCut(s, job);
+  return { net: netOf(s, job), list: (hyCut(s, job) ? [{ n: s.hy.cut.n, v: hyCut(s, job), left: s.hy.cut.to - s.t }] : []).concat(L.map((x) => ({ n: x.n, v: x.v, left: x.until - s.t })).concat(TMB.halfCut(s, job) ? [{ n: "반만 하는 중", v: TMB.halfCut(s, job), left: 1 }] : []).concat(LONE.dryCut(s) ? [{ n: LONE.homeOn(s) ? "집에 내 편이 있다" : "사람 없이 일만 한다", v: LONE.dryCut(s), left: 1 }] : []).concat(yb ? [{ n: yb > 0 ? "큰일을 해낸 뒤" : BET2.live(s, job) ? "큰일에 매달리는 중" : "큰일이 남긴 것", v: yb, left: 1 }] : []))   };
 }
  
 export function marketDemo(s, job, id) { const e = id ? BY_ID[id] : MK_EV.find((x) => jobsOf(x).includes(job) && !x.g); if (!e) return; st(s).list.push({ id: e.id, job, v: e.v * 0.55, until: s.t + 6, n: e.n }); }

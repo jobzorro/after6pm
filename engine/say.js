@@ -8,8 +8,10 @@ const tagOf = (x) => (hashStr(typeof x === "string" ? x : String(x?.id || x?.t |
 export function fresh(s, key, L, r) {
   if (!Array.isArray(L) || !L.length) return null; const S = (s.say = s.say && typeof s.say === "object" ? s.say : {}), used = Array.isArray(S[key]) ? S[key] : [];
   let c = L.filter((x) => !used.includes(tagOf(x))); if (!c.length) { const half = used.slice(-Math.floor(L.length / 2)); c = L.filter((x) => !half.includes(tagOf(x))); if (!c.length) c = L; }
+  const TK = /^(?:ro|po):/.test(key), G = TK ? (Array.isArray(S._g) ? S._g : []) : null; if (TK) { const f = c.filter((x) => !G.includes(tagOf(x))); if (f.length) c = f; }  
   const x = r ? r.pick(c) : c[mix(hashStr(`${s.seed}|say|${key}|${s.t}|${used.length}`)) % c.length];
   delete S[key]; S[key] = [...used.filter((q) => q !== tagOf(x)), tagOf(x)].slice(-Math.min(KEEP, Math.max(1, L.length - 1)));
+  if (TK) { delete S._g; S._g = [...G, tagOf(x)].slice(-80); }
   const ks = Object.keys(S); if (ks.length > KEYS) delete S[ks[0]];  
   return x;
 }

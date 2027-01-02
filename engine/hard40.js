@@ -73,7 +73,7 @@ export function layScene(s, b, wonF) {
 }
 
  
-export function earlyOk(s) { if (s.co?.move) return false; return (target(s) && age(s) >= HARD40.earlyAge) || (age(s) >= 45 && s.co.rank >= 3 && !D.RANKS[s.co.rank]?.exec); }
+export function earlyOk(s) { if (s.co?.move) return false; if (s.co?.newT != null && s.t - s.co.newT < 24) return false;   return (target(s) && age(s) >= HARD40.earlyAge) || (age(s) >= 45 && s.co.rank >= 3 && !D.RANKS[s.co.rank]?.exec); }
 export const earlyW = (s) => (target(s) ? HARD40.early[stage(s)] : 3);
 const EARLY = [
   "인사팀장이 커피를 사 줬다. \"이번에 희망퇴직 조건이 좋습니다. {m}개월 치 드려요.\" 커피는 맛있었다. 그게 더 서늘했다.",
@@ -89,7 +89,7 @@ const YOUTH = [
   "회사가 '젊은 조직' 개편을 발표했다. 실무 회의는 30대 중심으로 바뀌었고, 내 이름은 '자문' 칸으로 옮겨졌다. 자문을 구하러 오는 사람은 아직 없다.",
   "새 협업 툴이 들어왔다. 회의는 줄었고 이모지는 늘었다. 내 보고서는 아무도 안 열었는데 막내의 스레드에는 불꽃이 열두 개 달렸다.",
 ];
-export const youthEv = (s) => ({ title: "젊은 조직으로 개편", text: rot(s, "youth", YOUTH), choices: ["새 툴을 배운다 (다음 달 행동력 −1, 커리어 +3)", "하던 대로 버틴다 (성과 35로, 멘탈 −4)"] });
+export const youthEv = (s) => ({ title: "젊은 조직으로 개편", text: rot(s, "youth", YOUTH), choices: ["새 툴을 배운다 (다음 달 행동력 −1, 커리어 조금 오름)", "하던 대로 버틴다 (성과 35로, 멘탈 −4)"] });
 export const juniorOk = (s) => target(s) && s.co.rank <= 4 && s.h40?.juniorT == null && s.flags.lt_hyr2 == null   && !(D.LGD_ON && s.seat?.lead != null);  
 export const youthOk = (s) => target(s) && s.co.rank >= 3;
 export const goodW = (s) => (target(s) ? HARD40.goodW : 1);

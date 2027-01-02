@@ -8,7 +8,7 @@
  
  
 import { addMoney, log, won, monthlySpend, quitReady, mod, jo } from "../core.js";
-import { bossN } from "../coseat.js";
+import { bossN, bossT } from "../coseat.js";
 import * as BT from "../by_tree.js";  
 import { waiting } from "../hard40.js";
 import * as GEN from "../../gen/data.js";
@@ -83,14 +83,14 @@ const askText = (s, d) => { let i = Math.max(0, d.ask - 1) % ASK.length; for (le
 export function askScene(s) {
   const B = s.buying, d = dy(B), A = BY_DAY.ask, have = s.cash + s.invest, mo = Math.max(1, monthlySpend(s)), m = Math.floor(have / mo), x = s.yearX || 0;
   const barred = mod(s, "quitLock", false) && !quitReady(s).ok, go = (B.mode || 0) >= A.mode && m >= A.emer && !barred;  
-  const num = `(비상금은 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산의 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
+  const num = `(비상금은 생활비 ${m >= 24 ? Math.floor(Math.min(m, 999) / 12) + "년" : m + "달"} 치${x >= 0.05 ? ` · 지난 결산에서 새로 넣은 돈까지 빼면 투잡 이익은 연봉의 ${x.toFixed(1)}배` : ""})`;
   const sc = { kind: "event", tag: "구매대행", title: "못 간 낮", bg: "desk", byAsk: d.ask, text: `${askText(s, d)}\n\n${num}`, best: [] };
   if (!go) return { ...sc, onChoose: "by_dayq", choices: [
     { t: (B.mode || 0) < A.mode ? "장부를 한 번 더 펴 본다" : "창고 열쇠를 한번 만져 본다", eff: { mental: 2 }, text: (B.mode || 0) < A.mode ? "아직은 상자 몇 개짜리 가게다. 내 창고가 생기면 그때 다시 세어 보기로 했다." : m < A.emer ? "통장이 아직 얇다. 생활비 여섯 달 치를 먼저 모으기로 했다." : "선퇴사는 안 하기로 정해 둔 사람이다. 투잡이 연봉을 넘는 해까지 기다리기로 했다." },
     { t: "내일 출근 준비를 한다", eff: {}, text: "알람을 여섯 시 반에 맞췄다. 검은 칸은 다음 달에도 생길 것이다." }] };
   return { ...sc, onChoose: "full_ev", fullJob: "buying", choices: [
     { t: "회사를 나와 낮에 일한다", eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. ${x >= 1 ? "" : "연봉만큼 벌던 건 아니다. 대신 낮이 생긴다. "}월급은 끊기고, 세관 창구가 문 여는 시각에 갈 수 있다.` },
-    { t: "아직은 병행한다", eff: { mental: 2 }, text: "월급날을 세어 봤다. 한 해만 더 다니며 모으기로 했다. 퇴사 버튼은 회사 화면에 늘 있다." }] };
+    { t: "아직은 병행한다", eff: { mental: 2 }, text: (d.ask > 1 && GEN.L45?.res?._dayjob?.[d.ask - 2]) || "월급날을 세어 봤다. 한 해만 더 다니며 모으기로 했다. 퇴사 버튼은 회사 화면에 늘 있다." }] };
 }
 
  
@@ -131,7 +131,7 @@ export function dayScene(s, e) {
   if (typeof e === "string") e = DAYS.find((q) => q.k === e) || DAYS[0]; e = ver(s, e);
   const B = s.buying, v = valOf(s, e), n = halfN(s), H = BY_DAY.half, u = n * BY_DAY.halfUp; s._byDay = { k: e.k, v, n };
   return { kind: "event", tag: "평일 낮", bg: "desk", title: e.t, text: `${e.x}\n\n(걸린 돈 약 ${won(v)})`, onChoose: "by_day", best: [], choices: [
-    { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bossN(s)} 호감 −${H[1] + u}`, eff: {}, text: `${e.half.split("{팀장}").join(bossN(s))}${n >= 2 ? ` ${jo(bossN(s), "은", "는")} 이번에는 이유를 묻지 않았다. 그게 더 무섭다.` : ""}` },
+    { t: `${n ? `또 반차를 낸다(1년 새 ${n + 1}번째)` : "반차를 낸다"} · 회사 성과 −${H[0] + u} · ${bossN(s)} 호감 −${H[1] + u}`, eff: {}, text: `${bossT(s, e.half)}${n >= 2 ? ` ${jo(bossN(s), "은", "는")} 이번에는 이유를 묻지 않았다. 그게 더 무섭다.` : ""}` },
     { t: "잠깐 빠져나와 뛰어갔다 온다", check: { stat: "talk", dc: BY_DAY.dc[clamp(B.mode, 2, 4)] }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: { mental: -3 } } },
     { t: "자리를 못 비운다", eff: {}, text: e.miss }] };
 }

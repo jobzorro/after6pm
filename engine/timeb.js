@@ -6,7 +6,7 @@
 import * as D from "./defs.js";
 import * as GEN from "../gen/data.js";
 import * as RD from "./round.js";
-import { hashStr } from "./rng.js";
+import { hashStr } from "./rng.js"; import * as FIT from "./fit.js";
 export const on = () => !!D.TIMEB_ON;
 export const TB = {
   job: { pr: 8, cs: 10, insta: 9, airbnb: 7, ucafe: 6, tutoring: 8, webnovel: 10, tarot: 7, petsit: 9, vibe: 10, carwash: 10, buying: 8, chicken: 22, club: 5, pioneer: 9 }, grow: 0.15, growMax: 0.6, crew: 0.6, half: 0.6, halfPay: 25,
@@ -49,11 +49,13 @@ const fill = (s, t) => { const A = s.sj?.active || [], j = A[hn(`${s.seed}|jb|${
 const scOf = (s, x, o) => ({ kind: "event", bg: "desk", view: "desk", pace: "keep", onChoose: "timeb", title: fill(s, x.t), text: fill(s, x.x), choices: x.c.map((c) => ({ t: fill(s, c.t), text: fill(s, c.r), eff: {} })), ...o });
 export function askScene(s) { const x = T().ask; if (!x) return null; const sc = scOf(s, x, { tag: "출근길", id: "tb_ask", bg: "street", view: "street", tb: { k: "ask" } }); sc.choices.forEach((c, i) => { c.t += ` (한 달 ${X.won(fareOf(s, i))} · ${TB.hp[i] ? `회복 −${TB.hp[i]}` : "안 지친다"} · 주 ${TB.go[i]}시간)`; }); return sc; }
 export function slipScene(s) {
-  const out = outCo(s), n = (s.sj?.active || []).length, x = pickL(s, (T().slip || []).filter((q) => (!q.w || (q.w === "in") === !out) && (q.k !== "clash" || n >= 2)), "slip"); if (!x) return null;
+  const out = outCo(s), n = (s.sj?.active || []).length, x = pickL(s, (T().slip || []).filter((q) => (!q.w || (q.w === "in") === !out) && (q.k !== "clash" || n >= 2) && (q.k !== "miss" || FIT.need1(s, "guest"))  ), "slip"); if (!x) return null;
   const P = X.pi(s), side = Math.max(0, s.lastSide || 0), v = Math.round(Math.max(40 * P, Math.min(side * 0.25, 300 * P))), atCo = x.k === "doze", sc = scOf(s, x, { tag: "잠이 모자라다", id: "tb_slip", ...(atCo ? {} : ((b) => ({ bg: b, view: b }))({ slip_glass: "cafe", slip_lap: "street", slip_knife: "home" }[x.id] || "home")), tb: { k: "slip", co: atCo ? 1 : 0 } });
   sc.choices[0].eff = atCo ? { boss: -5, eye: 6, mental: -2 } : { cash: -v, cashAs: x.k === "hurt" ? "병원비" : "약속 못 지킨 값" }; sc.choices[1].eff = atCo ? { hp: -14, eye: 3 } : { hp: -16, mental: -4, ap: -1 }; return sc;
 }
-export function pushScene(s) { const x = pickL(s, T().push, "push"); if (!x) return null; const sc = scOf(s, x, { tag: "회사", id: "tb_push", tb: { k: "push" } }), r = s.co.rank; sc.choices[0].eff = { ap: r >= 4 ? -3 : -2, perf: 6, boss: 5, eye: -10 }; sc.choices[1].eff = { ap: -1, eye: -3 }; sc.choices[2].eff = { perf: -8, boss: -7, eye: 9 }; return sc; }
+ 
+const PUSH = { push_calendar: [1, 3, 4, 8], push_film: [1, 2, 7, 6], push_scout: [1, 4, 6, 5], push_chairs: [1, 5, 2, 8], push_folder: [2, 8, 3, 9], push_ailesson: [2, 4, 6, 11], push_newsys: [2, 7, 4, 9], push_visitor: [2, 3, 9, 9], push_calls: [2, 4, 5, 13], push_taskforce: [2, 6, 7, 8], push_audit: [3, 9, 3, 14], push_merge: [3, 11, 4, 9], push_interview: [3, 5, 8, 13], push_font: [3, 7, 8, 11], push_manual: [3, 10, 3, 12], push_power: [3, 8, 4, 15] };
+export function pushScene(s) { const x = pickL(s, T().push, "push"); if (!x) return null; const sc = scOf(s, x, { tag: "회사", id: "tb_push", tb: { k: "push" } }), [w, p, b, e] = PUSH[x.id] || [2, 6, 5, 10], no = [0, 5, 8, 10][w]; sc.tb.p = [p, 0, -no]; sc.choices[0].eff = { ap: -Math.min(w, s.co.rank >= 4 ? 3 : 2), perf: p, boss: b, eye: -e }; sc.choices[1].eff = { ...(w > 1 ? { ap: -1 } : { hp: -3 }), eye: -Math.round(e * 0.3) }; sc.choices[2].eff = { perf: -no, boss: -no + 1, eye: no + 1 }; return sc; }
 export function month(s, notes, scenes) {  
   if (!live(s)) return; const V = (s.tb ||= {}), out = outCo(s), lv0 = X.leave(s), A = s.sj?.active || [];
   for (const k of Object.keys(V.half || {})) if (!A.includes(k)) delete V.half[k];
@@ -66,5 +68,5 @@ export function month(s, notes, scenes) {
     if (!busy() && (V.pT == null || s.t - V.pT >= TB.pushGap) && hu(`${s.seed}|push|${s.t}`) < TB.pushP) { const sc = pushScene(s); if (sc) { V.pT = s.t; scenes.push(sc); } }
   }
 }
-export function choose(s, i, sc) { const f = sc?.tb; if (f?.k === "ask") { setGo(s, i); return [`${GO[i][0]}로 다닌다 · 한 달 ${X.won(fareOf(s, i))}`]; } if (f?.k === "push") { const p = [6, 0, -8][i] || 0; if (p) { s.co.perf = Math.max(0, Math.min(100, s.co.perf + p)); return [`회사 성과 ${p > 0 ? "+" : "−"}${Math.abs(p)}`]; } } return []; }
+export function choose(s, i, sc) { const f = sc?.tb; if (f?.k === "ask") { setGo(s, i); return [`${GO[i][0]}로 다닌다 · 한 달 ${X.won(fareOf(s, i))}`]; } if (f?.k === "push") { const p = (f.p || [6, 0, -8])[i] || 0; if (p) { s.co.perf = Math.max(0, Math.min(100, s.co.perf + p)); return [`회사 성과 ${p > 0 ? "+" : "−"}${Math.abs(p)}`]; } } return []; }
 export const stale = (s, sc) => { const f = sc?.tb; return !!f && ((f.k === "push" || f.k === "ask" || f.co) && (outCo(s) || X.leave(s))); };

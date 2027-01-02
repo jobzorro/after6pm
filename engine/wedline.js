@@ -6,6 +6,7 @@
 import * as D from "./defs.js";
 import { CHAR, jo, isRomanceable } from "./core.js";
 import { isJon } from "./ptalk.js";
+import * as L45 from "./life45.js";
 import * as GEN from "../gen/data.js";
 
 export const on = () => !!D.WEDLINE_ON;
@@ -23,7 +24,8 @@ const spName = (s) => CHAR[s.fam?.spouse]?.name || "그 사람";
 const fill = (s, id, t) => String(t || "").replace(/\{n\}/g, CHAR[id]?.name || "").replace(/\{sp\}/g, spName(s));
 const say = (s, id, o) => (o ? fill(s, id, (jonTo(id) ? o.p : o.b) || o.b || o.p || "") : "");
 
-export const cutOf = (s, id) => on() && s.rel?.[id]?.wl?.cut != null;
+export const cutWl = (s, id) => on() && s.rel?.[id]?.wl?.cut != null;
+export const cutOf = (s, id) => cutWl(s, id) || L45.away(s, id);  
  
 export function locked(s, id) {
   if (!on() || !s.fam?.spouse) return false; const x = s.rel?.[id], c = CHAR[id]; if (!c || x?.spouse || x?.affair || id === s.fam.spouse) return false;
@@ -78,10 +80,10 @@ export function month(s, r, scenes) {
   if (busy) return false;
   const C = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && locked(s, id) && !x.wl?.cut && x.wl?.sk == null && (x.aff || 0) >= 70 && s.t - (x.last ?? -99) <= 6);
   if (!C.length || s.t - (s.fam.marriedT ?? s.t) < 3 || s.t - (s.flags?.wlSok ?? -99) < 4 || !r.chance(0.3)) return false;
-  const [id, x] = r.pick(C), t = typeOf(id), sc = pick(W().sok?.[t], `${id}:sk`); if (!sc) return false;
+  const [id, x] = r.pick(C), t = typeOf(id), sc = pick((W().sok?.[t] || []).filter((q) => !(s.fam?.nocer && /청첩장|축의금/.test(JSON.stringify(q))))  , `${id}:sk`); if (!sc) return false;
   wl(x).sk = s.t; s.flags = s.flags || {}; s.flags.wlSok = s.t;
   const CH = W().sokCh || {}, near = t === "sway" && !hasKid(s);
-  const ch = [["ignore", 0, 0], ["line", -8, 0], ...(near ? [["near", 5, 1]] : [])].filter(([k]) => CH[k]).map(([k, aff, nn]) => ({ t: CH[k].t, eff: { aff }, text: `{${id}}"${say(s, id, CH[k].after)}" ${fill(s, id, CH[k].after?.nar || "")}`.trim(), wk: k, nn }));
+  const ch = [["ignore", 0, 0], ["line", -8, 0], ...(near ? [["near", 5, 1]] : [])].filter(([k]) => CH[k]).map(([k, aff, nn]) => ({ t: CH[k].t, eff: { aff }, text: CH[k].by?.[sc.title]   ? fill(s, id, CH[k].by[sc.title]) : `{${id}}"${say(s, id, CH[k].after)}" ${fill(s, id, CH[k].after?.nar || "")}`.trim(), wk: k, nn }));
   if (!ch.length) return false;
   scenes.push({ kind: "event", who: id, expr: "sad", tag: "속앓이", title: fill(s, id, sc.title), text: say(s, id, sc.text), onChoose: "wl_sok", choices: ch });
   return true;

@@ -5,6 +5,7 @@
  
  
  
+import * as L45 from "./life45.js";  
 import * as SYN from "./syn.js";  
 import * as D from "./defs.js";
 import * as REG from "./reg.js";
@@ -69,7 +70,7 @@ const cardTxt = (id) => { const c = CARD[id]; if (!c) return ""; const n = CARDS
 export function cards(s) { const x = X(s); if (!ON || !x) return []; return Object.entries(x.cards).sort((a, b) => a[1] - b[1]).map(([id]) => CARD[id]).filter(Boolean); }
  
 export function sitRows(s, id) {
-  const x = X(s) || {}, P = s.lastYearSide || 0, C = x.corp, rev = ["작년 투잡 매출", won(Math.max(x.lastRev || 0, P))  ], prof = ["작년 투잡 이익", won(P)], hid = ["숨긴 세금", x.hid > 0 ? won(x.hid) : "없음"];
+  const x = X(s) || {}, P = s.lastYearSide || 0, C = x.corp, rev = ["작년 투잡 매출", won(Math.max(x.lastRev || 0, P))  ], prof = ["작년 투잡 이익(적자 난 달은 빼고)", won(P)]  , hid = ["숨긴 세금", x.hid > 0 ? won(x.hid) : "없음"];
   const L = {
     t_base: () => [prof, ["신고", C ? "법인(채 세무사 기장)" : s.taxPro ? "채 세무사가 맡음" : "직접"]],
     t_corp: () => (C ? [["법인 몫", won(C.acct)], ["생활비로 꺼내는 몫", `${Math.round(C.share * 100)}%`]] : [["지금", "개인사업자"], rev]),
@@ -89,7 +90,8 @@ export function sitRows(s, id) {
 }
 
  
-export function caughtMul(s) { const x = X(s); if (!ON || !x) return 1; return (x.cm || 1) * (x.split ? TXK.cmSplit : 1); }
+const repNow = (s) => (s.flags?.sideRep ?? -9) > (s.co?.newT ?? -1);  
+export function caughtMul(s) { const x = X(s); if (!ON) return 1; if (!x) return repNow(s) ? TXK.cmRep : 1; return Math.min(x.cm || 1, repNow(s) ? TXK.cmRep : 1) * (x.split ? TXK.cmSplit : 1); }
  
 export function soft(s, scenes, co) {
   const x = X(s); if (!ON || !x || !(x.soft > 0)) return false; x.soft--; co.eye = 30;
@@ -108,12 +110,15 @@ export function insCatch(s, scenes) {
 function ev(s, o) { if (/채 세무사|채윤정/.test(o.text || "")) T(s).chae = 1;   return { kind: "event", best: [], ...o, onChoose: o.onChoose || "tx_any" }; }
 
  
+const payX = (s, P) => { const r = P / Math.max(1, salary(s) * 12); return r < 1.25 ? "투잡 이익이 연봉만큼 커졌다." : r < 1.75 ? "투잡 이익이 연봉의 한 배 반이 됐다." : r < 2.5 ? "투잡 이익이 연봉의 두 배쯤 됐다." : `투잡 이익이 연봉의 ${Math.round(r)}배쯤 됐다.`; };
+
+ 
 function aprilScene(s) {
   s.taxAsk = (s.taxAsk || 0) + 1; s.taxAskT = s.t;
   const P = persBase(s), est = Math.round(rateTax(P) * mults(s));
   const taxOut = !atCo(s), taxMust = taxOut || P >= salary(s) * 12;
   return { kind: "event", tag: "세금", title: s.taxAsk > 1 ? "세무사 친구의 잔소리" : "종합소득세 신고 안내문", onChoose: "tx_apr", best: [],
-    text: s.taxAsk > 1 ? `"작년 투잡 수입이 ${won(P)}? 그 정도면 혼자 하다 큰일 나." 경비 처리만 잘해도 세금이 확 준다고 한다.` : `국세청 안내문이 왔다. 작년 투잡 이익 ${won(P)}, 예상 세금 약 ${won(est)}. ${taxMust ? (taxOut ? "회사 그늘이 없으니 신고는 온전히 내 몫이다. " : "투잡 이익이 연봉만큼 커졌다. 이제는 조용히 넘어갈 크기가 아니다. ") : ""}5월까지 신고해야 한다. 영수증은 서랍 어딘가에…`,
+    text: s.taxAsk > 1 ? `"작년 투잡 수입이 ${won(P)}? 그 정도면 혼자 하다 큰일 나." 경비 처리만 잘해도 세금이 확 준다고 한다.` : `국세청 안내문이 왔다. 작년 투잡 이익 ${won(P)}, 예상 세금 약 ${won(est)}. ${taxMust ? (taxOut ? "회사 그늘이 없으니 신고는 온전히 내 몫이다. " : `${payX(s, P)} 이제는 조용히 넘어갈 크기가 아니다. `) : ""}5월까지 신고해야 한다. 영수증은 서랍 어딘가에…`,
     choices: [
       { t: "세무사에게 맡긴다 (신고하는 달에만 수수료)", eff: {}, text: "세무사가 빠진 경비와 공제를 챙겨 줬다. 수수료는 분기마다 한 번, 5월에 한 번." },
       { t: "홈택수로 직접 한다", check: { stat: "num", dc: 58 }, ok: { text: "밤새 영수증과 씨름했다. 제대로 냈다.", eff: { mental: -3 } }, ng: { text: "경비 항목을 잘못 넣었다. 가산세 10%가 붙는다.", eff: { mental: -5 } } },
@@ -135,20 +140,20 @@ const mayOn = (s) => D.TAXDAY_ON && !s.taxPro && X(s)?.path !== "hide" && mayEst
 const NOTI = ["우편함에 얇은 봉투가 하나 와 있다. 얇은데 무겁다.", "올해도 봉투가 왔다. 봉투 색만 봐도 안다."];
 function noticeScene(s) {
   const e = mayEst(s);
-  return ev(s, { title: "국세청 안내문", tag: "세금", pace: "keep", now: true, text: `${NOTI[Math.min(1, rcOf(s).nt || 0)]}${s.cash < e ? "\n\n다음 달까지 모자란 돈을 채워야 한다." : ""}`, tbl: { head: ["안내문", "돈"], rows: [{ c: ["작년 투잡 이익", won(persBase(s))] }, { c: ["5월에 낼 세금(약)", won(e)], rec: 1 }, { c: ["지금 통장", won(Math.round(s.cash))] }, ...(s.cash < e ? [{ c: ["모자란 돈", won(Math.round(e - s.cash))] }] : [])] },
+  return ev(s, { title: "국세청 안내문", tag: "세금", pace: "keep", now: true, text: `${NOTI[Math.min(1, rcOf(s).nt || 0)]}${s.cash < e ? "\n\n다음 달까지 모자란 돈을 채워야 한다." : ""}`, tbl: { head: ["안내문", "돈"], rows: [{ c: ["작년 투잡 이익(적자 난 달은 빼고)", won(persBase(s))] }, { c: ["5월에 낼 세금(약)", won(e)], rec: 1 }, { c: ["지금 통장", won(Math.round(s.cash))] }, ...(s.cash < e ? [{ c: ["모자란 돈", won(Math.round(e - s.cash))] }] : [])] },
     choices: [{ t: "냉장고에 붙여 둔다", eff: {}, text: "자석으로 눌러 뒀다. 문을 열 때마다 눈이 마주친다." }] });
 }
 const MAYT = ["영수증이 서랍에서 한 움큼 나왔다. 1년 치다. 투잡에 쓴 것과 야식이 사이좋게 섞여 있다.", "홈택수 로그인만 세 번 실패했다. 영수증 상자는 작년보다 두꺼워졌다.", "5월이다. 꽃은 밖에 피었고 나는 영수증 앞에 앉았다."];
 export function mayScene(s) {
   const x = T(s), rc = rcOf(s), P = persBase(s), e = mayEst(s), out = !atCo(s), must = out || P >= salary(s) * 12, ask = P >= (s.taxAsk ? 5000 : 2000);
-  const L = [{ t: "내가 영수증을 정리한다 (행동력 1)", key: "self", eff: {}, text: "밤새 영수증을 두 더미로 나눴다." }];
+  const L = [{ t: `내가 영수증을 정리한다 (행동력 1 · 세금 최대 −${Math.round(RC.max * 100)}%)`, key: "self", eff: {}, text: L45.resLine(s, "tax", "밤새 영수증을 두 더미로 나눴다.") }];
   if ((rc.n || 0) >= RC.from && rc.lr > 0) L.push({ t: `작년처럼 한다 (행동력 1 · 세금 −${Math.round(rc.lr * RC.rep * 100)}%)`, key: "rep", eff: {}, text: "작년에 만든 표에 숫자만 갈아 끼웠다. 한 시간 만에 끝났다." });
   L.push({ t: `세무사에게 맡긴다 (5월 ${won((x.lastRev || 0) >= TXK.bigRev ? TXK.feeMayBig : TXK.feeMay)} · 석 달마다 ${won(TXK.feeQ)} · 세금 −${Math.round((1 - TXK.pro) * 100)}%)`, key: "pro", eff: {}, text: "세무사가 빠진 경비와 공제를 챙겨 줬다. 다음 해부터는 알아서 해 주기로 했다." });
   L.push({ t: `그냥 낸다 (약 ${won(e)})`, key: "pay", eff: {}, text: "영수증 상자를 도로 서랍에 넣었다. 돈이 시간보다 싸게 느껴지는 날이 있다." });
   if (ask && !must) L.push({ t: "투잡은… 신고 안 해도 되겠지?", key: "skip", eff: {}, text: "회사원이라 그런지 아무 연락도 없었다. 휴." });
   const first = !(rc.n || 0) && (rc.nt || 0) < 2, mt = first ? [MAYT[0], MAYT[2]][(s.year || 0) % 2] : MAYT[(s.year || 0) % MAYT.length];  
   return { kind: "event", tag: "세금", title: "5월 종합소득세", onChoose: "tx_may", best: [], pace: "keep", now: true, may: { ask, tax: Math.round(e / SYN.pi(s)) },
-    text: `${mt  }${must && ask ? out ? "\n\n회사 그늘이 없으니 신고는 온전히 내 몫이다." : "\n\n투잡 이익이 연봉만큼 커졌다. 조용히 넘어갈 크기가 아니다." : ""}`, tbl: mayTbl(s, L, e), choices: L };
+    rpN: MAYT.length, rpT: `${must && ask ? out ? "\n\n회사 그늘이 없으니 신고는 온전히 내 몫이다." : `\n\n${payX(s, P)} 조용히 넘어갈 크기가 아니다.` : ""}`, text: `${mt  }${must && ask ? out ? "\n\n회사 그늘이 없으니 신고는 온전히 내 몫이다." : `\n\n${payX(s, P)} 조용히 넘어갈 크기가 아니다.` : ""}`, tbl: mayTbl(s, L, e), choices: L };
 }
  
 function mayTbl(s, L, e) {
@@ -189,14 +194,15 @@ function laScene(s) {
 
  
 function bScene(s) {
-  const x = T(s), again = x.path === "later", known = chaeKnown(s);
+  const x = T(s), again = x.path === "later", known = chaeKnown(s) || !!x.chae, pro = !!s.taxPro && !again;  
   const intro = again ? `5월이 또 다가온다. 채 세무사에게서 메시지가 왔다. "작년에 생각해 본다고 하셨죠. 올해는 정해요." 노트북을 들고 카페로 갔다. 홈택수 내역과 밤마다 정리한 엑셀 한 장.`
+    : pro ? `${known ? "채 세무사에게서" : "신고를 맡긴 세무사에게서"} 보자는 연락이 왔다.${known ? "" : " 프리랜서 세무사 채윤정, 동네 러닝 모임을 이끄는 사람이란다."} "신고는 제가 하는데, 넘어온 자료가 딱 반이에요. 나머지 반은요?" 노트북을 들고 갔다. 홈택수에서 받은 카드·현금영수증 내역과, 밤마다 정리한 엑셀 한 장.`
     : known ? `러닝 모임 끝나고 커피 한 잔. 채 세무사가 물었다. "근데 투잡 세금은 어떻게 하고 있어요?" 다음 주, 노트북을 들고 갔다. 홈택수에서 받은 카드·현금영수증 내역과, 밤마다 정리한 엑셀 한 장.`
       : `동기 하나가 세무사 연락처를 넘겨줬다. 프리랜서 세무사 채윤정, 동네 러닝 모임을 이끄는 사람이란다. 카페에서 처음 만난 채 세무사가 인사도 짧게 물었다. "투잡 세금은 어떻게 하고 있어요?" 노트북을 열었다. 홈택수에서 받은 카드·현금영수증 내역과, 밤마다 정리한 엑셀 한 장.`;
   return ev(s, { title: again ? "채 세무사의 두 번째 질문" : "노트북과 엑셀 한 장", tag: "세무", bg: "cafe", cine: again ? undefined : "tx_excel", onChoose: "tx_b", txCard: "t_base",
     text: intro + `\n\n채 세무사가 엑셀을 한참 내리더니 말한다. "정리는 잘하셨네요. 근데 이 줄은 경비가 아니고, 이 줄은 빠졌어요. 지금 고르세요. 제대로 갈지, 운에 맡길지."` + (again ? "" : cardTxt("t_base")),
     choices: [
-      { t: `"제대로 가겠습니다" (분기마다 ${TXK.feeQ}만 · 5월 ${TXK.feeMay}만${x.hid > 0 ? ` · 빠진 신고 고쳐 내기 ${won(Math.round(x.hid * TXK.fix))}` : ""})`, eff: {}, text: `채 세무사가 노트북을 돌려 앉았다. "좋아요. 신고는 제가 해요. 수수료는 신고하는 달에만 받아요."` },
+      { t: `"제대로 가겠습니다" (분기마다 ${TXK.feeQ}만 · 5월 ${TXK.feeMay}만${x.hid > 0 ? ` · 빠진 신고 고쳐 내기 ${won(Math.round(x.hid * TXK.fix))}` : ""})`, eff: {}, text: `채 세무사가 노트북을 돌려 앉았다. ${pro ? `"좋아요. 이제 반만 말고 다 보내요. 수수료는 그대로예요."` : `"좋아요. 신고는 제가 해요. 수수료는 신고하는 달에만 받아요."`}` },
       { t: "\"현금 받은 건 좀 빼 주세요\"", eff: {}, text: `채 세무사가 노트북을 닫는다. "그건 제가 못 해요. 혼자 하세요."` },
       ...(again ? [] : [{ t: "\"좀 생각해 볼게요\"", eff: {}, text: `채 세무사가 어깨를 으쓱했다. "1년 뒤에 다시 물을게요. 그땐 '나중에'는 없어요."` }]),
     ] });
@@ -210,7 +216,7 @@ function corpScene(s) {
       : `매출이 커지자 세무사 사무실을 처음 찾았다. 프리랜서 세무사 채윤정. 채 세무사가 작년 장부를 띄웠다. "매출이 1억 5천을 넘었어요. 이제 법인을 계산해 볼 때예요. 숫자로 보여 드릴게요."`;
   const tbl = { head: ["계산표", "개인", "법인"], rows: [{ c: ["투잡 세금", won(C.pTax), won(C.cTax)] }, { c: ["꺼낼 때 세금", "없음", won(C.cDiv)] }, { c: [C.pro ? "세무사 · 기장" : "기장", C.pFee ? won(C.pFee) : "없음", won(C.cFee)] }, { c: ["한 해 합", won(C.pSum), won(C.cSum)], rec: 1 }],
     more: `개인 세금은 월급과 합친 누진 종합소득세, 법인 세금은 법인세예요. 생활비로 꺼내 쓸 몫은 ${Math.round(TXK.share * 100)}%. 법인 기장료는 매달 ${C.fee}만, 첫해는 설립비 ${won(TXK.corpSet)}을 더해 약 ${won(C.cFirst)}.` };
-  const head = `\n\n[계산표 · 작년 숫자] 투잡 매출 ${won(C.rev)} · 이익 ${won(C.P)}\n법인 통장 돈은 내 돈이 아니다. 남은 ${won(C.keepIn)}은 법인에 있고, 꺼낼 때 다시 세금.`;
+  const head = `\n\n[계산표 · 작년 숫자] 투잡 매출 ${won(C.rev)} · 이익 ${won(C.P)}(적자 난 달은 빼고)\n법인 통장 돈은 내 돈이 아니다. 남은 ${won(C.keepIn)}은 법인에 있고, 꺼낼 때 다시 세금.`;
   const cOpt = { t: `법인을 세운다 (기장료 매달 ${C.fee}만 · 설립비 ${won(TXK.corpSet)})`, eff: {}, text: "등기 서류에 도장을 찍었다. 법인 통장이 하나 생겼다. 이제 투잡 이익은 그 통장에 쌓인다.", key: "corp" };
   const pOpt = { t: again ? "개인으로 계속 간다" : "1~2년 더 개인으로", eff: {}, text: `"그럼 ${again ? "개인으로 가요. 장부는 계속 깔끔하게." : "1년 더 봐요."}" 채 세무사가 파일을 닫았다.`, key: "pers" };
   return ev(s, { title: again ? "법인, 다시 계산해 볼까요?" : "법인으로 갈까요?", tag: "세무", bg: "desk", cine: again ? undefined : "tx_corp", onChoose: "tx_corp", txCard: "t_corp", txCmp: C,
@@ -277,7 +283,7 @@ export const CHOOSE = {
   tx_may: (s, r, i, okv, sc) => mayChoose(s, i, sc),  
   tx_apr: C1((s, r, i, ok) => { if (i === 0) { s.taxPro = true; log(s, "세무사에게 투잡 세금 신고를 맡겼다.", "money"); return [`세무사에게 신고를 맡김: 5월 세금 −${Math.round((1 - TXK.pro) * 100)}% · 신고하는 달에만 수수료`]; } if (i === 1 && !ok) { s.taxPen = 0.1; return ["가산세 +10%"]; } if (i === 2) { s.taxDodge = s.year; return ["…"]; } return []; }),
   tx_la: C1((s, r, i, ok) => { const x = T(s), sh = shop(s);
-    if (i === 0) { x.la = "rep"; x.rep = 1; x.cm = (s.co.type === "fin" && !ok) || (s.co.type === "public" && sh) ? TXK.cmCond : TXK.cmRep; x.soft = (x.soft || 0) + 1; log(s, "회사에 겸직을 신고했다.", "work"); return [`겸업 발각 확률 ×${x.cm}`, "들켜도 한 번은 주의로"]; }
+    if (i === 0) { x.la = "rep"; x.rep = 1; s.flags.sideRep = s.t;   x.cm = (s.co.type === "fin" && !ok) || (s.co.type === "public" && sh) ? TXK.cmCond : TXK.cmRep; x.soft = (x.soft || 0) + 1; log(s, "회사에 겸직을 신고했다.", "work"); return [`겸업 발각 확률 ×${x.cm}`, "들켜도 한 번은 주의로"]; }
     if (i === 1) { x.la = "hrs"; x.hrsSoft = 1; x.cm = TXK.cmHrs; x.soft = (x.soft || 0) + 1; return [`겸업 발각 확률 ×${TXK.cmHrs}`, "들켜도 한 번은 주의로", "낮 응답이 늦어 투잡 손님 조금 −"]; }
     x.la = "none"; return []; }),
   tx_b: C1((s, r, i) => { const x = T(s); x.bT = s.t; const out = [];
@@ -289,7 +295,7 @@ export const CHOOSE = {
     pay(s, "법인 설립비", TXK.corpSet); x.corp = { t0: s.t, acct: 0, share: TXK.share, y: 0, ly: 0, fee: corpFeeOf(x.lastRev) }; s.taxPro = true; log(s, "투잡을 법인으로 바꿨다.", "money");
     return [`법인 설립 −${won(TXK.corpSet)}`, `투잡 이익은 법인 몫으로 · 생활비로 꺼내는 몫 ${Math.round(TXK.share * 100)}%(꺼낼 때 15.4%)`, "법인 몫은 파이어 계산에 90%만"]; }),
   tx_ins: C1((s, r, i, ok, sc) => { const x = T(s), k = sc.choices[i]?.key; x.ins = s.t;
-    if (k === "rep") { if (!(x.la === "rep" || x.rep)) { x.rep = 1; x.cm = Math.min(x.cm || 1, TXK.cmRep); x.soft = (x.soft || 0) + 1; return [`겸업 발각 확률 ×${TXK.cmRep}`]; } return []; }
+    if (k === "rep") { if (!(x.la === "rep" || x.rep)) { x.rep = 1; s.flags.sideRep = s.t; x.cm = Math.min(x.cm || 1, TXK.cmRep); x.soft = (x.soft || 0) + 1; return [`겸업 발각 확률 ×${TXK.cmRep}`]; } return []; }
     if (k === "nopay") { x.noPay = 1; return []; }
     if (k === "fake") { x.fake = 1; if (hc(s, "fake") < 0.6) x.fakeT = s.t + hInt(s, "fk", 12, 24); return []; }
     x.insT = s.t; return []; }),
@@ -345,7 +351,8 @@ function revOf(M, px) { let v = INC.reduce((a, k) => a + (M.inc[k] || 0), 0); fo
  
 export function month(s, r, notes, scenes, side, px) {
   const x = T(s), M = s.month, rev = revOf(M, px), C = x.corp, w = atCo(s), y = yr(s);
-  x.revY = (x.revY || 0) + rev;
+  for (const q of ["side_reported", "mo_side_report", "lt_side_open"]) if (s.flags[q] != null && s.flags[q] > (s.flags.sideRep ?? -9)) s.flags.sideRep = s.flags[q];  
+  x.revY = (x.revY || 0) + rev; if ((x.rep || x.la === "rep") && s.flags.sideRep == null && s.co?.newT == null) s.flags.sideRep = 0;  
    
   if (x.la === "hrs" && w && side > 0 && x.hrM !== 2) pay(s, "낮 응답이 늦어 놓친 손님", side * TXK.hrsLoss * (x.hrM === 1 ? 0.5 : 1));
   if (x.cutT != null && s.t <= x.cutT && side > 0) pay(s, "세무조사로 놓친 매출", Math.min(rev * TXK.audCut, side));
